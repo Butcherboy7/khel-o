@@ -4,30 +4,83 @@ Unlike seed_valorant_xqz.py (dev only, makes a fake owner and café), this finds
 XQZ café and refuses if it can't find exactly one. A second run refreshes the challenge settings.
 Run it only after the release is live, and only when told to:
 
-    bash scripts/ops/prod_python.sh backend/scripts/seed_valorant_xqz_prod.py --yes
+    bash scripts/ops/prod_python.sh backend/scripts/seed_valorant_xqz_prod.py WRITE=1 TEST_PRICE=1
 
-Add --test-price to charge Rs 1 per team and Rs 1 per solo while testing on prod.
-Run again WITHOUT --test-price to put the real prices back (Rs 1,250 / Rs 250).
+No WRITE=1 = dry run. TEST_PRICE=1 charges Rs 1 per team and per solo while testing on prod.
+Run again WITHOUT TEST_PRICE to put the real prices back (Rs 1,250 / Rs 250).
 """
 import asyncio
+import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-for p in (str(BACKEND_DIR), str(Path(__file__).resolve().parent)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
 from sqlalchemy import select  # noqa: E402
 
 from app.database import AsyncSessionLocal  # noqa: E402
 from app.models.cafe import Cafe  # noqa: E402
 from app.models.challenge import Challenge  # noqa: E402
-from seed_valorant_xqz import RULES_MD, SLUG, TEAM  # noqa: E402
+SLUG = "valorant-5v5-xqz"
+
+RULES_MD = """**Teams**
+1. Each team has 3 players. You can add 1 substitute when you sign up.
+2. The players who play must be the ones who signed up. We check names at check-in.
+3. A team can change players only by using its registered substitute.
+
+**Accounts**
+4. Use your own Riot account. All ranks are allowed.
+5. Keep your phone with you. Riot may send a login code to your email.
+6. Log in before your match time. Login problems do not stop the clock.
+
+**Match format**
+7. Mode: Swift Play, 5v5. First team to win 5 rounds wins the game.
+8. Round of 16 and quarterfinals: 1 game.
+9. Semifinals and final: best of 3 games. First to win 2 games wins.
+10. 1-game matches: coin toss. The team that wins the toss picks the map.
+11. Best of 3: the team that wins the coin toss picks the first map. The team that lost game 1 picks the second map. The last map is game 3.
+
+**Time**
+12. Report at XQZ by 11:00 AM. Check-in closes at 11:45 AM.
+13. Your match starts at the time in the bracket. If your team is not seated 5 minutes after that time, you lose the match.
+14. If only 2 players are there, you can play 2 vs 3 or use your substitute. You cannot wait.
+
+**During the game**
+15. Each team gets 1 pause per game, up to 5 minutes, only for a PC or internet problem.
+16. If a player disconnects in the first 2 rounds, the game restarts. After that, the game continues. If they cannot come back in 5 minutes, the team plays 2 vs 3.
+17. If the power or internet goes off for everyone, the game is played again from 0-0.
+18. No cheats, scripts, macros or changing cafe PC settings. You will be removed with no refund.
+19. No abuse of players or staff. You will be removed with no refund.
+20. The admin's decision is final.
+
+**Rewards**
+21. Before rewards are given, we check the players match the sign-up names.
+22. Rewards go to the team captain on the same day. The team shares them.
+"""
+
+TEAM = {
+    "size": 5,
+    "maxSubs": 1,
+    "priceTeam": 1250,
+    "priceSolo": 250,
+    "holdMinutes": 10,
+    "maxTeams": None,  # no limit; set a number to cap sign-ups
+    "minTeams": 4,
+    "slotMinutes": 20,
+    "bo3Minutes": 50,
+    "bo3RoundsLeft": 2,
+    "gameTo": 5,
+    "lobbies": 1,
+    "registrationClosesAt": "2026-12-03T21:00:00+05:30",
+    "teammatesBy": "2026-12-03T21:00:00+05:30",
+}
 
 IST = timezone(timedelta(hours=5, minutes=30))
-TEST_PRICE = "--test-price" in sys.argv
+TEST_PRICE = os.environ.get("TEST_PRICE") == "1"
+WRITE = os.environ.get("WRITE") == "1"
 
 
 def _team() -> dict:
@@ -38,8 +91,8 @@ def _team() -> dict:
 
 
 async def main() -> None:
-    if "--yes" not in sys.argv:
-        print("Dry run. Add --yes to write.")
+    if not WRITE:
+        print("Dry run. Pass WRITE=1 to write.")
     async with AsyncSessionLocal() as db:
         cafes = (await db.execute(select(Cafe).where(Cafe.name.ilike("XQZ%")))).scalars().all()
         if len(cafes) != 1:
@@ -69,7 +122,7 @@ async def main() -> None:
             cfg["team"] = {**_team(), **{k: v for k, v in (cfg.get("team") or {}).items() if k == "drawSeed"}}
             ch.plan_config = cfg
             print("will refresh challenge", SLUG)
-        if "--yes" in sys.argv:
+        if WRITE:
             await db.commit()
             print("written. challenge", ch.id)
         else:
