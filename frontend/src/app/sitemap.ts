@@ -29,12 +29,12 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.3 },
   { url: `${SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.2 },
   { url: `${SITE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
-  { url: `${SITE_URL}/delete-account`, changeFrequency: 'yearly', priority: 0.1 },
   { url: `${SITE_URL}/refund-policy`, changeFrequency: 'yearly', priority: 0.2 },
   { url: `${SITE_URL}/shipping-policy`, changeFrequency: 'yearly', priority: 0.2 },
 ];
 
-// Every city has a GTA 6 page (a café list where we have cafés, the launch list and "suggest a café" where we don't).
+// Every city GTA 6 page stays in the sitemap (decision 2026-11-28): they are the demand-capture pages for
+// cities without a café yet. A city with no live café renders the honest "no café here yet" view.
 const GTA6_CITY_URLS: MetadataRoute.Sitemap = GTA6_CITY_SLUGS.map((slug) => ({
   url: `${SITE_URL}/gta6/${slug}`,
   changeFrequency: 'daily' as const,
@@ -67,7 +67,9 @@ async function getCafeUrls(): Promise<MetadataRoute.Sitemap> {
     do {
       const result = await listCafes({ page, limit: 50 });
       for (const cafe of result.items) {
-        urls.push({ url: `${SITE_URL}${cafePath(cafe)}`, changeFrequency: 'weekly', priority: 0.8 });
+        // lastModified is the café's own updated_at (menu, hours, prices, photos); omitted if the API gives none.
+        const updated = cafe.updatedAt ? new Date(cafe.updatedAt) : undefined;
+        urls.push({ url: `${SITE_URL}${cafePath(cafe)}`, ...(updated && !Number.isNaN(updated.getTime()) ? { lastModified: updated } : {}), changeFrequency: 'weekly', priority: 0.8 });
       }
       totalPages = result.totalPages;
       page += 1;

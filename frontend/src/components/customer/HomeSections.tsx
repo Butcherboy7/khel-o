@@ -42,6 +42,43 @@ function Grid({ items }: { items: typeof STEPS }) {
 export function HomeSections() {
   return (
     <div className="flex flex-col gap-8 pt-4">
+      {/* The brand explained in plain words, in the raw HTML, for people and for search and answer engines. */}
+      <section aria-labelledby="what-is-khelo" className="flex max-w-[68ch] flex-col gap-2">
+        <h2 id="what-is-khelo" className="font-heading text-h2 text-text-primary">What is KHEL-O?</h2>
+        <p className="text-body text-text-secondary">
+          KHEL-O is a gaming café discovery and booking platform. It lists independent gaming cafés, snooker clubs and bowling
+          alleys in Hyderabad, shows their prices and live free slots, and lets you book and pay online.
+        </p>
+        <p className="text-body text-text-secondary">
+          <b className="font-semibold text-text-primary">It is not a café.</b> KHEL-O does not own or run the venues. Each one is an
+          independent partner that sets its own prices, hours and rules, and you can compare several by area, game, console and
+          price in one place instead of one café&apos;s website at a time.
+        </p>
+        <p className="text-body text-text-secondary">
+          <b className="font-semibold text-text-primary">It is not Khelo India.</b> KHEL-O is not connected with Khelo India, the
+          national sports programme.
+        </p>
+      </section>
+
+      {/* Homepage to the other hubs. Each link goes to a page that exists to answer that question. */}
+      <nav aria-label="Explore KHEL-O" className="flex flex-wrap gap-2">
+        {[
+          ['/gta6/hyderabad', 'Play GTA 6 at a PS5 café in Hyderabad'],
+          ['/gta6', 'GTA 6 cafés across India'],
+          ['/valorant/hyderabad', 'Valorant 5v5 event in Hyderabad'],
+          ['/guides', 'GTA 6 guides: cost, booking, no console'],
+          ['/community', 'KHEL-O gamer community and challenges'],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       <section aria-labelledby="how-it-works" className="flex flex-col gap-3">
         <h2 id="how-it-works" className="font-heading text-h2 text-text-primary">How KHEL-O works</h2>
         <Grid items={STEPS} />

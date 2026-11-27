@@ -141,10 +141,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const area = venueArea(cafe.addressLine2);
   const kind = venueKind({ name, tiers: cafe.tiers });
   const where = area ? `${area}, ${city}` : city;
+  // A PS5 hourly rate is its own number: shown next to, never instead of, the cheapest setup.
+  const ps5Tiers = cafe.isLeadListing ? [] : (cafe.tiers ?? []).filter((t) => t.platform === 'playstation' || t.runsGta6);
+  const ps5Price = ps5Tiers.length ? Math.min(...ps5Tiers.map((t) => customerPrice(t.pricePerHour))) : null;
+  const ps5Line = ps5Price != null && ps5Price !== minPrice ? `PS5 from ₹${ps5Price}/hr` : null;
   const facts = [
     headlinePrice
       ? `From ₹${headlinePrice.price}/hr${headlinePrice.when ? ` (${headlinePrice.when})` : ' in off-peak slots'}, ₹${minPrice}/hr otherwise`
-      : minPrice ? `From ₹${minPrice}/hr` : null,
+      : minPrice ? `${ps5Line ? 'Cheapest setup' : 'From'} ₹${minPrice}/hr` : null,
+    ps5Line,
     cafe.openingTime && cafe.closingTime ? (isOpen24h(cafe.openingTime, cafe.closingTime) ? 'open 24 hours' : `open ${formatTime(cafe.openingTime)}–${formatTime(cafe.closingTime)}`) : null,
     platformLabels.length > 0 ? platformLabels.join(', ') : null,
     // Reviews left on KHEL-O itself, so quoting them is ours to make.

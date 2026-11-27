@@ -76,7 +76,8 @@ export default async function ChallengePage({ params, searchParams }: PageProps)
         address: { '@type': 'PostalAddress', streetAddress: team.venue.address, addressLocality: team.venue.city, addressRegion: 'Telangana', postalCode: '500032', addressCountry: 'IN' },
       },
       organizer: { '@type': 'Organization', name: 'KHEL-O', url: 'https://khel-o.com' },
-      offers: t?.priceTeam ? {
+      // No offer once the first match is over: a finished event is not on sale.
+      offers: t?.priceTeam && Date.now() < Date.parse(team.dates.firstMatch) ? {
         '@type': 'Offer', price: t.priceTeam, priceCurrency: 'INR', availability: 'https://schema.org/InStock',
         url: `https://khel-o.com/challenge/${slug}`, validThrough: team.dates.registrationCloses,
       } : undefined,

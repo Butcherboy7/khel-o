@@ -29,8 +29,10 @@ export default function robots(): MetadataRoute.Robots {
   //    in ChatGPT Search (OAI-SearchBot), when a user asks ChatGPT to open a link (ChatGPT-User),
   //    Claude search, Perplexity, and Bing (bingbot also feeds ChatGPT Search and Copilot).
   //    Keep these allowed: blocking OAI-SearchBot removes KHEL-O from ChatGPT Search answers.
-  const retrievalBots = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'PerplexityBot', 'bingbot'];
-  // 2. Model-training crawlers. Current policy: ALLOWED (unchanged). Allowing GPTBot lets OpenAI
+  //    Googlebot, Applebot and Claude-User are named so the policy is explicit; they would match `*` anyway.
+  const retrievalBots = ['Googlebot', 'bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot'];
+  // 2. Model-training crawlers. Current policy: ALLOWED (decision 2026-11-28: discoverability across AI search
+  //    first). Allowing them is a data-use choice, not a ranking lever: nothing here says it improves rankings. Allowing GPTBot lets OpenAI
   //    use public KHEL-O pages to train models; it does not affect ChatGPT Search visibility,
   //    which is OAI-SearchBot above. To opt out of training only, move 'GPTBot' to its own rule
   //    with `disallow: '/'`; OAI-SearchBot stays allowed either way.

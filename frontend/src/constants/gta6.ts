@@ -75,5 +75,23 @@ export const GTA6_PLACES: Record<string, { name: string; cities: string[] }> = {
 /** Every city page, not the all-India one. */
 export const GTA6_CITY_SLUGS = CITY_ROWS.map(([slug]) => slug);
 
+/**
+ * Indexing policy for /gta6/<city>. DECISION 2026-11-28: every existing city page stays indexed and in the
+ * sitemap, because the pages are a deliberate demand-capture asset for cities without a café. Nothing is
+ * noindexed or removed without separate written approval.
+ *
+ * The switch below exists only so a future, approved change is a one-line edit. It is OFF.
+ * If ever turned on, `GTA6_CITY_INDEX_REVIEW` lists the cities that Search Console (3 months to 25 Nov 2026)
+ * shows with 2+ clicks and that must stay indexed: bengaluru 10, mumbai 10, chennai 5, rajkot 5, pune 4,
+ * kolkata 3, delhi 2.
+ */
+export const GTA6_NOINDEX_EMPTY_CITIES = false;
+export const GTA6_CITY_INDEX_REVIEW: string[] = ['bengaluru', 'mumbai', 'chennai', 'pune', 'rajkot', 'delhi', 'kolkata'];
+
+export function isGta6CityIndexable(slug: string, liveCafeCount: number): boolean {
+  if (!GTA6_NOINDEX_EMPTY_CITIES) return true;
+  return liveCafeCount >= 1 || GTA6_CITY_INDEX_REVIEW.includes(slug);
+}
+
 /** The biggest cities, linked from the top of /gta6 and /gta6/near-me. */
 export const GTA6_TOP_CITY_SLUGS = ['hyderabad', 'bengaluru', 'mumbai', 'delhi', 'chennai', 'pune', 'kolkata', 'ahmedabad'];

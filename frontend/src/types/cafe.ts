@@ -11,6 +11,8 @@ export interface CafeListItem {
   name: string;
   /** The locality ("Kompally") when the café keeps one in its second address line. */
   addressLine2?: string | null;
+  /** When the café last changed; the sitemap's lastmod. */
+  updatedAt?: string | null;
   city: string;
   state: string;
   averageRating: number;

@@ -5,6 +5,8 @@
  * rent consoles to take home. `{price}` becomes the lowest live GTA 6 café price per hour, or is
  * removed when no café is listed. Update `updated` whenever an article's facts change.
  */
+import { withFirstBookingFee } from '@/lib/pricing';
+
 export interface GuideSection {
   h2: string;
   p: string[];
@@ -49,7 +51,7 @@ export const GUIDES: Guide[] = [
       {
         h2: 'How much it costs',
         p: [
-          'Cafés charge by the hour. Cafés on KHEL-O start from ₹{price} an hour, and each café shows its price before you pay. Your first KHEL-O booking has no booking fee.',
+          'Cafés charge by the hour. Cafés on KHEL-O start from ₹{price} an hour, and each café shows its price before you pay.{firstBookingFee}',
         ],
       },
       {
@@ -163,7 +165,7 @@ export const GUIDES: Guide[] = [
       {
         h2: 'Use offers and your first booking',
         p: [
-          'Your first KHEL-O booking has no booking fee, and any offers that apply are added at checkout.',
+          'Any offers that apply are added at checkout.{firstBookingFee}',
         ],
       },
       {
@@ -269,6 +271,6 @@ export const GUIDE_BY_SLUG: Record<string, Guide> = Object.fromEntries(GUIDES.ma
 
 /** Fills in the live lowest price, or says "a low hourly price" when no café is listed (never a made-up number). */
 export function withGuidePrice(text: string, min: number | null): string {
-  if (min != null) return text.replace(/\{price\}/g, String(min));
-  return text.replace(/₹\{price\}(?: an hour|\/hr)?/g, 'a low hourly price');
+  const priced = min != null ? text.replace(/\{price\}/g, String(min)) : text.replace(/₹\{price\}(?: an hour|\/hr)?/g, 'a low hourly price');
+  return withFirstBookingFee(priced);
 }

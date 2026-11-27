@@ -38,6 +38,13 @@ const jetbrainsMono = JetBrains_Mono({
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
+// One brand line, used by the homepage title, the Open Graph and Twitter titles
+// and the site-wide defaults, so every place that names KHEL-O says the same thing.
+// The name is always "KHEL-O"; "Khelo" and "KHELO" are alternate spellings (see the JSON-LD below).
+const BRAND_TITLE = 'KHEL-O: Gaming Café Discovery & Booking in Hyderabad';
+const BRAND_DESCRIPTION =
+  'KHEL-O is a gaming café discovery and booking platform. Compare PS5, PC and VR cafés in Hyderabad, see live free slots, and book and pay online.';
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   // Google Search Console ownership check — set NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
@@ -53,11 +60,10 @@ export const metadata: Metadata = {
         }
       : undefined,
   title: {
-    default: 'KHEL-O — Pre-Book Gaming Cafés & Game Zones Near You',
+    default: BRAND_TITLE,
     template: '%s | KHEL-O',
   },
-  description:
-    'Pre-book gaming cafés, PS5, GTA 6, VR, snooker, pool and bowling near you. See live availability, compare prices and pay online — no calling ahead.',
+  description: BRAND_DESCRIPTION,
   keywords: [
     'pre-book gaming cafe',
     'GTA 6 gaming cafe near me',
@@ -94,29 +100,31 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     siteName: 'KHEL-O',
     url: SITE_URL,
-    title: 'KHEL-O — Book Gaming Cafés & Game Zones Near You',
-    description:
-      'Find and book gaming cafés, VR, snooker, pool and bowling near you. See live availability, compare prices and pay online — no calling ahead.',
+    title: BRAND_TITLE,
+    description: BRAND_DESCRIPTION,
     images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: 'KHEL-O: book gaming cafés, snooker and bowling in Hyderabad' }],
   },
   twitter: {
     card: 'summary_large_image',
     images: ['/og/khelo-share.png'],
-    title: 'KHEL-O — Book Gaming Cafés & Game Zones Near You',
-    description:
-      'Find and book gaming cafés, VR, snooker, pool and bowling near you. See live availability, compare prices and pay online.',
+    title: BRAND_TITLE,
+    description: BRAND_DESCRIPTION,
   },
 };
 
 const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
   name: 'KHEL-O',
-  // How people actually type it; keeps KHEL-O apart from Khelo India and similar names.
-  alternateName: ['KHELO', 'Khel-O', 'khel-o.com'],
+  // How people actually type it. "KHEL-O" is the name; these are spellings of the same brand.
+  alternateName: ['Khelo', 'KHELO', 'Khel-O', 'khel-o.com'],
+  // Keeps KHEL-O apart from Khelo India, the national sports programme.
+  disambiguatingDescription: 'KHEL-O is a gaming café booking platform. It is not connected with Khelo India, the national sports programme.',
   url: SITE_URL,
   logo: `${SITE_URL}/brand/khelo-logo-512.png`,
-  // The profiles linked in the footer (components/layout/SocialLinks.tsx).
+  // Only the profiles linked in the footer (components/layout/SocialLinks.tsx). Add a profile here
+  // only after it is linked there, and only if it is an official KHEL-O account.
   sameAs: [
     'https://www.instagram.com/khelo.journey/',
     'https://www.youtube.com/@khel-o.journey',
@@ -126,7 +134,7 @@ const organizationJsonLd = {
     'https://www.reddit.com/user/Khelo_journey/',
   ],
   description:
-    'KHEL-O is a booking platform for gaming cafés, snooker clubs and bowling alleys in Hyderabad, India. Players find a venue, check real-time availability, book a slot and pay online.',
+    'KHEL-O is a gaming café discovery and booking platform for gaming cafés, snooker clubs and bowling alleys in Hyderabad, India. Players find a venue, check real-time availability, book a slot and pay online. The venues are independent partners.',
   areaServed: { '@type': 'City', name: 'Hyderabad' },
   founder: {
     '@type': 'Person',
@@ -154,8 +162,14 @@ const organizationJsonLd = {
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  // The same name as the Organization and og:site_name, so Google reads one brand, not three.
   name: 'KHEL-O',
+  alternateName: ['Khelo', 'KHELO'],
   url: SITE_URL,
+  description: BRAND_DESCRIPTION,
+  inLanguage: 'en-IN',
+  publisher: { '@id': `${SITE_URL}/#organization` },
 };
 
 export const viewport: Viewport = {
