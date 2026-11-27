@@ -375,6 +375,7 @@ class OfferIn(BaseModel):
     seats_count: int = Field(1, ge=1, le=6)
     game: Literal["gta6", "other"] = "gta6"
     minutes_open: int = Field(30, ge=10, le=24 * 60)
+    console_label: Optional[str] = Field(None, max_length=60)
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
@@ -408,7 +409,7 @@ async def _offer_out(db: AsyncSession, o: Gta6SlotOffer) -> dict:
         "cafe": {"id": str(cafe.id), "name": cafe.name, "slug": cafe.slug, "city": cafe.city, "area": cafe.address_line2} if cafe else None,
         "tier": {"id": str(tier.id), "name": tier.name} if tier else None,
         "date": o.session_date.isoformat(), "startTime": _hhmm(o.start_time), "hours": o.hours, "seats": o.seats,
-        "game": o.game, "price": price, "packages": packages, "expiresAt": ends.isoformat(), "bookingId": str(o.booking_id) if o.booking_id else None,
+        "game": o.game, "consoleLabel": o.console_label, "price": price, "packages": packages, "expiresAt": ends.isoformat(), "bookingId": str(o.booking_id) if o.booking_id else None,
     }
 
 
@@ -427,6 +428,7 @@ async def create_offer(payload: OfferIn, db: AsyncSession = Depends(get_db), adm
     o = Gta6SlotOffer(
         token=token, cafe_id=payload.cafe_id, tier_id=payload.hardware_tier_id, session_date=payload.session_date,
         start_time=payload.start_time, hours=payload.duration_hours, seats=payload.seats_count, game=payload.game,
+        console_label=(payload.console_label or "").strip() or None,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=payload.minutes_open), created_by=admin.id)
     db.add(o)
     await db.commit()

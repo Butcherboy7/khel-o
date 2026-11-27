@@ -298,8 +298,9 @@ export function DropSpotlight() {
             {many ? `Play ${d.game} at ${to.count} cafés` : `Play ${d.game} at ${d.cafe.name}`}
           </span>
         </span>
-        <span className="btn-depth flex-shrink-0 rounded-full bg-primary px-4 py-2.5 text-body font-extrabold">
+        <span className="btn-depth tap-cue inline-flex flex-shrink-0 items-center gap-1.5 rounded-full bg-primary py-2.5 pl-4 pr-3 text-body font-extrabold">
           {many || casual ? 'Pick a café' : 'Reserve now'}
+          <ArrowRight className="tap-cue-arrow h-4 w-4" aria-hidden />
         </span>
       </div>
     </Link>

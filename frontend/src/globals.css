@@ -892,3 +892,16 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 /* A slow red edge-glint on the main cards. */
 .vx-corner { position: relative; }
 @media (prefers-reduced-motion: reduce) { .vx-opener { display: none; } }
+
+
+/* Wordless "this is tappable" cue for big banners: the button breathes a ring and its arrow nudges right. */
+@keyframes khelo-tap-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
+}
+@keyframes khelo-tap-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+.tap-cue { animation: khelo-tap-ring 2s ease-out infinite; }
+.tap-cue-arrow { animation: khelo-tap-nudge 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .tap-cue, .tap-cue-arrow { animation: none; }
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, MessageCircle } from 'lucide-react';
 import { listCafes, getCafe } from '@/lib/api/cafes';
@@ -32,12 +32,24 @@ function linkFor(o: Gta6Offer) {
   return `${origin}/bookings/new?${q.toString()}`;
 }
 
+const statusText = (st: Gta6Offer['status']) =>
+  st === 'claimed' ? 'Paid' : st === 'held' ? 'Held, awaiting payment' : st === 'lapsed' ? 'Not paid, back to normal' : st === 'open' ? 'Open' : st === 'cancelled' ? 'Cancelled' : 'Ran out';
+
 function ShareBox({ offer, phone }: { offer: Gta6Offer; phone: string }) {
   const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const text = offerMessage(offer, linkFor(offer));
+  // The link appears below the form. Bring it into view so the founder never has to hunt for it on a phone.
+  useEffect(() => {
+    box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-success/40 bg-success/10 p-4">
+    <div ref={box} tabIndex={-1} className="flex flex-col gap-3 rounded-2xl border border-success/40 bg-success/10 p-4 outline-none">
       <p className="text-body-emphasis font-bold text-text-primary">Link ready. Send it on WhatsApp</p>
+      <p role="status" className="w-fit rounded-full bg-card px-3 py-1 text-caption font-bold text-text-primary">
+        {offer.status === 'claimed' ? 'Paid. This slot is taken.' : `Status: ${statusText(offer.status)}`}
+      </p>
       <pre className="whitespace-pre-wrap break-words rounded-xl bg-card p-3 font-body text-body text-text-primary">{text}</pre>
       <div className="flex flex-wrap gap-2">
         <a
@@ -73,14 +85,22 @@ export default function FreeSlotPanel() {
   const [mins, setMins] = useState(30);
   const [phone, setPhone] = useState('');
   const [made, setMade] = useState<Gta6Offer | null>(null);
+  const [unit, setUnit] = useState('');
 
   const cafes = useQuery({ queryKey: ['admin', 'offer-cafes'], queryFn: () => listCafes({ limit: 50 }) });
   const detail = useQuery({ queryKey: ['admin', 'offer-cafe', cafeId], queryFn: () => getCafe(cafeId), enabled: !!cafeId });
   const tiers = (detail.data?.cafe.tiers ?? []).filter((t) => t.isActive !== false);
-  const offers = useQuery({ queryKey: ['admin', 'gta6-offers'], queryFn: listGta6Offers, refetchInterval: 20_000 });
+  // One entry per physical console ("Bean bags PS5 1", "Bean bags PS5 2"), so the café is told exactly which one.
+  const units = tiers.flatMap((t) => {
+    const model = t.model || 'PS5';
+    const base = t.name.toLowerCase().includes(model.toLowerCase()) ? t.name : `${t.name} ${model}`;
+    const n = Math.max(1, t.totalSeats || 1);
+    return Array.from({ length: n }, (_, i) => ({ tierId: t.id, label: n === 1 ? base : `${base} ${i + 1}` }));
+  });
+  const offers = useQuery({ queryKey: ['admin', 'gta6-offers'], queryFn: listGta6Offers, refetchInterval: 5_000, refetchOnWindowFocus: true });
 
   const create = useMutation({
-    mutationFn: () => createGta6Offer({ cafeId, hardwareTierId: tierId, sessionDate: date, startTime: start, durationHours: hours, game, minutesOpen: mins }),
+    mutationFn: () => createGta6Offer({ cafeId, hardwareTierId: tierId, sessionDate: date, startTime: start, durationHours: hours, game, minutesOpen: mins, consoleLabel: unit || undefined }),
     onSuccess: (r) => {
       setMade(r.offer);
       qc.invalidateQueries({ queryKey: ['admin', 'gta6-offers'] });
@@ -111,6 +131,7 @@ export default function FreeSlotPanel() {
             onChange={(e) => {
               setCafeId(e.target.value);
               setTierId('');
+              setUnit('');
               setMade(null);
             }}
           >
@@ -126,19 +147,21 @@ export default function FreeSlotPanel() {
           Console
           <select
             className={field}
-            value={tierId}
+            value={unit}
             onChange={(e) => {
-              setTierId(e.target.value);
+              const u = units.find((x) => x.label === e.target.value);
+              setUnit(e.target.value);
+              setTierId(u?.tierId ?? '');
               setMade(null);
-              const t = tiers.find((x) => x.id === e.target.value);
+              const t = tiers.find((x) => x.id === u?.tierId);
               setGame(t?.runsGta6 ? 'gta6' : 'other');
             }}
             disabled={!cafeId}
           >
-            <option value="">{cafeId ? 'Pick a console' : 'Pick a café first'}</option>
-            {tiers.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
+            <option value="">{cafeId ? 'Pick the exact console' : 'Pick a café first'}</option>
+            {units.map((u) => (
+              <option key={u.label} value={u.label}>
+                {u.label}
               </option>
             ))}
           </select>
@@ -197,7 +220,7 @@ export default function FreeSlotPanel() {
         {create.isPending ? 'Making the link…' : 'Make the link'}
       </button>
 
-      {made && <ShareBox offer={made} phone={phone} />}
+      {made && <ShareBox offer={offers.data?.offers.find((o) => o.id === made.id) ?? made} phone={phone} />}
 
       {(offers.data?.offers ?? []).length > 0 && (
         <div className="flex flex-col gap-2">
@@ -206,7 +229,7 @@ export default function FreeSlotPanel() {
             <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-body font-semibold text-text-primary">
-                  {o.cafe?.name} · {o.tier?.name}
+                  {o.cafe?.name} · {o.consoleLabel || o.tier?.name}
                 </p>
                 <p className="text-caption text-text-secondary">{offerWhen(o)}</p>
               </div>

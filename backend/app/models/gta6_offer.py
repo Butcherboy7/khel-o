@@ -21,6 +21,8 @@ class Gta6SlotOffer(Base):
     hours: Mapped[float] = mapped_column(Float, nullable=False)
     seats: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     game: Mapped[str] = mapped_column(String(8), nullable=False, default="gta6", server_default="gta6")
+    # The exact console the cafe confirmed ("Bean bags PS5 2"). Shown in the message and the list; bookings stay per setup.
+    console_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
     status: Mapped[str] = mapped_column(String(12), nullable=False, default="open", index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)

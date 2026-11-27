@@ -13,6 +13,8 @@ export interface Gta6Offer {
   hours: number;
   seats: number;
   game: 'gta6' | 'other';
+  /** The exact console the cafe confirmed ("Bean bags PS5 2"), when the founder picked one. */
+  consoleLabel?: string | null;
   price: number | null;
   /** The lengths the café sells inside this window, with the KHEL-O price and what each saves. */
   packages?: { hours: number; price: number; save: number }[] | null;
@@ -29,6 +31,7 @@ export interface Gta6OfferBody {
   seatsCount?: number;
   game?: 'gta6' | 'other';
   minutesOpen?: number;
+  consoleLabel?: string;
 }
 
 export const createGta6Offer = (body: Gta6OfferBody): Promise<{ offer: Gta6Offer }> =>
@@ -57,7 +60,7 @@ export const offerWhen = (o: Pick<Gta6Offer, 'date' | 'startTime' | 'hours'>) =>
 /** The message the founder sends: the café confirmed it, it is free now, and it goes to whoever pays first. */
 export function offerMessage(o: Gta6Offer, link: string): string {
   const game = o.game === 'gta6' ? 'GTA 6 ' : '';
-  return `Good news! ${o.cafe?.name ?? 'The café'} confirmed this ${game}slot is free for you: ${o.tier?.name ?? 'a console'}, ${offerWhen(o)}.\n\nBook it soon or it won't stay free. First to pay gets it:\n${link}`;
+  return `Good news! ${o.cafe?.name ?? 'The café'} confirmed this ${game}slot is free for you: ${o.consoleLabel || o.tier?.name || 'a console'}, ${offerWhen(o)}.\n\nBook it soon or it won't stay free. First to pay gets it:\n${link}`;
 }
 
 export const offerWhatsAppUrl = (phone: string | null | undefined, text: string) => {

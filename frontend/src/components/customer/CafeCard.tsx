@@ -242,6 +242,21 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
           )}
 
 
+          {/* The lowest hourly price, on the photo itself: it is the first thing people compare. Same number as the
+              price line below (a live offer lowers it); a "Booking soon" listing shows the café's own price. */}
+          {cafe.startingPrice ? (
+            <span className="pointer-events-none absolute bottom-0 left-0 z-10 inline-flex items-baseline gap-1 rounded-tr-xl bg-black/75 py-1 pl-2.5 pr-3 text-white">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
+              <span className="font-data text-body font-extrabold tabular-nums">
+                <span className="rupee-symbol">₹</span>
+                {isLead
+                  ? cafe.startingPrice
+                  : customerPrice(cafe.bestOffer?.fromPrice != null && cafe.bestOffer.fromPrice < cafe.startingPrice ? cafe.bestOffer.fromPrice : cafe.startingPrice)}
+              </span>
+              <span className="text-[10px] font-semibold text-white/80">/hr</span>
+            </span>
+          ) : null}
+
           {/* Overlay Badges — small status pills, not a full-width bar: the
               image identifies the café, it shouldn't carry a headline. */}
           <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none z-10">

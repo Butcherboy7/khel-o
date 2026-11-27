@@ -1,6 +1,7 @@
 'use client';
 
 
+import { PhotoViewer } from '@/components/customer/PhotoViewer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getGta6Config } from '@/lib/api/gta6Requests';
@@ -118,24 +119,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
     images: [],
     index: 0,
   });
-  const touchStartXRef = useRef<number | null>(null);
 
-  // Declared above the isLoading/isError early returns below so hook order
-  // stays constant across renders (Rules of Hooks) even though the lightbox
-  // itself can only ever open once cafe data exists.
-  useEffect(() => {
-    if (!lightbox.open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightbox((prev) => ({ ...prev, open: false }));
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [lightbox.open]);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
   const [editingReview, setEditingReview] = useState(false);
@@ -418,10 +402,6 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
 
   const openLightbox = (images: string[], index: number) => setLightbox({ open: true, images, index });
   const closeLightbox = () => setLightbox((prev) => ({ ...prev, open: false }));
-  const lightboxNext = () =>
-    setLightbox((prev) => ({ ...prev, index: (prev.index + 1) % prev.images.length }));
-  const lightboxPrev = () =>
-    setLightbox((prev) => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }));
 
   return (
     // CustomerShell's <main> already reserves pb-24/md:pb-12 for the mobile
@@ -1319,95 +1299,13 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       />
 
       {lightbox.open && (
-        <div
-          className="fixed inset-0 z-[100] flex flex-col bg-black/95"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${cafe.name} photos`}
-          onClick={closeLightbox}
-          onTouchStart={(e) => {
-            touchStartXRef.current = e.touches[0].clientX;
-          }}
-          onTouchEnd={(e) => {
-            const startX = touchStartXRef.current;
-            touchStartXRef.current = null;
-            if (startX == null) return;
-            const deltaX = e.changedTouches[0].clientX - startX;
-            // 40px threshold keeps an ordinary tap-to-close from being
-            // misread as a swipe.
-            if (Math.abs(deltaX) < 40) return;
-            if (deltaX < 0) lightboxNext();
-            else lightboxPrev();
-          }}
-        >
-          <div className="flex items-center justify-between p-4 text-white">
-            <span className="text-caption font-semibold">
-              {lightbox.index + 1} / {lightbox.images.length}
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                closeLightbox();
-              }}
-              autoFocus
-              aria-label="Close"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* min-h-0 lets this shrink to the screen, so a tall (vertical) photo fits instead of overflowing.
-              Taps on the empty space around the photo fall through to the backdrop and close the viewer. */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              {...optimizedImg(lightbox.images[lightbox.index], '100vw', { maxWidth: 1920, quality: 80 })}
-              onError={fallBackToOriginal(lightbox.images[lightbox.index])}
-              alt={`${cafe.name} enlarged photo ${lightbox.index + 1}`}
-              className="max-h-full max-w-full select-none object-contain"
-              onClick={(e) => e.stopPropagation()}
-              draggable={false}
-            />
-
-            {lightbox.images.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    lightboxPrev();
-                  }}
-                  aria-label="Previous photo"
-                  className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    lightboxNext();
-                  }}
-                  aria-label="Next photo"
-                  className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </button>
-              </>
-            )}
-          </div>
-          {lightbox.images.length > 1 && (
-            <div className="pb-5" onClick={(e) => e.stopPropagation()}>
-              <Dots
-                total={lightbox.images.length}
-                current={lightbox.index}
-                onPick={(i) => setLightbox((prev) => ({ ...prev, index: i }))}
-              />
-            </div>
-          )}
-        </div>
+        <PhotoViewer
+          images={lightbox.images}
+          index={lightbox.index}
+          onIndex={(i) => setLightbox((prev) => ({ ...prev, index: i }))}
+          onClose={closeLightbox}
+          label={cafe.name}
+        />
       )}
     </div>
   );
