@@ -44,6 +44,12 @@ from app.models.cafe import Cafe, VerificationStatus
 from app.models.hardware_tier import HardwareTier
 
 MIN_INDEXABLE_CAFES = 2
+# Locality (area) pages: the original rule applies (2+ listed cafés). DECISION 2026-11-28: no new indexing
+# restriction, and no existing locality page is noindexed, until the locality-guide system is approved
+# (docs/seo/2026-11-28-expansion). The "2 bookable cafés" rule approved earlier was withdrawn. Set this to 2
+# only if a future, separately approved change wants it; AREA_INDEX_GRANDFATHERED then keeps named pages indexed.
+MIN_INDEXABLE_BOOKABLE_AREA = 0
+AREA_INDEX_GRANDFATHERED: set[str] = set()
 PRICE_BUCKETS = (100, 150, 200, 250, 300)
 NEARBY_KM = 15
 NEARBY_LIMIT = 6
@@ -112,6 +118,7 @@ class CafeFacts:
     min_price: Optional[float]
     closing: Optional[time]
     coords: Optional[tuple[float, float]]
+    bookable: bool = False  # has an active, priced setup: a real booking can be made
     facets: dict[str, Facet] = field(default_factory=dict)
     games: list[str] = field(default_factory=list)
     gpus: list[str] = field(default_factory=list)
@@ -218,6 +225,7 @@ class SeoService:
                 id=c.id, name=c.name, slug=c.slug, city_slug=slugify(c.city), city_raw=c.city.strip(),
                 min_price=min((float(t.price_per_hour) for t in ts), default=None),
                 closing=c.closing_time,
+                bookable=bool(ts),
                 coords=(float(c.latitude), float(c.longitude)) if c.latitude is not None and c.longitude is not None else None,
             )
 
@@ -263,7 +271,10 @@ class SeoService:
         return raw if raw != raw.lower() else raw.title()
 
     @staticmethod
-    def _eligibility(matched: int, city_total: int) -> bool:
+    def _eligibility(matched: int, city_total: int, facet: Optional[Facet] = None, bookable: int = 0) -> bool:
+        if MIN_INDEXABLE_BOOKABLE_AREA and facet is not None and facet.type == "area" and facet.slug not in AREA_INDEX_GRANDFATHERED:
+            if bookable < MIN_INDEXABLE_BOOKABLE_AREA:
+                return False
         return matched >= MIN_INDEXABLE_CAFES and matched < city_total
 
     def _facet_pages(self, city_cafes: list[CafeFacts]) -> list[tuple[Facet, list[CafeFacts]]]:
@@ -287,7 +298,7 @@ class SeoService:
         kept_by_set: dict[frozenset, str] = {}
         result: dict[str, str] = {}
         eligible = [
-            (f, m) for f, m in self._facet_pages(city_cafes) if self._eligibility(len(m), len(city_cafes))
+            (f, m) for f, m in self._facet_pages(city_cafes) if self._eligibility(len(m), len(city_cafes), f, sum(1 for c in m if c.bookable))
         ]
         for facet, matched in sorted(eligible, key=lambda fm: self._specificity(fm[0])):
             key = frozenset(c.id for c in matched)

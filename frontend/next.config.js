@@ -101,6 +101,21 @@ const nextConfig = {
     // cache optimized copies for 30 days.
     minimumCacheTTL: 2592000,
   },
+  // Private screens say "do not index" in the response itself, so they stay out of search even if a
+  // crawler ignores robots.txt, or robots.txt changes. (robots.txt only asks crawlers not to fetch;
+  // this header is what tells them not to list a page they did fetch.) Login still protects the data.
+  async headers() {
+    const privatePaths = [
+      '/admin', '/owner', '/profile', '/notifications', '/achievements', '/bookings',
+      '/login', '/register', '/forgot-password', '/reset-password', '/accept-invitation', '/debug',
+    ];
+    return privatePaths.flatMap((p) =>
+      [p, `${p}/:path*`].map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
+      })),
+    );
+  },
   async redirects() {
     // The page was called Rewards before it became Achievements.
     return [
@@ -112,6 +127,8 @@ const nextConfig = {
       // Paths with a dot are files in public/challenges/ (photos, video): never redirected.
       { source: '/challenges/:path([^.]*)', destination: '/challenge/:path', permanent: false },
       // Search-friendly names for the two GTA 6 questions people ask most; the real pages keep one URL each.
+      // "PS5" is how people say it; the page for PlayStation cafés lives at /playstation.
+      { source: '/cafes/:city/ps5', destination: '/cafes/:city/playstation', permanent: true },
       { source: '/play-gta-6-in-hyderabad', destination: '/gta6/hyderabad', permanent: true },
       { source: '/play-gta-6-without-ps5', destination: '/gta6/without-ps5', permanent: true },
     ];

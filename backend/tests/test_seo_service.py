@@ -192,8 +192,9 @@ async def test_cue_sports_share_one_page_and_lead_names_count(async_client, db_s
 async def test_area_pages_from_locality(async_client, db_session):
     city = f"Areatown{uuid4().hex[:6]}"
     slug = city.lower()
-    await _venue(db_session, city, "BOUNCE Bowling ", area="Kompally", lead=True)
-    await _venue(db_session, city, "Wild Gaming", area="Kompally", lead=True)
+    # Two bookable cafés (they have priced setups) make a locality page indexable.
+    await _venue(db_session, city, "BOUNCE Bowling ", area="Kompally", kinds=["Bowling Lane"])
+    await _venue(db_session, city, "Wild Gaming", area="Kompally", kinds=["VR"])
     await _venue(db_session, city, "Elsewhere", area="Alwal", kinds=["English Snooker Table"])
     await _venue(db_session, city, "Long Address", area="2nd Floor, Some Building, Road No 5", kinds=["VR"])
 
@@ -206,3 +207,16 @@ async def test_area_pages_from_locality(async_client, db_session):
     # One venue in an area is too thin to index; a full address line is not an area.
     assert f"/cafes/{slug}/alwal" not in pages
     assert not any("2nd-floor" in p for p in pages)
+
+
+@pytest.mark.asyncio
+async def test_area_page_indexable_with_two_listed_cafes(async_client, db_session):
+    """No new restriction (2026-11-28): two listed "Booking Soon" cafés still make a locality page indexable."""
+    city = f"Listedtown{uuid4().hex[:6]}"
+    slug = city.lower()
+    await _venue(db_session, city, "Lead One", area="Madhapur", lead=True)
+    await _venue(db_session, city, "Lead Two", area="Madhapur", lead=True)
+    await _venue(db_session, city, "Elsewhere", area="Alwal", kinds=["VR"])
+
+    page = (await async_client.get("/api/v1/seo/page", params={"city": slug, "facet": "madhapur"})).json()["data"]
+    assert len(page["cafeIds"]) == 2 and page["index"] is True

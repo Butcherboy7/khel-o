@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { GTA6_PLACES, GTA6_RELEASE } from '@/constants/gta6';
+import { GTA6_CITY_SLUGS, GTA6_PLACES, GTA6_RELEASE, isGta6CityIndexable } from '@/constants/gta6';
 import { GTA6_INTENT_BY_SLUG, withPrice } from '@/constants/gta6Intents';
 import { Gta6SearchPage } from '@/components/gta6/Gta6SearchPage';
+import { Gta6NoCafePage } from '@/components/gta6/Gta6NoCafePage';
 import { getGta6Cafes, type Gta6Cafe } from '@/lib/gta6Live';
 import { getPublicEnv } from '@/lib/runtimeEnv';
+import { withFirstBookingFee } from '@/lib/pricing';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
@@ -53,18 +55,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const intent = GTA6_INTENT_BY_SLUG[slug];
   let title: string;
   let description: string;
+  let indexable = true;
   if (intent) {
     const min = minPrice(await getGta6Cafes());
     title = withPrice(intent.title, min);
     description = withPrice(intent.description, min);
   } else if (GTA6_PLACES[slug]) {
-    const { inPlace, where, min, elsewhere } = await placeView(slug);
+    const { inPlace, where, min } = await placeView(slug);
     title = inPlace.length
       ? `${min != null ? `GTA 6 in ${where} from ₹${min}/hr` : `Play GTA 6 in ${where}`}: ${plural(inPlace.length, 'PS5 Café', 'PS5 Cafés')}, Book Now`
-      : `GTA 6 in ${where}: Find a PS5 Café or Ask Us to Bring One`;
+      : `GTA 6 in ${where}: No KHEL-O Café Yet, Ask Us to Add One`;
+    // A city with no café says so. It never advertises another city's cafés or prices.
     description = inPlace.length
       ? `${min != null ? `Playing GTA 6 from ₹${min} per hour.` : 'GTA 6 is out.'} Play it at a PS5 gaming café in ${where}. See hours and photos, book in a minute on KHEL-O, walk in with a QR pass.`
-      : `GTA 6 is out on PS5 and Xbox. No KHEL-O café in ${where} yet: message us and we'll bring one near you.${elsewhere.length ? ` Live now in ${elsewhere.join(', ')}${min != null ? ` from ₹${min}/hr` : ''}.` : ''}`;
+      : `GTA 6 is out on PS5 and Xbox. KHEL-O has no listed café in ${where} yet. Tell us a PS5 café there and we will ask the owner to join.`;
+    indexable = isGta6CityIndexable(slug, inPlace.length);
   } else {
     return { title: 'Not found' };
   }
@@ -73,7 +78,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: { absolute: `${title} | KHEL-O` },
     description,
     alternates: { canonical: `/gta6/${slug}`, languages: { 'en-IN': url } },
-    robots: { index: true, follow: true },
+    // Intent pages and cities with a live café are indexable. A city without one is `noindex, follow`
+    // (lead capture only) unless it is on the individual-review list in constants/gta6.ts.
+    robots: { index: indexable, follow: true },
     openGraph: { title, description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: 'Play GTA 6 at a KHEL-O PS5 café' }] },
     twitter: { card: 'summary_large_image', title, description, images: ['/og/khelo-share.png'] },
   };
@@ -106,31 +113,27 @@ export default async function Gta6SlugPage({ params }: PageProps) {
   if (!GTA6_PLACES[slug]) notFound();
   const { place, all, inPlace, where, min, elsewhere } = await placeView(slug);
   const has = inPlace.length > 0;
+
+  // No café here: a plain lead-capture page. It lists nothing from another city.
+  if (!has) {
+    const liveCitySlugs = GTA6_CITY_SLUGS.filter((s) => GTA6_PLACES[s].cities.some((n) => elsewhere.some((e) => e.toLowerCase() === n.toLowerCase())));
+    return <Gta6NoCafePage slug={slug} where={where} placeCities={place.cities} liveCitySlugs={liveCitySlugs} />;
+  }
+
   return (
     <Gta6SearchPage
       path={`/gta6/${slug}`}
-      cafes={has ? inPlace : all}
-      h1={has ? `Play GTA 6 in ${where}` : `GTA 6 in ${where}`}
-      line={
-        has
-          ? `${plural(inPlace.length, 'PS5 café', 'PS5 cafés')}${min != null ? ` from ₹${min}/hr` : ''}. Book in a minute, walk in with a QR pass.`
-          : `No café in ${where} yet. ${elsewhere.length ? `${elsewhere.join(', ')} ${elsewhere.length === 1 ? 'is' : 'are'} live below. ` : ''}Tap below and we'll bring one to you.`
-      }
+      cafes={inPlace}
+      h1={`Play GTA 6 in ${where}`}
+      line={`${plural(inPlace.length, 'PS5 café', 'PS5 cafés')}${min != null ? ` from ₹${min}/hr` : ''}. Book in a minute, walk in with a QR pass.`}
       place={where}
       placeCities={slug === 'india' ? all.map((c) => c.city) : place.cities}
       crumb={where}
-      answerTitle={has ? `How to play GTA 6 in ${where}` : `Bring GTA 6 to ${where}`}
-      answer={
-        has
-          ? [
-              `GTA 6 is out on PS5 and Xbox, not PC. If you don't own a console, play it at a PS5 gaming café in ${where}: pick a café above, choose a time and pay online.`,
-              'Show your QR pass at the desk and play. Your first KHEL-O booking has no booking fee.',
-            ]
-          : [
-              `KHEL-O doesn't have a GTA 6 café in ${where} yet. Message us on WhatsApp with your area: we find a PS5 café near you, get it on KHEL-O, and tell you when you can book.`,
-              'Meanwhile, join the KHEL-O gamer community to find people to play with. We play Valorant, GTA 6 and more.',
-            ]
-      }
+      answerTitle={`How to play GTA 6 in ${where}`}
+      answer={[
+        `GTA 6 is out on PS5 and Xbox, not PC. If you don't own a console, play it at a PS5 gaming café in ${where}: pick a café above, choose a time and pay online.`,
+        withFirstBookingFee('Show your QR pass at the desk and play.{firstBookingFee}'),
+      ]}
       faq={placeFaq(where, inPlace, min, elsewhere)}
       source={`gta6-${slug}`}
     />

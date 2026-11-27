@@ -386,6 +386,7 @@ class CafeRepository(BaseRepository[Cafe]):
                 "slug": c.slug,
                 "name": c.name,
                 "address_line2": c.address_line2,
+                "updated_at": c.updated_at,
                 "city": c.city,
                 "state": c.state,
                 "latitude": c.latitude,

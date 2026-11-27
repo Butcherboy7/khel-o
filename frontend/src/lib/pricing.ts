@@ -72,3 +72,14 @@ export const FIRST_BOOKING_OFFER_ENDS = Date.parse('2026-11-30T23:59:59+05:30');
 export function firstBookingOfferLive(now: number = Date.now()): boolean {
   return now <= FIRST_BOOKING_OFFER_ENDS;
 }
+
+/**
+ * Copy that mentions the offer goes through this, so it disappears on its own after the end date
+ * instead of advertising a fee waiver that is gone. Put `{firstBookingFee}` where the sentence
+ * would go (after a full stop, with no leading space); it becomes " Your first KHEL-O booking has
+ * no booking fee." while the offer runs and "" afterwards. Pages that use it render on every
+ * request (`force-dynamic`), so the switch needs no redeploy.
+ */
+export function withFirstBookingFee(text: string, now: number = Date.now()): string {
+  return text.replace(/\{firstBookingFee\}/g, firstBookingOfferLive(now) ? ' Your first KHEL-O booking has no booking fee.' : '');
+}

@@ -8,6 +8,8 @@
  * - No claims about GTA 6's own online modes, PC or cloud versions beyond "PS5 and Xbox at launch".
  * - Prices, cafés and hours come from the live listings at render time, never from here.
  */
+import { withFirstBookingFee } from '@/lib/pricing';
+
 export type Gta6Sort = 'price' | 'late' | 'early';
 
 export interface Gta6Intent {
@@ -210,7 +212,7 @@ export const GTA6_INTENTS: Gta6Intent[] = [
       },
       {
         question: 'What is the cheapest way to play GTA 6?',
-        answer: 'If you do not own a PS5, paying by the hour at a gaming café is usually cheaper than buying a console and the game for a few sessions. Cafés on KHEL-O start from ₹{price} an hour, and your first KHEL-O booking has no booking fee.',
+        answer: 'If you do not own a PS5, paying by the hour at a gaming café is usually cheaper than buying a console and the game for a few sessions. Cafés on KHEL-O start from ₹{price} an hour.{firstBookingFee}',
       },
       {
         question: 'How can I contact KHEL-O to find a GTA 6 café?',
@@ -228,7 +230,7 @@ export const GTA6_INTENTS: Gta6Intent[] = [
     sort: 'price',
     body: [
       'Cafés charge by the hour for a PS5 with GTA 6. The price on each card is what you pay per hour; the café page shows the total before you pay.',
-      'Your first KHEL-O booking has no booking fee, and offers are applied for you at checkout.',
+      'Offers that apply are added for you at checkout.{firstBookingFee}',
     ],
     faq: [
       {
@@ -241,7 +243,7 @@ export const GTA6_INTENTS: Gta6Intent[] = [
       },
       {
         question: 'What is the cheapest way to experience GTA 6?',
-        answer: 'Paying by the hour at a PS5 gaming café. Cafés on KHEL-O start from ₹{price} an hour and show their price before you pay, so you can pick the cheapest one near you. Your first KHEL-O booking has no booking fee.',
+        answer: 'Paying by the hour at a PS5 gaming café. Cafés on KHEL-O start from ₹{price} an hour and show their price before you pay, so you can pick the cheapest one near you.{firstBookingFee}',
       },
     ],
   },
@@ -301,4 +303,9 @@ export const GTA6_INTENTS: Gta6Intent[] = [
 
 export const GTA6_INTENT_BY_SLUG: Record<string, Gta6Intent> = Object.fromEntries(GTA6_INTENTS.map((i) => [i.slug, i]));
 
-export const withPrice = (text: string, price: number | null) => (price != null ? text.replace(/\{price\}/g, String(price)) : text.replace(/ from ₹\{price\}(\/hr| an hour| each)?/g, '').replace(/₹\{price\}/g, 'a fair hourly price'));
+export const withPrice = (text: string, price: number | null) =>
+  withFirstBookingFee(
+    price != null
+      ? text.replace(/\{price\}/g, String(price))
+      : text.replace(/ from ₹\{price\}(\/hr| an hour| each)?/g, '').replace(/₹\{price\}/g, 'a fair hourly price'),
+  );

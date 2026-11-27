@@ -1,0 +1,332 @@
+{
+ "Gachibowli": {
+  "lat": 17.4436222,
+  "lon": 78.3519638,
+  "osm": "Gachibowli, Ward 105 Gachibowli, Greater Hyderabad Municipal Corporation West Zo"
+ },
+ "Madhapur": {
+  "lat": 17.4408924,
+  "lon": 78.3916304,
+  "osm": "Madhapur, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, "
+ },
+ "Kondapur": {
+  "lat": 17.4587912,
+  "lon": 78.3730556,
+  "osm": "Kondapur, Ward 107 Madhapur, Greater Hyderabad Municipal Corporation West Zone, "
+ },
+ "HITEC City": {
+  "lat": 17.4490055,
+  "lon": 78.3831376,
+  "osm": "HITEC City, Cyber Towers - Madhapur Main Road, Vittal Rao Nagar, Madhapur, Ward "
+ },
+ "Kukatpally": {
+  "lat": 17.4930841,
+  "lon": 78.4054408,
+  "osm": "Kukatpally, Ward 122 Vivekananda Nagar Colony, Greater Hyderabad Municipal Corpo"
+ },
+ "KPHB Colony": {
+  "lat": 17.4938025,
+  "lon": 78.4017651,
+  "osm": "KPHB Colony, Nizampet - JNTU Road Mumbai Highway, Satavahana Nagar, Ward 123 Hyd"
+ },
+ "Kompally": {
+  "lat": 17.5354868,
+  "lon": 78.5096979,
+  "osm": "Bolarum to Kompally Road, Brindavan Colony, Bolarum, Ward 133 Macha Bolarum, Gre"
+ },
+ "Bowenpally": {
+  "lat": 17.463161,
+  "lon": 78.4725389,
+  "osm": "Bowenpally, Balanagar Main Road, Vayu Nagar, Rasoolpura, Tirumalagiri mandal, Hy"
+ },
+ "Maisammaguda": {
+  "lat": 17.5622944,
+  "lon": 78.4538019,
+  "osm": "maisammaguda, Pochamma Temple Road, Medchal mandal, Medchal–Malkajgiri, Telangan"
+ },
+ "Begumpet": {
+  "lat": 17.446195,
+  "lon": 78.463016,
+  "osm": "Begumpet, Ward 149 Begumpet, Greater Hyderabad Municipal Corporation North Zone,"
+ },
+ "Dilsukhnagar": {
+  "lat": 17.3684307,
+  "lon": 78.5234283,
+  "osm": "Dilsukhnagar, Vijaywada Highway, Madhurapuri, Gaddiannaram, Ward 23 Gaddiannaram"
+ },
+ "Sainikpuri": {
+  "lat": 17.4892154,
+  "lon": 78.5424889,
+  "osm": "Sainikpuri, Ward 1 Kapra, Greater Hyderabad Municipal Corporation East Zone, Hyd"
+ },
+ "Banjara Hills": {
+  "lat": 17.4177464,
+  "lon": 78.4399014,
+  "osm": "Banjara Hills, Ward 92 Venkateshwara Colony, Greater Hyderabad Municipal Corpora"
+ },
+ "Jubilee Hills": {
+  "lat": 17.4308362,
+  "lon": 78.4102882,
+  "osm": "Jubilee Hills, Ward 95 Jubilee Hills, Greater Hyderabad Municipal Corporation Ce"
+ },
+ "Secunderabad": {
+  "lat": 17.4337246,
+  "lon": 78.5006827,
+  "osm": "Secunderabad, Hyderabad, Telangana, 500003, India"
+ },
+ "Ameerpet": {
+  "lat": 17.4375012,
+  "lon": 78.4482505,
+  "osm": "Ameerpet, Ward 98 Ameerpet, Greater Hyderabad Municipal Corporation Central Zone"
+ },
+ "SR Nagar": {
+  "lat": 17.4452312,
+  "lon": 78.4449117,
+  "osm": "SR Nagar, Ward 98 Ameerpet, Greater Hyderabad Municipal Corporation Central Zone"
+ },
+ "Miyapur": {
+  "lat": 17.4981608,
+  "lon": 78.3567628,
+  "osm": "Miyapur, Ward 108 Miyapur, Greater Hyderabad Municipal Corporation West Zone, Hy"
+ },
+ "Chandanagar": {
+  "lat": 17.4872976,
+  "lon": 78.3322142,
+  "osm": "Chandanagar, MMTS Road, HUDA Colony, Chandanagar, Ward 109 Hafeezpet, Greater Hy"
+ },
+ "Lingampally": {
+  "lat": 17.4881832,
+  "lon": 78.316112,
+  "osm": "Lingampally, Ward 106 Serilingampally, Greater Hyderabad Municipal Corporation W"
+ },
+ "Nizampet": {
+  "lat": 17.4945061,
+  "lon": 78.4000017,
+  "osm": "Nizampet - JNTU Road Mumbai Highway, KPHB Colony, Ward 115 Balaji Nagar, Greater"
+ },
+ "Bachupally": {
+  "lat": 17.536648,
+  "lon": 78.3644736,
+  "osm": "akashra junior college, bachupally, Nizampet Road, Nizampet, Bachupally mandal, "
+ },
+ "Manikonda": {
+  "lat": 17.3999951,
+  "lon": 78.3861689,
+  "osm": "Puppalaguda village, Manikonda, Ibrahim Bagh, Hyderabad, Gandipet mandal, Ranga "
+ },
+ "Narsingi": {
+  "lat": 17.3896818,
+  "lon": 78.3559567,
+  "osm": "Narsingi-4, Service Road, Narsingi, Manchirevula, Gandipet mandal, Ranga Reddy, "
+ },
+ "Financial District": {
+  "lat": 17.4042541,
+  "lon": 78.3305213,
+  "osm": "Amazon Development Centre India Pvt. Ltd. (HYD20), 107/P, Golden Mile Extention "
+ },
+ "Nanakramguda": {
+  "lat": 17.4217796,
+  "lon": 78.3379784,
+  "osm": "Nanakramguda, Ward 105 Gachibowli, Greater Hyderabad Municipal Corporation West "
+ },
+ "Tolichowki": {
+  "lat": 17.4002904,
+  "lon": 78.4118051,
+  "osm": "Tolichowki, Ward 94 Shaikpet, Greater Hyderabad Municipal Corporation Central Zo"
+ },
+ "Mehdipatnam": {
+  "lat": 17.3942627,
+  "lon": 78.4342514,
+  "osm": "Mehdipatnam, Ward 70 Mehdipatnam, Greater Hyderabad Municipal Corporation Centra"
+ },
+ "Attapur": {
+  "lat": 17.3672244,
+  "lon": 78.4307278,
+  "osm": "Attapur, Ward 61 Attapur, Greater Hyderabad Municipal Corporation South Zone, Hy"
+ },
+ "Rajendranagar": {
+  "lat": 17.3346211,
+  "lon": 78.40868,
+  "osm": "TGSRTC Bus Depot , Rajendranagar, Budvel, Ward 60 Rajendra Nagar, Greater Hydera"
+ },
+ "Shamshabad": {
+  "lat": 17.2572593,
+  "lon": 78.3451024,
+  "osm": "Sri Sita Rama Chandra Swami Temple, 784W+V4G, Nagarguda - Shamshabad Rd, Near Ra"
+ },
+ "LB Nagar": {
+  "lat": 17.3501617,
+  "lon": 78.5510938,
+  "osm": "LB Nagar, Ward 18 Lingojiguda, Greater Hyderabad Municipal Corporation East Zone"
+ },
+ "Uppal": {
+  "lat": 17.4025091,
+  "lon": 78.5612562,
+  "osm": "Uppal, Ward 7 Chilka Nagar, Greater Hyderabad Municipal Corporation East Zone, H"
+ },
+ "Habsiguda": {
+  "lat": 17.4154761,
+  "lon": 78.5426918,
+  "osm": "Habsiguda, Ward 8 Habsiguda, Greater Hyderabad Municipal Corporation East Zone, "
+ },
+ "Tarnaka": {
+  "lat": 17.4285479,
+  "lon": 78.5379433,
+  "osm": "Tarnaka, lane number 5, Hanuman Nagar Colony, Marredpally mandal, Greater Hydera"
+ },
+ "Nacharam": {
+  "lat": 17.4284936,
+  "lon": 78.5528098,
+  "osm": "Nacharam, Ward 6 Nacharam, Greater Hyderabad Municipal Corporation East Zone, Hy"
+ },
+ "Malkajgiri": {
+  "lat": 17.4511764,
+  "lon": 78.5368997,
+  "osm": "Malkajgiri, Hyderabad, Malkajgiri mandal, Medchal–Malkajgiri, Telangana, 500047,"
+ },
+ "Alwal": {
+  "lat": 17.5022292,
+  "lon": 78.5088584,
+  "osm": "Alwal, Ward 134 Alwal, Greater Hyderabad Municipal Corporation North Zone, Hyder"
+ },
+ "Himayatnagar": {
+  "lat": 17.4039821,
+  "lon": 78.4881942,
+  "osm": "Himayatnagar mandal, Hyderabad, Telangana, India"
+ },
+ "Abids": {
+  "lat": 17.3894783,
+  "lon": 78.477182,
+  "osm": "Abids, Ward 77 Jambagh, Greater Hyderabad Municipal Corporation Central Zone, Hy"
+ },
+ "Koti": {
+  "lat": 17.3847309,
+  "lon": 78.4836642,
+  "osm": "Koti, Ward 77 Jambagh, Greater Hyderabad Municipal Corporation Central Zone, Hyd"
+ },
+ "Charminar": {
+  "lat": 17.3616024,
+  "lon": 78.4746421,
+  "osm": "Charminar, Charminar Circle, Laad Bazaar, Khilwat, Ward 49 Ghansi Bazar, Greater"
+ },
+ "Santosh Nagar": {
+  "lat": 17.3477116,
+  "lon": 78.5043699,
+  "osm": "Santosh Nagar, Ward 39 Santhosh Nagar, Greater Hyderabad Municipal Corporation S"
+ },
+ "Chanda Nagar": {
+  "lat": 17.4534764,
+  "lon": 78.3943669,
+  "osm": "FinTown, 2 nd floor plot no-658, Survey of India Colony Chanda Naik Nagar, HITEC"
+ },
+ "Panjagutta": {
+  "lat": 17.4254245,
+  "lon": 78.4517519,
+  "osm": "Panjagutta, Ward 91 Khairatabad, Greater Hyderabad Municipal Corporation Central"
+ },
+ "Somajiguda": {
+  "lat": 17.4255053,
+  "lon": 78.4585197,
+  "osm": "Somajiguda, Ward 97 Somajiguda, Greater Hyderabad Municipal Corporation Central "
+ },
+ "Kothapet": {
+  "lat": 17.3750102,
+  "lon": 78.540604,
+  "osm": "ZPHS, kothapet, Maruthi Nagar Road, Ward 21 Kothapet, Greater Hyderabad Municipa"
+ },
+ "Vanasthalipuram": {
+  "lat": 17.3303179,
+  "lon": 78.568278,
+  "osm": "Vanasthalipuram, Hayathnagar mandal, Greater Hyderabad Municipal Corporation Eas"
+ },
+ "Hayathnagar": {
+  "lat": 17.3281147,
+  "lon": 78.6045399,
+  "osm": "Hayathnagar mandal, Greater Hyderabad Municipal Corporation East Zone, Hyderabad"
+ },
+ "Balanagar": {
+  "lat": 17.4768224,
+  "lon": 78.4219645,
+  "osm": "Balanagar, Kukkatpally Main Road - Mumbai Highway, Habeeb Nagar, Ward 115 Balaji"
+ },
+ "Jeedimetla": {
+  "lat": 17.519687,
+  "lon": 78.4468876,
+  "osm": "Jeedimetla (Basthi Dawakhana), Jeedimetla Main Road, IDA Jeedimetla, Ward 130 Su"
+ },
+ "Suchitra": {
+  "lat": 17.5022569,
+  "lon": 78.4837671,
+  "osm": "Suchitra Road, Kistamma Enclave, Alwal, Ward 134 Alwal, Greater Hyderabad Munici"
+ },
+ "Gajularamaram": {
+  "lat": 17.5271759,
+  "lon": 78.4200077,
+  "osm": "Gajularamaram, Ward 125 Gajularamaram, Greater Hyderabad Municipal Corporation N"
+ },
+ "Medchal": {
+  "lat": 17.3630295,
+  "lon": 78.5768953,
+  "osm": "Geological Survey of India Training Institute, Ward 11 Nagole, Greater Hyderabad"
+ },
+ "ECIL": {
+  "lat": 17.4638135,
+  "lon": 78.576092,
+  "osm": "Sainikpuri-ECIL Main Road, Kushaiguda, Ward 3 Cherlapally, Greater Hyderabad Mun"
+ },
+ "Kachiguda": {
+  "lat": 17.3900402,
+  "lon": 78.4946205,
+  "osm": "Ward 80 Kachiguda, Greater Hyderabad Municipal Corporation Central Zone, Hyderab"
+ },
+ "Musheerabad": {
+  "lat": 17.4191423,
+  "lon": 78.4985732,
+  "osm": "Musheerabad, Zamistanpur, Ward 88 Bholakpur, Greater Hyderabad Municipal Corpora"
+ },
+ "Amberpet": {
+  "lat": 17.3861776,
+  "lon": 78.5114709,
+  "osm": "Amberpet mandal, Hyderabad, Telangana, India"
+ },
+ "Sanath Nagar": {
+  "lat": 17.4522594,
+  "lon": 78.4446705,
+  "osm": "Sanath Nagar, Ward 100 Sanath Nagar, Greater Hyderabad Municipal Corporation Cen"
+ },
+ "Moosapet": {
+  "lat": 17.4685307,
+  "lon": 78.4206695,
+  "osm": "Moosapet, Ward 117 Moosapet, Greater Hyderabad Municipal Corporation West Zone, "
+ },
+ "Yousufguda": {
+  "lat": 17.4387499,
+  "lon": 78.4279866,
+  "osm": "Yousufguda, Ward 99 Vengal Rao Nagar, Greater Hyderabad Municipal Corporation Ce"
+ },
+ "Madinaguda": {
+  "lat": 17.4917948,
+  "lon": 78.342306,
+  "osm": "Madinaguda, Ward 109 Hafeezpet, Greater Hyderabad Municipal Corporation West Zon"
+ },
+ "Pragathi Nagar": {
+  "lat": 17.5200154,
+  "lon": 78.3968876,
+  "osm": "Pragathi Nagar, Bachupally mandal, Greater Hyderabad Municipal Corporation North"
+ },
+ "Hafeezpet": {
+  "lat": 17.4834409,
+  "lon": 78.3611316,
+  "osm": "Hafeezpet, Ward 107 Madhapur, Greater Hyderabad Municipal Corporation West Zone,"
+ },
+ "Kothaguda": {
+  "lat": 17.458705,
+  "lon": 78.3638803,
+  "osm": "Kothaguda, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone,"
+ },
+ "Gandipet": {
+  "lat": 17.4042541,
+  "lon": 78.3305213,
+  "osm": "Amazon Development Centre India Pvt. Ltd. (HYD20), 107/P, Golden Mile Extention "
+ }
+}

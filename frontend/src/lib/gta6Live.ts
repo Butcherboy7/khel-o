@@ -41,6 +41,8 @@ function toCafe(d: DropListItem): Gta6Cafe {
     area: areaFrom(d.cafe.address, d.cafe.city),
     city: d.cafe.city,
     photo: GTA6_CARD_PHOTOS[d.cafe.id] ?? d.cafe.photo ?? d.coverImageUrl ?? null,
+    // What the player pays per hour: the café's price with KHEL-O's ₹1 drop (same rule as checkout and the café page),
+    // so ₹180 configured shows as ₹179 everywhere and never as 180 on one page and 179 on another.
     price: customerPrice(Math.round(d.pricePerHour)),
     opens: hhmm(d.cafe.openingTime),
     closes: hhmm(d.cafe.closingTime),

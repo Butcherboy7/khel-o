@@ -18,13 +18,28 @@ const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 // bailed out to client rendering, so crawlers got a skeleton with no heading.
 export const dynamic = 'force-dynamic';
 
+// Brand first. The same words are the Open Graph and Twitter title and the site-wide default in
+// app/layout.tsx, so the title, the share card and the structured-data names all agree.
+const HOME_TITLE = 'KHEL-O: Gaming Café Discovery & Booking in Hyderabad';
+const HOME_DESCRIPTION =
+  'KHEL-O is a gaming café discovery and booking platform. Compare PS5, PC and VR cafés in Hyderabad, see live free slots, and book and pay online.';
+
 export const metadata: Metadata = {
-  title: { absolute: 'Pre-Book Gaming Cafés in Hyderabad: PS5, GTA 6, PC | KHEL-O' },
-  description:
-    'Pre-book a PS5, PC or VR slot at gaming cafés in Hyderabad. Play GTA 6, compare prices, see live availability and pay online. No calling ahead.',
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
   alternates: {
     canonical: '/',
   },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'KHEL-O',
+    url: SITE_URL,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: 'KHEL-O: book gaming cafés, snooker and bowling in Hyderabad' }],
+  },
+  twitter: { card: 'summary_large_image', title: HOME_TITLE, description: HOME_DESCRIPTION, images: ['/og/khelo-share.png'] },
 };
 
 // Public route (see (customer)/layout.tsx isPublicPath) — fetched server-side

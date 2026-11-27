@@ -122,6 +122,8 @@ class CafeListItem(BaseModel):
     name: str
     # The locality ("Kompally") when the café keeps one in its second address line.
     address_line2: Optional[str] = None
+    # When the café last changed (hours, prices, photos, details). Used for the sitemap's lastmod.
+    updated_at: Optional[datetime] = None
     city: str
     state: str
     latitude: Optional[float] = None
