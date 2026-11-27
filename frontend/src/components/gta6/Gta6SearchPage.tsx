@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { CustomerShell } from '@/components/layout/CustomerShell';
 import { ExploreScreen, loadExplore } from '@/components/customer/ExploreScreen';
 import { Gta6Block } from '@/components/gta6/Gta6Block';
+import { PlatformLine } from '@/components/seo/PlatformLine';
 import { FreePlayCard } from '@/components/gta6/FreePlayCard';
 import { ContactBlock } from '@/components/gta6/ContactBlock';
 import { CafeTable } from '@/components/gta6/CafeTable';
@@ -186,6 +187,7 @@ export async function Gta6SearchPage(p: Gta6SearchPageProps) {
         cafes={allCafes}
         cities={cities}
         top={
+          <>
           <Gta6Block
             cafes={p.cafes}
             heading={p.h1}
@@ -196,6 +198,8 @@ export async function Gta6SearchPage(p: Gta6SearchPageProps) {
             source={p.source}
             sort={p.sort}
           />
+          <PlatformLine className="mt-2" />
+          </>
         }
       >
         {after}

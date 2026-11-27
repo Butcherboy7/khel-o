@@ -3,6 +3,10 @@ import { CustomerShell } from '@/components/layout/CustomerShell';
 import { Gta6Block } from '@/components/gta6/Gta6Block';
 import { SuggestCafeForm } from '@/components/gta6/SuggestCafeForm';
 import { GTA6_PLACES } from '@/constants/gta6';
+import { PlatformLine } from '@/components/seo/PlatformLine';
+import { LiveInHyderabad } from '@/components/gta6/LiveInHyderabad';
+import { WhatsAppDemand } from '@/components/demand/WhatsAppDemand';
+import type { Gta6Cafe } from '@/lib/gta6Live';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
@@ -15,15 +19,18 @@ interface Gta6NoCafePageProps {
   placeCities: string[];
   /** Slugs of the cities that DO have a GTA 6 café live (e.g. ["hyderabad"]), for plain links only. */
   liveCitySlugs: string[];
+  /** The cafés live elsewhere (Hyderabad), shown in a clearly labelled strip so the visitor can still book. */
+  liveCafes: Gta6Cafe[];
 }
 
 /**
  * A GTA 6 city page for a city where KHEL-O has no café yet. It says so plainly and lets people
  * ask for one. It lists no café from another city and carries no café structured data: nothing
- * here claims availability that does not exist. The page is `noindex, follow` unless it is on the
- * review list (see constants/gta6.ts).
+ * here claims availability that does not exist. It stays indexed (decision 2026-11-28): these pages are the
+ * demand-capture entry for cities we have not reached. The live cafés sit in a strip labelled "Live in
+ * Hyderabad", so a visitor can still book today without being told Hyderabad is near them.
  */
-export function Gta6NoCafePage({ slug, where, placeCities, liveCitySlugs }: Gta6NoCafePageProps) {
+export function Gta6NoCafePage({ slug, where, placeCities, liveCitySlugs, liveCafes }: Gta6NoCafePageProps) {
   const path = `/gta6/${slug}`;
   const url = `${SITE_URL}${path}`;
   const jsonLd = [
@@ -60,6 +67,12 @@ export function Gta6NoCafePage({ slug, where, placeCities, liveCitySlugs }: Gta6
           placeCities={placeCities}
           source={`gta6-${slug}`}
         />
+
+        <PlatformLine />
+
+        <LiveInHyderabad cafes={liveCafes} elsewhere title="Live in Hyderabad: play GTA 6 today" />
+
+        <WhatsAppDemand ctx={{ place: where, platform: 'PS5', game: 'GTA 6', kind: 'no-cafe', source: `gta6-${slug}` }} />
 
         <section aria-labelledby="gta6-nocafe-h" className="flex max-w-[68ch] flex-col gap-3">
           <h2 id="gta6-nocafe-h" className="font-heading text-h2 text-text-primary text-balance">Bring GTA 6 to {where}</h2>

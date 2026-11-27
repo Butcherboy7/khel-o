@@ -117,7 +117,7 @@ export default async function Gta6SlugPage({ params }: PageProps) {
   // No café here: a plain lead-capture page. It lists nothing from another city.
   if (!has) {
     const liveCitySlugs = GTA6_CITY_SLUGS.filter((s) => GTA6_PLACES[s].cities.some((n) => elsewhere.some((e) => e.toLowerCase() === n.toLowerCase())));
-    return <Gta6NoCafePage slug={slug} where={where} placeCities={place.cities} liveCitySlugs={liveCitySlugs} />;
+    return <Gta6NoCafePage slug={slug} where={where} placeCities={place.cities} liveCitySlugs={liveCitySlugs} liveCafes={all} />;
   }
 
   return (

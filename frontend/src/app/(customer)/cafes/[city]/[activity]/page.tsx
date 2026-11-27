@@ -9,6 +9,9 @@ import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
 import { formatTime, hoursText, customerPrice, shownPriceRange } from '@/lib/format';
 import { cleanName } from '@/lib/venueKind';
 import { getPublicEnv } from '@/lib/runtimeEnv';
+import { LOCALITY_BY_SLUG } from '@/constants/hyderabadLocalities';
+import { LocalityBlock, LocalityGuidePage, localityFacts, localityMeta } from '@/components/locality/LocalityBlock';
+import { LocalityDirectory } from '@/components/locality/LocalityDirectory';
 
 /** The server's stats, with the price range taken from the cards on this page
  *  (deals and the ₹1 drop included) so the summary matches what's listed. */
@@ -48,6 +51,21 @@ const resolve = cache(async (citySlug: string, facetSlug: string) => {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { city, activity } = await params;
   const data = await resolve(city, activity);
+  if (!data && city === 'hyderabad' && activity === 'localities') {
+    const t = 'Gaming Cafés in Every Hyderabad Area | KHEL-O';
+    return { title: { absolute: t }, description: 'Pick your Hyderabad area and see the nearest gaming cafés you can book, with distances. Compare setups and prices on KHEL-O.', alternates: { canonical: '/cafes/hyderabad/localities' } };
+  }
+  if (!data && city === 'hyderabad' && LOCALITY_BY_SLUG[activity]) {
+    const loc = LOCALITY_BY_SLUG[activity];
+    const m = localityMeta(loc, await localityFacts(loc));
+    const url = `${SITE_URL}/cafes/hyderabad/${loc.slug}`;
+    return {
+      title: { absolute: `${m.title} | KHEL-O` },
+      description: m.description,
+      alternates: { canonical: `/cafes/hyderabad/${loc.slug}` },
+      openGraph: { title: m.title, description: m.description, url, images: [{ url: '/og/khelo-share.png', width: 1200, height: 630 }] },
+    };
+  }
   if (!data) return { title: 'Not found', robots: { index: false } };
 
   const { page, facet, cafes } = data;
@@ -84,7 +102,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function FacetPage({ params }: PageProps) {
   const { city: citySlug, activity: facetSlug } = await params;
   const data = await resolve(citySlug, facetSlug);
+  if (!data && citySlug === 'hyderabad' && facetSlug === 'localities') return <LocalityDirectory />;
+  if (!data && citySlug === 'hyderabad' && LOCALITY_BY_SLUG[facetSlug]) return <LocalityGuidePage loc={LOCALITY_BY_SLUG[facetSlug]} siteUrl={SITE_URL} />;
   if (!data) notFound();
+  const locality = data.facet.type === 'area' && citySlug === 'hyderabad' ? LOCALITY_BY_SLUG[facetSlug] : undefined;
+  const localityData = locality ? await localityFacts(locality) : null;
 
   const { page, facet, cafes } = data;
   const stats = withShownPrices(page.stats, cafes);
@@ -179,6 +201,8 @@ export default async function FacetPage({ params }: PageProps) {
                 : '; online booking coming soon.'}
           </p>
         </header>
+
+        {locality && localityData && <LocalityBlock loc={locality} facts={localityData} />}
 
         {/* At-a-glance facts computed from these cafés — what makes this page
             more than the city page with a word swapped. */}

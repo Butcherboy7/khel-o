@@ -1,0 +1,76 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { ChevronRight, Gamepad2 } from 'lucide-react';
+import { OpenNow } from '@/components/gta6/OpenNow';
+import { hoursLabel, type Gta6Cafe } from '@/lib/gta6Live';
+
+interface LiveInHyderabadProps {
+  cafes: Gta6Cafe[];
+  /** Headline. Default says it plainly: these are live in Hyderabad and bookable now. */
+  title?: string;
+  /** One line under the headline. */
+  note?: string;
+  /** True on a page about another place: the strip says outright that these are not local. */
+  elsewhere?: boolean;
+}
+
+/**
+ * The cafés a visitor can book today, one tap to Book. On a page about another city it is labelled
+ * "Live in Hyderabad" and is never called local or nearby. Built from the live GTA 6 listings, never typed.
+ */
+export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveInHyderabadProps) {
+  if (cafes.length === 0) return null;
+  const heading = title ?? 'Live in Hyderabad: book these cafés now';
+  const sub =
+    note ??
+    (elsewhere
+      ? 'These cafés are in Hyderabad, not in your city. If you can travel, book a slot and pay in a minute.'
+      : 'PS5 cafés taking bookings right now. Pick one, choose a time, pay.');
+  return (
+    <section aria-labelledby="live-hyd-h" className="overflow-hidden rounded-3xl border border-border bg-card shadow-card">
+      <div className="flex flex-col gap-1 border-b border-border bg-surface px-4 py-3 md:px-5">
+        <span className="inline-flex w-fit items-center gap-2 text-overline font-semibold uppercase tracking-wider text-text-secondary">
+          <span aria-hidden="true" className="gta6-live-dot h-1.5 w-1.5 rounded-full bg-[#2FB868]" />
+          {cafes.length} {cafes.length === 1 ? 'café' : 'cafés'} bookable today
+        </span>
+        <h2 id="live-hyd-h" className="font-heading text-h2 text-text-primary text-balance">{heading}</h2>
+        <p className="text-caption text-text-secondary">{sub}</p>
+      </div>
+      <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-3">
+        {cafes.map((c, i) => {
+          const hours = hoursLabel(c.opens, c.closes);
+          return (
+            <li key={c.id} className="bg-card">
+              <Link href={c.href} className="group flex h-full items-center gap-3 p-3 transition-colors hover:bg-surface md:p-4">
+                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-secondary">
+                  {c.photo ? (
+                    <Image src={c.photo} alt={`${c.name}, ${c.area ?? c.city}`} fill sizes="56px" className="object-cover" priority={i === 0} />
+                  ) : (
+                    <Gamepad2 aria-hidden="true" className="absolute inset-0 m-auto h-5 w-5 text-text-secondary" />
+                  )}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-heading text-body-emphasis font-bold text-text-primary group-hover:text-primary">{c.name}</span>
+                  <span className="truncate text-caption text-text-secondary">{[c.area, c.city].filter(Boolean).join(', ')}</span>
+                  <span className="text-caption text-text-secondary">
+                    <b className="font-data font-bold text-text-primary">₹{c.price}</b>/hr
+                    {hours ? (
+                      <>
+                        {' · '}
+                        <OpenNow opens={c.opens} closes={c.closes} hours={hours} />
+                      </>
+                    ) : null}
+                  </span>
+                </span>
+                <span className="btn-depth inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-xl bg-primary pl-4 pr-3 text-caption font-bold text-white">
+                  Book
+                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
