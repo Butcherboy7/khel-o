@@ -358,6 +358,19 @@ class PaymentService:
 
     create_payment_order = create_razorpay_order
 
+    async def _alert_admins_paid(self, booking) -> None:
+        """Buzz the admin phones: money came in. Best effort, never blocks the booking."""
+        try:
+            from app.models.cafe import Cafe
+            from app.services.admin_alerts import alert_admins
+            cafe = await self.payment_repo.db.get(Cafe, booking.cafe_id)
+            await alert_admins(
+                self.payment_repo.db, "Payment received",
+                f"Rs {int(booking.total_amount)} paid for {cafe.name if cafe else 'a café'} ({booking.booking_reference}).",
+                "/admin/bookings")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"admin paid alert failed: {exc}")
+
     async def verify_payment(self, payload: PaymentVerifyRequest, gamer_id: UUID) -> PaymentResponse:
         payment = await self.payment_repo.get_by_razorpay_order_id(payload.razorpay_order_id)
         if not payment:
@@ -508,6 +521,7 @@ class PaymentService:
         # Trigger confirmation email
         notifier = NotificationService()
         await notifier.send_booking_confirmation(self.payment_repo.db, booking.id)
+        await self._alert_admins_paid(booking)
 
         # In-app notification for the café owner
         await CafeNotifier().notify_cafe(
@@ -674,6 +688,7 @@ class PaymentService:
                             "qr_code_url": qr_url
                         })
                         await notifier.send_booking_confirmation(self.payment_repo.db, booking.id)
+                        await self._alert_admins_paid(booking)
                         # This path confirmed the booking but notified nobody —
                         # verify_payment did. A customer who closes the tab
                         # before verify returns (or any Razorpay retry) is

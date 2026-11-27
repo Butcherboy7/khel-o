@@ -247,9 +247,9 @@ export const GTA6_INTENTS: Gta6Intent[] = [
   },
   {
     slug: 'gaming-cafe',
-    title: 'GTA 6 Gaming Café Near Me: PS5 Cafés with GTA 6 from ₹{price}/hr',
+    title: 'GTA 6 Gaming Café Near Me: Play from ₹{price}/hr, Book in Minutes',
     description:
-      'Find a gaming café with GTA 6 near you. PS5 cafés on KHEL-O with GTA 6 ready, from ₹{price}/hr. See hours and photos, book online, walk in with a QR pass.',
+      'Playing GTA 6 from ₹{price} per hour. Find a gaming café with GTA 6 near you: PS5 cafés on KHEL-O with GTA 6 ready. See hours and photos, book online, walk in with a QR pass.',
     h1: 'Gaming cafés with GTA 6',
     line: 'PS5 cafés with GTA 6 ready to play. Photos, hours and price on every card.',
     body: [
@@ -277,9 +277,9 @@ export const GTA6_INTENTS: Gta6Intent[] = [
   },
   {
     slug: 'today',
-    title: 'Play GTA 6 Today: Book a PS5 Café Slot Now from ₹{price}/hr',
+    title: 'Play GTA 6 Today from ₹{price}/hr: Book a PS5 Café Slot Now',
     description:
-      'GTA 6 is out. Play it today at a PS5 gaming café: see which cafés are open now, book a slot in a minute on KHEL-O from ₹{price}/hr, and walk in.',
+      'Playing GTA 6 from ₹{price} per hour. Play it today at a PS5 gaming café: see which cafés are open now, book a slot in a minute on KHEL-O, and walk in.',
     h1: 'Play GTA 6 today',
     line: 'See who is open right now and book a slot in a minute.',
     body: [

@@ -8,17 +8,18 @@ import { GTA6_PLACES, GTA6_TOP_CITY_SLUGS } from '@/constants/gta6';
 import { Gta6SearchPage } from '@/components/gta6/Gta6SearchPage';
 import { getGta6Cafes } from '@/lib/gta6Live';
 
-export const metadata: Metadata = {
-  title: { absolute: 'Book GTA 6 at a PS5 Café Near You | KHEL-O' },
-  description:
-    'GTA 6 is out on PS5 and Xbox. No console? Pre-book a PS5 gaming café slot: see live cafés, prices and hours, reserve in a minute on KHEL-O and walk in with a QR pass.',
-  alternates: { canonical: '/gta6', languages: { 'en-IN': '/gta6' } },
-  openGraph: {
-    title: 'GTA 6 is out. No PS5? Play it at a café.',
-    description: 'PS5 cafés with GTA 6, live on KHEL-O. Book in a minute, walk in with a QR pass.',
-    url: '/gta6',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cafes = await getGta6Cafes();
+  const min = cafes.length ? Math.min(...cafes.map((c) => c.price)) : null;
+  const title = min != null ? `Play GTA 6 from ₹${min}/hr: Book a PS5 Café Near You` : 'Book GTA 6 at a PS5 Café Near You';
+  const description = `${min != null ? `Playing GTA 6 from ₹${min} per hour.` : 'GTA 6 is out on PS5 and Xbox.'} No console? Book a PS5 gaming café slot: see live cafés, prices and hours, reserve in a minute on KHEL-O and walk in with a QR pass.`;
+  return {
+    title: { absolute: `${title} | KHEL-O` },
+    description,
+    alternates: { canonical: '/gta6', languages: { 'en-IN': '/gta6' } },
+    openGraph: { title, description, url: '/gta6' },
+  };
+}
 
 // GTA 6 is out: while cafés take bookings, this page is the KHEL-O home screen
 // with the GTA 6 cafés on top (Book goes straight to the café). Campaign tags

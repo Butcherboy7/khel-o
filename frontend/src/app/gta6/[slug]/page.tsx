@@ -60,10 +60,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } else if (GTA6_PLACES[slug]) {
     const { inPlace, where, min, elsewhere } = await placeView(slug);
     title = inPlace.length
-      ? `Play GTA 6 in ${where}: ${plural(inPlace.length, 'PS5 Café', 'PS5 Cafés')}${min != null ? ` from ₹${min}/hr` : ''}`
+      ? `${min != null ? `GTA 6 in ${where} from ₹${min}/hr` : `Play GTA 6 in ${where}`}: ${plural(inPlace.length, 'PS5 Café', 'PS5 Cafés')}, Book Now`
       : `GTA 6 in ${where}: Find a PS5 Café or Ask Us to Bring One`;
     description = inPlace.length
-      ? `GTA 6 is out. Play it at a PS5 gaming café in ${where}${min != null ? ` from ₹${min}/hr` : ''}. See hours and photos, book in a minute on KHEL-O, walk in with a QR pass.`
+      ? `${min != null ? `Playing GTA 6 from ₹${min} per hour.` : 'GTA 6 is out.'} Play it at a PS5 gaming café in ${where}. See hours and photos, book in a minute on KHEL-O, walk in with a QR pass.`
       : `GTA 6 is out on PS5 and Xbox. No KHEL-O café in ${where} yet: message us and we'll bring one near you.${elsewhere.length ? ` Live now in ${elsewhere.join(', ')}${min != null ? ` from ₹${min}/hr` : ''}.` : ''}`;
   } else {
     return { title: 'Not found' };

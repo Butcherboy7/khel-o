@@ -119,6 +119,12 @@ async def register_user(payload: UserCreateRequest, request: Request, db: AsyncS
     repo = UserRepository(db)
     service = AuthService(repo)
     result = await service.register_with_email(payload)
+    try:
+        # A new sign-up: first name only, no email or number on a lock screen.
+        from app.services.admin_alerts import alert_admins
+        await alert_admins(db, "New sign-up", f"{payload.full_name.split(' ')[0]} just created an account.", "/admin/users")
+    except Exception:  # noqa: BLE001 - the account already exists; an alert never blocks it
+        pass
     return {
         "success": True,
         "data": result

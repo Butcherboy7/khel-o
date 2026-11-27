@@ -1410,6 +1410,16 @@ async def mark_paid(db: AsyncSession, res: DropReservation, payment_id: str) -> 
                               cafe_id=drop.cafe_id if drop else None,
                               event_metadata={"action": "drop_payment_success", "drop": drop.slug if drop else None}))
     await db.commit()
+    if res.status == "confirmed":
+        try:
+            from app.services.admin_alerts import alert_admins
+            drop = await db.get(Drop, res.drop_id)
+            cafe = await db.get(Cafe, drop.cafe_id) if drop else None
+            await alert_admins(db, "Slot paid",
+                               f"Rs {int(res.deposit_amount)} paid for {drop.game if drop else 'a slot'} at {cafe.name if cafe else 'a café'} ({res.reference}).",
+                               "/admin/bookings")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("drop_paid_alert_failed", error=str(exc)[:200])
     return outcome
 
 

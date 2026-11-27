@@ -10,8 +10,9 @@ export const PREORDERED_CAFE_IDS = new Set([
 
 /** Shown first, in this order, in every GTA 6 café list; the rest follow by price. */
 export const GTA6_PINNED_ORDER = [
-  '596ebec6-7dd5-480a-bf40-327d7f4c1e7e', // AdamsDen Gaming Lounge
   '5141f3a6-f144-418b-96b6-c26d516664c1', // XQZ Hyderabad
+  'bb6c5f48-c070-4fb0-a8a2-7ce7d3225826', // SD Elite Gaming Zone (cheapest GTA 6)
+  '596ebec6-7dd5-480a-bf40-327d7f4c1e7e', // AdamsDen Gaming Lounge
 ];
 
 /** Real GTA 6 photos taken at the café, used on its GTA 6 card instead of the café's cover photo. */

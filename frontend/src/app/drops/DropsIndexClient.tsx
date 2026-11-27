@@ -57,11 +57,11 @@ export function DropsIndexClient({ initial, game }: { initial: DropListItem[] | 
       }));
     const open = (d: Row) => (d.state === 'open' || d.state === 'early' ? 0 : 1);
     const inCity = (d: Row) => (city && d.cafe.city?.toLowerCase() === city ? 0 : 1);
-    // GTA 6: XQZ is always the first café in the list.
-    const xqz = (d: Row) => (key === 'gta6' && /xqz/i.test(d.cafe.name) ? 0 : 1);
+    // GTA 6: XQZ is always first and SD Elite (the cheapest) second.
+    const pin = (d: Row) => (key !== 'gta6' ? 2 : /xqz/i.test(d.cafe.name) ? 0 : /sd elite/i.test(d.cafe.name) ? 1 : 2);
     return list.sort(
       (a, b) =>
-        xqz(a) - xqz(b) ||
+        pin(a) - pin(b) ||
         open(a) - open(b) ||
         (a.km != null && b.km != null ? a.km - b.km : a.km != null ? -1 : b.km != null ? 1 : inCity(a) - inCity(b)) ||
         a.cafe.name.localeCompare(b.cafe.name),
@@ -103,7 +103,9 @@ export function DropsIndexClient({ initial, game }: { initial: DropListItem[] | 
     : casual ? (only ? `Play ${only.name} at a café near you` : 'Play it at a café') : 'Launch drops';
   const cafes = rows.length;
   const xqzFirst = key === 'gta6' && rows.length > 0 && /xqz/i.test(rows[0].cafe.name);
-  const nearestWord = xqzFirst ? 'XQZ first, then nearest to you.' : 'Nearest to you first.';
+  // How many cafés are pinned at the top (XQZ, then SD Elite): the "nearest" tag goes on the first one after them.
+  const pinnedCount = key === 'gta6' ? rows.slice(0, 2).filter((d, i) => (i === 0 ? /xqz/i : /sd elite/i).test(d.cafe.name)).length : 0;
+  const nearestWord = xqzFirst ? 'XQZ and SD Elite first, then nearest to you.' : 'Nearest to you first.';
   // Distances only work for cafés with a map pin. Never promise "nearest first" without one.
   const sorted = rows.some((d) => d.km != null);
   const canSort = rows.some((d) => d.cafe.lat != null && d.cafe.lng != null);
@@ -195,7 +197,7 @@ export function DropsIndexClient({ initial, game }: { initial: DropListItem[] | 
             // Game is out and the café has a normal booking page: tap goes there, no drop page in between.
             const normal = !!d.casual && !soon && !asking;
             const hours = d.cafe.openingTime && d.cafe.closingTime ? `Open ${clock(d.cafe.openingTime)} – ${clock(d.cafe.closingTime)}` : null;
-            const nearest = i === (xqzFirst ? 1 : 0) && d.km != null && cafes > 1;
+            const nearest = i === pinnedCount && d.km != null && cafes > 1;
             return (
               <li key={d.id}>
                 <Link

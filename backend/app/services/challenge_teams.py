@@ -400,6 +400,8 @@ async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: di
     # challenge row is locked. An order that ends up unused just expires.
     order_id = None if existing else drop_service.create_order(amount, f"CH-{secrets.token_hex(4)}")
 
+    fresh = {"v": False}
+
     async def work(locked: Challenge):
         if not signups_open(locked):
             raise TeamError("Sign-ups are closed.", "SIGNUPS_CLOSED")
@@ -424,6 +426,7 @@ async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: di
             expires_at=now() + timedelta(minutes=cfg["holdMinutes"]), form=form,
         )
         db.add(p)
+        fresh["v"] = True
         return p
 
     try:
@@ -431,6 +434,16 @@ async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: di
     except TeamError:
         await db.rollback()
         raise
+    if fresh["v"]:
+        # A sign-up that has not paid yet. The paid alert follows if they finish, so an unpaid one has no second buzz.
+        try:
+            from app.services.admin_alerts import alert_admins
+            first = ((captain or {}).get("full_name") or user.full_name or "Someone").split(" ")[0]
+            await alert_admins(db, "Started registering, not paid yet",
+                               f"{first} began signing up for {ch.title or 'a tournament'} (Rs {int(amount)}). Watch for the paid alert.",
+                               "/admin/challenges")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("challenge_started_alert_failed", error=str(exc)[:200])
     return Started(payment=payment, key_id=settings.RAZORPAY_KEY_ID)
 
 
