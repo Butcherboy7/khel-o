@@ -64,8 +64,9 @@ export function HomeSections() {
       <nav aria-label="Explore KHEL-O" className="flex flex-wrap gap-2">
         {[
           ['/gta6/hyderabad', 'Play GTA 6 at a PS5 café in Hyderabad'],
+          ['/gta6/pc', 'GTA 6 on PC: not out yet, play it now'],
+          ['/cafes/hyderabad/localities', 'Gaming cafés in every Hyderabad area'],
           ['/gta6', 'GTA 6 cafés across India'],
-          ['/valorant/hyderabad', 'Valorant 5v5 event in Hyderabad'],
           ['/guides', 'GTA 6 guides: cost, booking, no console'],
           ['/community', 'KHEL-O gamer community and challenges'],
         ].map(([href, label]) => (

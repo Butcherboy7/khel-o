@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { listCafes, cafePath } from '@/lib/api/cafes';
 import { getSeoPages } from '@/lib/api/seo';
 import { GTA6_CITY_SLUGS } from '@/constants/gta6';
+import { GTA6_INFO_SLUGS } from '@/constants/gta6Info';
+import { HYDERABAD_LOCALITIES } from '@/constants/hyderabadLocalities';
 import { GTA6_INTENTS } from '@/constants/gta6Intents';
 import { GUIDES } from '@/constants/guides';
 import { citySlugToName } from '@/constants/cities';
@@ -54,6 +56,21 @@ const GTA6_INTENT_URLS: MetadataRoute.Sitemap = GTA6_INTENTS.map((i) => ({
   priority: 0.8,
 }));
 
+// New GTA 6 information pages and the Hyderabad locality guides (2026-11-28).
+const GTA6_INFO_URLS: MetadataRoute.Sitemap = GTA6_INFO_SLUGS.map((slug) => ({
+  url: `${SITE_URL}/gta6/${slug}`,
+  changeFrequency: 'weekly' as const,
+  priority: slug === 'pc' ? 0.8 : 0.7,
+}));
+const LOCALITY_URLS: MetadataRoute.Sitemap = [
+  { url: `${SITE_URL}/cafes/hyderabad/localities`, changeFrequency: 'weekly' as const, priority: 0.6 },
+  ...HYDERABAD_LOCALITIES.map((l) => ({
+    url: `${SITE_URL}/cafes/hyderabad/${l.slug}`,
+    changeFrequency: 'weekly' as const,
+    priority: l.priority ? 0.7 : 0.5,
+  })),
+];
+
 // Café pages come from the public list; every landing page (city, platform,
 // game, GPU, price) comes from the SEO service, which only returns pages that
 // pass its eligibility rules — thin and duplicate combinations never appear.
@@ -98,5 +115,5 @@ async function getLandingUrls(): Promise<MetadataRoute.Sitemap> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [landing, cafes] = await Promise.all([getLandingUrls(), getCafeUrls()]);
-  return [...STATIC_ROUTES, ...GTA6_CITY_URLS, ...GTA6_INTENT_URLS, ...GUIDE_URLS, ...landing, ...cafes];
+  return [...STATIC_ROUTES, ...GTA6_CITY_URLS, ...GTA6_INTENT_URLS, ...GTA6_INFO_URLS, ...GUIDE_URLS, ...LOCALITY_URLS, ...landing, ...cafes];
 }
