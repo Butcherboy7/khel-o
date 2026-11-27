@@ -42,6 +42,7 @@ import { useQuery } from '@tanstack/react-query';
 import { enablePush, resolvePushState, resyncPushSubscription, type PushState } from '@/lib/alerts/subscribe';
 import { apiClient } from '@/lib/api/client';
 import { AdminFindProvider, useAdminFind } from '@/components/admin/AdminFind';
+import { AdminAlertsBell, AdminAlertsStrip } from '@/components/admin/AdminAlerts';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
@@ -417,6 +418,7 @@ function AdminMobileNav() {
           {item && <span className="font-normal text-white/60"> · {item.label}</span>}
         </span>
         <MobileSearchButton />
+        <AdminAlertsBell />
       </header>
 
       <nav
@@ -597,65 +599,6 @@ function AdminSheetBody({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-/* ── Phone alerts: nobody is ever subscribed until they tap this once ── */
-
-function AdminAlertsPrompt() {
-  const [state, setState] = useState<PushState | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  useEffect(() => {
-    let off = false;
-    resolvePushState().then((s) => {
-      if (off) return;
-      setState(s);
-      // Heal a browser subscription whose server row was pruned.
-      if (s === 'granted') resyncPushSubscription().catch(() => undefined);
-    });
-    return () => {
-      off = true;
-    };
-  }, []);
-  if (state === null || state === 'granted' || state === 'unsupported') return null;
-  const turnOn = async () => {
-    setBusy(true);
-    setNote(null);
-    try {
-      const r = await enablePush();
-      if (r === 'granted') setState('granted');
-      else if (r === 'denied') setState('denied');
-      else setNote(r === 'unconfigured' ? 'Alerts are not set up on this server.' : 'This phone cannot receive alerts.');
-    } catch (e) {
-      setNote(e instanceof Error && e.message ? e.message : 'Could not turn on alerts. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  const denied = state === 'denied';
-  return (
-    <div className="mb-4 flex items-center gap-3 rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border lg:mt-8">
-      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <BellRing className="h-5 w-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-body-emphasis font-bold text-text-primary">{denied ? 'Alerts are blocked on this phone' : 'Get alerts on this phone'}</p>
-        <p className="text-caption text-text-secondary">
-          {note ?? (denied ? 'Allow notifications for KHEL-O in the phone settings, then reload.' : 'New GTA 6 requests and support tickets, with sound.')}
-        </p>
-      </div>
-      {!denied && (
-        <button
-          type="button"
-          onClick={turnOn}
-          disabled={busy}
-          className="btn-depth min-h-[44px] flex-none rounded-xl bg-primary px-4 text-body font-bold text-white disabled:opacity-60"
-        >
-          {busy ? 'Turning on…' : 'Turn on'}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /* ── Exported Shell ──────────────────────────────────────────────── */
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -666,7 +609,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <AdminMobileNav />
       <main className="lg:pl-owner-sidebar">
         <div className="mx-auto w-full max-w-admin px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:px-8 lg:pb-8">
-          <AdminAlertsPrompt />
+          <AdminAlertsStrip />
           <AdminAreaTabs />
           {/* Pages without area tabs still need their top gap. */}
           <div className="pt-4 [nav+&]:pt-0 lg:pt-8 lg:[nav+&]:pt-0">{children}</div>

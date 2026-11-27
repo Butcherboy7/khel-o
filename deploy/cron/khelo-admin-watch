@@ -1,0 +1,5 @@
+# /etc/cron.d/khelo-admin-watch — admin phone alerts for page milestones and unpaid sign-ups (server clock is UTC)
+#
+# Source of truth for /etc/cron.d/khelo-admin-watch on the production box. Not applied automatically.
+# Every 10 minutes. flock skips a run if the previous one is still going.
+*/10 * * * * root flock -n /tmp/khelo-admin-watch.lock docker exec -e PYTHONPATH=/app khel_o_backend python scripts/admin_watch_alerts.py >> /var/log/khelo-admin-watch.log 2>&1

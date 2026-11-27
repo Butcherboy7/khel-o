@@ -238,3 +238,23 @@ async def unsubscribe_from_push(
     await db.execute(delete(PushSubscription).where(PushSubscription.id == existing.id))
     await db.commit()
     return {"status": "unsubscribed"}
+
+
+@router.get("/push/status")
+async def push_status(db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """How many of this person's devices can receive a push right now."""
+    n = (await db.execute(
+        select(func.count(PushSubscription.id)).where(PushSubscription.user_id == current_user.id)
+    )).scalar() or 0
+    return {"devices": int(n), "configured": bool(settings.VAPID_PRIVATE_KEY and settings.VAPID_PUBLIC_KEY)}
+
+
+@router.post("/push/test")
+async def push_test(db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Send a real push to this person's own devices so they can see and hear it."""
+    from app.services.push_service import PushService
+    sent = await PushService().send_to_users(
+        db, [current_user.id],
+        {"title": "KHEL-O alerts are on", "body": "This is a test. You will get one of these for every payment and request.",
+         "url": "/admin", "type": "system", "dedupeKey": f"test:{uuid.uuid4()}"})
+    return {"sent": sent}

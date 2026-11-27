@@ -45,12 +45,21 @@ export async function resolvePushState(): Promise<PushState> {
   if (!('serviceWorker' in navigator)) return state;
 
   try {
-    const registration = await navigator.serviceWorker.ready;
+    const registration = await readyRegistration();
     const subscription = await registration.pushManager.getSubscription();
     return subscription ? 'granted' : 'default';
   } catch {
-    return state;
+    // No working service worker: alerts cannot arrive, so offer to set them up rather than claim they are on.
+    return 'default';
   }
+}
+
+/** Why this phone cannot get alerts, in words an admin can act on. */
+export function pushStateHelp(state: PushState): string {
+  if (state === 'needs-install') return 'On iPhone, alerts only work from the KHEL-O icon on your Home Screen. In Safari tap Share, then Add to Home Screen, and open it from there.';
+  if (state === 'unsupported') return 'This browser or iOS version cannot receive alerts. Update iOS to 16.4 or newer and open KHEL-O from the Home Screen icon.';
+  if (state === 'denied') return 'Alerts are blocked. Open Settings, then Notifications, then KHEL-O, and allow them. Then reopen the app.';
+  return '';
 }
 
 /** base64url VAPID key → Uint8Array, the only format subscribe() accepts. */
