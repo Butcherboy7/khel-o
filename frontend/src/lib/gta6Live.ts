@@ -1,3 +1,4 @@
+import { customerPrice } from '@/lib/format';
 import { cache } from 'react';
 import { listDrops, type DropListItem } from '@/lib/api/drops';
 import { PREORDERED_CAFE_IDS, GTA6_PINNED_ORDER, GTA6_CARD_PHOTOS } from '@/constants/gta6';
@@ -40,7 +41,7 @@ function toCafe(d: DropListItem): Gta6Cafe {
     area: areaFrom(d.cafe.address, d.cafe.city),
     city: d.cafe.city,
     photo: GTA6_CARD_PHOTOS[d.cafe.id] ?? d.cafe.photo ?? d.coverImageUrl ?? null,
-    price: Math.round(d.pricePerHour),
+    price: customerPrice(Math.round(d.pricePerHour)),
     opens: hhmm(d.cafe.openingTime),
     closes: hhmm(d.cafe.closingTime),
     // Game is out: a normal-hours time is the café's own booking page. Before that, the drop.

@@ -1,5 +1,6 @@
 'use client';
 
+import { customerPrice } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getGta6Config } from '@/lib/api/gta6Requests';
@@ -220,7 +221,7 @@ export function DropsIndexClient({ initial, game }: { initial: DropListItem[] | 
                     </p>
                     <p className="mt-1 text-caption text-text-primary">
                       {!picked && <span className="font-semibold">{d.game} · </span>}
-                      {rupees(d.pricePerHour)} an hour{d.playsOn ? ` · ${d.playsOn}` : ''}
+                      {rupees(customerPrice(Math.round(d.pricePerHour)))} an hour{d.playsOn ? ` · ${d.playsOn}` : ''}
                     </p>
                     <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                       <span className={`text-caption font-bold ${soon ? 'text-text-secondary' : normal || asking ? 'text-success' : 'text-error'}`}>
