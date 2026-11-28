@@ -108,6 +108,7 @@ export function DropsIndexClient({ initial, game }: { initial: DropListItem[] | 
   const pinnedCount = key === 'gta6' ? rows.slice(0, 2).filter((d, i) => (i === 0 ? /xqz/i : /sd elite/i).test(d.cafe.name)).length : 0;
   const nearestWord = xqzFirst ? 'XQZ and SD Elite first, then nearest to you.' : 'Nearest to you first.';
   // Distances only work for cafés with a map pin. Never promise "nearest first" without one.
+  const cheapest = rows.length ? Math.min(...rows.map((d) => customerPrice(Math.round(d.pricePerHour)))) : 0;
   const sorted = rows.some((d) => d.km != null);
   const canSort = rows.some((d) => d.cafe.lat != null && d.cafe.lng != null);
 
@@ -219,9 +220,17 @@ export function DropsIndexClient({ initial, game }: { initial: DropListItem[] | 
                       <MapPin className="h-3.5 w-3.5 flex-none" aria-hidden />
                       <span className="truncate">{d.km != null ? `${kmText(d.km)} · ${d.cafe.city}` : d.cafe.address || d.cafe.city}</span>
                     </p>
-                    <p className="mt-1 text-caption text-text-primary">
+                    <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-text-primary">
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">Starts from</span>
+                      <span className="font-heading text-[22px] font-extrabold leading-none text-primary">{rupees(customerPrice(Math.round(d.pricePerHour)))}</span>
+                      <span className="text-caption font-bold text-text-primary">/hr</span>
+                      {cheapest === customerPrice(Math.round(d.pricePerHour)) && rows.length > 1 && (
+                        <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-extrabold text-success">Lowest price</span>
+                      )}
+                    </p>
+                    <p className="text-caption text-text-secondary">
                       {!picked && <span className="font-semibold">{d.game} · </span>}
-                      {rupees(customerPrice(Math.round(d.pricePerHour)))} an hour{d.playsOn ? ` · ${d.playsOn}` : ''}
+                      {d.playsOn ? d.playsOn : 'Per console, per hour'}
                     </p>
                     <div className="mt-auto flex items-center justify-between gap-2 pt-2">
                       <span className={`text-caption font-bold ${soon ? 'text-text-secondary' : normal || asking ? 'text-success' : 'text-error'}`}>

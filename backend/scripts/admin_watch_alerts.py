@@ -59,7 +59,7 @@ async def page_milestones(db, dry: bool) -> int:
             continue
         hit = max(m for m in MILESTONES if n >= m)
         sent += await send(db, dry, f"{hit}+ people viewed a page today", f"{p} has {n} visitors so far today.",
-                           "/admin/traffic", f"views:{now:%Y%m%d}:{hit}:{p}")
+                           "/admin/analytics/traffic", f"views:{now:%Y%m%d}:{hit}:{p}")
     return sent
 
 
