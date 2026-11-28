@@ -37,7 +37,7 @@ export default async function Gta6NearMePage() {
     <Gta6SearchPage
       path="/gta6/near-me"
       cafes={cafes}
-      h1="Play GTA 6 near you"
+      h1={min != null ? `GTA 6 near me: play from ₹${min}/hr` : "GTA 6 near me: play at a PS5 café"}
       line={min != null ? `PS5 cafés from ₹${min}/hr. Book in a minute, walk in with a QR pass.` : undefined}
       crumb="Near me"
       answerTitle="How to find a GTA 6 café near you"
