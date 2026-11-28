@@ -82,8 +82,13 @@ export function NearbyCafes({ place, cafes, hereCount, source }: NearbyCafesProp
                 </span>
                 <span className="text-caption text-text-secondary">
                   {c.platforms.length ? c.platforms.join(', ') : 'Gaming'}
-                  {c.price != null ? <> · from <b className="font-data text-text-primary">₹{c.price}</b>/hr</> : null}
-                  {c.hasGta6 ? ' · plays GTA 6' : ''}
+                  {c.price != null ? <> · starts at <b className="font-data text-text-primary">₹{c.price}</b>/hr</> : null}
+                  {c.hasGta6 ? (
+                    <>
+                      {' · GTA 6 '}
+                      {c.gta6Price != null ? <><b className="font-data text-primary">₹{c.gta6Price}</b>/hr</> : 'available'}
+                    </>
+                  ) : null}
                 </span>
               </span>
               <span className="btn-depth inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-xl bg-primary pl-4 pr-3 text-caption font-bold text-white">

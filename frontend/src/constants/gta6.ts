@@ -24,7 +24,7 @@ export const GTA6_RELEASE = { iso: '2026-11-19', label: '19 November 2026' };
 
 // [slug, shown name, the city names a café's address can carry (see constants/cities.ts)]
 const CITY_ROWS: [string, string, string[]][] = [
-  ['hyderabad', 'Hyderabad', ['Hyderabad']],
+  ['hyderabad', 'Hyderabad', ['Hyderabad', 'Kukatpally', 'Secunderabad', 'Gachibowli', 'Madhapur', 'Kondapur', 'Miyapur', 'Hitech City']],
   ['bengaluru', 'Bengaluru', ['Bengaluru']],
   ['mumbai', 'Mumbai', ['Mumbai', 'Thane', 'Navi Mumbai']],
   ['delhi', 'Delhi NCR', ['Delhi', 'Gurugram', 'Noida', 'Ghaziabad', 'Faridabad']],

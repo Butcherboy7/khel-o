@@ -122,10 +122,25 @@ export async function enablePush(): Promise<
   if (permission !== 'granted') return 'denied';
 
   const registration = await readyRegistration();
-  const subscription = await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
-  });
+  let subscription: PushSubscription;
+  try {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+    });
+  } catch (e) {
+    // "Registration failed - push service error" is Brave (and some privacy browsers) blocking Google's push relay.
+    const brave = typeof navigator !== 'undefined' && 'brave' in navigator;
+    const msg = e instanceof Error ? e.message : '';
+    if (brave || /push service/i.test(msg)) {
+      throw new Error(
+        brave
+          ? 'Brave blocks desktop alerts by default. Open brave://settings/privacy, turn on "Use Google services for push messaging", restart Brave, then tap Turn on alerts again. Or use Chrome or Edge on this computer.'
+          : 'This browser blocked the alert service. Try Chrome or Edge on this computer, or turn on its push messaging setting.',
+      );
+    }
+    throw e;
+  }
 
   const json = subscription.toJSON() as {
     endpoint: string;

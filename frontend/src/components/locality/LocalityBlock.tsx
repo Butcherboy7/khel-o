@@ -32,7 +32,7 @@ export function localityFaq(loc: Locality, f: Awaited<ReturnType<typeof locality
   if (f.gta6) {
     q.push({
       question: `Where can I play GTA 6 near ${loc.name}?`,
-      answer: `${f.gta6.name} lists GTA 6 and is about ${f.gta6.km.toFixed(1)} km from the middle of ${loc.name} in a straight line. Book a slot on KHEL-O and pay online.`,
+      answer: `${f.gta6.name} lists GTA 6${f.gta6.gta6Price != null ? ` from ₹${f.gta6.gta6Price} an hour` : ''} and is about ${f.gta6.km.toFixed(1)} km from the middle of ${loc.name} in a straight line. Book a slot on KHEL-O and pay online.`,
     });
   }
   if (f.minPrice != null) {

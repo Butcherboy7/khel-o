@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { listCafes, cafePath } from '@/lib/api/cafes';
 import { customerPrice } from '@/lib/format';
 import { cleanName } from '@/lib/venueKind';
+import { getGta6Cafes } from '@/lib/gta6Live';
 import { PROVISIONAL_CAFE_PINS, type Locality, HYDERABAD_LOCALITIES } from '@/constants/hyderabadLocalities';
 import type { CafeListItem } from '@/types';
 
@@ -17,6 +18,8 @@ export interface NearCafe {
   price: number | null;
   platforms: string[];
   hasGta6: boolean;
+  /** What GTA 6 costs per hour here (differs from `price`, the café's general starting price); null when not bookable for GTA 6. */
+  gta6Price: number | null;
   href: string;
   /** False when this café's coordinates are an estimate from its locality centre (all of them for now). */
   exactPin: boolean;
@@ -45,6 +48,7 @@ const sameArea = (a: string | null | undefined, name: string) => !!a && a.trim()
 /** Cafés that bookable-online, sorted by distance from the locality centre. Lead listings are not bookable and are left out. */
 export async function nearbyBookable(loc: Locality): Promise<NearCafe[]> {
   const cafes = await allCafes();
+  const gta = new Map((await getGta6Cafes()).map((g) => [g.id, g.price]));
   const out: NearCafe[] = [];
   for (const c of cafes) {
     if (c.isLeadListing || !c.isActive) continue;
@@ -58,7 +62,8 @@ export async function nearbyBookable(loc: Locality): Promise<NearCafe[]> {
       km: haversineKm(loc.lat, loc.lon, pin[0], pin[1]),
       price: c.startingPrice != null ? customerPrice(c.startingPrice) : null,
       platforms: c.platforms ?? [],
-      hasGta6: !!c.hasGta6,
+      hasGta6: !!c.hasGta6 || gta.has(c.id),
+      gta6Price: gta.get(c.id) ?? null,
       href: cafePath(c),
       exactPin: exact,
     });
