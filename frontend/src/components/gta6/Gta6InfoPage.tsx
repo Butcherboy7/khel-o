@@ -11,15 +11,20 @@ import { getPublicEnv } from '@/lib/runtimeEnv';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
-export function gta6InfoMetadata(slug: Gta6InfoPageContent['slug']): Metadata {
+export async function gta6InfoMetadata(slug: Gta6InfoPageContent['slug']): Promise<Metadata> {
   const c = GTA6_INFO[slug];
   const url = `${SITE_URL}/gta6/${slug}`;
+  const cafes = await getGta6Cafes();
+  const min = cafes.length ? Math.min(...cafes.map((x) => x.price)) : null;
+  // The live lowest price leads every GTA 6 title and description.
+  const title = min ? `${c.title.split(':')[0]}: GTA 6 from ₹${min}/hr` : c.title;
+  const description = min ? `Playing GTA 6 from ₹${min} per hour. ${c.description}` : c.description;
   return {
-    title: { absolute: `${c.title} | KHEL-O` },
-    description: c.description,
+    title: { absolute: `${title} | KHEL-O` },
+    description,
     alternates: { canonical: `/gta6/${slug}`, languages: { 'en-IN': url } },
-    openGraph: { title: c.title, description: c.description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: c.h1 }] },
-    twitter: { card: 'summary_large_image', title: c.title, description: c.description, images: ['/og/khelo-share.png'] },
+    openGraph: { title, description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: c.h1 }] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og/khelo-share.png'] },
   };
 }
 
