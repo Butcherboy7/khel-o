@@ -33,11 +33,9 @@ export function NearbyCafes({ place, cafes, hereCount, source }: NearbyCafesProp
     <section aria-labelledby="nearby-h" className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 md:p-5">
       <div className="flex flex-col gap-1">
         <h2 id="nearby-h" className="font-heading text-h2 text-text-primary text-balance">
-          {hereCount > 0 ? `Book a café in ${place}` : `No bookable café in ${place} yet. Nearest you can book today`}
+          {hereCount > 0 ? `Book a café in ${place}` : `Nearest cafés to ${place} you can book now`}
         </h2>
-        <p className="text-caption text-text-secondary">
-          Distances are straight-line from the middle of {place}, not travel time, and are estimates for now.
-        </p>
+        <p className="text-[12px] text-text-secondary">Straight-line distance from the middle of {place}, an estimate.</p>
       </div>
 
       <div role="group" aria-label="Search radius" className="flex flex-wrap gap-2">
@@ -72,22 +70,20 @@ export function NearbyCafes({ place, cafes, hereCount, source }: NearbyCafesProp
               href={c.href}
               className="group flex items-center gap-3 rounded-2xl border border-border p-3 transition-colors hover:border-primary hover:bg-surface"
             >
-              <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate font-heading text-body-emphasis font-bold text-text-primary group-hover:text-primary">{c.name}</span>
                 <span className="flex items-center gap-1 text-caption text-text-secondary">
                   <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">
-                    {c.area ?? 'Hyderabad'}, about {c.km < 1 ? 'under 1' : c.km.toFixed(1)} km from {place}
-                  </span>
+                  <span className="truncate">{c.area ?? 'Hyderabad'} · {c.km < 1 ? '<1' : c.km.toFixed(1)} km</span>
                 </span>
-                <span className="text-caption text-text-secondary">
-                  {c.platforms.length ? c.platforms.join(', ') : 'Gaming'}
-                  {c.price != null ? <> · starts at <b className="font-data text-text-primary">₹{c.price}</b>/hr</> : null}
-                  {c.hasGta6 ? (
-                    <>
-                      {' · GTA 6 '}
-                      {c.gta6Price != null ? <><b className="font-data text-primary">₹{c.gta6Price}</b>/hr</> : 'available'}
-                    </>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {c.gta6Price != null ? (
+                    <span className="rounded-full bg-primary/10 px-2.5 py-1 text-caption font-bold text-primary">GTA 6 <span className="font-data">₹{c.gta6Price}</span>/hr</span>
+                  ) : c.hasGta6 ? (
+                    <span className="rounded-full bg-primary/10 px-2.5 py-1 text-caption font-bold text-primary">GTA 6</span>
+                  ) : null}
+                  {c.price != null ? (
+                    <span className="rounded-full bg-surface px-2.5 py-1 text-caption text-text-secondary">from <b className="font-data text-text-primary">₹{c.price}</b>/hr</span>
                   ) : null}
                 </span>
               </span>

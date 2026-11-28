@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { CustomerShell } from '@/components/layout/CustomerShell';
-import { KheloExplainer } from '@/components/seo/KheloExplainer';
+import { PlatformLine } from '@/components/seo/PlatformLine';
 import { LiveInHyderabad } from '@/components/gta6/LiveInHyderabad';
 import { PcPoll } from '@/components/gta6/PcPoll';
 import { WhatsAppDemand } from '@/components/demand/WhatsAppDemand';
 import { GTA6_INFO, type Gta6InfoPageContent } from '@/constants/gta6Info';
 import { getGta6Cafes } from '@/lib/gta6Live';
-import { ArrowRight } from 'lucide-react';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
@@ -73,27 +72,24 @@ export async function Gta6InfoPage({ slug }: { slug: Gta6InfoPageContent['slug']
     <CustomerShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="mx-auto flex w-full max-w-wide flex-col gap-6 py-4 md:gap-8">
-        <header className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-card md:p-7">
-          <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full bg-primary/10 blur-3xl" />
-          <div className="relative flex max-w-[68ch] flex-col gap-3">
-            <nav aria-label="Breadcrumb" className="text-caption text-text-secondary">
-              <Link href="/gta6" className="hover:text-primary">GTA 6</Link> / {c.crumb}
-            </nav>
-            <h1 className="font-heading text-[1.75rem] font-bold leading-[1.1] tracking-[-0.015em] text-text-primary text-balance md:text-[2.4rem]">{c.h1}</h1>
-            <p className="text-body-emphasis text-text-primary">{c.lead}</p>
-            {minPrice !== null && (
-              <a href="#book" className="btn-depth inline-flex min-h-[48px] w-fit items-center gap-2 rounded-xl bg-primary px-5 text-body font-bold text-white">
-                Book GTA 6 from ₹{minPrice}/hr <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </a>
-            )}
-          </div>
+        <header className="flex max-w-[68ch] flex-col gap-2">
+          <nav aria-label="Breadcrumb" className="text-caption text-text-secondary">
+            <Link href="/gta6" className="hover:text-primary">GTA 6</Link> / {c.crumb}
+          </nav>
+          <h1 className="font-heading text-[1.55rem] font-bold leading-[1.1] tracking-[-0.015em] text-text-primary text-balance md:text-[2.2rem]">{c.h1}</h1>
+          {minPrice !== null && (
+            <p className="text-body-emphasis text-text-primary">
+              Play GTA 6 from <b className="font-data text-[1.35rem] font-extrabold text-primary">₹{minPrice}/hr</b> at PS5 cafés in Hyderabad. Book below.
+            </p>
+          )}
+          <p className="text-caption text-text-secondary">{c.lead}</p>
         </header>
+
+        <PlatformLine />
 
         <div id="book" className="scroll-mt-20">
           <LiveInHyderabad cafes={cafes} title={c.bookTitle} note={c.bookNote} />
         </div>
-
-        <KheloExplainer />
 
         {slug === 'pc' && (
           <>

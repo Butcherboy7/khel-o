@@ -20,6 +20,7 @@ interface LiveInHyderabadProps {
  */
 export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveInHyderabadProps) {
   if (cafes.length === 0) return null;
+  const cheapest = Math.min(...cafes.map((x) => x.price));
   const heading = title ?? 'Live in Hyderabad: book these cafés now';
   const sub =
     note ??
@@ -52,8 +53,9 @@ export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveI
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-heading text-body-emphasis font-bold text-text-primary group-hover:text-primary">{c.name}</span>
                   <span className="truncate text-caption text-text-secondary">{[c.area, c.city].filter(Boolean).join(', ')}</span>
-                  <span className="text-caption text-text-secondary">
-                    <b className="font-data font-bold text-text-primary">₹{c.price}</b>/hr
+                  <span className="flex flex-wrap items-center gap-x-1.5 text-caption text-text-secondary">
+                    <b className="font-data text-[1.15rem] font-extrabold leading-none text-primary">₹{c.price}</b>/hr
+                    {c.price === cheapest && cafes.length > 1 ? <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">Lowest</span> : null}
                     {hours ? (
                       <>
                         {' · '}

@@ -11,7 +11,8 @@ export const PREORDERED_CAFE_IDS = new Set([
 /** Shown first, in this order, in every GTA 6 café list; the rest follow by price. */
 export const GTA6_PINNED_ORDER = [
   '5141f3a6-f144-418b-96b6-c26d516664c1', // XQZ Hyderabad
-  'bb6c5f48-c070-4fb0-a8a2-7ce7d3225826', // SD Elite Gaming Zone (cheapest GTA 6)
+  'b237e869-cd95-46f4-b672-24628cb71c8a', // KP Gaming Hub & Cafe (₹120 GTA 6, cheapest; shows ₹119)
+  'bb6c5f48-c070-4fb0-a8a2-7ce7d3225826', // SD Elite Gaming Zone
   '596ebec6-7dd5-480a-bf40-327d7f4c1e7e', // AdamsDen Gaming Lounge
 ];
 
@@ -24,7 +25,7 @@ export const GTA6_RELEASE = { iso: '2026-11-19', label: '19 November 2026' };
 
 // [slug, shown name, the city names a café's address can carry (see constants/cities.ts)]
 const CITY_ROWS: [string, string, string[]][] = [
-  ['hyderabad', 'Hyderabad', ['Hyderabad', 'Kukatpally', 'Secunderabad', 'Gachibowli', 'Madhapur', 'Kondapur', 'Miyapur', 'Hitech City']],
+  ['hyderabad', 'Hyderabad', ['Hyderabad', 'Kukatpally', 'Secunderabad', 'Gachibowli', 'Madhapur', 'Kondapur', 'Miyapur', 'Hitech City', 'Afzal Nagar']],
   ['bengaluru', 'Bengaluru', ['Bengaluru']],
   ['mumbai', 'Mumbai', ['Mumbai', 'Thane', 'Navi Mumbai']],
   ['delhi', 'Delhi NCR', ['Delhi', 'Gurugram', 'Noida', 'Ghaziabad', 'Faridabad']],
