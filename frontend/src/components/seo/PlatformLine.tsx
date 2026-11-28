@@ -7,8 +7,8 @@ import { CalendarClock, MapPinned, QrCode, Wallet } from 'lucide-react';
  */
 export function PlatformLine({ className = '' }: { className?: string }) {
   return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-secondary px-4 py-3 text-white ${className}`}>
-      <p className="text-body-emphasis font-bold">
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-secondary px-3 py-2 text-white ${className}`}>
+      <p className="text-body font-bold">
         <Link href="/" className="underline decoration-primary decoration-2 underline-offset-4 hover:decoration-white">KHEL-O</Link> is BookMyShow for gaming cafés
       </p>
       <ul className="flex items-center gap-3 text-[12px] font-semibold text-white/80" aria-label="How it works">

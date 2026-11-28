@@ -245,7 +245,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
           {/* The lowest hourly price, on the photo itself: it is the first thing people compare. Same number as the
               price line below (a live offer lowers it); a "Booking soon" listing shows the café's own price. */}
           {cafe.startingPrice ? (
-            <span className="pointer-events-none absolute bottom-0 left-0 z-10 inline-flex items-baseline gap-1 rounded-tr-xl bg-black/75 py-1 pl-2.5 pr-3 text-white">
+            <span className={`pointer-events-none absolute bottom-0 z-10 inline-flex items-baseline gap-1 bg-black/75 py-1 text-white ${cafe.hasGta6 && !isLead ? "right-0 rounded-tl-xl pl-3 pr-2.5" : "left-0 rounded-tr-xl pl-2.5 pr-3"}`}>
               <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
               <span className="font-data text-body font-extrabold tabular-nums">
                 <span className="rupee-symbol">₹</span>
