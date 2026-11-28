@@ -73,14 +73,11 @@ export async function Gta6InfoPage({ slug }: { slug: Gta6InfoPageContent['slug']
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="mx-auto flex w-full max-w-wide flex-col gap-6 py-4 md:gap-8">
         <header className="flex flex-col gap-2">
-          <nav aria-label="Breadcrumb" className="text-[12px] text-text-secondary">
-            <Link href="/gta6" className="hover:text-primary">GTA 6</Link> / {c.crumb}
-          </nav>
           <h1 className="font-heading text-[1.3rem] font-bold leading-tight tracking-[-0.01em] text-text-primary text-balance md:text-[2rem]">{c.h1}</h1>
           {minPrice !== null && (
             <p className="flex flex-wrap items-center gap-2 text-caption text-text-secondary">
               <span className="inline-flex items-baseline gap-1 rounded-full bg-primary px-3 py-1 font-bold text-white">
-                From <span className="font-data text-body-emphasis font-extrabold">₹{minPrice}</span>/hr
+                GTA 6 starts from <span className="font-data text-body-emphasis font-extrabold">₹{minPrice}</span>/hr
               </span>
               {cafes.length} PS5 cafés in Hyderabad
             </p>

@@ -21,7 +21,7 @@ export type SortOption = 'recommended' | 'distance' | 'price' | 'rating';
 export const SORT_LABELS: Record<SortOption, string> = {
   recommended: 'Best match',
   distance: 'Nearest',
-  price: 'Cheapest',
+  price: 'Most affordable',
   rating: 'Top rated',
 };
 

@@ -543,7 +543,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           search engines read the same brand. The longer "What is KHEL-O?" explanation sits under the
           café list (HomeSections). Kept small so search and the café grid stay on the first screen. */}
       <h1 className="font-heading text-body-emphasis leading-snug text-text-primary text-balance">
-        <span className="text-primary-dark">KHEL-O</span>: gaming café discovery &amp; booking in Hyderabad
+        <span className="text-primary-dark">KHEL-O</span>: discover gaming cafés and pre-book them, just like BookMyShow
       </h1>
 
       {/* One bar: where (city), what (search), and how (filters). */}

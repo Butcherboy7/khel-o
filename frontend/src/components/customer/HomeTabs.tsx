@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { customerPrice } from '@/lib/format';
 import { listDrops, type DropListItem } from '@/lib/api/drops';
 import { dropDestination, gameKey } from '@/lib/drops';
 import { getChallenge, type Challenge } from '@/lib/api/challenges';
@@ -273,6 +274,8 @@ export function DropSpotlight() {
   const casual = !!d.casual;
   const to = casual ? { href: `/drops?game=${gameKey(d.game)}`, count: live.length } : dropDestination(live, d.game);
   const many = to.count > 1;
+  const gta = /gta\s*6/i.test(d.game);
+  const fromPrice = gta ? Math.min(...live.filter((x) => /gta\s*6/i.test(x.game)).map((x) => customerPrice(Math.round(x.pricePerHour)))) : null;
   return (
     <Link
       href={to.href}
@@ -291,11 +294,11 @@ export function DropSpotlight() {
         <span className="min-w-0">
           <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">
             {casual
-              ? `${d.game} is out now`
+              ? `${d.game} is out now${many ? ` · ${to.count} cafés` : ''}`
               : `Live now · ${many ? 'few seats a night' : d.seatsPerSlot ? `only ${d.seatsPerSlot} seats a night` : `${d.seatsLeft} ${d.seatsLeft === 1 ? 'seat' : 'seats'} left`}`}
           </span>
           <span className="block truncate font-heading text-body-emphasis font-bold md:text-h3">
-            {many ? `Play ${d.game} at ${to.count} cafés` : `Play ${d.game} at ${d.cafe.name}`}
+            {fromPrice ? `Play GTA 6 from ₹${fromPrice}/hr` : many ? `Play ${d.game} at ${to.count} cafés` : `Play ${d.game} at ${d.cafe.name}`}
           </span>
         </span>
         <span className="btn-depth tap-cue inline-flex flex-shrink-0 items-center gap-1.5 rounded-full bg-primary py-2.5 pl-4 pr-3 text-body font-extrabold">
