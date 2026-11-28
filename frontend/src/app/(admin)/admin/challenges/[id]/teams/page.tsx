@@ -9,6 +9,7 @@ import { teamChallengeConfig } from '@/challenges';
 import { Roster, TeamBracket, matchNumbers } from '@/components/challenge/team/TeamBracket';
 import { adminTeams, downloadTeamsCsv, type DeskTeam, type Member, type TeamDesk } from '@/lib/api/teamChallenges';
 import { FunnelPanel } from './FunnelPanel';
+import { FollowUps } from './FollowUps';
 import { RefundNeeded } from './RefundNeeded';
 
 type Tab = 'teams' | 'solos' | 'waitlist' | 'checkin' | 'draw' | 'rewards' | 'removed';
@@ -110,6 +111,7 @@ export default function TeamDeskPage() {
       />
 
       <FunnelPanel id={id} />
+      <FollowUps id={id} />
 
       {desk.practiceAllowed && (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-primary/40 p-3">

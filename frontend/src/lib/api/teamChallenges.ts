@@ -289,3 +289,9 @@ export async function downloadTeamsCsv(id: string, slug: string): Promise<void> 
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(href), 60000);
 }
+
+export type FollowUp = { name: string; phone: string | null; email: string; step: string; at: string; amount: number | null };
+export async function adminFollowUps(id: string): Promise<{ people: FollowUp[]; tappedWithoutAccount: number }> {
+  const res = await apiClient.get(`/api/v1/admin/challenges/${id}/follow-ups`);
+  return res.data.data;
+}
