@@ -81,8 +81,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // Intent pages and cities with a live café are indexable. A city without one is `noindex, follow`
     // (lead capture only) unless it is on the individual-review list in constants/gta6.ts.
     robots: { index: indexable, follow: true },
-    openGraph: { title, description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: 'Play GTA 6 at a KHEL-O PS5 café' }] },
-    twitter: { card: 'summary_large_image', title, description, images: ['/og/khelo-share.png'] },
+    openGraph: { title, description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/gta6-lowest.jpg', width: 1200, height: 630, alt: 'Play GTA 6 at a KHEL-O PS5 café' }] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og/gta6-lowest.jpg'] },
   };
 }
 

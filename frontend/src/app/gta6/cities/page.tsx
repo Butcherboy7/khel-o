@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/gta6/cities' },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/gta6/cities`, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630 }] },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/gta6/cities`, type: 'website', locale: 'en_IN', images: [{ url: '/og/gta6-lowest.jpg', width: 1200, height: 630 }] },
 };
 
 export default function Gta6CitiesPage() {

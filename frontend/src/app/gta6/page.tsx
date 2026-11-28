@@ -17,7 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: `${title} | KHEL-O` },
     description,
     alternates: { canonical: '/gta6', languages: { 'en-IN': '/gta6' } },
-    openGraph: { title, description, url: '/gta6' },
+    openGraph: { title, description, url: '/gta6', type: 'website', locale: 'en_IN', images: [{ url: '/og/gta6-lowest.jpg', width: 1200, height: 630, alt: 'GTA 6, made affordable. Lowest in Hyderabad from ₹119/hr' }] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og/gta6-lowest.jpg'] },
   };
 }
 

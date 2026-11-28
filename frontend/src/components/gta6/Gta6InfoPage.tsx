@@ -23,8 +23,8 @@ export async function gta6InfoMetadata(slug: Gta6InfoPageContent['slug']): Promi
     title: { absolute: `${title} | KHEL-O` },
     description,
     alternates: { canonical: `/gta6/${slug}`, languages: { 'en-IN': url } },
-    openGraph: { title, description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630, alt: c.h1 }] },
-    twitter: { card: 'summary_large_image', title, description, images: ['/og/khelo-share.png'] },
+    openGraph: { title, description, url, type: 'website', locale: 'en_IN', images: [{ url: '/og/gta6-lowest.jpg', width: 1200, height: 630, alt: c.h1 }] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og/gta6-lowest.jpg'] },
   };
 }
 
