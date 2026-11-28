@@ -78,12 +78,29 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
  * is no registration, and give up with a clear error instead of waiting forever.
  */
 async function readyRegistration(): Promise<ServiceWorkerRegistration> {
-  const existing = await navigator.serviceWorker.getRegistration();
-  if (!existing) await navigator.serviceWorker.register('/sw.js', { scope: '/' });
   const timeout = new Promise<never>((_, reject) =>
-    setTimeout(() => reject(new Error('The app worker did not start. Close the app, reopen it and try again.')), 10000),
+    setTimeout(() => reject(new Error('The app worker did not start. Close the app, reopen it and try again.')), 15000),
   );
-  return Promise.race([navigator.serviceWorker.ready, timeout]);
+  const go = async (): Promise<ServiceWorkerRegistration> => {
+    // Admin pages use their own tiny push worker: the main app worker pre-caches hundreds of
+    // files and was too slow to start on a phone, so alerts could never be switched on.
+    if (window.location.pathname.startsWith('/admin')) {
+      const reg = await navigator.serviceWorker.register('/push-sw.js', { scope: '/admin/' });
+      if (!reg.active) {
+        const w = reg.installing || reg.waiting;
+        await new Promise<void>((resolve) => {
+          if (!w) return resolve();
+          if (w.state === 'activated') return resolve();
+          w.addEventListener('statechange', () => { if (w.state === 'activated') resolve(); });
+        });
+      }
+      return reg;
+    }
+    const existing = await navigator.serviceWorker.getRegistration();
+    if (!existing) await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    return navigator.serviceWorker.ready;
+  };
+  return Promise.race([go(), timeout]);
 }
 
 export async function enablePush(): Promise<
@@ -132,7 +149,7 @@ export async function enablePush(): Promise<
  */
 export async function resyncPushSubscription(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await readyRegistration();
   const subscription = await registration.pushManager.getSubscription();
   if (!subscription) return;
 
