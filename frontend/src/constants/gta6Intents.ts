@@ -249,10 +249,10 @@ export const GTA6_INTENTS: Gta6Intent[] = [
   },
   {
     slug: 'gaming-cafe',
-    title: 'GTA 6 Gaming Café Near Me: Play from ₹{price}/hr, Book in Minutes',
+    title: 'GTA 6 Gaming Cafe in Hyderabad: Book a PS5 from ₹{price}/hr',
     description:
-      'Playing GTA 6 from ₹{price} per hour. Find a gaming café with GTA 6 near you: PS5 cafés on KHEL-O with GTA 6 ready. See hours and photos, book online, walk in with a QR pass.',
-    h1: 'Gaming cafés with GTA 6',
+      'Playing GTA 6 from ₹{price} per hour. Find a GTA 6 gaming cafe or gaming zone near you: PS5 cafes on KHEL-O with GTA 6 ready. See hours and photos, book online, walk in with a QR pass.',
+    h1: 'GTA 6 gaming cafes near you',
     line: 'PS5 cafés with GTA 6 ready to play. Photos, hours and price on every card.',
     body: [
       'These gaming cafés have GTA 6 on PS5 and take bookings on KHEL-O. Cafés marked "Has GTA 6" are confirmed to have the game installed.',

@@ -11,8 +11,8 @@ import { getGta6Cafes } from '@/lib/gta6Live';
 export async function generateMetadata(): Promise<Metadata> {
   const cafes = await getGta6Cafes();
   const min = cafes.length ? Math.min(...cafes.map((c) => c.price)) : null;
-  const title = min != null ? `Play GTA 6 from ₹${min}/hr: Book a PS5 Café Near You` : 'Book GTA 6 at a PS5 Café Near You';
-  const description = `${min != null ? `Playing GTA 6 from ₹${min} per hour.` : 'GTA 6 is out on PS5 and Xbox.'} No console? Book a PS5 gaming café slot: see live cafés, prices and hours, reserve in a minute on KHEL-O and walk in with a QR pass.`;
+  const title = min != null ? `GTA 6 Gaming Cafe Near Me: Play from ₹${min}/hr, Book a PS5` : 'GTA 6 Gaming Cafe Near Me: Book a PS5 Slot';
+  const description = `${min != null ? `Playing GTA 6 from ₹${min} per hour.` : 'GTA 6 is out on PS5 and Xbox.'} No console? Find a GTA 6 gaming cafe or gaming zone near you: see live cafes, prices and hours, reserve in a minute on KHEL-O and walk in with a QR pass.`;
   return {
     title: { absolute: `${title} | KHEL-O` },
     description,
@@ -37,7 +37,7 @@ export default async function Gta6Page({ searchParams }: { searchParams: Promise
       <Gta6SearchPage
         path="/gta6"
         cafes={cafes}
-        h1="GTA 6 is out. Play it at a café near you."
+        h1={`GTA 6 gaming cafe near me: play from ₹${min}/hr`}
         line={`PS5 cafés from ₹${min}/hr. Book in a minute, walk in with a QR pass.`}
         crumb="GTA 6"
         answerTitle="Where to play GTA 6 without a console"
