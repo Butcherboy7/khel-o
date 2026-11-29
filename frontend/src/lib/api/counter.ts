@@ -157,6 +157,7 @@ export const counterApi = {
   restore: (id: string) => call<unknown>(() => apiClient.post(`${base}/sessions/${id}/restore`)),
   sale: (b: { category: 'food' | 'drinks' | 'other'; amount: number; mode: Mode; note?: string }) =>
     call<unknown>(() => apiClient.post(`${base}/sales`, b)),
+  removeSale: (id: string) => call<unknown>(() => apiClient.delete(`${base}/sales/${id}`)),
   closeDay: (b: { counted_cash: number; note?: string; date?: string }) =>
     call<{ expected_cash: number; counted_cash: number; difference: number }>(() => apiClient.post(`${base}/close`, b)),
   checkin: (bookingId: string) => call<unknown>(() => apiClient.post(`/api/v1/owner/bookings/${bookingId}/checkin`, { method: 'manual' })),

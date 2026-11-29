@@ -59,6 +59,7 @@ export function StartSheet({ setup, machines, nowMin, onClose, onDone }: {
     setBusy(true); setErr('');
     try {
       const ids: string[] = [];
+      try {
       for (const m of keep ? [first] : machines) {
         const body = {
           tier_id: setup.tier_id, machine_no: m.no, kind: typeof len === 'number' ? 'timed' as const : len,
@@ -67,6 +68,11 @@ export function StartSheet({ setup, machines, nowMin, onClose, onDone }: {
         };
         const r = await counterApi.start(body);
         ids.push(r.id);
+      }
+      } catch (e) {
+        // a group starts together or not at all
+        for (const id of ids) { try { await counterApi.remove(id); } catch { /* best effort */ } }
+        throw e;
       }
       const where = machines.length > 1 ? `${machines.length} machines` : first.label;
       const msg = isPast ? `Saved ${fmt12(hhmmOf(startMin))} – ${fmt12(hhmmOf(endMin))} on ${where}` : isFuture ? `Held ${fmt12(hhmmOf(startMin))} on ${where}. Customers now see it as taken.` : `Started ${where}`;
