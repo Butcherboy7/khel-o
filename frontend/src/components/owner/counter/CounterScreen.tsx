@@ -217,6 +217,17 @@ export function CounterScreen() {
               {day.data.closed && <p className="text-sm text-text-secondary">Closed at {new Date(day.data.closed.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}. Counted {rs(day.data.closed.counted_cash)}.</p>}
             </div>
           </section>
+          {day.data.sales.length > 0 && (
+            <section className="rounded-2xl border border-border bg-card p-4 md:col-span-2">
+              <h2 className="font-display text-lg font-bold">Food &amp; other sales</h2>
+              {day.data.sales.map((x) => (
+                <div key={x.id} className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-2">
+                  <span className="min-w-0"><b>{rs(x.amount)}</b> · {x.category[0].toUpperCase() + x.category.slice(1)} · {x.mode.toUpperCase()}<small className="block text-text-secondary">{x.at}</small></span>
+                  <button className="h-10 shrink-0 rounded-xl px-3 text-sm font-semibold text-primary-dark" onClick={async () => { try { await counterApi.removeSale(x.id); say('Sale removed'); } catch (e) { setCloseErr(counterError(e)); } }}>Remove</button>
+                </div>
+              ))}
+            </section>
+          )}
           <section className="rounded-2xl border border-border bg-card p-4 md:col-span-2">
             <h2 className="font-display text-lg font-bold">Still to collect</h2>
             {(() => {
