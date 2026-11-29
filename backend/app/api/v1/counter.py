@@ -205,6 +205,16 @@ async def quote(tier_id: UUID, minutes: int, controllers: int = 1, user: User = 
     return _ok({"price": float(cs.bill_for_minutes(t, minutes, controllers))})
 
 
+@router.get("/slots")
+async def slots(tier_id: UUID, machine_no: int, minutes: int = 60, date_: Optional[str] = Query(None, alias="date"),
+                user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    t = (await db.execute(select(HardwareTier).where(HardwareTier.id == tier_id, HardwareTier.cafe_id == cafe.id))).scalars().first()
+    if not t:
+        raise NotFoundException("That setup was not found.")
+    return _ok(await cs.slot_map(db, t, machine_no, _pdate(date_), max(15, min(minutes, 720))))
+
+
 @router.get("/day")
 async def day(date_: Optional[str] = Query(None, alias="date"), user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
     cafe = await _cafe(user, db)

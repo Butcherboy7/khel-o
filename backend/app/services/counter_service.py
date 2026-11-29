@@ -127,6 +127,21 @@ def peak_load(intervals: list[tuple[int, int, int]], s: int, e: int) -> int:
     return best
 
 
+def setup_key(tier: HardwareTier) -> str:
+    """Which sheet of the café's day workbook this setup belongs to: pc | ps5 | sim | hado | other."""
+    text = f"{tier.name} {tier.model or ''} {tier.taxonomy_key or ''}".lower()
+    plat = tier.platform.value if getattr(tier, "platform", None) else ""
+    if "sim" in text or "racing" in text or "motion" in text:
+        return "sim"
+    if "vr" in text.split() or "hado" in text or "virtual" in text:
+        return "hado"
+    if plat == "playstation" or "ps5" in text or "playstation" in text:
+        return "ps5"
+    if plat == "pc" or "pc" in text.split() or "rtx" in text:
+        return "pc"
+    return "other"
+
+
 # ---------------------------------------------------------------- database reads
 async def tier_machines(db: AsyncSession, tier: HardwareTier) -> list[dict]:
     """The machines of a setup. Real units (when the owner made them) else numbered 1..total_seats."""
@@ -439,8 +454,11 @@ async def day_register(db: AsyncSession, cafe_id: UUID, day: date) -> dict:
             for p in s.payments or []:
                 by[p["mode"]] += Decimal(str(p["amt"]))
         modes = sorted({p["mode"] for p in (s.payments or [])})
+        by_mode: dict = {}
+        for p in s.payments or []:
+            by_mode[p["mode"]] = by_mode.get(p["mode"], 0) + p["amt"]
         rows.append({
-            "kind": "session", "id": str(s.id), "status": s.status, "session_kind": s.kind,
+            "kind": "session", "id": str(s.id), "setup_key": setup_key(tier), "by_mode": by_mode, "status": s.status, "session_kind": s.kind,
             "from": s.start_time.strftime("%H:%M"), "to": None if s.status == "playing" and s.kind == "open" else s.end_time.strftime("%H:%M"),
             "minutes": int(round(played_minutes(s, now))) if s.status in ("playing", "finished") else (s.planned_minutes or 0),
             "machine": label, "setup": tier.name, "name": s.guest_name, "phone": s.guest_phone,
@@ -454,7 +472,7 @@ async def day_register(db: AsyncSession, cafe_id: UUID, day: date) -> dict:
         khelo_total += amt
         s_, e_ = span(b.start_time, b.end_time)
         rows.append({
-            "kind": "khelo", "id": str(b.id), "status": b.status.value, "session_kind": "timed",
+            "kind": "khelo", "id": str(b.id), "setup_key": setup_key(tier) if tier else "other", "by_mode": {}, "status": b.status.value, "session_kind": "timed",
             "from": b.start_time.strftime("%H:%M"), "to": b.end_time.strftime("%H:%M"), "minutes": e_ - s_,
             "machine": None, "setup": tier.name if tier else "", "name": gname, "phone": gphone,
             "modes": ["khelo"], "amount": float(amt), "paid": float(amt), "owes": 0.0,
@@ -478,3 +496,38 @@ async def day_register(db: AsyncSession, cafe_id: UUID, day: date) -> dict:
         "difference": float(round(total - (collected + owed), 2)),
     }
     return {"date": day.isoformat(), "rows": rows, "sales": sale_rows, "tally": tally}
+
+
+async def slot_map(db: AsyncSession, tier: HardwareTier, machine_no: int, day: date, minutes: int,
+                   first: int = 10 * 60, last: int = 22 * 60 + 30, step: int = 30) -> list[dict]:
+    """For the 'From what time?' strip: for every half hour, can this machine start a session of `minutes` there,
+    and if not, why: Khelo (an online booking or drop needs the seat), Held (another held walk-in), Busy (someone is on it)."""
+    from app.services import drop_service as dsvc
+    now = now_ist()
+    machines = await tier_machines(db, tier)
+    physical = sum(1 for m in machines if not m["off"])
+    rows = (await db.execute(select(Booking).where(
+        Booking.hardware_tier_id == tier.id, Booking.session_date == day,
+        or_(Booking.status.in_(SEAT_HOLDING_STATUSES),
+            and_(Booking.status == BookingStatus.PENDING_PAYMENT, Booking.created_at >= now - timedelta(minutes=15)))))).scalars().all()
+    online = [(*span(b.start_time, b.end_time), int(b.seats_count or 1)) for b in rows]
+    online += [(ds, de, n) for ds, de, n, _t in await dsvc.dedicated_windows(db, tier.id, day)]
+    cs_rows = (await db.execute(select(CounterSession).where(
+        CounterSession.tier_id == tier.id, CounterSession.session_date == day,
+        CounterSession.status.in_(("held", "playing"))))).scalars().all()
+    walk = [(span(r.start_time, r.end_time)[0], effective_end_min(r, now), 1, r.machine_no, r.status) for r in cs_rows]
+    out = []
+    for sm in range(first, last + 1, step):
+        em = sm + minutes
+        reason = None
+        mine = [w for w in walk if w[3] == machine_no and w[0] < em and w[1] > sm]
+        if mine:
+            reason = "Held" if all(w[4] == "held" for w in mine) else "Busy"
+        else:
+            on = peak_load([x for x in online if x[0] < em and x[1] > sm], sm, em)
+            wk = peak_load([(a, b, n) for a, b, n, _m, _s in walk if a < em and b > sm], sm, em)
+            if physical - on - wk < 1:
+                reason = "Khelo" if on >= physical - wk and on > 0 else "Busy"
+        past = day == now.date() and sm < minutes_of(now.timetz().replace(tzinfo=None)) - 29
+        out.append({"minute": sm, "label": f"{sm // 60:02d}:{sm % 60:02d}", "ok": reason is None, "reason": reason, "past": past})
+    return out
