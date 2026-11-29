@@ -1,17 +1,15 @@
 """Counter (POS): walk-in sessions, counter sales, nightly close
 
 Revision ID: 101
-Revises: 099
+Revises: 100
 Create Date: 2026-11-30
 
-Numbered 101 so it does not collide with the referrals merge migration (100) that lives on
-feat/referrals. If both land, add an empty merge revision whose down_revision is the tuple of both heads.
 """
 import sqlalchemy as sa
 from alembic import op
 
 revision = '101'
-down_revision = '099'
+down_revision = '100'
 branch_labels = None
 depends_on = None
 
