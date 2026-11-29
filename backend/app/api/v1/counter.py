@@ -212,7 +212,15 @@ async def slots(tier_id: UUID, machine_no: int, minutes: int = 60, date_: Option
     t = (await db.execute(select(HardwareTier).where(HardwareTier.id == tier_id, HardwareTier.cafe_id == cafe.id))).scalars().first()
     if not t:
         raise NotFoundException("That setup was not found.")
-    return _ok(await cs.slot_map(db, t, machine_no, _pdate(date_), max(15, min(minutes, 720))))
+    o, c = cafe.opening_time, cafe.closing_time
+    first, last = 10 * 60, 22 * 60 + 30
+    if o and c:
+        om, cm = o.hour * 60 + o.minute, c.hour * 60 + c.minute
+        first = (om // 30) * 30
+        last = 23 * 60 + 30 if (cm <= om or cm >= 23 * 60 + 30) else cm - 30   # overnight and 24-hour cafés run to the end of the day
+        if last <= first:
+            first, last = 0, 23 * 60 + 30
+    return _ok(await cs.slot_map(db, t, machine_no, _pdate(date_), max(15, min(minutes, 720)), first=first, last=last))
 
 
 @router.get("/day")

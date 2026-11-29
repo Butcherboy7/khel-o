@@ -254,7 +254,7 @@ export function CounterScreen() {
       {tour !== null && <TourOverlay lesson={tour} controls={controls} onEnd={() => { setTour(null); setSheet(null); setView('floor'); }} />}
 
       {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-[calc(var(--bottom-nav-height,64px)+12px)] z-[80] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-white shadow-2xl md:bottom-6">
+        <div role="status" className="fixed inset-x-4 top-3 z-[80] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-white shadow-2xl md:bottom-6 md:top-auto">
           <Check size={18} className="shrink-0 text-green-400" />
           <span className="min-w-0 flex-1 text-[15px]">{toast.msg}</span>
           {toast.undo && <button className="inline-flex h-10 items-center gap-1 rounded-lg bg-white/15 px-3 font-bold" onClick={async () => { try { await toast.undo!(); setToast(null); refresh(); } catch (e) { setToast({ msg: counterError(e), id: Date.now() }); } }}><Undo2 size={14} />Undo</button>}
@@ -338,9 +338,9 @@ function ListView({ day, q, setQ, filter, setFilter, onOpen }: {
                 <div className="col-start-2 row-start-1 text-right text-lg font-bold lg:hidden">{rs(r.amount)}</div>
                 <div><b>{r.machine || `Any ${r.setup}`}</b><small className="block text-text-secondary">{r.setup} · {kh ? <KBadge withText="Booked on Khelo" /> : 'Walk-in'}</small></div>
                 <div><b>{r.name || <span className="font-medium text-text-secondary">No name</span>}</b><small className="block text-text-secondary">{r.phone ? phoneFmt(r.phone) : 'no phone'}</small></div>
-                <div className="col-start-2 text-right lg:text-left"><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${kh ? 'bg-primary/10 text-primary-dark' : 'bg-surface'}`}>{kh ? <KBadge withText="Paid on Khelo" /> : r.modes.length ? r.modes.map((m) => m[0].toUpperCase() + m.slice(1)).join(' + ') : r.status === 'playing' ? 'Pays at end' : r.status === 'held' ? 'Not paid' : 'Not paid yet'}</span></div>
+                <div className="col-start-2 text-right lg:col-start-auto lg:text-left"><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${kh ? 'bg-primary/10 text-primary-dark' : 'bg-surface'}`}>{kh ? <KBadge withText="Paid on Khelo" /> : r.modes.length ? r.modes.map((m) => m[0].toUpperCase() + m.slice(1)).join(' + ') : r.status === 'playing' ? 'Pays at end' : r.status === 'held' ? 'Not paid' : 'Not paid yet'}</span></div>
                 <div className="hidden text-lg font-bold lg:block">{rs(r.amount)}</div>
-                <div className="col-start-2 text-right lg:text-left"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${status[1]}`}>{status[0]}</span></div>
+                <div className="col-start-2 text-right lg:col-start-auto lg:text-left"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${status[1]}`}>{status[0]}</span></div>
               </Tag>
             );
           })}
