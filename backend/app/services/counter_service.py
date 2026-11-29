@@ -36,6 +36,7 @@ SALE_CATEGORIES = ("food", "drinks", "other")
 OPEN_HOLD_MIN = 60          # an open session blocks online only this far ahead...
 OPEN_ROLL_MIN = 30          # ...and the hold rolls forward this much while it keeps running
 DAY_PASS_MIN = 11 * 60
+OVERSTAY_GRACE_MIN = 5
 
 
 # ---------------------------------------------------------------- small pure helpers
@@ -95,8 +96,10 @@ def bill_now(tier: HardwareTier, s: CounterSession, at: datetime) -> Decimal:
         base = bill_for_minutes(tier, round_up_minutes(played_minutes(s, at)), s.controllers)
     else:
         planned = s.planned_minutes or 60
-        played = round_up_minutes(played_minutes(s, at)) if s.status in ("playing", "finished") else planned
-        base = bill_for_minutes(tier, max(planned, played if played > planned else planned), s.controllers)
+        # Staying a few minutes over is free; past the grace the bill moves up in 15 minute steps.
+        actual = played_minutes(s, at) if s.status in ("playing", "finished") else 0
+        minutes = round_up_minutes(actual) if actual > planned + OVERSTAY_GRACE_MIN else planned
+        base = bill_for_minutes(tier, max(planned, minutes), s.controllers)
     return max(Decimal("0"), base - Decimal(str(s.discount_amount or 0)))
 
 
@@ -167,6 +170,16 @@ async def counter_intervals(db: AsyncSession, tier_id: UUID, day: date, now: dat
             continue
         s, _ = span(r.start_time, r.end_time)
         out.append((s, effective_end_min(r, now), 1))
+    if day == now.date():
+        # someone who sat down before midnight and is still playing keeps their machine and seat
+        late = select(CounterSession).where(
+            CounterSession.tier_id == tier_id, CounterSession.session_date < day, CounterSession.status == "playing")
+        if machine_no is not None:
+            late = late.where(CounterSession.machine_no == machine_no)
+        for r in (await db.execute(late)).scalars().all():
+            if exclude and r.id == exclude:
+                continue
+            out.append((0, minutes_of(now.timetz().replace(tzinfo=None)) + OPEN_HOLD_MIN, 1))
     return out
 
 
@@ -329,12 +342,17 @@ async def get_session(db: AsyncSession, cafe_id: UUID, sid: UUID) -> CounterSess
 async def begin_held(db: AsyncSession, s: CounterSession) -> CounterSession:
     if s.status != "held":
         raise BadRequestException("This one is not waiting to start.", "NOT_HELD")
-    await lock_tier(db, s.tier_id)
+    tier = await lock_tier(db, s.tier_id)
     now = now_ist()
+    now_min = minutes_of(now.timetz().replace(tzinfo=None))
+    mins = s.planned_minutes or 60
+    if any(a < now_min + mins and b > now_min for a, b, _ in await counter_intervals(db, tier.id, now.date(), now, exclude=s.id, machine_no=s.machine_no)):
+        raise BadRequestException("That machine is being used right now. Move this customer to a free machine first.", "MACHINE_BUSY")
+    if await free_seats(db, tier, now.date(), now_min, now_min + mins, exclude=s.id) < 1:
+        raise BadRequestException("A Khelo booking needs a machine in that time, so this cannot start now.", "NO_SEAT")
     s.status = "playing"
     s.started_at = now.astimezone(timezone.utc)
     # keep the planned length from now on
-    mins = s.planned_minutes or 60
     s.session_date = now.date()
     s.start_time = to_time(minutes_of(now.timetz().replace(tzinfo=None)))
     s.end_time = to_time(minutes_of(s.start_time) + mins)
@@ -346,7 +364,8 @@ async def extend_session(db: AsyncSession, s: CounterSession, minutes: int) -> C
         raise BadRequestException("Only a timed session that is playing can be extended.", "NOT_EXTENDABLE")
     tier = await lock_tier(db, s.tier_id)
     start, end = span(s.start_time, s.end_time)
-    new_end = min(end + int(minutes), DAY_MIN - 1)
+    now_min = minutes_of(now_ist().timetz().replace(tzinfo=None)) if s.session_date == now_ist().date() else end
+    new_end = min(max(end, now_min) + int(minutes), DAY_MIN - 1)
     free = await free_seats(db, tier, s.session_date, end, new_end, exclude=s.id)
     if free < 1:
         raise BadRequestException("A Khelo booking needs this machine next. You cannot extend.", "NO_SEAT")

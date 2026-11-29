@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_staff_or_owner
@@ -142,8 +142,8 @@ async def floor(user: User = Depends(require_staff_or_owner), db: AsyncSession =
     tiers = (await db.execute(select(HardwareTier).where(HardwareTier.cafe_id == cafe.id, HardwareTier.is_active.is_(True))
                               .order_by(HardwareTier.created_at))).scalars().all()
     sessions = (await db.execute(select(CounterSession).where(
-        CounterSession.cafe_id == cafe.id, CounterSession.session_date == today,
-        CounterSession.status.in_(("held", "playing"))))).scalars().all()
+        CounterSession.cafe_id == cafe.id, CounterSession.status.in_(("held", "playing")),
+        or_(CounterSession.session_date == today, CounterSession.status == "playing")))).scalars().all()
     bookings = (await db.execute(
         select(Booking, User.full_name).join(User, User.id == Booking.gamer_id).where(
             Booking.cafe_id == cafe.id, Booking.session_date == today,
