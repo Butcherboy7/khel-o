@@ -226,3 +226,15 @@ async def test_slot_map_greys_out_khelo_and_busy_times(db_session):
         assert by["12:00"]["reason"] == "Held" and by["12:30"]["reason"] == "Held"
         assert by["18:00"]["reason"] == "Khelo" and by["17:30"]["reason"] == "Khelo"
         assert by["14:00"]["ok"] and by["19:00"]["ok"]
+
+
+@pytest.mark.asyncio
+async def test_held_entry_cannot_start_on_a_machine_in_use(db_session):
+    owner, cafe, tier = await _setup(db_session, seats=2, bookable=2)
+    async with _client() as c:
+        # a hold for tomorrow on machine 1, then someone sits on machine 1 right now
+        held = (await c.post(f"{API}/sessions", headers=auth_headers(owner), json={
+            "tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "from_time": "10:00"})).json()["data"]["id"]
+        await c.post(f"{API}/sessions", headers=auth_headers(owner), json={"tier_id": str(tier.id), "machine_no": 1, "minutes": 120})
+        r = await c.post(f"{API}/sessions/{held}/begin", headers=auth_headers(owner))
+        assert r.status_code == 400 and "being used" in r.text
