@@ -11,13 +11,13 @@ export type Done = (msg: string, undo?: () => Promise<unknown>) => void;
 const MODE_ICON = { cash: Banknote, upi: Smartphone, card: CreditCard } as const;
 const MODE_LABEL: Record<Mode, string> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
 
-function ModeRow({ value, onChange, allowNone, noneLabel = 'Not paid yet', tourId }: {
-  value: Mode | ''; onChange: (m: Mode | '') => void; allowNone?: boolean; noneLabel?: string; tourId?: string;
+function ModeRow({ value, onChange, allowNone, noneLabel = 'Not paid yet', tourId, picked = true }: {
+  value: Mode | ''; onChange: (m: Mode | '') => void; allowNone?: boolean; noneLabel?: string; tourId?: string; picked?: boolean;
 }) {
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Paid" data-tour={tourId}>
       {allowNone && (
-        <Opt on={value === ''} onClick={() => onChange('')}><Clock size={16} />{noneLabel}</Opt>
+        <Opt on={value === '' && picked} onClick={() => onChange('')}><Clock size={16} />{noneLabel}</Opt>
       )}
       {(['cash', 'upi', 'card'] as Mode[]).map((m) => {
         const I = MODE_ICON[m];
@@ -113,7 +113,7 @@ export function StartSheet({ setup, machines, nowMin, onClose, onDone }: {
       </div>
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Paid?</span>
-        <ModeRow value={pay} onChange={(m) => { setPay(m); setPayPicked(true); }} allowNone noneLabel={payPicked || pay ? 'Not paid yet' : 'Not paid yet'} tourId="paid" />
+        <ModeRow value={pay} onChange={(m) => { setPay(m); setPayPicked(true); }} allowNone picked={payPicked} tourId="paid" />
       </div>
       <div className="grid grid-cols-2 gap-3" data-tour="who">
         <Field label="Customer name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" autoComplete="off" maxLength={80} /></Field>
