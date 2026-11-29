@@ -157,6 +157,9 @@ class BookingRepository(BaseRepository[Booking]):
         for ds, de, n, _title in windows:
             if ds < e and de > s:
                 count += n
+        # Walk-ins logged on the Counter take seats from the same pool (only what goes past the café's walk-in machines).
+        from app.services import counter_service as csvc
+        count += await csvc.online_pressure(self.db, tier_id, session_date, start_time, end_time)
         return count
 
     async def get_overlapping_bookings_count_with_lock(
