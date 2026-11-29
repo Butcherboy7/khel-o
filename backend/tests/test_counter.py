@@ -204,3 +204,25 @@ async def test_food_sale_counts_in_total_and_cash(db_session):
         assert r.status_code == 200
         t = (await _day(c, owner))["tally"]
         assert (t["total"], t["cash"], t["sales"], t["difference"]) == (75.0, 75.0, 75.0, 0.0)
+
+
+@pytest.mark.asyncio
+async def test_slot_map_greys_out_khelo_and_busy_times(db_session):
+    owner, cafe, tier = await _setup(db_session, seats=1, bookable=1)
+    gamer = await create_test_user(db_session, full_name="Online Gamer")
+    await db_session.flush()
+    db_session.add(Booking(
+        id=uuid4(), booking_reference=f"GC-{uuid4().hex[:8].upper()}", gamer_id=gamer.id, cafe_id=cafe.id,
+        hardware_tier_id=tier.id, session_date=date.today() + timedelta(days=1), start_time=time(18, 0), end_time=time(19, 0),
+        duration_hours=1.0, base_amount=100, discount_amount=0, gateway_fee=0, total_amount=100, convenience_fee=0,
+        status=BookingStatus.CONFIRMED))
+    await db_session.commit()
+    async with _client() as c:
+        await c.post(f"{API}/sessions", headers=auth_headers(owner), json={
+            "tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "from_time": "12:00"})
+        r = await c.get(f"{API}/slots?tier_id={tier.id}&machine_no=1&minutes=60&date={TOMORROW}", headers=auth_headers(owner))
+        assert r.status_code == 200, r.text
+        by = {x["label"]: x for x in r.json()["data"]}
+        assert by["12:00"]["reason"] == "Held" and by["12:30"]["reason"] == "Held"
+        assert by["18:00"]["reason"] == "Khelo" and by["17:30"]["reason"] == "Khelo"
+        assert by["14:00"]["ok"] and by["19:00"]["ok"]
