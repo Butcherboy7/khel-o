@@ -21,6 +21,7 @@ import {
 import { apiClient } from '@/lib/api/client';
 import { Modal, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 import { OnboardCard } from '@/components/admin/OnboardCard';
+import { SetupsEditor } from '@/components/admin/SetupsEditor';
 
 const STATUS_TONE: Record<LeadStatus, string> = {
   new: 'bg-surface text-text-secondary',
@@ -195,6 +196,11 @@ function ProfileModal({ row, onClose, onSaved }: { row: LeadCafeRow; onClose: ()
             <input value={f.leadWebsite} onChange={(e) => setF({ ...f, leadWebsite: e.target.value })} placeholder="https://" className={input} />
           </label>
         </div>
+        <div className="rounded-2xl border border-border p-3">
+          <p className="text-body font-bold text-text-primary">Setups and prices</p>
+          <p className="mb-3 text-caption text-text-secondary">Type in what the café told you. Players see these on the café page and can ask us to check a slot.</p>
+          <SetupsEditor cafeId={row.id} confirmed={Boolean(row.rigsConfirmedAt)} onSaved={(ok) => { if (ok) setF((x) => ({ ...x, rigsConfirmed: true })); onSaved(); }} />
+        </div>
         <OnboardCard cafeId={row.id} cafeName={row.name} onLive={() => { onSaved(); onClose(); }} />
         <label className={lab}>Google Maps link (the exact pin)
           <input value={f.googleMapsUrl} onChange={(e) => setF({ ...f, googleMapsUrl: e.target.value })} placeholder="https://maps.app.goo.gl/…" className={input} />
@@ -217,7 +223,7 @@ function ProfileModal({ row, onClose, onSaved }: { row: LeadCafeRow; onClose: ()
               </label>
             ))}
           </div>
-          <p className="mt-2 text-caption text-text-secondary">Add the actual setups and prices in Cafés › Setups, then tick the box.</p>
+          
         </div>
 
         <label className={lab}>Private notes

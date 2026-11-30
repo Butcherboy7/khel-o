@@ -164,3 +164,23 @@ export const addLeadLog = (id: string, body: { kind: CallKind; note?: string; ne
   call(() => apiClient.post(`/api/v1/admin/lead-desk/cafes/${id}/log`, body));
 
 export const leadDeskCsvUrl = '/api/v1/admin/lead-desk/export.csv';
+
+export type SetupKind = 'pc' | 'ps5' | 'ps4' | 'xbox' | 'vr' | 'other';
+export interface LeadSetup {
+  id?: string;
+  name: string;
+  kind: SetupKind;
+  pricePerHour: number;
+  seats: number;
+  cpu?: string;
+  gpu?: string;
+  ram?: string;
+  monitor?: string;
+  refreshRateHz?: number | null;
+}
+export interface LeadSetups { setups: (LeadSetup & { id: string })[]; openingTime: string | null; closingTime: string | null }
+
+export const getLeadSetups = (cafeId: string): Promise<LeadSetups> =>
+  call<LeadSetups>(() => apiClient.get(`/api/v1/admin/lead-desk/cafes/${cafeId}/setups`));
+export const saveLeadSetups = (cafeId: string, body: { setups: LeadSetup[]; openingTime?: string; closingTime?: string }): Promise<LeadSetups> =>
+  call<LeadSetups>(() => apiClient.put(`/api/v1/admin/lead-desk/cafes/${cafeId}/setups`, body));

@@ -180,3 +180,41 @@ async def test_admin_inbox_groups_what_is_waiting(db_session, async_client):
     lead = d["groups"][0]
     assert lead["count"] >= 1 and lead["items"][0]["title"].endswith(cafe.name)
     assert (await async_client.get("/api/v1/admin/inbox", headers=auth_headers(u))).status_code in (401, 403)
+
+
+async def test_admin_types_in_setups_and_players_see_them(db_session, async_client):
+    cafe = await _lead(db_session)
+    admin = await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    h = auth_headers(admin)
+    url = f"/api/v1/admin/lead-desk/cafes/{cafe.id}/setups"
+    body = {"setups": [
+        {"name": "Gaming PC", "kind": "pc", "pricePerHour": 120, "seats": 10, "gpu": "RTX 4060", "cpu": "i5-12400F", "refreshRateHz": 144},
+        {"name": "PS5 Lounge", "kind": "ps5", "pricePerHour": 200, "seats": 2}],
+        "openingTime": "10:00", "closingTime": "23:00"}
+    r = await async_client.put(url, json=body, headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()["data"]
+    assert [s["kind"] for s in d["setups"]] == ["pc", "ps5"] and d["openingTime"] == "10:00"
+    assert d["setups"][0]["gpu"] == "RTX 4060" and d["setups"][1]["seats"] == 2
+
+    # Edit one, drop the other: the dropped setup is switched off, not left behind.
+    pc = d["setups"][0]
+    r2 = await async_client.put(url, json={"setups": [{**pc, "pricePerHour": 150}]}, headers=h)
+    d2 = r2.json()["data"]
+    assert len(d2["setups"]) == 1 and d2["setups"][0]["pricePerHour"] == 150
+
+    pub = (await async_client.get(f"/api/v1/cafes/{cafe.id}")).json()["data"]
+    names = [t["name"] for t in (pub.get("cafe", pub)).get("tiers", [])]
+    assert names == ["Gaming PC"]
+
+
+async def test_setups_refuse_a_live_cafe_and_a_player(db_session, async_client):
+    live = await _lead(db_session, "Live Cafe", lead=False)
+    lead = await _lead(db_session)
+    gamer = await create_test_user(db_session, role=UserRole.GAMER)
+    admin = await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    one = {"setups": [{"name": "PC", "kind": "pc", "pricePerHour": 100, "seats": 1}]}
+    assert (await async_client.put(f"/api/v1/admin/lead-desk/cafes/{live.id}/setups", json=one, headers=auth_headers(admin))).status_code == 404
+    assert (await async_client.put(f"/api/v1/admin/lead-desk/cafes/{lead.id}/setups", json=one, headers=auth_headers(gamer))).status_code == 403

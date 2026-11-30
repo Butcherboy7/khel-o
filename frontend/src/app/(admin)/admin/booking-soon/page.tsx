@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, Search, ImagePlus, X, KeyRound, Copy, Check, ExternalLink, MapPin, Users } from 'lucide-react';
+import { Search, ImagePlus, X, KeyRound, Copy, Check, ExternalLink, MapPin, Users, Cpu, Phone } from 'lucide-react';
 import {
   listBookingSoonCafes,
   addBookingSoonPhoto,
@@ -13,8 +13,9 @@ import {
 import { PHOTO_CATEGORIES } from '@/constants/photoCategories';
 import { Button, Card, CardContent, Badge, Modal, ErrorState, EmptyState, PageSpinner } from '@/components/ui';
 import { useShowMore, ShowMoreButton } from '@/components/ui/ShowMore';
+import { SetupsEditor } from '@/components/admin/SetupsEditor';
 
-type Filter = 'all' | 'no-photos' | 'photos';
+type Filter = 'all' | 'no-photos' | 'photos' | 'no-setups';
 
 // The "Booking soon" cafés we listed from public info: give them real photos so
 // players recognise them, and get into the owner account when a café says yes.
@@ -22,6 +23,7 @@ export default function AdminBookingSoonPage() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [loginTarget, setLoginTarget] = useState<BookingSoonCafe | null>(null);
+  const [setupsTarget, setSetupsTarget] = useState<BookingSoonCafe | null>(null);
   const [creds, setCreds] = useState<{ cafe: string; email: string; password: string } | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -42,7 +44,9 @@ export default function AdminBookingSoonPage() {
   const needle = q.trim().toLowerCase();
   const rows = all
     .filter((c) => !needle || [c.name, c.area, c.city].some((v) => (v ?? '').toLowerCase().includes(needle)))
-    .filter((c) => (filter === 'all' ? true : filter === 'photos' ? c.photos.length > 0 : c.photos.length === 0));
+    .filter((c) =>
+      filter === 'all' ? true : filter === 'photos' ? c.photos.length > 0 : filter === 'no-setups' ? c.setupCount === 0 : c.photos.length === 0,
+    );
   const page = useShowMore(rows, 10, `${filter}|${q}`);
 
   if (isLoading) return <PageSpinner label="Loading Booking soon cafés" />;
@@ -57,6 +61,7 @@ export default function AdminBookingSoonPage() {
   }
 
   const withPhotos = all.filter((c) => c.photos.length > 0).length;
+  const withSetups = all.filter((c) => c.setupCount > 0).length;
 
   const chip = (key: Filter, label: string) => (
     <button
@@ -77,8 +82,8 @@ export default function AdminBookingSoonPage() {
           Booking soon cafés
         </h1>
         <p className="text-body text-text-secondary mt-0.5">
-          {all.length} cafés listed from public info · {withPhotos} with photos. Add photos so players recognise them, and
-          get the owner login when a café agrees to come on board.
+          {all.length} cafés · {withPhotos} with photos · {withSetups} with setups. Call the café, type in their setups and prices,
+          add photos, and players can ask us to check a slot.
         </p>
       </div>
 
@@ -96,19 +101,26 @@ export default function AdminBookingSoonPage() {
           {chip('all', `All (${all.length})`)}
           {chip('no-photos', `Needs photos (${all.length - withPhotos})`)}
           {chip('photos', `Has photos (${withPhotos})`)}
+          {chip('no-setups', `No setups (${all.length - withSetups})`)}
         </div>
       </div>
 
       {rows.length === 0 ? (
         <EmptyState title="Nothing here" description="No Booking soon café matches this search." />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {page.visible.map((cafe) => (
-            <CafeRow key={cafe.id} cafe={cafe} onLogin={() => setLoginTarget(cafe)} />
+            <CafeRow key={cafe.id} cafe={cafe} onLogin={() => setLoginTarget(cafe)} onSetups={() => setSetupsTarget(cafe)} />
           ))}
         </div>
       )}
       <ShowMoreButton rest={page.rest} step={page.step} onClick={page.more} />
+
+      <Modal isOpen={!!setupsTarget} onClose={() => setSetupsTarget(null)} title={`Setups · ${setupsTarget?.name ?? ''}`} size="lg">
+        {setupsTarget && (
+          <SetupsEditor key={setupsTarget.id} cafeId={setupsTarget.id} confirmed={setupsTarget.rigsConfirmed} />
+        )}
+      </Modal>
 
       <Modal isOpen={!!loginTarget} onClose={() => setLoginTarget(null)} title="Get owner login">
         <div className="flex flex-col gap-4">
@@ -144,7 +156,7 @@ export default function AdminBookingSoonPage() {
   );
 }
 
-function CafeRow({ cafe, onLogin }: { cafe: BookingSoonCafe; onLogin: () => void }) {
+function CafeRow({ cafe, onLogin, onSetups }: { cafe: BookingSoonCafe; onLogin: () => void; onSetups: () => void }) {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState('exterior');
@@ -177,53 +189,53 @@ function CafeRow({ cafe, onLogin }: { cafe: BookingSoonCafe; onLogin: () => void
     onError: (e) => setErr((e as Error)?.message || 'Could not remove the photo.'),
   });
 
+  const hasSetups = cafe.setupCount > 0;
+  const actionBtn = 'min-h-[40px] gap-1.5';
+
   return (
-    <Card elevation="resting" className="border border-border/80">
-      <CardContent className="p-5 flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-heading text-body-emphasis font-bold text-text-primary">{cafe.name}</h3>
-              {cafe.photos.length > 0 ? (
-                <Badge variant="success" size="sm">{cafe.photos.length} photos</Badge>
-              ) : (
-                <Badge variant="warning" size="sm">No photos</Badge>
-              )}
-              {cafe.waitlistCount > 0 && (
-                <Badge variant="primary" size="sm">
-                  <Users className="h-3 w-3 mr-1 inline" />
-                  {cafe.waitlistCount} waiting
-                </Badge>
-              )}
-              {cafe.ownerHandedOver && <Badge variant="default" size="sm">Owner has the account</Badge>}
-            </div>
-            <p className="text-caption text-text-secondary">
-              {[cafe.area, cafe.city].filter(Boolean).join(', ')} · {cafe.phone}
-            </p>
-            <div className="flex gap-3 mt-1 text-caption">
-              {cafe.slug && (
-                <a href={`/cafe/${cafe.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                  <ExternalLink className="h-3 w-3" /> Page
-                </a>
-              )}
-              {cafe.googleMapsUrl && (
-                <a href={cafe.googleMapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-                  <MapPin className="h-3 w-3" /> Maps
-                </a>
-              )}
-            </div>
+    <Card elevation="resting" className="h-full border border-border/80">
+      <CardContent className="flex h-full flex-col gap-3 p-4">
+        <div className="min-w-0">
+          <h3 className="font-heading text-body-emphasis font-bold leading-snug text-text-primary [overflow-wrap:anywhere]">{cafe.name}</h3>
+          <p className="mt-0.5 text-caption text-text-secondary">{[cafe.area, cafe.city].filter(Boolean).join(', ')}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {hasSetups ? (
+              <Badge variant={cafe.rigsConfirmed ? 'success' : 'default'} size="sm">
+                {cafe.setupCount} {cafe.setupCount === 1 ? 'setup' : 'setups'}{cafe.rigsConfirmed ? ' · confirmed' : ''}
+              </Badge>
+            ) : (
+              <Badge variant="warning" size="sm">No setups</Badge>
+            )}
+            {cafe.photos.length > 0 ? (
+              <Badge variant="success" size="sm">{cafe.photos.length} photos</Badge>
+            ) : (
+              <Badge variant="warning" size="sm">No photos</Badge>
+            )}
+            {cafe.waitlistCount > 0 && (
+              <Badge variant="primary" size="sm">
+                <Users className="mr-1 inline h-3 w-3" />
+                {cafe.waitlistCount} waiting
+              </Badge>
+            )}
+            {cafe.ownerHandedOver && <Badge variant="default" size="sm">Owner has the account</Badge>}
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onLogin}
-            disabled={cafe.ownerHandedOver}
-            title={cafe.ownerHandedOver ? 'The owner has this account; they use Forgot password' : undefined}
-            className="gap-1.5 flex-shrink-0"
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            Get owner login
-          </Button>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
+            {cafe.phone && (
+              <a href={`tel:${cafe.phone}`} className="inline-flex min-h-[28px] items-center gap-1 text-text-primary hover:underline">
+                <Phone className="h-3 w-3 text-text-secondary" /> {cafe.phone}
+              </a>
+            )}
+            {cafe.slug && (
+              <a href={`/cafe/${cafe.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[28px] items-center gap-1 text-primary hover:underline">
+                <ExternalLink className="h-3 w-3" /> Page
+              </a>
+            )}
+            {cafe.googleMapsUrl && (
+              <a href={cafe.googleMapsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[28px] items-center gap-1 text-primary hover:underline">
+                <MapPin className="h-3 w-3" /> Maps
+              </a>
+            )}
+          </div>
         </div>
 
         {cafe.photos.length > 0 && (
@@ -231,12 +243,12 @@ function CafeRow({ cafe, onLogin }: { cafe: BookingSoonCafe; onLogin: () => void
             {cafe.photos.map((p) => (
               <div key={p.url} className="relative flex-shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={`${cafe.name} ${p.category}`} className="h-20 w-28 rounded-lg object-cover border border-border" />
+                <img src={p.url} alt={`${cafe.name} ${p.category}`} className="h-16 w-24 rounded-lg border border-border object-cover" />
                 <button
                   onClick={() => remove.mutate(p.url)}
                   disabled={remove.isPending}
                   aria-label="Remove photo"
-                  className="absolute top-1 right-1 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
+                  className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white hover:bg-black/80"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -245,17 +257,11 @@ function CafeRow({ cafe, onLogin }: { cafe: BookingSoonCafe; onLogin: () => void
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="h-9 rounded-lg border border-border bg-surface px-2 text-caption text-text-primary"
-            aria-label="Photo type"
-          >
-            {PHOTO_CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
-            ))}
-          </select>
+        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+          <Button variant={hasSetups ? 'secondary' : 'primary'} size="sm" onClick={onSetups} className={actionBtn}>
+            <Cpu className="h-3.5 w-3.5" />
+            {hasSetups ? 'Edit setups' : 'Add setups'}
+          </Button>
           <input
             ref={fileRef}
             type="file"
@@ -264,11 +270,34 @@ function CafeRow({ cafe, onLogin }: { cafe: BookingSoonCafe; onLogin: () => void
             className="hidden"
             onChange={(e) => upload(e.target.files)}
           />
-          <Button variant="secondary" size="sm" className="gap-1.5" disabled={!!busy} onClick={() => fileRef.current?.click()}>
-            <ImagePlus className="h-3.5 w-3.5" />
-            {busy ?? 'Add photos'}
+          <div className="inline-flex items-center gap-1">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="h-10 max-w-[8.5rem] rounded-lg border border-border bg-surface px-2 text-caption text-text-primary"
+              aria-label="Photo type"
+            >
+              {PHOTO_CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+            <Button variant="secondary" size="sm" className={actionBtn} disabled={!!busy} onClick={() => fileRef.current?.click()}>
+              <ImagePlus className="h-3.5 w-3.5" />
+              {busy ?? 'Add photos'}
+            </Button>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onLogin}
+            disabled={cafe.ownerHandedOver}
+            title={cafe.ownerHandedOver ? 'The owner has this account; they use Forgot password' : undefined}
+            className={`${actionBtn} sm:ml-auto`}
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            Owner login
           </Button>
-          {err && <span className="text-xs text-error">{err}</span>}
+          {err && <span className="w-full text-xs text-error">{err}</span>}
         </div>
       </CardContent>
     </Card>

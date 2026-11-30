@@ -596,6 +596,9 @@ export interface BookingSoonCafe {
   /** The owner's own email is on the account: it's theirs, no admin login. */
   ownerHandedOver: boolean;
   waitlistCount: number;
+  /** Hardware setups an admin has typed in for this café. */
+  setupCount: number;
+  rigsConfirmed: boolean;
   createdAt: string | null;
 }
 

@@ -34,6 +34,7 @@ from app.database import get_db
 from app.models.admin_audit_log import AdminAuditLog
 from app.models.cafe import Cafe
 from app.models.cafe_waitlist import CafeWaitlistEntry
+from app.models.hardware_tier import HardwareTier
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.cafe_repository import CafeRepository
@@ -136,10 +137,17 @@ async def list_booking_soon(
             func.lower(Cafe.city).like(like),
         ))
     rows = (await db.execute(stmt)).all()
+    setup_counts = dict((await db.execute(
+        select(HardwareTier.cafe_id, func.count(HardwareTier.id))
+        .where(HardwareTier.is_active == True, HardwareTier.tier_type == "gaming")  # noqa: E712
+        .group_by(HardwareTier.cafe_id)
+    )).all())
     return {
         "success": True,
         "data": [
             {
+                "setupCount": int(setup_counts.get(c.id, 0)),
+                "rigsConfirmed": c.lead_rigs_confirmed_at is not None,
                 "id": str(c.id),
                 "name": c.name,
                 "slug": c.slug,

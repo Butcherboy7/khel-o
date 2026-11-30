@@ -519,3 +519,120 @@ async def add_log(cafe_id: UUID, payload: CallLogIn, db: AsyncSession = Depends(
         cafe.lead_status = "contacted"
     await db.commit()
     return {"success": True, "data": {"ok": True}}
+
+
+# ------------------------------------------------------------------ setups (what the café has, typed in after the call)
+SETUP_KINDS = ("pc", "ps5", "ps4", "xbox", "vr", "other")
+_CONSOLE_LABEL = {"ps5": "PS5", "ps4": "PS4", "xbox": "Xbox", "vr": "VR", "other": "Other"}
+
+
+class SetupIn(_Camel):
+    id: Optional[UUID] = None
+    name: str = Field(..., min_length=1, max_length=100)
+    kind: Literal["pc", "ps5", "ps4", "xbox", "vr", "other"] = "pc"
+    price_per_hour: float = Field(..., gt=0, le=100000)
+    seats: int = Field(1, ge=1, le=200)
+    cpu: Optional[str] = Field(None, max_length=80)
+    gpu: Optional[str] = Field(None, max_length=80)
+    ram: Optional[str] = Field(None, max_length=40)
+    monitor: Optional[str] = Field(None, max_length=80)
+    refresh_rate_hz: Optional[int] = Field(None, ge=30, le=540)
+
+
+class SetupsIn(_Camel):
+    setups: list[SetupIn] = Field(default_factory=list, max_length=15)
+    opening_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    closing_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+
+
+def _setup_out(t: HardwareTier) -> dict:
+    s = t.specs or {}
+    plat = t.platform.value if t.platform else "other"
+    console = (s.get("console") or "").upper()
+    if plat == "pc":
+        kind = "pc"
+    elif plat == "playstation":
+        kind = "ps4" if console == "PS4" else "ps5"
+    elif plat == "xbox":
+        kind = "xbox"
+    else:
+        kind = "vr" if (s.get("console") or s.get("other") or "").upper() == "VR" else "other"
+    return {"id": str(t.id), "name": t.name, "kind": kind, "pricePerHour": float(t.price_per_hour), "seats": t.total_seats,
+            "cpu": s.get("cpu") or "", "gpu": s.get("gpu") or "", "ram": s.get("ram") or "", "monitor": s.get("monitor") or "",
+            "refreshRateHz": t.refresh_rate_hz}
+
+
+async def _setups_payload(db: AsyncSession, cafe: Cafe) -> dict:
+    rows = (await db.execute(select(HardwareTier).where(HardwareTier.cafe_id == cafe.id, HardwareTier.is_active == True,  # noqa: E712
+                                                       HardwareTier.tier_type == "gaming").order_by(HardwareTier.created_at))).scalars().all()
+    return {"setups": [_setup_out(t) for t in rows],
+            "openingTime": cafe.opening_time.strftime("%H:%M") if cafe.opening_time else None,
+            "closingTime": cafe.closing_time.strftime("%H:%M") if cafe.closing_time else None}
+
+
+def _apply_setup(t: HardwareTier, s: SetupIn) -> None:
+    from app.models.hardware_tier import PlatformType
+    t.name = s.name.strip()
+    t.price_per_hour = s.price_per_hour
+    t.total_seats = s.seats
+    t.app_bookable_seats = s.seats
+    t.active_seats_count = s.seats
+    t.tier_type = "gaming"
+    t.is_active = True
+    specs: dict = {}
+    if s.kind == "pc":
+        t.platform = PlatformType.PC
+        for k in ("cpu", "gpu", "ram", "monitor"):
+            v = (getattr(s, k) or "").strip()
+            if v:
+                specs[k] = v
+        t.model = None
+        t.refresh_rate_hz = s.refresh_rate_hz
+    else:
+        t.platform = {"ps5": PlatformType.PLAYSTATION, "ps4": PlatformType.PLAYSTATION, "xbox": PlatformType.XBOX}.get(s.kind, PlatformType.OTHER)
+        specs["console"] = _CONSOLE_LABEL[s.kind]
+        t.model = _CONSOLE_LABEL[s.kind]
+        t.refresh_rate_hz = None
+    t.specs = specs
+
+
+@admin_router.get("/cafes/{cafe_id}/setups")
+async def get_setups(cafe_id: UUID, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    cafe = await db.get(Cafe, cafe_id)
+    if cafe is None or not cafe.is_lead_listing:
+        raise NotFoundException(message="That Booking soon café wasn't found.", error_code="CAFE_NOT_FOUND")
+    return {"success": True, "data": await _setups_payload(db, cafe)}
+
+
+@admin_router.put("/cafes/{cafe_id}/setups")
+async def put_setups(cafe_id: UUID, payload: SetupsIn, db: AsyncSession = Depends(get_db), admin=Depends(require_admin)):
+    """Save the café's setups exactly as listed: rows with an id are updated, rows without are created,
+    and any current setup left out is switched off. Only for Booking soon cafés (a live café sets its own)."""
+    cafe = await db.get(Cafe, cafe_id)
+    if cafe is None or not cafe.is_lead_listing:
+        raise NotFoundException(message="That Booking soon café wasn't found.", error_code="CAFE_NOT_FOUND")
+    if (payload.opening_time is None) != (payload.closing_time is None):
+        raise ValidationException(message="Give both the opening and the closing time.", error_code="HOURS_INCOMPLETE")
+    existing = {t.id: t for t in (await db.execute(select(HardwareTier).where(HardwareTier.cafe_id == cafe.id,
+                                                                              HardwareTier.tier_type == "gaming"))).scalars().all()}
+    keep: set = set()
+    for s in payload.setups:
+        if s.id is not None:
+            t = existing.get(s.id)
+            if t is None:
+                raise ValidationException(message="One of those setups isn't part of this café.", error_code="TIER_NOT_IN_CAFE")
+        else:
+            t = HardwareTier(cafe_id=cafe.id, price_per_hour=s.price_per_hour, name=s.name)
+            db.add(t)
+        _apply_setup(t, s)
+        await db.flush()
+        keep.add(t.id)
+    for tid, t in existing.items():
+        if tid not in keep and t.is_active:
+            t.is_active = False
+    if payload.opening_time and payload.closing_time:
+        oh, om = (int(x) for x in payload.opening_time.split(":"))
+        ch, cm = (int(x) for x in payload.closing_time.split(":"))
+        cafe.opening_time, cafe.closing_time = time(oh, om), time(ch, cm)
+    await db.commit()
+    return {"success": True, "data": await _setups_payload(db, cafe)}
