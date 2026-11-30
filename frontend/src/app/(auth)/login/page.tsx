@@ -198,7 +198,7 @@ export default function LoginPage() {
 
       <Suspense
         fallback={
-          <div className="flex justify-center p-8">
+          <div className="flex min-h-[480px] items-center justify-center md:min-h-[496px]">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         }

@@ -107,7 +107,7 @@ export function GoogleSignInButton({ redirectPath, onError, onSuccess, inAppKeep
         onLoad={initialize}
       />
       <InAppBrowserNotice className="mb-2 w-full" keeps={inAppKeeps} />
-      <div ref={containerRef} className="flex w-full justify-center" />
+      <div ref={containerRef} className="flex h-10 w-full justify-center" />
     </>
   );
 }
