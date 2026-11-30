@@ -122,7 +122,7 @@ async def test_walkin_cannot_take_the_seat_a_khelo_booking_needs(db_session):
         status=BookingStatus.CONFIRMED))
     await db_session.commit()
     async with _client() as c:
-        body = {"tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW}
+        body = {"tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "reserved_for": "friend"}
         clash = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**body, "from_time": "10:30"})
         assert clash.status_code == 400 and "Khelo booking" in clash.text
         ok = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**body, "from_time": "11:00"})
@@ -131,9 +131,9 @@ async def test_walkin_cannot_take_the_seat_a_khelo_booking_needs(db_session):
 
 @pytest.mark.asyncio
 async def test_two_walkins_cannot_share_one_machine(db_session):
-    owner, cafe, tier = await _setup(db_session, seats=3, bookable=3)
+    owner, cafe, tier = await _setup(db_session, seats=6, bookable=6)
     async with _client() as c:
-        body = {"tier_id": str(tier.id), "machine_no": 2, "minutes": 60, "date": TOMORROW}
+        body = {"tier_id": str(tier.id), "machine_no": 2, "minutes": 60, "date": TOMORROW, "reserved_for": "friend"}
         assert (await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**body, "from_time": "14:00"})).status_code == 200
         r = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**body, "from_time": "14:30"})
         assert r.status_code == 400 and "already taken" in r.text
@@ -150,7 +150,7 @@ async def test_walkins_reduce_online_availability_only_past_the_walkin_machines(
     async with _client() as c:
         for o, t in ((owner, tier), (owner2, tier2)):
             r = await c.post(f"{API}/sessions", headers=auth_headers(o),
-                             json={"tier_id": str(t.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "from_time": "16:00"})
+                             json={"tier_id": str(t.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "reserved_for": "friend", "from_time": "16:00"})
             assert r.status_code == 200, r.text
     repo = BookingRepository(db_session)
     assert await repo.get_overlapping_bookings_count(tier.id, **when) == 1
@@ -219,7 +219,7 @@ async def test_slot_map_greys_out_khelo_and_busy_times(db_session):
     await db_session.commit()
     async with _client() as c:
         await c.post(f"{API}/sessions", headers=auth_headers(owner), json={
-            "tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "from_time": "12:00"})
+            "tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "reserved_for": "friend", "from_time": "12:00"})
         r = await c.get(f"{API}/slots?tier_id={tier.id}&machine_no=1&minutes=60&date={TOMORROW}", headers=auth_headers(owner))
         assert r.status_code == 200, r.text
         by = {x["label"]: x for x in r.json()["data"]}
@@ -234,7 +234,7 @@ async def test_held_entry_cannot_start_on_a_machine_in_use(db_session):
     async with _client() as c:
         # a hold for tomorrow on machine 1, then someone sits on machine 1 right now
         held = (await c.post(f"{API}/sessions", headers=auth_headers(owner), json={
-            "tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "from_time": "10:00"})).json()["data"]["id"]
+            "tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "reserved_for": "friend", "from_time": "10:00"})).json()["data"]["id"]
         await c.post(f"{API}/sessions", headers=auth_headers(owner), json={"tier_id": str(tier.id), "machine_no": 1, "minutes": 120})
         r = await c.post(f"{API}/sessions/{held}/begin", headers=auth_headers(owner))
         assert r.status_code == 400 and "being used" in r.text

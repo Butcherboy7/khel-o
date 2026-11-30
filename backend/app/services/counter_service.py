@@ -13,6 +13,7 @@ Rules this file keeps:
 from __future__ import annotations
 
 import math
+import uuid as _uuid
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
@@ -24,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.time import IST, now_ist
 from app.models.booking import Booking, BookingStatus, SEAT_HOLDING_STATUSES
-from app.models.counter import CounterSession, CounterSale
+from app.models.counter import CounterSession, CounterSale, CounterHold
 from app.models.hardware_tier import HardwareTier
 from app.models.hardware_tier_unit import HardwareTierUnit, UnitStatus
 from app.models.user import User
@@ -37,6 +38,9 @@ OPEN_HOLD_MIN = 60          # an open session blocks online only this far ahead.
 OPEN_ROLL_MIN = 30          # ...and the hold rolls forward this much while it keeps running
 DAY_PASS_MIN = 11 * 60
 OVERSTAY_GRACE_MIN = 5
+HOLD_GRACE_MIN = 15         # a held walk-in or reservation frees its seat this long after the start time
+RESERVE_LABELS = ("owner", "friend", "regular", "other")
+MAX_AHEAD_DAYS = 30
 
 
 # ---------------------------------------------------------------- small pure helpers
@@ -118,6 +122,28 @@ def effective_end_min(s: CounterSession, now: datetime) -> int:
     return max(e, now_min + 1)
 
 
+def held_released(s: CounterSession, now: datetime) -> bool:
+    """A held walk-in or reservation nobody came for. After the grace it stops blocking, so the seat
+    goes back to Khelo booking instead of staying empty."""
+    if s.status != "held":
+        return False
+    if s.session_date < now.date():
+        return True
+    if s.session_date > now.date():
+        return False
+    return minutes_of(now.timetz().replace(tzinfo=None)) > span(s.start_time, s.end_time)[0] + HOLD_GRACE_MIN
+
+
+def hold_machine_nos(h: CounterHold, machines: list[dict]) -> list[int]:
+    working = [m["no"] for m in machines if not m["off"]]
+    return working if h.machine_nos is None else [n for n in h.machine_nos if n in {m["no"] for m in machines}]
+
+
+async def active_holds(db: AsyncSession, tier_id: UUID, day: date) -> list[CounterHold]:
+    return list((await db.execute(select(CounterHold).where(
+        CounterHold.tier_id == tier_id, CounterHold.hold_date == day, CounterHold.status == "active"))).scalars().all())
+
+
 def peak_load(intervals: list[tuple[int, int, int]], s: int, e: int) -> int:
     """Highest number of seats in use at any moment inside [s, e) given (start, end, seats) intervals."""
     points = {s}
@@ -166,10 +192,16 @@ async def counter_intervals(db: AsyncSession, tier_id: UUID, day: date, now: dat
     rows = (await db.execute(stmt)).scalars().all()
     out = []
     for r in rows:
-        if exclude and r.id == exclude:
+        if (exclude and r.id == exclude) or held_released(r, now):
             continue
         s, _ = span(r.start_time, r.end_time)
         out.append((s, effective_end_min(r, now), 1))
+    for h in await active_holds(db, tier_id, day):
+        hs, he = span(h.start_time, h.end_time)
+        if machine_no is None:
+            out.append((hs, he, int(h.seats)))
+        elif h.machine_nos is None or machine_no in h.machine_nos:
+            out.append((hs, he, 1))
     if day == now.date():
         # someone who sat down before midnight and is still playing keeps their machine and seat
         late = select(CounterSession).where(
@@ -234,6 +266,16 @@ async def lock_tier(db: AsyncSession, tier_id: UUID) -> HardwareTier:
     return tier
 
 
+async def hold_clash(db: AsyncSession, tier_id: UUID, day: date, machine_no: int, s: int, e: int) -> Optional[CounterHold]:
+    for h in await active_holds(db, tier_id, day):
+        if h.machine_nos is not None and machine_no not in h.machine_nos:
+            continue
+        hs, he = span(h.start_time, h.end_time)
+        if hs < e and he > s:
+            return h
+    return None
+
+
 # ---------------------------------------------------------------- commands
 def _clean_phone(raw: Optional[str]) -> Optional[str]:
     if not raw:
@@ -258,7 +300,7 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
                         kind: str = "timed", minutes: Optional[int] = None, from_minute: Optional[int] = None,
                         day: Optional[date] = None, name: Optional[str] = None, phone: Optional[str] = None,
                         controllers: int = 1, pay_mode: Optional[str] = None, pay_amount: Optional[float] = None,
-                        past_end_minute: Optional[int] = None) -> CounterSession:
+                        past_end_minute: Optional[int] = None, reserved_for: Optional[str] = None) -> CounterSession:
     now = now_ist()
     tier = await lock_tier(db, tier_id)
     if tier.cafe_id != cafe_id:
@@ -276,6 +318,23 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
         raise BadRequestException("Start time is not valid.", "BAD_TIME")
     is_past = day < now.date() or (day == now.date() and start_min < now_min - 1)
     is_future = day > now.date() or (day == now.date() and start_min > now_min + 1)
+    reserved_for = (reserved_for or "").strip().lower() or None
+    if reserved_for and reserved_for not in RESERVE_LABELS:
+        raise BadRequestException("Say who the reservation is for.", "BAD_RESERVE")
+    if day > now.date():
+        # Later days: a free reservation for people the café knows. Paying customers book on Khelo.
+        if day > now.date() + timedelta(days=MAX_AHEAD_DAYS):
+            raise BadRequestException(f"You can reserve up to {MAX_AHEAD_DAYS} days ahead.", "TOO_FAR")
+        if not reserved_for:
+            raise BadRequestException("Say who the reservation is for: owner, friend or regular.", "NEED_RESERVE_LABEL")
+        if kind == "open":
+            raise BadRequestException("Pick a length for a reservation.", "OPEN_IN_FUTURE")
+        if pay_mode:
+            raise BadRequestException(
+                "Take the money when they arrive. A customer who wants to pay ahead should book on Khelo, so share your Khelo link with them.",
+                "NO_ADVANCE_PAY")
+    else:
+        reserved_for = reserved_for if is_future else None
 
     if kind == "day":
         mins = DAY_PASS_MIN
@@ -295,6 +354,9 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
     if end_min > DAY_MIN:
         end_min = DAY_MIN - 1
 
+    clash_hold = await hold_clash(db, tier.id, day, machine_no, start_min, end_min)
+    if clash_hold:
+        raise BadRequestException(f"{mach['label']} is on hold for {clash_hold.reason} in that time. Pick another time or machine.", "ON_HOLD")
     free = await free_seats(db, tier, day, start_min, end_min)
     if free < 1:
         raise BadRequestException(
@@ -303,13 +365,24 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
     clash = await counter_intervals(db, tier.id, day, now, machine_no=machine_no)
     if any(a < end_min and b > start_min for a, b, _ in clash):
         raise BadRequestException(f"{mach['label']} is already taken in that time.", "MACHINE_BUSY")
+    if reserved_for and day > now.date():
+        # Reservations are for a few friends. Closing a whole setup is what an event hold is for, because
+        # customers see the reason there instead of a silent sold-out.
+        mine = (await db.execute(select(CounterSession).where(
+            CounterSession.tier_id == tier.id, CounterSession.session_date == day, CounterSession.status == "held",
+            CounterSession.reserved_for.isnot(None)))).scalars().all()
+        overlap = sum(1 for r in mine if span(r.start_time, r.end_time)[0] < end_min and span(r.start_time, r.end_time)[1] > start_min)
+        if overlap + 1 > max(1, int(tier.total_seats or 0) // 2):
+            raise BadRequestException(
+                "That is a lot of reservations at once. Keep some machines open for Khelo bookings. To close a whole setup for an event, use Hold for an event.",
+                "TOO_MANY_RESERVED")
 
     status = "held" if is_future else ("finished" if is_past else "playing")
     s = CounterSession(
         cafe_id=cafe_id, tier_id=tier.id, machine_no=machine_no, guest_name=(name or "").strip()[:80] or None,
         guest_phone=_clean_phone(phone), session_date=day, start_time=to_time(start_min), end_time=to_time(end_min),
         kind=kind, status=status, planned_minutes=mins, controllers=max(1, int(controllers or 1)),
-        discount_amount=0, payments=[], created_by=user.id)
+        discount_amount=0, payments=[], created_by=user.id, reserved_for=reserved_for)
     local = datetime.combine(day, to_time(start_min)).replace(tzinfo=IST)
     if status == "playing":
         s.started_at = now.astimezone(timezone.utc)
@@ -483,6 +556,7 @@ async def day_register(db: AsyncSession, cafe_id: UUID, day: date) -> dict:
             "machine": label, "setup": tier.name, "name": s.guest_name, "phone": s.guest_phone,
             "modes": modes, "amount": float(due), "paid": float(paid), "owes": float(left),
             "controllers": s.controllers, "source": "walkin",
+            "released": held_released(s, now), "reserved_for": s.reserved_for,
         })
     khelo_total = Decimal(0)
     for b, gname, gphone in bookings:
@@ -534,14 +608,19 @@ async def slot_map(db: AsyncSession, tier: HardwareTier, machine_no: int, day: d
     cs_rows = (await db.execute(select(CounterSession).where(
         CounterSession.tier_id == tier.id, CounterSession.session_date == day,
         CounterSession.status.in_(("held", "playing"))))).scalars().all()
-    walk = [(span(r.start_time, r.end_time)[0], effective_end_min(r, now), 1, r.machine_no, r.status) for r in cs_rows]
+    walk = [(span(r.start_time, r.end_time)[0], effective_end_min(r, now), 1, r.machine_no, r.status)
+            for r in cs_rows if not held_released(r, now)]
+    for h in await active_holds(db, tier.id, day):
+        hs, he = span(h.start_time, h.end_time)
+        for n in hold_machine_nos(h, machines):
+            walk.append((hs, he, 1, n, "event"))
     out = []
     for sm in range(first, last + 1, step):
         em = sm + minutes
         reason = None
         mine = [w for w in walk if w[3] == machine_no and w[0] < em and w[1] > sm]
         if mine:
-            reason = "Held" if all(w[4] == "held" for w in mine) else "Busy"
+            reason = "Event" if any(w[4] == "event" for w in mine) else ("Held" if all(w[4] == "held" for w in mine) else "Busy")
         else:
             on = peak_load([x for x in online if x[0] < em and x[1] > sm], sm, em)
             wk = peak_load([(a, b, n) for a, b, n, _m, _s in walk if a < em and b > sm], sm, em)

@@ -3,7 +3,7 @@ import { apiClient, call } from './client';
 /** The Counter (point of sale). See backend app/api/v1/counter.py and app/services/counter_service.py. */
 
 export type Mode = 'cash' | 'upi' | 'card';
-export type MachineState = 'free' | 'playing' | 'timeup' | 'held' | 'khelo' | 'playing_khelo' | 'off';
+export type MachineState = 'free' | 'playing' | 'timeup' | 'held' | 'khelo' | 'playing_khelo' | 'event' | 'off';
 
 export interface CounterSession {
   id: string;
@@ -24,7 +24,10 @@ export interface CounterSession {
   owes: number;
   time_up: boolean;
   discount: number;
+  reserved_for: ReserveLabel | null;
 }
+
+export type ReserveLabel = 'owner' | 'friend' | 'regular' | 'other';
 
 export interface KheloInfo {
   id: string;
@@ -42,6 +45,10 @@ export interface CounterMachine {
   state: MachineState;
   session: CounterSession | null;
   khelo: KheloInfo | null;
+  /** Set when the café has this machine on hold right now (an event, a private booking). */
+  event: { reason: string; until: string } | null;
+  /** HH:MM: the next thing that takes this free machine today (a held customer or an event). */
+  free_until: string | null;
 }
 
 export interface CounterSetup {
@@ -87,6 +94,9 @@ export interface DayRow {
   controllers: number;
   source: 'walkin' | 'khelo';
   reference?: string;
+  /** A held entry nobody came for: its seat is back on Khelo. */
+  released?: boolean;
+  reserved_for?: ReserveLabel | null;
 }
 
 export interface Tally {
@@ -114,7 +124,7 @@ export interface SlotChip {
   minute: number;
   label: string;
   ok: boolean;
-  reason: 'Khelo' | 'Held' | 'Busy' | null;
+  reason: 'Khelo' | 'Held' | 'Busy' | 'Event' | null;
   past: boolean;
 }
 
@@ -131,6 +141,21 @@ export interface StartBody {
   controllers?: number;
   pay_mode?: Mode;
   pay_amount?: number;
+  reserved_for?: ReserveLabel;
+}
+
+export interface Upcoming {
+  reservations: { id: string; date: string; from: string; to: string; machine: string; setup: string; name: string | null; phone: string | null; reserved_for: ReserveLabel | null; paid: number }[];
+  events: { id: string; reason: string; show_public: boolean; date: string; from: string; to: string; setups: { name: string; machines: string; seats: number }[] }[];
+}
+
+export interface HoldBody {
+  items: { tier_id: string; machine_nos?: number[] | null }[];
+  date: string;
+  from_time: string;
+  to_time: string;
+  reason: string;
+  show_public: boolean;
 }
 
 const base = '/api/v1/owner/counter';
@@ -160,6 +185,10 @@ export const counterApi = {
   removeSale: (id: string) => call<unknown>(() => apiClient.delete(`${base}/sales/${id}`)),
   closeDay: (b: { counted_cash: number; note?: string; date?: string }) =>
     call<{ expected_cash: number; counted_cash: number; difference: number }>(() => apiClient.post(`${base}/close`, b)),
+  upcoming: () => call<Upcoming>(() => apiClient.get(`${base}/upcoming`)),
+  hold: (b: HoldBody) => call<{ id: string; online_seats_blocked: Record<string, number> }>(() => apiClient.post(`${base}/holds`, b)),
+  dropHold: (id: string) => call<unknown>(() => apiClient.delete(`${base}/holds/${id}`)),
+  rename: (tierId: string, name: string) => call<{ name: string }>(() => apiClient.patch(`${base}/setups/${tierId}`, { name })),
   checkin: (bookingId: string) => call<unknown>(() => apiClient.post(`/api/v1/owner/bookings/${bookingId}/checkin`, { method: 'manual' })),
 };
 

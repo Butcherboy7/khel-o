@@ -1111,6 +1111,11 @@ function BookingWizardContent() {
           </div>
         </section>
       )}
+      {(availabilityData?.keptForEvents || []).map((k, i) => (
+        <div key={`ev-${i}`} className="rounded-2xl border border-border bg-surface p-3.5 text-caption text-text-primary">
+          <strong>{k.title}</strong>: {k.seats} {activeTier?.name} {k.seats === 1 ? 'is' : 'are'} kept for this, {formatTime(k.startTime)} to {formatTime(k.endTime)}. Pick another time for your booking.
+        </div>
+      ))}
       {!offerOpenHere && (availabilityData?.keptForDrops || []).map((k) => (
         <a
           key={k.slug}

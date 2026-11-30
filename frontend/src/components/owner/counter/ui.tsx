@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { CarFront, ChevronLeft, ChevronRight, Gamepad2, Glasses, Monitor, X } from 'lucide-react';
 import type { SlotChip } from '@/lib/api/counter';
+import { PlayStationIcon, XboxIcon } from '@/components/icons/PlatformIcons';
+import { ActivityIcon } from '@/components/icons/ActivityIcons';
 
 export const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
@@ -90,8 +92,8 @@ export const inputCls = 'h-12 w-full min-w-0 rounded-xl border-2 border-border b
  * The "From what time?" strip. "Now" is its own button beside the strip (never on top of it).
  * Phone: swipe. Mouse: ‹ › arrows, click-and-drag, wheel, and the left/right keys.
  */
-export function TimeStrip({ slots, value, onPick, loading }: {
-  slots: SlotChip[]; value: number | 'now'; onPick: (m: number | 'now') => void; loading?: boolean;
+export function TimeStrip({ slots, value, onPick, loading, hideNow }: {
+  slots: SlotChip[]; value: number | 'now'; onPick: (m: number | 'now') => void; loading?: boolean; hideNow?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; l: number; moved: boolean } | null>(null);
@@ -121,9 +123,11 @@ export function TimeStrip({ slots, value, onPick, loading }: {
   const firstOk = slots.findIndex((s) => s.ok && !s.past);
   return (
     <div className="flex items-stretch gap-2" data-tour="time">
-      <Opt on={value === 'now'} onClick={() => onPick('now')} className="min-h-[56px] min-w-[84px] flex-col !gap-0 !px-3 leading-tight">
-        <b>Now</b>
-      </Opt>
+      {!hideNow && (
+        <Opt on={value === 'now'} onClick={() => onPick('now')} className="min-h-[56px] min-w-[84px] flex-col !gap-0 !px-3 leading-tight">
+          <b>Now</b>
+        </Opt>
+      )}
       <div className="relative flex min-w-0 flex-1 items-center gap-1">
         <button type="button" tabIndex={-1} aria-label="Earlier times" disabled={edge.l} onClick={() => ref.current?.scrollBy({ left: -Math.max(120, (ref.current?.clientWidth || 0) * 0.7), behavior: 'smooth' })}
           className="hidden h-14 w-9 shrink-0 place-items-center rounded-xl bg-surface disabled:opacity-30 [@media(hover:hover)_and_(pointer:fine)]:grid"><ChevronLeft size={18} /></button>
@@ -182,5 +186,48 @@ export function KBadge({ withText }: { withText?: string }) {
       <span title="Booked and paid on Khelo" className="inline-grid h-4 w-4 place-items-center rounded-full bg-primary text-[10px] font-extrabold leading-none text-white">K</span>
       {withText}
     </span>
+  );
+}
+
+/** The setup's icon, the same family the customer side uses (PlayStation, Xbox, PC, racing, VR, activities). */
+export function SetupIcon({ setup, className = 'h-5 w-5' }: { setup: { name: string; platform: string | null; taxonomy_key: string | null; activity_kind: string | null }; className?: string }) {
+  const text = `${setup.name} ${setup.taxonomy_key || ''}`.toLowerCase();
+  const p = (setup.platform || '').toLowerCase();
+  if (p.includes('ps') || p.includes('playstation') || text.includes('ps5') || text.includes('ps4') || text.includes('playstation')) return <PlayStationIcon className={className} />;
+  if (p.includes('xbox') || text.includes('xbox')) return <XboxIcon className={className} />;
+  if (text.includes('sim') || text.includes('racing')) return <CarFront className={className} />;
+  if (text.split(/\s+/).includes('vr') || text.includes('virtual')) return <Glasses className={className} />;
+  if (p === 'pc' || text.split(/\s+/).includes('pc') || text.includes('gaming pc') || text.includes('rtx')) return <Monitor className={className} />;
+  if (setup.activity_kind) return <ActivityIcon activityKind={setup.activity_kind} className={className} />;
+  return <Gamepad2 className={className} />;
+}
+
+/* ------------------------------------------------------------------ dates (device calendar, café is in India) */
+export const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const todayIso = () => isoOf(new Date());
+export const addDaysIso = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return isoOf(d); };
+export function dayLabel(iso: string): string {
+  const t = todayIso();
+  if (iso === t) return 'Today';
+  if (iso === addDaysIso(t, 1)) return 'Tomorrow';
+  return new Date(`${iso}T12:00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** Today / Tomorrow / any day, up to `maxDays` ahead. */
+export function DateRow({ value, onChange, maxDays = 30 }: { value: string; onChange: (iso: string) => void; maxDays?: number }) {
+  const t = todayIso();
+  const tm = addDaysIso(t, 1);
+  const other = value !== t && value !== tm;
+  return (
+    <div className="flex flex-wrap items-stretch gap-2" role="group" aria-label="Day" data-tour="day">
+      <Opt on={value === t} onClick={() => onChange(t)}>Today</Opt>
+      <Opt on={value === tm} onClick={() => onChange(tm)}>Tomorrow</Opt>
+      <label className={`relative inline-flex min-h-[48px] min-w-[150px] items-center gap-1.5 rounded-xl border-2 px-3 text-[15px] font-semibold ${other ? 'border-primary bg-card' : 'border-transparent bg-surface'}`}>
+        {other && <span aria-hidden className="text-primary">✓</span>}
+        <span className="pointer-events-none">{other ? dayLabel(value) : 'Pick a day'}</span>
+        <input type="date" aria-label="Pick a day" min={t} max={addDaysIso(t, maxDays)} value={value}
+          onChange={(e) => e.target.value && onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+      </label>
+    </div>
   );
 }
