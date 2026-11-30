@@ -119,3 +119,32 @@ async def test_public_list_carries_each_cafes_vote_goal(async_client, db_session
     assert by_name["Default Goal"]["waitlistGoal"] == 30
     assert by_name["Custom Goal"]["waitlistGoal"] == 12
     assert by_name["Custom Goal"]["addressLine2"] == "Kompally"
+
+
+@pytest.mark.asyncio
+async def test_owner_login_with_chosen_email_and_password(async_client, db_session):
+    h = await _admin(db_session)
+    _, cafe = await _lead(db_session, "Chosen Login Cafe")
+    mail = f"own{uuid.uuid4().hex[:6]}@gmail.com"
+    res = await async_client.post(f"/api/v1/admin/booking-soon/{cafe.id}/owner-login",
+                                  json={"email": mail, "password": "Owner@12345"}, headers=h)
+    assert res.status_code == 200, res.text
+    assert res.json()["data"] == {"email": mail, "temporaryPassword": "Owner@12345"}
+    login = await async_client.post("/api/v1/auth/login", json={"email": mail, "password": "Owner@12345"})
+    assert login.status_code == 200
+
+    _, other = await _lead(db_session, "Second Cafe")
+    clash = await async_client.post(f"/api/v1/admin/booking-soon/{other.id}/owner-login", json={"email": mail}, headers=h)
+    assert clash.status_code == 409
+    bad = await async_client.post(f"/api/v1/admin/booking-soon/{other.id}/owner-login", json={"email": "nope"}, headers=h)
+    assert bad.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_go_live_needs_setups_and_off_returns_to_booking_soon(async_client, db_session):
+    h = await _admin(db_session)
+    _, cafe = await _lead(db_session, "Switch Cafe")
+    res = await async_client.post(f"/api/v1/admin/booking-soon/{cafe.id}/live", json={"live": True}, headers=h)
+    assert res.status_code == 400, res.text
+    off = await async_client.post(f"/api/v1/admin/booking-soon/{cafe.id}/live", json={"live": False}, headers=h)
+    assert off.status_code == 200 and off.json()["data"]["live"] is False

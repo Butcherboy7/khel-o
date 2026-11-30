@@ -20,6 +20,7 @@ import {
 } from '@/lib/api/leadRequests';
 import { apiClient } from '@/lib/api/client';
 import { Modal, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
+import { OnboardCard } from '@/components/admin/OnboardCard';
 
 const STATUS_TONE: Record<LeadStatus, string> = {
   new: 'bg-surface text-text-secondary',
@@ -194,6 +195,7 @@ function ProfileModal({ row, onClose, onSaved }: { row: LeadCafeRow; onClose: ()
             <input value={f.leadWebsite} onChange={(e) => setF({ ...f, leadWebsite: e.target.value })} placeholder="https://" className={input} />
           </label>
         </div>
+        <OnboardCard cafeId={row.id} cafeName={row.name} onLive={() => { onSaved(); onClose(); }} />
         <label className={lab}>Google Maps link (the exact pin)
           <input value={f.googleMapsUrl} onChange={(e) => setF({ ...f, googleMapsUrl: e.target.value })} placeholder="https://maps.app.goo.gl/…" className={input} />
         </label>

@@ -620,8 +620,13 @@ export async function removeBookingSoonPhoto(cafeId: string, url: string): Promi
   return call(() => apiClient.delete(`/api/v1/admin/booking-soon/${cafeId}/photos`, { data: { url } }));
 }
 
-export async function issueOwnerLogin(cafeId: string, reason: string): Promise<{ email: string; temporaryPassword: string }> {
-  return call(() => apiClient.post(`/api/v1/admin/booking-soon/${cafeId}/owner-login`, { reason }));
+export async function issueOwnerLogin(cafeId: string, reason: string, login?: { email?: string; password?: string }): Promise<{ email: string; temporaryPassword: string }> {
+  return call(() => apiClient.post(`/api/v1/admin/booking-soon/${cafeId}/owner-login`, { reason, ...login }));
+}
+
+/** Go live (takes bookings) or back to Booking soon. */
+export async function setCafeLive(cafeId: string, live: boolean): Promise<{ live: boolean }> {
+  return call(() => apiClient.post(`/api/v1/admin/booking-soon/${cafeId}/live`, { live }));
 }
 
 // ------------------------------------------------------------ community email

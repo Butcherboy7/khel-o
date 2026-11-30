@@ -78,6 +78,14 @@ class RemovePhotoRequest(_Camel):
 
 class OwnerLoginRequest(_Camel):
     reason: str = Field(default="Onboarding a Booking soon café", min_length=1, max_length=500)
+    # Optional: the owner's own email becomes their login, and an admin-chosen password.
+    # Empty email keeps the placeholder one; empty password makes a random one.
+    email: Optional[str] = Field(default=None, max_length=255)
+    password: Optional[str] = Field(default=None, min_length=8, max_length=100)
+
+
+class LiveRequest(_Camel):
+    live: bool
 
 
 def _photo_url(p) -> Optional[str]:
@@ -238,7 +246,42 @@ async def issue_owner_login(
         db=db, user_repo=UserRepository(db), cafe_repo=CafeRepository(db),
         booking_repo=BookingRepository(db), promo_repo=PromotionRepository(db),
     )
-    _, temporary_password = await service.reset_user_password(owner.id)
+    email = (payload.email or "").strip().lower()
+    if email:
+        if "@" not in email or " " in email or "." not in email.split("@")[-1]:
+            raise BadRequestException(message="That email does not look right", error_code="INVALID_EMAIL")
+        taken = (await db.execute(select(User.id).where(User.email == email, User.id != owner.id))).first()
+        if taken:
+            raise ConflictException(message="Another account already uses that email", error_code="EMAIL_TAKEN")
+        owner.email = email
+    if payload.password:
+        from app.core.security import get_password_hash
+        from app.repositories.password_reset_repository import PasswordResetRepository
+        owner.password_hash = get_password_hash(payload.password)
+        await PasswordResetRepository(db).invalidate_all_for_user(owner.id)
+        temporary_password = payload.password
+    else:
+        _, temporary_password = await service.reset_user_password(owner.id)
     _audit(db, current_admin, "cafe.owner_login_issued", cafe, payload.reason)
     await db.commit()
     return {"success": True, "data": {"email": owner.email, "temporaryPassword": temporary_password}}
+
+
+@router.post("/{cafe_id}/live", status_code=status.HTTP_200_OK)
+async def set_live(
+    cafe_id: UUID,
+    payload: LiveRequest,
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """The Go live switch. On: the café takes bookings (needs setups with seats; the owner adds
+    them after logging in). Off: back to Booking soon. Same rules as /admin/cafes/{id}/go-live."""
+    cafe = await _cafe(db, cafe_id)
+    if payload.live:
+        from app.api.v1.admin import go_live_cafe
+        res = await go_live_cafe(cafe_id, current_admin, db)
+        return {"success": True, "data": {"live": True, **res["data"]}}
+    cafe.is_lead_listing = True
+    _audit(db, current_admin, "cafe.back_to_booking_soon", cafe)
+    await db.commit()
+    return {"success": True, "data": {"live": False}}
