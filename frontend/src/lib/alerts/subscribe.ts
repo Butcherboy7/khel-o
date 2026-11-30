@@ -82,10 +82,14 @@ async function readyRegistration(): Promise<ServiceWorkerRegistration> {
     setTimeout(() => reject(new Error('The app worker did not start. Close the app, reopen it and try again.')), 15000),
   );
   const go = async (): Promise<ServiceWorkerRegistration> => {
-    // Admin pages use their own tiny push worker: the main app worker pre-caches hundreds of
-    // files and was too slow to start on a phone, so alerts could never be switched on.
-    if (window.location.pathname.startsWith('/admin')) {
-      const reg = await navigator.serviceWorker.register('/push-sw.js', { scope: '/admin/' });
+    // Admin pages and players use their own tiny push worker: the main app worker pre-caches
+    // hundreds of files and was too slow to start on a phone, so alerts could never be switched on
+    // ("The app worker did not start"). Players get a private scope so this never replaces the
+    // main app worker. Owners keep the main worker, whose handler drives the in-app booking chime.
+    const path = window.location.pathname;
+    if (path.startsWith('/admin') || !path.startsWith('/owner')) {
+      const scope = path.startsWith('/admin') ? '/admin/' : '/__push/';
+      const reg = await navigator.serviceWorker.register('/push-sw.js', { scope });
       if (!reg.active) {
         const w = reg.installing || reg.waiting;
         await new Promise<void>((resolve) => {
@@ -181,7 +185,7 @@ export async function resyncPushSubscription(): Promise<void> {
 
 export async function disablePush(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await readyRegistration();
   const subscription = await registration.pushManager.getSubscription();
   if (!subscription) return;
 
