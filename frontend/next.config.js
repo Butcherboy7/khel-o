@@ -129,6 +129,8 @@ const nextConfig = {
       // Search-friendly names for the two GTA 6 questions people ask most; the real pages keep one URL each.
       // "PS5" is how people say it; the page for PlayStation cafés lives at /playstation.
       { source: '/cafes/:city/ps5', destination: '/cafes/:city/playstation', permanent: true },
+      // Areas used to be filed as "near-tolichowki"; one page per place now lives at "tolichowki" (a real 308, not a page-level refresh).
+      { source: '/cafes/:city/near-:area', destination: '/cafes/:city/:area', permanent: true },
       { source: '/play-gta-6-in-hyderabad', destination: '/gta6/hyderabad', permanent: true },
       { source: '/play-gta-6-without-ps5', destination: '/gta6/without-ps5', permanent: true },
     ];
