@@ -262,6 +262,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
       maxPrice,
       activity: activity || undefined,
       style: style || undefined,
+      waiting: debouncedQuery ? undefined : false,
       limit: 30,
     }),
     queryFn: () =>
@@ -272,6 +273,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
         maxPrice,
         activity: activity || undefined,
         style: style || undefined,
+        waiting: debouncedQuery ? undefined : false,
         limit: 30,
       }),
     staleTime: 30_000,
@@ -373,9 +375,27 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
   // Booking soon cafés with no photo yet stay off the main grid (a card with only a placeholder looks
   // unfinished). They wait in a "Show more" list grouped by city, and join the grid once a photo is added.
   // A search shows everything so a café someone types is never hidden.
-  const isPending = (c: CafeListItem) => c.isLeadListing && (c.photos?.length ?? 0) === 0;
-  const pendingCafes = searchQuery ? [] : sortedCafes.filter(isPending);
-  const gridCafes = searchQuery ? sortedCafes : sortedCafes.filter((c) => !isPending(c));
+  // The server leaves them out of the main list (waiting=false) and serves them here, by city, 50 at a time.
+  const [waitPage, setWaitPage] = useState(1);
+  const [waitAcc, setWaitAcc] = useState<CafeListItem[]>([]);
+  const waitKey = `${effectiveCity ?? ''}|${activity ?? ''}|${style ?? ''}`;
+  const { data: waitData } = useQuery({
+    queryKey: ['cafes', 'waiting', waitKey, waitPage],
+    queryFn: () => listCafes({ city: effectiveCity, activity: activity || undefined, style: style || undefined, waiting: true, page: waitPage, limit: 50 }),
+    enabled: !debouncedQuery,
+    staleTime: 60_000,
+  });
+  useEffect(() => { setWaitPage(1); setWaitAcc([]); }, [waitKey]);
+  useEffect(() => {
+    if (!waitData) return;
+    setWaitAcc((prev) => {
+      const seen = new Set(prev.map((c) => c.id));
+      return [...prev, ...waitData.items.filter((c) => !seen.has(c.id))];
+    });
+  }, [waitData]);
+  const waitTotal = waitData?.total ?? 0;
+  const pendingCafes = debouncedQuery ? [] : waitAcc;
+  const gridCafes = sortedCafes;
   const pendingByCity = pendingCafes.reduce<Record<string, CafeListItem[]>>((acc, c) => {
     (acc[c.city] ||= []).push(c);
     return acc;
@@ -741,7 +761,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           // A closed <details> keeps every link in the HTML for search engines.
           <details open={gridCafes.length === 0} className="group mt-4 rounded-2xl border border-border bg-card">
             <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-body font-semibold text-text-primary [&::-webkit-details-marker]:hidden">
-              <span>More cafés coming soon <span className="text-text-secondary">({pendingCafes.length})</span></span>
+              <span>More cafés coming soon <span className="text-text-secondary">({waitTotal || pendingCafes.length})</span></span>
               <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
             </summary>
             <div className="flex flex-col gap-4 px-4 pb-4">
@@ -761,6 +781,11 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
                   </ul>
                 </div>
               ))}
+              {pendingCafes.length < waitTotal && (
+                <button type="button" onClick={() => setWaitPage((p) => p + 1)} className="min-h-[44px] rounded-xl border border-border bg-card text-caption font-semibold text-text-primary">
+                  Show {Math.min(50, waitTotal - pendingCafes.length)} more
+                </button>
+              )}
             </div>
           </details>
         )}

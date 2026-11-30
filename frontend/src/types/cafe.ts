@@ -151,6 +151,8 @@ export interface CafeListParams {
   activity?: string;
   /** Taxonomy style key ("pool.american"). */
   style?: string;
+  /** true = only Booking soon cafés with no photo yet; false = leave them out; omit = all. */
+  waiting?: boolean;
   page?: number;
   limit?: number;
 }

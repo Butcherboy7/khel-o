@@ -195,6 +195,7 @@ class CafeRepository(BaseRepository[Cafe]):
         activity_kind: Optional[str] = None,
         activity: Optional[str] = None,
         style: Optional[str] = None,
+        waiting: Optional[bool] = None,
         page: int = 1,
         limit: int = 20
     ) -> Tuple[List[Dict[str, Any]], int]:
@@ -299,6 +300,14 @@ class CafeRepository(BaseRepository[Cafe]):
             ids = await self._cafe_ids_with_activity(activity.strip().lower())
             stmt = stmt.where(Cafe.id.in_(ids or [None]))
 
+        # "Waiting" = a Booking soon café with no photo yet. waiting=False keeps them off the main
+        # list, waiting=True is the "coming soon" list (by city, then name); None = everything.
+        photoless_lead = (Cafe.is_lead_listing == True) & (func.coalesce(func.json_array_length(Cafe.photos), 0) == 0)  # noqa: E712
+        if waiting is True:
+            stmt = stmt.where(photoless_lead)
+        elif waiting is False:
+            stmt = stmt.where(~photoless_lead)
+
         # Live cafés (bookable) rank above Booking Soon ones, and within each
         # group the most-reviewed / highest-rated cafés lead -- social proof
         # is the whole point of a ranked explore page. One grouped subquery
@@ -319,6 +328,7 @@ class CafeRepository(BaseRepository[Cafe]):
         # the placeholder isn't, so photo listings lead within each group.
         no_photos = case((func.coalesce(func.json_array_length(Cafe.photos), 0) > 0, 0), else_=1)
         stmt = stmt.order_by(
+            *((Cafe.city.asc(), Cafe.name.asc()) if waiting is True else ()),
             Cafe.is_lead_listing.asc(),
             no_photos,
             func.coalesce(review_agg.c.review_count, 0).desc(),

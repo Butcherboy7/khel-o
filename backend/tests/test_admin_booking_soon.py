@@ -148,3 +148,15 @@ async def test_go_live_needs_setups_and_off_returns_to_booking_soon(async_client
     assert res.status_code == 400, res.text
     off = await async_client.post(f"/api/v1/admin/booking-soon/{cafe.id}/live", json={"live": False}, headers=h)
     assert off.status_code == 200 and off.json()["data"]["live"] is False
+
+
+@pytest.mark.asyncio
+async def test_waiting_filter_splits_photoless_leads_from_the_main_list(async_client, db_session):
+    tag = uuid.uuid4().hex[:6]
+    _, bare = await _lead(db_session, f"Waitbare {tag}")
+    _, shot = await _lead(db_session, f"Waitshot {tag}", photos=[{"url": "https://x/a.jpg", "category": "exterior"}])
+    ids = lambda r: {i["id"] for i in r.json()["data"]["items"]}
+    main = await async_client.get("/api/v1/cafes", params={"query": f"Wait", "waiting": "false", "limit": 50})
+    wait = await async_client.get("/api/v1/cafes", params={"query": f"Wait", "waiting": "true", "limit": 50})
+    assert str(shot.id) in ids(main) and str(bare.id) not in ids(main)
+    assert str(bare.id) in ids(wait) and str(shot.id) not in ids(wait)

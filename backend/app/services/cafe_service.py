@@ -208,6 +208,7 @@ class CafeService:
         activity_kind: Optional[str] = None,
         activity: Optional[str] = None,
         style: Optional[str] = None,
+        waiting: Optional[bool] = None,
         page: int = 1,
         limit: int = 20
     ) -> Dict[str, Any]:
@@ -221,6 +222,7 @@ class CafeService:
             activity_kind=activity_kind,
             activity=activity,
             style=style,
+            waiting=waiting,
             page=page,
             limit=limit
         )

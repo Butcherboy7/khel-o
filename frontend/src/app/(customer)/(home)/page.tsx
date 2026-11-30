@@ -50,7 +50,7 @@ export const metadata: Metadata = {
 // regardless and shows its own loading/error states.
 async function getInitialCafes() {
   try {
-    return await listCafes({ limit: 30 });
+    return await listCafes({ limit: 30, waiting: false });
   } catch {
     return undefined;
   }
