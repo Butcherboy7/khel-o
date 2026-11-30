@@ -226,7 +226,7 @@ function CustomerBottomNav() {
       // min-h, not h: `safe-bottom` adds the home-indicator inset as padding,
       // and with border-box a fixed height would absorb it and squash the
       // icons into the remaining ~30px instead of growing the bar.
-      className="fixed bottom-0 left-0 right-0 z-nav flex min-h-bottom-nav items-center justify-around border-t border-border bg-card safe-bottom md:hidden shadow-overlay"
+      className="fixed bottom-0 left-0 right-0 z-nav grid min-h-bottom-nav grid-cols-5 items-center border-t border-border bg-card safe-bottom md:hidden shadow-overlay"
       aria-label="Mobile navigation"
     >
       {customerNavItems.map((item) => {
@@ -239,22 +239,24 @@ function CustomerBottomNav() {
             href={profileNav.href(item)}
             data-challenge-dock={item.href === '/community' ? '' : undefined}
             className={cn(
-              'relative flex flex-col items-center gap-0.5 px-4 py-1.5 transition duration-fast',
+              // Equal 1fr column per tab; min-w-0 so a long label can never widen its column.
+              'flex min-w-0 flex-col items-center gap-0.5 px-1 py-1.5 transition duration-fast',
               isActive ? 'text-primary-dark font-bold' : 'text-text-secondary hover:text-text-primary',
             )}
             aria-current={isActive ? 'page' : undefined}
           >
             <span
               className={cn(
-                'flex items-center justify-center rounded-full px-3.5 py-1 transition duration-fast',
+                // Fixed-size pill so every icon sits dead-centre of its column, active or not.
+                'relative flex h-7 w-12 items-center justify-center rounded-full transition duration-fast',
                 isActive && 'bg-primary/12',
               )}
             >
               <item.icon className="h-5 w-5" />
+              {item.href === '/profile' && profileNav.showNew && <NewTag className="absolute -right-1 -top-1" />}
+              {item.href === '/community' && communityDot && <Dot className="absolute right-1.5 top-0.5" />}
             </span>
-            {item.href === '/profile' && profileNav.showNew && <NewTag className="absolute right-1 top-0" />}
-            {item.href === '/community' && communityDot && <Dot className="absolute right-3 top-0.5" />}
-            <span className="text-badge">{item.label}</span>
+            <span className="max-w-full truncate text-badge">{item.label}</span>
           </Link>
         );
       })}
