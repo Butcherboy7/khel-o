@@ -1,0 +1,215 @@
+[
+ {
+  "name": "1UP Gaming Cafe",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 4060"
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://gamingnation.in/gaming-cafe-near-me/",
+   "https://yappe.in/telangana/hyderabad/1up-gaming-cafe/437239",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ]
+ },
+ {
+  "name": "CritikalHit Gaming",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": true,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ]
+ },
+ {
+  "name": "G5 Arena",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://discover.lyfskills.com/facilities/8540"
+  ]
+ },
+ {
+  "name": "Gallivant Bowling and Gaming",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [],
+   "ps5": false,
+   "ps4": false,
+   "xbox": false,
+   "vr": true,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://www.district.in/events/gallivant-bowling-and-gaming-2025-buy-tickets"
+  ]
+ },
+ {
+  "name": "Bustterz Gaming & Bowling",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [],
+   "ps5": false,
+   "ps4": false,
+   "xbox": false,
+   "vr": true,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://lbb.in/delhi/busters-next-galleria-punjagutta"
+  ]
+ },
+ {
+  "name": "Gamers Guild",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": true,
+   "sim_racing": true
+  },
+  "sources": [
+   "https://www.district.in/events/gamers-guild-banjara-hills-hyderabad-2025-buy-tickets",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ]
+ },
+ {
+  "name": "Gamers Guild Banjara Hills",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": true,
+   "sim_racing": true
+  },
+  "sources": [
+   "https://www.district.in/events/gamers-guild-banjara-hills-hyderabad-2025-buy-tickets",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ]
+ },
+ {
+  "name": "Gamers Guild Begumpet",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 5060"
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://www.district.in/events/gamers-guild-begumpet-nov7-2025-buy-tickets",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ]
+ },
+ {
+  "name": "Phantom Gaming Lounge",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://discover.lyfskills.com/facilities/8655"
+  ]
+ },
+ {
+  "name": "Phantom Gaming Lounge / Cafe",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://discover.lyfskills.com/facilities/8655"
+  ]
+ },
+ {
+  "name": "Rebellion eSports Madhapur",
+  "city": "Hyderabad",
+  "status": "open_unverified",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null
+    }
+   ],
+   "ps5": true,
+   "ps4": false,
+   "xbox": false,
+   "vr": false,
+   "sim_racing": false
+  },
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ]
+ }
+]
