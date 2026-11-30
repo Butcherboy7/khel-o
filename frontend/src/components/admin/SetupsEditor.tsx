@@ -114,8 +114,8 @@ export function SetupsEditor({ cafeId, confirmed, onSaved }: { cafeId: string; c
                 <Trash2 className="h-4 w-4" aria-hidden />
               </button>
             </div>
-            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-4">
-              <label className={`${lab} col-span-2`}>
+            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
+              <label className={`${lab} col-span-2 sm:col-span-1 sm:min-w-[12rem]`}>
                 Name players see
                 <input value={r.name} maxLength={100} onChange={(e) => patch(r.key, { name: e.target.value })} className={input} />
               </label>

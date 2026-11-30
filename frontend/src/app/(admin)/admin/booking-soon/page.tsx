@@ -116,7 +116,7 @@ export default function AdminBookingSoonPage() {
       )}
       <ShowMoreButton rest={page.rest} step={page.step} onClick={page.more} />
 
-      <Modal isOpen={!!setupsTarget} onClose={() => setSetupsTarget(null)} title={`Setups · ${setupsTarget?.name ?? ''}`} size="lg">
+      <Modal isOpen={!!setupsTarget} onClose={() => setSetupsTarget(null)} title={`Setups · ${setupsTarget?.name ?? ''}`} size="full">
         {setupsTarget && (
           <SetupsEditor key={setupsTarget.id} cafeId={setupsTarget.id} confirmed={setupsTarget.rigsConfirmed} />
         )}
