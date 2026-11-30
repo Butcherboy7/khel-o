@@ -8,6 +8,7 @@ import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
 import { PageViewTracker } from '@/components/layout/PageViewTracker';
 import { OpenInBrowserBar } from '@/components/layout/OpenInBrowserBar';
 import { PageMemory } from '@/components/layout/PageMemory';
+import '@/lib/pwa/install'; // registers the install-prompt listener on every page
 
 /* ── QueryClient Factory ─────────────────────────────────────────── */
 

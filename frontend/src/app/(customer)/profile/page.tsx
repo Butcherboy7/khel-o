@@ -48,6 +48,8 @@ import {
   Info,
 } from 'lucide-react';
 
+import { AppInstallAndAlerts } from '@/components/customer/AppInstallAndAlerts';
+
 const CITIES = ['Bengaluru', 'Hyderabad', 'Mumbai', 'Delhi', 'Pune', 'Chennai'];
 
 // Fixed, code-defined activity taxonomy (mirrors backend GAMING_ACTIVITIES /
@@ -650,6 +652,13 @@ export default function ProfilePage() {
             </div>
             <ChevronRight className="h-4 w-4 text-text-secondary" />
           </Link>
+        </CardContent>
+      </Card>
+
+      {/* Install to home screen + notifications switch */}
+      <Card elevation="raised">
+        <CardContent className="p-0">
+          <AppInstallAndAlerts />
         </CardContent>
       </Card>
 

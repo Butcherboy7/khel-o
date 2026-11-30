@@ -98,6 +98,12 @@ async def send_session_reminders(db: AsyncSession, now: datetime | None = None, 
             dedupe_key=f"booking_reminder:{booking.id}",
         ))
         await db.commit()
+        from app.services.push_service import PushService
+        await PushService().send_to_users(
+            db, [booking.gamer_id],
+            {"title": f"Your session starts in {minutes} min", "body": f"{cafe.name} at {start_label}. Show the QR on your booking pass at the counter.",
+             "url": f"/bookings/{booking.id}", "type": "booking_reminder", "dedupeKey": f"booking_reminder:{booking.id}"},
+        )
         if _can_email(gamer.email):
             await notifier.send_session_reminder(db, booking.id, minutes)
 

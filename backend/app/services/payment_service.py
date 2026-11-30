@@ -98,6 +98,12 @@ class PaymentService:
             )
             self.booking_repo.db.add(notif)
             await self.booking_repo.db.commit()
+            # Same message to the player's phone if they switched notifications on in Profile.
+            from app.services.push_service import PushService
+            await PushService().send_to_users(
+                self.booking_repo.db, [booking.gamer_id],
+                {"title": title, "body": message, "url": f"/bookings/{booking.id}", "type": "booking"},
+            )
         except Exception as e:
             logger.error(f"Failed to write customer notification for booking {booking.id}: {e}")
 

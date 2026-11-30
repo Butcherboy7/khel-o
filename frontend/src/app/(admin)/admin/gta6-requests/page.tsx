@@ -71,7 +71,8 @@ function SettingsPanel() {
               type="date"
               value={data.until ?? ''}
               onChange={(e) => save.mutate({ until: e.target.value || null })}
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-border bg-card px-3 text-body"
+              // iOS Safari sizes a date input to its content and ignores w-full, so it spilled out of the card.
+              className="mt-1 block min-h-[44px] w-full min-w-0 max-w-full appearance-none rounded-xl border border-border bg-card px-3 text-left text-body [&::-webkit-date-and-time-value]:text-left"
             />
           </label>
           <label className="block text-caption font-semibold text-text-primary">
