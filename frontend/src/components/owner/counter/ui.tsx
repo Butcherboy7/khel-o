@@ -226,7 +226,9 @@ export function DateRow({ value, onChange, maxDays = 30 }: { value: string; onCh
         {other && <span aria-hidden className="text-primary">✓</span>}
         <span className="pointer-events-none">{other ? dayLabel(value) : 'Pick a day'}</span>
         <input type="date" aria-label="Pick a day" min={t} max={addDaysIso(t, maxDays)} value={value}
-          onChange={(e) => e.target.value && onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+          onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* older browsers open it on their own */ } }}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       </label>
     </div>
   );

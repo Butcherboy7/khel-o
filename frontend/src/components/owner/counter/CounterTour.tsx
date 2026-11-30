@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { GraduationCap } from 'lucide-react';
 import { Sheet } from './ui';
 
 /** Lessons. Each step points at a [data-tour="…"] element, scrolls it into view and explains it in plain words.
@@ -88,8 +88,9 @@ export function LearnSheet({ onClose, onStart }: { onClose: () => void; onStart:
 
 export function HelpButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-semibold">
-      <HelpCircle size={16} />Show me how
+    <button type="button" onClick={onClick} aria-label="Tutorial: show me how the Counter works" data-tour="page-help"
+      className="inline-flex h-10 flex-shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3.5 text-sm font-bold text-primary-dark hover:border-primary/60 hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [@media(pointer:coarse)]:h-11">
+      <GraduationCap size={16} aria-hidden />Tutorial
     </button>
   );
 }

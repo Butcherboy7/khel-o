@@ -52,7 +52,6 @@ export function CounterScreen() {
   const [picked, setPicked] = useState<{ tier: string; no: number }[]>([]);
   const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<unknown>; id: number } | null>(null);
   const [tour, setTour] = useState<number | null>(null);
-  const [coachOff, setCoachOff] = useState(true);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'due' | 'khelo' | 'play'>('all');
@@ -60,7 +59,6 @@ export function CounterScreen() {
   const [closeErr, setCloseErr] = useState('');
   useTick(1000);
 
-  useEffect(() => { try { setCoachOff(localStorage.getItem('kheloCoachOff') === '1'); } catch { setCoachOff(false); } }, []);
 
   const floor = useQuery({ queryKey: ['counter', 'floor'], queryFn: counterApi.floor, refetchInterval: 15_000, refetchOnWindowFocus: true });
   const day = useQuery({ queryKey: ['counter', 'day'], queryFn: () => counterApi.day(), refetchInterval: 15_000, refetchOnWindowFocus: true });
@@ -154,14 +152,6 @@ export function CounterScreen() {
           );
         })}
       </div>
-
-      {!coachOff && view === 'floor' && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border-2 border-primary bg-card p-3">
-          <b className="min-w-[190px] flex-1">New here? Learn the Counter in one minute.</b>
-          <button className="h-11 rounded-xl bg-primary px-4 font-bold text-white" onClick={() => setSheet({ t: 'learn' })}>Show me how</button>
-          <button className="h-11 rounded-xl px-3 font-semibold text-text-secondary" onClick={() => { setCoachOff(true); try { localStorage.setItem('kheloCoachOff', '1'); } catch { /* private mode */ } }}>Not now</button>
-        </div>
-      )}
 
       {view === 'floor' && (
         <>
