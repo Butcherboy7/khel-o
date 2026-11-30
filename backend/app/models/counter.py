@@ -101,3 +101,18 @@ class CounterHold(Base):
     status: Mapped[str] = mapped_column(String(10), default="active", server_default="active", nullable=False)  # active|cancelled
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+class CounterMenuItem(Base):
+    """A café's own food and drinks list, typed in by the owner. Only a shortcut for the sale sheet:
+    the price on a sale can always be typed over (a referral discount, a one-day offer)."""
+    __tablename__ = "counter_menu_items"
+    __table_args__ = (Index("ix_counter_menu_cafe", "cafe_id", "is_active"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    cafe_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cafes.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    price: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    category: Mapped[str] = mapped_column(String(20), default="food", server_default="food", nullable=False)  # food|drinks|other
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)

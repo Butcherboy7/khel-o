@@ -160,6 +160,8 @@ export interface HoldBody {
 
 const base = '/api/v1/owner/counter';
 
+export interface MenuItem { id: string; name: string; price: number; category: 'food' | 'drinks' | 'other' }
+
 export const counterApi = {
   floor: () => call<CounterFloor>(() => apiClient.get(`${base}/floor`)),
   day: (date?: string) => call<CounterDay>(() => apiClient.get(`${base}/day`, { params: date ? { date } : {} })),
@@ -188,6 +190,11 @@ export const counterApi = {
   upcoming: () => call<Upcoming>(() => apiClient.get(`${base}/upcoming`)),
   hold: (b: HoldBody) => call<{ id: string; online_seats_blocked: Record<string, number> }>(() => apiClient.post(`${base}/holds`, b)),
   dropHold: (id: string) => call<unknown>(() => apiClient.delete(`${base}/holds/${id}`)),
+  renameMachine: (tierId: string, no: number, name: string) => call<{ no: number; label: string }>(() => apiClient.patch(`${base}/setups/${tierId}/machines/${no}`, { name })),
+  menu: () => call<{ items: MenuItem[] }>(() => apiClient.get(`${base}/menu`)),
+  menuSave: (b: { name: string; price: number; category: MenuItem['category'] }, id?: string) =>
+    call<MenuItem>(() => (id ? apiClient.patch(`${base}/menu/${id}`, b) : apiClient.post(`${base}/menu`, b))),
+  menuDrop: (id: string) => call<unknown>(() => apiClient.delete(`${base}/menu/${id}`)),
   rename: (tierId: string, name: string) => call<{ name: string }>(() => apiClient.patch(`${base}/setups/${tierId}`, { name })),
   checkin: (bookingId: string) => call<unknown>(() => apiClient.post(`/api/v1/owner/bookings/${bookingId}/checkin`, { method: 'manual' })),
 };
