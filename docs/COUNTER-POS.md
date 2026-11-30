@@ -18,3 +18,32 @@ midnight crossover (a session that started before midnight keeps its machine and
 - Walk-in sessions are not in the admin analytics or payouts (money is the café's own; KHEL-O only guards seats).
 - Editing a finished entry's times is not supported: delete and re-add.
 - Alembic: `101` chains after `100`. If another branch also adds a revision after 100, add a merge revision.
+
+
+## Set aside for later (alembic 102)
+
+**The rule: Khelo stays the front door.** The Counter fills the gaps around online booking. It never competes with it.
+
+### Reservations (free, for people the café knows)
+- Tap a free machine, pick **Tomorrow** or any day up to 30 days ahead. The sheet then asks **Who is it for?** (owner, friend, regular, other). A name is required unless it is the owner.
+- No money is taken for a later day (the server refuses `NO_ADVANCE_PAY`). The sheet explains this and has a **Copy my Khelo link** button, so a customer who wants to pay ahead books on Khelo.
+- At most half of a setup's machines can be reserved at the same moment (`TOO_MANY_RESERVED`). To close a whole setup, use an event hold, where customers see the reason.
+- A held walk-in or reservation nobody came for stops blocking 15 minutes after its start time (`held_released`), so the seat goes back to Khelo booking. It stays in the list as "Did not come".
+- They use the same seat maths as every other walk-in (a paid Khelo booking always wins).
+
+### Event holds (customers see the reason)
+- Counter > **Hold for an event**, or the ⋯ menu on a setup. Pick the day, from/until, the setups (or only some machines), a reason, and whether customers see why.
+- Table `counter_holds`. Holds feed `counter_intervals`, so online booking (`online_pressure`), the slot strip ("Event"), the start guard and the floor all respect them. Online seats are lost only past the machines kept for walk-ins, same as any walk-in.
+- A hold never cancels anyone. If a paid Khelo booking or a customer is in the way, it refuses (`HOLD_CONFLICT`) and says who. Cancel from the **Upcoming** tab.
+- Customer side: `GET /cafes/{id}/availability` adds `keptForEvents` (only holds with "tell customers why") and counts all holds in `bookedSlots`. The booking screen shows "Tekken night: 4 PS5 are kept for this, 4 PM to 9 PM".
+
+### Floor
+- Setup header = icon (same family as the customer side) + name + price per hour + ⋯ menu (Rename, Change price, Hold for an event).
+- Rename is `PATCH /owner/counter/setups/{id}`: one name everywhere, customers included. Different seating or price = separate setups (PS5 Sofa, PS5 Bean bags), each with its own price.
+- Free tiles show **Free until** the next held customer or event on that machine, and the length buttons that would overrun it are greyed out.
+- New tab **Upcoming**: event holds and reservations, with cancel/remove.
+
+### Known gaps
+- A hold covers one day. A multi-day event needs one hold per day.
+- "Free until" knows about holds and reservations on that machine, not about a Khelo booking (those are not tied to one machine). The server still refuses an overlap.
+- The lessons do not cover reservations or holds yet.
