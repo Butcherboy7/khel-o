@@ -744,7 +744,7 @@ async def join_team(db: AsyncSession, ch: Challenge, user: Optional[User], code:
     KHEL-O types them in (by='captain'/'admin', user=None). No payment."""
     cfg = config(ch)
     as_sub = bool(payload.get("asSub"))
-    if by == "captain":
+    if by == "captain" and not as_sub:
         # Until sign-ups close teammates fill their own details with the link;
         # after that the captain may type in anyone still missing.
         opens = _parse(cfg.get("teammatesBy")) if cfg.get("teammatesBy") else closes_at(ch)
@@ -1059,10 +1059,14 @@ def team_numbers(ch: Challenge, entries: list[ChallengeEntry]) -> dict:
     return {str(e.id): i for i, e in enumerate(live, start=1)}
 
 
-async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bool = False) -> int:
+async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bool = False,
+               slots: Optional[list[Optional[UUID]]] = None) -> int:
     """Shuffle the paid teams into a bracket (byes for the empty spots) and set
     the match times. Done on Friday, before check-in, so it doesn't need anyone
-    to be here. Can be redone until the first real result is in."""
+    to be here. Can be redone until the first real result is in.
+
+    slots: the admin's own arrangement. Round-1 positions in bracket order (pair 1 = slots 0 and 1,
+    pair 2 = slots 2 and 3 ...); None is an empty spot, so that team gets a bye. Without it, teams are shuffled."""
     from app.services import challenge_day as day
     from sqlalchemy import delete
 
@@ -1084,19 +1088,37 @@ async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bo
         raise TeamError(f"These teams have no players: {', '.join(empty)}. Remove and refund them (Teams tab) before the draw.", "EMPTY_TEAM", 409)
     if len(teams) < 2:
         raise TeamError("At least 2 paid teams are needed for a draw.", "TOO_FEW")
-    await db.execute(delete(ChallengeMatch).where(ChallengeMatch.challenge_id == ch.id))
-    seed = secrets.randbits(32)
-    import random as _random
-    _random.Random(seed).shuffle(teams)
     plan = bracket.plan(len(teams), third_place=False)
+    by_id = {e.id: e for e in teams}
+    if slots is not None:
+        want = plan.size
+        ids = [UUID(str(x)) if x else None for x in slots]
+        if len(ids) != want or sorted(str(i) for i in ids if i) != sorted(str(i) for i in by_id) or ids.count(None) != want - len(teams):
+            await db.rollback()
+            raise TeamError(f"The arrangement must place every paid team once, in {want} spots.", "BAD_ARRANGEMENT", 400)
+        if any(ids[2 * k] is None and ids[2 * k + 1] is None for k in range(want // 2)):
+            await db.rollback()
+            raise TeamError("Two empty spots can't face each other. Give each pair at least one team.", "BAD_ARRANGEMENT", 400)
+        seed = 0
+    else:
+        seed = secrets.randbits(32)
+        import random as _random
+        _random.Random(seed).shuffle(teams)
+    await db.execute(delete(ChallengeMatch).where(ChallengeMatch.challenge_id == ch.id))
     made = []
     for s in plan.matches:
+        if slots is not None and s.round == 0:
+            ea, eb = ids[2 * s.position], ids[2 * s.position + 1]
+            a_id, b_id, is_bye = ea, eb, (ea is None) != (eb is None)
+        else:
+            a_id = teams[s.a].id if s.a is not None else None
+            b_id = teams[s.b].id if s.b is not None else None
+            is_bye = s.bye
         m = ChallengeMatch(
             challenge_id=ch.id, round=s.round, position=s.position, is_third_place=False,
-            entry_a_id=teams[s.a].id if s.a is not None else None,
-            entry_b_id=teams[s.b].id if s.b is not None else None, bye=s.bye,
+            entry_a_id=a_id, entry_b_id=b_id, bye=is_bye,
         )
-        if s.bye:
+        if m.bye:
             m.winner_entry_id = m.entry_a_id or m.entry_b_id
             m.completed_at = now()
         made.append(m)
@@ -1107,7 +1129,8 @@ async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bo
     schedule(locked, made)
     cfg_all = dict(locked.plan_config or {})
     team_cfg = dict(cfg_all.get("team") or {})
-    team_cfg["drawSeed"] = seed
+    team_cfg["drawSeed"] = seed if slots is None else None
+    team_cfg["drawnByHand"] = slots is not None
     numbers = {str(e.id): i for i, e in enumerate(sorted(teams, key=lambda e: e.position), start=1)}
     team_cfg["numbers"] = numbers
     cfg_all["team"] = team_cfg

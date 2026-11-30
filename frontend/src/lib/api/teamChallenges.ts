@@ -265,7 +265,7 @@ export const adminTeams = {
     call<TeamDesk>(() => apiClient.post(`${admin(id)}/payments/${paymentId}/resolve-refund`, { refundId, confirmed: true, note })),
   cancelAll: (id: string, reason: string) => call<TeamDesk & { cancelResult: { refunded: number; failed: number } }>(() => apiClient.post(`${admin(id)}/cancel-all`, { reason, confirm: 'CANCEL' })),
   checkin: (id: string, playerId: string, present: boolean) => call<TeamDesk>(() => apiClient.post(`${admin(id)}/players/${playerId}/checkin`, { present })),
-  draw: (id: string, redo = false, earlyOk = false) => call<{ teams: number }>(() => apiClient.post(`${admin(id)}/draw`, { redo, earlyOk })),
+  draw: (id: string, redo = false, earlyOk = false, slots?: (string | null)[]) => call<{ teams: number }>(() => apiClient.post(`${admin(id)}/draw`, { redo, earlyOk, ...(slots ? { slots } : {}) })),
   clearResult: (id: string, matchId: string) => call<void>(() => apiClient.post(`${admin(id)}/matches/${matchId}/clear`)),
   matchTime: (id: string, matchId: string, startsAt: string | null, lobby: 'A' | 'B' | null) => call<void>(() => apiClient.post(`${admin(id)}/matches/${matchId}/time`, { startsAt, lobby })),
   result: (id: string, matchId: string, winner: 'a' | 'b', games: { a: number | null; b: number | null }[]) =>
@@ -290,8 +290,12 @@ export async function downloadTeamsCsv(id: string, slug: string): Promise<void> 
   window.setTimeout(() => URL.revokeObjectURL(href), 60000);
 }
 
-export type FollowUp = { name: string; phone: string | null; email: string; step: string; at: string; amount: number | null };
+export type FollowUp = { userId: string; contactedAt: string | null; contactedBy: string | null; name: string; phone: string | null; email: string; step: string; at: string; amount: number | null };
 export async function adminFollowUps(id: string): Promise<{ people: FollowUp[]; tappedWithoutAccount: number }> {
   const res = await apiClient.get(`/api/v1/admin/challenges/${id}/follow-ups`);
   return res.data.data;
+}
+
+export async function markFollowUpContacted(id: string, userId: string, channel: 'whatsapp' | 'call' | 'email' | 'other', undo = false): Promise<void> {
+  await apiClient.post(`/api/v1/admin/challenges/${id}/follow-ups/contacted`, { userId, channel, undo });
 }

@@ -273,13 +273,16 @@ async def run_day_mail(db: AsyncSession, ch: Challenge, *, at: Optional[datetime
 
 
 async def run_all(db: AsyncSession, *, dry_run: bool = False) -> dict:
-    out = {"nudges": 0, "day": 0}
+    out = {"nudges": 0, "day": 0, "sequence": 0}
     rows = (await db.execute(select(Challenge).where(Challenge.status.in_(("open", "closed", "live"))))).scalars().all()
     for ch in rows:
         if not teams.is_team(ch):
             continue
         out["nudges"] += await run_nudges(db, ch, dry_run=dry_run)
         out["day"] += await run_day_mail(db, ch, dry_run=dry_run)
+        if not dry_run:
+            from app.services import valorant_sequence
+            out["sequence"] += await valorant_sequence.run_scheduled(db, ch)
     return out
 
 

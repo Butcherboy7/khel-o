@@ -17,6 +17,7 @@ import type { TeamChallengeConfig } from '@/challenges/types';
 import { Labelled, RIOT_RE, cleanRiot, phoneDigits } from './PlayerFields';
 import { sfx } from '@/lib/vxSound';
 import { StoryCardButton } from './StoryCard';
+import { DayPlan } from './DayPlan';
 import { TapButton, TeamShell, field, instaUrl, istDay, istTime, rupees } from './ui';
 
 /** "My entry": am I in, my QR for the door, my team, my match times. */
@@ -224,6 +225,7 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
             )}
 
             {team && <Roster team={team} cfg={cfg} onAdded={setData} />}
+            {!onWaitlist && <DayPlan cfg={cfg} />}
 
             {data!.matches.length > 0 && (
               <section className="rounded-3xl border border-[#2A2530] bg-[#141017] p-5">
@@ -283,11 +285,12 @@ function Roster({ team, cfg, onAdded }: { team: NonNullable<MyTeamEntry['team']>
   const isCaptain = !!team.inviteUrl;
   const closed = Date.now() >= new Date(cfg.dates.registrationCloses).getTime();
   const [adding, setAdding] = useState(false);
+  const [addingSub, setAddingSub] = useState(false);
   const [f, setF] = useState({ fullName: '', riotId: '', phone: '' });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const add = async () => {
+  const add = async (asSub = false) => {
     setErr(null);
     if (f.fullName.trim().length < 2 || !RIOT_RE.test(cleanRiot(f.riotId)) || !/^[6-9]\d{9}$/.test(phoneDigits(f.phone))) {
       setErr('Add their name, Riot ID (Name#TAG) and 10-digit WhatsApp number.');
@@ -295,9 +298,10 @@ function Roster({ team, cfg, onAdded }: { team: NonNullable<MyTeamEntry['team']>
     }
     setBusy(true);
     try {
-      onAdded(await captainAddsTeammate(cfg.slug, { player: { fullName: f.fullName.trim(), riotId: cleanRiot(f.riotId), phone: phoneDigits(f.phone) }, asSub: false }));
+      onAdded(await captainAddsTeammate(cfg.slug, { player: { fullName: f.fullName.trim(), riotId: cleanRiot(f.riotId), phone: phoneDigits(f.phone) }, asSub }));
       setF({ fullName: '', riotId: '', phone: '' });
       setAdding(false);
+      setAddingSub(false);
     } catch (e) {
       setErr((e as ApiError).message || 'Could not add them.');
     } finally {
@@ -318,6 +322,28 @@ function Roster({ team, cfg, onAdded }: { team: NonNullable<MyTeamEntry['team']>
         ))}
         {subs.map((m) => <MemberRow key={m.id} m={m} />)}
       </ul>
+      {isCaptain && team.subs < team.maxSubs && (
+        !addingSub ? (
+          <div className="mt-3 rounded-xl border border-dashed border-[#3A3340] p-3">
+            <p className="text-[14px] text-[#E6E2EA]"><b>Add a substitute.</b> If a player can’t make it, your substitute plays instead. Add one now so you are never a player short.</p>
+            <button type="button" onClick={() => { setAdding(false); setAddingSub(true); }} className="mt-1 min-h-[44px] text-[15px] font-bold text-[#E8675D]">+ Add a substitute</button>
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-col gap-3 border-t border-[#2A2530] pt-4">
+            <p className="text-[14px] font-semibold">Your substitute</p>
+            <Labelled id="sub-name" label="Their name"><input id="sub-name" className={field} value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} /></Labelled>
+            <Labelled id="sub-riot" label="Their Riot ID"><input id="sub-riot" className={field} placeholder="Name#TAG" autoCapitalize="off" spellCheck={false} value={f.riotId} onChange={(e) => setF({ ...f, riotId: e.target.value })} /></Labelled>
+            <Labelled id="sub-phone" label="Their WhatsApp number"><input id="sub-phone" className={`${field} tabular-nums`} inputMode="numeric" maxLength={14} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Labelled>
+            {err && <p role="alert" className="text-[13px] font-medium text-[#FF9C93]">{err}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => add(true)} disabled={busy} className="vx-corner-sm flex h-12 flex-1 items-center justify-center bg-[#D0463C] font-bold text-white disabled:opacity-60">
+                {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Add substitute'}
+              </button>
+              <button type="button" onClick={() => setAddingSub(false)} className="min-h-[48px] px-3 text-[15px] font-semibold text-[#B4B0B8]">Cancel</button>
+            </div>
+          </div>
+        )
+      )}
       {isCaptain && empty > 0 && closed && (
         !adding ? (
           <button type="button" onClick={() => setAdding(true)} className="mt-3 min-h-[44px] text-[15px] font-bold text-[#E8675D]">+ Type a teammate in yourself</button>
@@ -327,7 +353,7 @@ function Roster({ team, cfg, onAdded }: { team: NonNullable<MyTeamEntry['team']>
             <Labelled id="add-riot" label="Their Riot ID"><input id="add-riot" className={field} placeholder="Name#TAG" autoCapitalize="off" spellCheck={false} value={f.riotId} onChange={(e) => setF({ ...f, riotId: e.target.value })} /></Labelled>
             <Labelled id="add-phone" label="Their WhatsApp number"><input id="add-phone" className={`${field} tabular-nums`} inputMode="numeric" maxLength={14} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Labelled>
             {err && <p role="alert" className="text-[13px] font-medium text-[#FF9C93]">{err}</p>}
-            <button type="button" onClick={add} disabled={busy} className="vx-corner-sm flex h-12 items-center justify-center bg-[#D0463C] font-bold text-white disabled:opacity-60">
+            <button type="button" onClick={() => add(false)} disabled={busy} className="vx-corner-sm flex h-12 items-center justify-center bg-[#D0463C] font-bold text-white disabled:opacity-60">
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Add to team'}
             </button>
           </div>

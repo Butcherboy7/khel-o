@@ -324,3 +324,46 @@ async def test_admin_links_count_opened_tapped_and_paid_per_link(async_client, d
     assert by["valorant-whatsapp"] == {"link": "valorant-whatsapp", "opened": 2, "tapped": 1, "paid": 0}
     assert by["whatsapp"] == {"link": "whatsapp", "opened": 1, "tapped": 1, "paid": 1}
     assert "direct" not in by
+
+
+@pytest.mark.asyncio
+async def test_draw_by_hand_places_teams_where_the_admin_says(async_client, db_session):
+    ch, admin = await _team_challenge(async_client, db_session, max_teams=8)
+    for _ in range(3):
+        await _paid_team(async_client, db_session, ch["slug"])
+    h = auth_headers(admin, is_admin=True)
+    base = f"/api/v1/admin/challenges/{ch['id']}/teams"
+    desk = (await async_client.get(base, headers=h)).json()["data"]
+    ids = [t["id"] for t in desk["teams"]]
+    assert len(ids) == 3
+    # 3 teams need 4 spots: pair 1 = team 3 vs team 1, pair 2 = team 2 gets a bye.
+    slots = [ids[2], ids[0], ids[1], None]
+    assert (await async_client.post(f"{base}/draw", json={"earlyOk": True, "slots": slots}, headers=h)).status_code == 200
+    bk = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/bracket")).json()["data"]
+    m0, m1 = bk["rounds"][0]["matches"]
+    assert (m0["a"]["entryId"], m0["b"]["entryId"]) == (ids[2], ids[0]) and not m0["bye"]
+    assert m1["bye"] is True and m1["a"]["entryId"] == ids[1]
+    assert bk["rounds"][1]["matches"][0]["b"]["entryId"] == ids[1]  # the bye team already waits in the final
+    # Wrong arrangements are refused: a team twice, a team missing, two empty spots in one pair.
+    for bad in ([ids[0], ids[0], ids[1], None], [ids[0], ids[1], None, None], [ids[0], ids[1]]):
+        res = await async_client.post(f"{base}/draw", json={"redo": True, "earlyOk": True, "slots": bad}, headers=h)
+        assert res.status_code == 400, bad
+    # Rearranging before any result is allowed.
+    again = await async_client.post(f"{base}/draw", json={"redo": True, "earlyOk": True, "slots": [None, ids[0], ids[1], ids[2]]}, headers=h)
+    assert again.status_code == 200, again.text
+
+
+def test_follow_up_letters_use_safe_words_and_real_links():
+    from app.services import valorant_sequence as vs
+
+    for kind in vs.KINDS:
+        for captain, has_sub in ((True, False), (True, True), (False, True)):
+            subject, body, text = vs.render(kind, vs.Target(None, "a@b.in", "Asha", captain=captain, has_sub=has_sub, stage="pay"))
+            blob = f"{subject} {body} {text}".lower()
+            for banned in ("ticket", "prize", "winner", "offline", "upi", "tournament", "refund"):
+                assert banned not in blob, (kind, banned)
+            assert "asha" in blob and "valorant-" in blob  # personal, tracked link
+            assert "stop" in text  # a way out
+    fmt = vs.render("format", vs.Target(None, "a@b.in", "Asha", captain=True, has_sub=False))[2]
+    assert "Add a substitute" in fmt and "+1 friend" in fmt and "GTA 6" in fmt and "coin toss" in fmt
+    assert "first team to win 13 rounds" in fmt.lower()

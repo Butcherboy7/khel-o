@@ -32,9 +32,13 @@ export function FunnelPanel({ id }: { id: string }) {
   const attention = o.paidWithoutEntry > 0;
 
   return (
-    <section className="mt-4 rounded-2xl border border-border bg-card p-4">
-      <h2 className="text-body font-semibold text-text-primary">Sign-up funnel</h2>
-      <p className="mt-0.5 text-caption text-text-secondary">{f.note}</p>
+    <details className="mt-4 rounded-2xl border border-border bg-card p-4">
+      <summary className="cursor-pointer list-none">
+        <h2 className="text-body font-semibold text-text-primary">Sign-up funnel <span className="text-caption font-normal text-text-secondary">(tap to open)</span></h2>
+        <p className="mt-0.5 text-body-sm tabular-nums text-text-primary">{f.steps.map((x) => x.count).join(' → ')} <span className="text-text-secondary">· opened → … → paid</span></p>
+        {attention && <p role="alert" className="mt-1 text-body-sm font-semibold text-red-400">Check payments: {o.paidWithoutEntry} paid with no team or player made. Open for details.</p>}
+      </summary>
+      <p className="mt-2 text-caption text-text-secondary">{f.note}</p>
 
       {attention && (
         <p role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-body-sm font-medium text-red-300">
@@ -97,7 +101,7 @@ export function FunnelPanel({ id }: { id: string }) {
 
       <Table title="By link or source" rows={f.sources} />
       <Table title="By device" rows={f.devices} />
-    </section>
+    </details>
   );
 }
 

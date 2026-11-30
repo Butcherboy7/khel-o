@@ -11,7 +11,7 @@ Public wording: "challenge", "entry", "slot", "sign up". Never "tournament" or
 """
 import csv
 import io
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, Optional
 from uuid import UUID
 
@@ -875,13 +875,14 @@ async def admin_checkin(challenge_id: UUID, player_id: UUID, body: AdminCheckinI
 class DrawIn(_Camel):
     redo: bool = False
     early_ok: bool = False  # "Draw anyway" while sign-ups are still open
+    slots: Optional[list[Optional[UUID]]] = None  # the admin's own arrangement (see teams.draw)
 
 
 @admin_router.post("/{challenge_id}/teams/draw")
 async def admin_draw(challenge_id: UUID, body: DrawIn, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
     ch = await _admin_challenge(db, challenge_id)
     try:
-        n = await teams.draw(db, ch, redo=body.redo, early_ok=body.early_ok)
+        n = await teams.draw(db, ch, redo=body.redo, early_ok=body.early_ok, slots=body.slots)
     except teams.TeamError as e:
         await db.rollback()
         raise _err(e)
@@ -951,59 +952,34 @@ async def admin_follow_ups(challenge_id: UUID, db: AsyncSession = Depends(get_db
     Admin only. Phone comes from what they typed in the form (else their account), email from their account.
     People who tapped Sign up without an account are only counted: there is nobody to contact.
     """
-    from app.models.analytics_event import AnalyticsEvent
+    from app.services import challenge_followups
 
     ch = await _admin_challenge(db, challenge_id)
-    paid_users = set((await db.execute(
-        select(ChallengePayment.user_id).where(ChallengePayment.challenge_id == ch.id, ChallengePayment.status == "paid")
-    )).scalars().all())
-    rows: dict = {}
+    out, anon = await challenge_followups.people(db, ch)
+    marks = (ch.plan_config or {}).get("followContacts") or {}
+    for r in out:
+        mark = marks.get(r["userId"]) or {}
+        r["contactedAt"], r["contactedBy"] = mark.get("at"), mark.get("by")
+    return {"success": True, "data": {"people": out, "tappedWithoutAccount": anon}}
 
-    def put(uid, step, at, amount=None, phone=None):
-        if uid is None or uid in paid_users:
-            return
-        cur = rows.get(uid)
-        if cur is None:
-            rows[uid] = {"userId": uid, "step": step, "at": at, "amount": amount, "formPhone": phone}
-            return
-        if at > cur["at"]:
-            cur["step"], cur["at"] = step, at
-        cur["amount"] = cur["amount"] or amount
-        cur["formPhone"] = cur["formPhone"] or phone
 
-    pays = (await db.execute(
-        select(ChallengePayment).where(ChallengePayment.challenge_id == ch.id, ChallengePayment.status.in_(("created", "expired", "failed")))
-    )).scalars().all()
-    for p in pays:
-        form_phone = ((p.form or {}).get("player") or {}).get("phone")
-        put(p.user_id, "Started paying, didn't pay", p.created_at, int(p.amount), form_phone)
+class ContactedIn(_Camel):
+    user_id: UUID
+    channel: Literal["whatsapp", "call", "email", "other"] = "whatsapp"
+    undo: bool = False
 
-    steps = {"challenge_signup_started": "Tapped Sign up", "challenge_details_done": "Filled details, didn't pay",
-             "challenge_pay_started": "Opened payment, didn't pay"}
-    ev = (await db.execute(
-        select(AnalyticsEvent.user_id, AnalyticsEvent.session_id, AnalyticsEvent.created_at, AnalyticsEvent.event_metadata)
-        .where(AnalyticsEvent.event_type == "ui_action", AnalyticsEvent.created_at >= ch.created_at,
-               AnalyticsEvent.event_metadata["challenge"].as_string() == ch.slug,
-               AnalyticsEvent.event_metadata["action"].as_string().in_(tuple(steps)))
-    )).all()
-    anon_sessions = set()
-    for uid, sid, at, meta in ev:
-        if uid is None:
-            anon_sessions.add(sid)
-            continue
-        put(uid, steps.get((meta or {}).get("action"), "Tapped Sign up"), at)
 
-    users = {}
-    if rows:
-        users = {u.id: u for u in (await db.execute(select(User).where(User.id.in_(list(rows))))).scalars().all()}
-    out = []
-    for uid, r in rows.items():
-        u = users.get(uid)
-        if u is None or not u.is_active:
-            continue
-        out.append({
-            "name": u.full_name, "phone": r["formPhone"] or u.phone_number, "email": u.email,
-            "step": r["step"], "at": r["at"].isoformat(), "amount": r["amount"],
-        })
-    out.sort(key=lambda x: x["at"], reverse=True)
-    return {"success": True, "data": {"people": out, "tappedWithoutAccount": len(anon_sessions)}}
+@admin_router.post("/{challenge_id}/follow-ups/contacted")
+async def admin_follow_up_contacted(challenge_id: UUID, body: ContactedIn, db: AsyncSession = Depends(get_db), admin=Depends(require_admin)):
+    """Remember that this person was messaged, so the desk greys them out and nobody is messaged twice."""
+    ch = await _admin_challenge(db, challenge_id)
+    cfg = dict(ch.plan_config or {})
+    marks = dict(cfg.get("followContacts") or {})
+    if body.undo:
+        marks.pop(str(body.user_id), None)
+    else:
+        marks[str(body.user_id)] = {"at": datetime.now(timezone.utc).isoformat(), "by": body.channel}
+    cfg["followContacts"] = marks
+    ch.plan_config = cfg
+    await db.commit()
+    return {"success": True}

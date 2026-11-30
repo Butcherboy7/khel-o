@@ -9,8 +9,9 @@ import { teamChallengeConfig } from '@/challenges';
 import { Roster, TeamBracket, matchNumbers } from '@/components/challenge/team/TeamBracket';
 import { adminTeams, downloadTeamsCsv, type DeskTeam, type Member, type TeamDesk } from '@/lib/api/teamChallenges';
 import { FunnelPanel } from './FunnelPanel';
-import { FollowUps } from './FollowUps';
+import { FollowUps } from './FollowUpQueue';
 import { RefundNeeded } from './RefundNeeded';
+import { Arranger } from './Arranger';
 
 type Tab = 'teams' | 'solos' | 'waitlist' | 'checkin' | 'draw' | 'rewards' | 'removed';
 
@@ -110,8 +111,8 @@ export default function TeamDeskPage() {
         onResolve={(pid, refundId) => act(`rd${pid}`, () => adminTeams.resolveRefund(id, pid, refundId), 'Marked as refunded. Recorded in the audit log.')}
       />
 
+      <FollowUps id={id} link={`https://khel-o.com/challenge/${c.slug}`} closes="Thu 3 Dec, 9 PM" />
       <FunnelPanel id={id} />
-      <FollowUps id={id} />
 
       {desk.practiceAllowed && (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-primary/40 p-3">
@@ -182,7 +183,7 @@ export default function TeamDeskPage() {
         {tab === 'draw' && (
           <DrawDesk desk={desk} bracket={bracket} busy={busy}
             onWin={(m, side) => act(`s${m.id}`, () => adminTeams.result(id, m.id, side, []), `${(side === 'a' ? m.a : m.b)?.name} won. Tap Undo if that was wrong.`)}
-            onDraw={(redo, early) => act('draw', () => adminTeams.draw(id, redo, early), 'Bracket drawn. Times and lobbies are set.', ['SIGNUPS_OPEN'])}
+            onDraw={(redo, early, slots) => act('draw', () => adminTeams.draw(id, redo, early, slots), 'Bracket drawn. Times and lobbies are set.', ['SIGNUPS_OPEN'])}
             onTime={(mid, at, lobby) => act(`t${mid}`, () => adminTeams.matchTime(id, mid, at, lobby), 'Time saved.')}
             onResult={(mid, w, games) => act(`s${mid}`, () => adminTeams.result(id, mid, w, games), 'Result saved.')}
             onClear={(mid) => act(`c${mid}`, () => adminTeams.clearResult(id, mid), 'Result cleared. Enter it again.')} />
@@ -503,7 +504,7 @@ function fromLocalInput(v: string): string | null {
 function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClear }: {
   desk: TeamDesk; bracket: Bracket | null; busy: string | null;
   onWin: (m: BracketMatch, side: 'a' | 'b') => Promise<string | null>;
-  onDraw: (redo: boolean, early: boolean) => Promise<string | null>;
+  onDraw: (redo: boolean, early: boolean, slots?: (string | null)[]) => Promise<string | null>;
   onTime: (mid: string, at: string | null, lobby: 'A' | 'B' | null) => Promise<string | null>;
   onResult: (mid: string, winner: 'a' | 'b', games: { a: number | null; b: number | null }[]) => Promise<string | null>;
   onClear: (mid: string) => Promise<string | null>;
@@ -514,17 +515,20 @@ function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClea
   const [pick, setPick] = useState<string | null>(null);
   const picked = bracket?.rounds.flatMap((r) => r.matches).find((m) => m.id === pick) ?? null;
   const nos = bracket ? matchNumbers(bracket) : new Map<string, number>();
-  const draw = async (redo: boolean, ok: boolean) => {
-    const code = await onDraw(redo, ok);
+  const [pend, setPend] = useState<(string | null)[] | undefined>(undefined);
+  const draw = async (redo: boolean, ok: boolean, slots?: (string | null)[]) => {
+    const code = await onDraw(redo, ok, slots);
     setEarly(code === 'SIGNUPS_OPEN');
+    setPend(code === 'SIGNUPS_OPEN' ? slots : undefined);
     if (!code) setSure(false);
+    return code;
   };
   return (
     <div className="flex flex-col gap-5">
       <div className="rounded-2xl border border-border bg-card p-4">
         <p className="text-body font-bold text-text-primary">{drawn ? 'Bracket is drawn' : `Draw the bracket (${desk.stats.teamsWithTest} teams)`}</p>
         <p className="text-body-sm text-text-secondary">
-          Teams are shuffled into the bracket; empty spots become byes (that team goes straight to the next round).
+          Teams are shuffled into the bracket, or you can arrange who plays whom by hand. Empty spots become byes (that team goes straight to the next round).
           Times use 2 lobbies (A and B) from the first match.
           {desk.challenge.drawSeed != null && <> Seed: <b className="tabular-nums">{desk.challenge.drawSeed}</b>.</>}
         </p>
@@ -532,7 +536,7 @@ function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClea
           <div className="mt-3 rounded-xl bg-warning/10 p-3">
             <p className="text-body-sm font-semibold text-text-primary">Sign-ups are still open. Drawing now closes them for everyone. Draw anyway?</p>
             <span className="mt-2 flex gap-2">
-              <button type="button" className={btnPrimary} disabled={busy === 'draw'} onClick={() => draw(drawn, true)}>Yes, close sign-ups and draw</button>
+              <button type="button" className={btnPrimary} disabled={busy === 'draw'} onClick={() => draw(drawn, true, pend)}>Yes, close sign-ups and draw</button>
               <button type="button" className={btn} onClick={() => setEarly(false)}>Not yet</button>
             </span>
           </div>
@@ -546,6 +550,11 @@ function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClea
             <button type="button" className={btnPrimary} disabled={busy === 'draw'} onClick={() => draw(true, false)}>Yes, new draw</button>
             <button type="button" className={btn} onClick={() => setSure(false)}>No</button>
           </span>
+        )}
+        {!early && (
+          <div className="mt-3">
+            <Arranger teams={desk.teams} bracket={bracket} drawn={drawn} busy={busy === 'draw'} onApply={(slots, redo) => draw(redo, false, slots)} />
+          </div>
         )}
       </div>
 
