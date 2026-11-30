@@ -1,8 +1,8 @@
 import { cache } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { listCafes, cafePath } from '@/lib/api/cafes';
+import { listAllCafes, cafePath } from '@/lib/api/cafes';
 import { getSeoPage } from '@/lib/api/seo';
 import { CafeCard } from '@/components/customer/CafeCard';
 import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
@@ -40,7 +40,7 @@ const resolve = cache(async (citySlug: string, facetSlug: string) => {
   try {
     const page = await getSeoPage(citySlug, facetSlug);
     if (!page.facet) return null;
-    const all = (await listCafes({ city: page.city.name, limit: 50 })).items;
+    const all = await listAllCafes({ city: page.city.name });
     const ids = new Set(page.cafeIds);
     return { page, facet: page.facet, cafes: all.filter((c) => ids.has(c.id)) };
   } catch {
@@ -101,6 +101,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function FacetPage({ params }: PageProps) {
   const { city: citySlug, activity: facetSlug } = await params;
+  // Old area URLs filed as "near-tolichowki" now live at "tolichowki" (one page per place).
+  if (facetSlug.startsWith('near-') && facetSlug.length > 5) permanentRedirect(`/cafes/${citySlug}/${facetSlug.slice(5)}`);
   const data = await resolve(citySlug, facetSlug);
   if (!data && citySlug === 'hyderabad' && facetSlug === 'localities') return <LocalityDirectory />;
   if (!data && citySlug === 'hyderabad' && LOCALITY_BY_SLUG[facetSlug]) return <LocalityGuidePage loc={LOCALITY_BY_SLUG[facetSlug]} siteUrl={SITE_URL} />;

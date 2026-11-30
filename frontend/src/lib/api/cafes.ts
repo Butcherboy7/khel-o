@@ -15,6 +15,20 @@ export async function listCafes(params: CafeListParams): Promise<PaginatedRespon
   return call(() => apiClient.get('/api/v1/cafes', { params }));
 }
 
+/** Every café that matches, not just the first 50: Mumbai alone has more than 100. Pages are fetched side by
+ *  side once the first one says how many there are. Capped at 10 pages (500) so a runaway never hangs a page. */
+export async function listAllCafes(params: Omit<CafeListParams, 'page' | 'limit'>): Promise<CafeListItem[]> {
+  const first = await listCafes({ ...params, limit: 50, page: 1 });
+  const pages = Math.min(first.totalPages ?? 1, 10);
+  if (pages <= 1) return first.items;
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, i) =>
+      listCafes({ ...params, limit: 50, page: i + 2 }).then((r) => r.items).catch(() => [] as CafeListItem[]),
+    ),
+  );
+  return [...first.items, ...rest.flat()];
+}
+
 /** Cafés that list games, with the titles each lists. Small; drives the game search. */
 export async function listGameCafes(): Promise<GameCafe[]> {
   return call(() => apiClient.get('/api/v1/cafes/games'));

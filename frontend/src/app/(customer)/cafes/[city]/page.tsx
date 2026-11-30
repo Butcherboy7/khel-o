@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { listCafes, cafePath } from '@/lib/api/cafes';
+import { listAllCafes, cafePath } from '@/lib/api/cafes';
 import { citySlugToName } from '@/constants/cities';
 import Link from 'next/link';
 import { CafeCard } from '@/components/customer/CafeCard';
@@ -15,6 +15,9 @@ import { getPublicEnv } from '@/lib/runtimeEnv';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
+// A page of 100+ photo cards is slow for people and no better for search; the table below lists everything.
+const CARD_LIMIT = 24;
+
 interface PageProps {
   params: Promise<{ city: string }>;
 }
@@ -23,7 +26,8 @@ interface PageProps {
 // was fetched twice).
 const getCityCafes = cache(async (city: string) => {
   try {
-    return await listCafes({ city, limit: 50 });
+    // Bookable cafés first, then the Booking soon ones (the list already sorts that way).
+    return { items: await listAllCafes({ city }) };
   } catch {
     return null;
   }
@@ -253,10 +257,15 @@ export default async function CityCafesPage({ params }: PageProps) {
         </header>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cafes.map((cafe, i) => (
+          {cafes.slice(0, CARD_LIMIT).map((cafe, i) => (
             <CafeCard key={cafe.id} cafe={cafe} priority={i === 0} />
           ))}
         </div>
+        {cafes.length > CARD_LIMIT && (
+          <p className="text-caption text-text-secondary">
+            Showing {CARD_LIMIT} of {cafes.length}. Every venue in {city} is in the table below, and each area has its own page under “Explore {city}”.
+          </p>
+        )}
 
         {cafes.length > 1 && (
           <section className="flex flex-col gap-2" aria-labelledby="compare">

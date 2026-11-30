@@ -27,6 +27,12 @@ describe('venueArea / cleanName', () => {
     expect(venueArea('')).toBeNull();
     expect(cleanName('BOUNCE  Bowling ')).toBe('BOUNCE Bowling');
   });
+
+  it('merges "near X", "X / Y" and "X (OMR)" into one place', () => {
+    expect(venueArea('near Tolichowki')).toBe('Tolichowki');
+    expect(venueArea('Porur / Kolapakkam')).toBe('Porur');
+    expect(venueArea('Navalur (OMR)')).toBe('Navalur');
+  });
 });
 
 describe('listVenueKind', () => {

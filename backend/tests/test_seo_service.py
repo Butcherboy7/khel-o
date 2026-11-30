@@ -6,7 +6,7 @@ from app.models.user import User, UserRole
 from app.models.cafe import Cafe, VerificationStatus
 from app.models.hardware_tier import HardwareTier
 from app.core.security import get_password_hash
-from app.services.seo_service import gpu_slug, game_slug, name_activity
+from app.services.seo_service import gpu_slug, game_slug, name_activity, cafe_area
 
 # A made-up city per test run so rows from other tests never mix in.
 
@@ -18,6 +18,17 @@ def test_gpu_normalization():
     assert gpu_slug("rtx4060 ti") == ("rtx-4060-ti", "RTX 4060 Ti")
     assert gpu_slug("PS5 Custom RDNA2") is None
     assert gpu_slug("Custom") is None
+
+
+def test_area_names_merge_into_one_place():
+    assert cafe_area("near Tolichowki") == "Tolichowki"
+    assert cafe_area("Tolichowki") == "Tolichowki"
+    assert cafe_area("Porur / Kolapakkam") == "Porur"
+    assert cafe_area("Navalur (OMR)") == "Navalur"
+    assert cafe_area("near Thoraipakkam OMR") == "Thoraipakkam OMR"
+    assert cafe_area("Chikkabanavara (per one reviewer)") == "Chikkabanavara"
+    assert cafe_area("2nd Floor, Ratna Arcade") is None
+    assert cafe_area(None) is None
 
 
 def test_lead_names_file_only_under_bowling_or_snooker():

@@ -182,9 +182,22 @@ def name_activity(name: str | None) -> Optional[str]:
     return None
 
 
+_NEAR_RE = re.compile(r"^\s*(?:near|nr\.?|around)\s+", re.I)
+_PAREN_RE = re.compile(r"\s*\([^)]*\)")
+
+
+def clean_area(raw: str | None) -> str:
+    """One name per place. Researched cafés were filed as "near Tolichowki", "Porur / Kolapakkam" or
+    "Navalur (OMR)", which split one locality into several thin pages. Keep the first named place."""
+    area = _PAREN_RE.sub("", raw or "")
+    area = _NEAR_RE.sub("", area)
+    area = re.split(r"\s*/\s*", area)[0]
+    return re.sub(r"\s+", " ", area).strip(" -,.")
+
+
 def cafe_area(address_line2: str | None) -> Optional[str]:
     """The locality kept in address_line2 ("Kompally"), or None for a longer address line."""
-    area = (address_line2 or "").strip()
+    area = clean_area(address_line2)
     return area if area and len(area) <= AREA_MAX_LEN and "," not in area else None
 
 

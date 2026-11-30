@@ -50,8 +50,19 @@ export function venueKind(venue: { name: string; tiers?: TierLike[] | null }): V
 }
 
 /** The locality kept in addressLine2 ("Kompally"); a full address line is not one. */
+export function cleanArea(raw: string | null | undefined): string {
+  // Researched cafés were filed as "near Tolichowki", "Porur / Kolapakkam" or "Navalur (OMR)". One name per
+  // place keeps one locality page per place. Same rule as the backend seo_service.clean_area.
+  return (raw ?? '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/^\s*(?:near|nr\.?|around)\s+/i, '')
+    .split(/\s*\/\s*/)[0]
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-,.]+|[\s\-,.]+$/g, '');
+}
+
 export function venueArea(addressLine2: string | null | undefined): string | null {
-  const area = (addressLine2 ?? '').trim();
+  const area = cleanArea(addressLine2);
   return area && area.length <= 30 && !area.includes(',') ? area : null;
 }
 

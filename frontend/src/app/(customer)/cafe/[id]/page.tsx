@@ -11,6 +11,7 @@ import { customerPrice, formatTime, isOpen24h, titleCaseCity } from '@/lib/forma
 import { hourlyOffer } from '@/lib/offers';
 import { cleanName, venueArea, venueKind } from '@/lib/venueKind';
 import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
+import { LeadCafeFacts, leadFaq, reportedSetups } from '@/components/seo/LeadCafeFacts';
 import type { CafeDetail } from '@/types';
 import { CafeDetailClient } from './CafeDetailClient';
 
@@ -116,7 +117,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!cafe) {
     return { title: 'Café not found' };
   }
-  const waitlist = cafe.isLeadListing ? await getWaitlistCountCached(cafe.id) : null;
+  const [waitlist, metaLinks] = await Promise.all([
+    cafe.isLeadListing ? getWaitlistCountCached(cafe.id) : null,
+    cafe.isLeadListing ? getCafeLinksCached(cafe.id) : null,
+  ]);
 
   // The price the café page and checkout show (live offer, KHEL-O's ₹1 off),
   // so Google never says "from ₹150" for a ₹119 setup. Booking Soon prices
@@ -171,11 +175,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? `${place} — ${kind.label} in ${city}`
     : `${place} — ${plays6 ? 'Book GTA 6' : 'Pre-Book'}${headlinePrice ? ` from ₹${headlinePrice.price}/hr` : minPrice ? ` from ₹${minPrice}/hr` : ''}`;
   // A Booking Soon listing can't be booked yet; never say it can.
-  const description = `${kind.label} at ${name}, ${where}.${factLine}${offerLine} ${
+  // Booking soon: what listings report (never as confirmed) and how many other places are close by.
+  const listed = cafe.isLeadListing && (cafe.tiers?.length ?? 0) === 0 ? reportedSetups(cafe) : [];
+  const listedLine = listed.length > 0 ? ` Listed setups: ${listed.join(', ')} (not confirmed yet).` : '';
+  const nearbyCount = metaLinks?.nearby.length ?? 0;
+  const nearbyLine = cafe.isLeadListing && nearbyCount > 0 ? ` ${nearbyCount} more places to play nearby.` : '';
+  const description = `${kind.label} at ${name}, ${where}.${factLine}${listedLine}${offerLine}${nearbyLine} ${
     cafe.isLeadListing
       ? (waitlist?.count ?? 0) >= WAITLIST_SHOW_MIN
         ? `${waitlist!.count} players want to book it online — add your vote and get notified when it opens on KHEL-O.`
-        : 'Online booking on KHEL-O is coming soon: see the location and photos, and get notified.'
+        : 'Online booking on KHEL-O is coming soon: ask us to check a slot, see the location and photos, and get notified.'
       : `${plays6 ? 'Plays GTA 6 on PS5. ' : ''}Pre-book your slot: see live availability and pay online on KHEL-O.`
   }`;
   const image = cafe.photos && cafe.photos.length > 0 ? cafe.photos[0].url : undefined;
@@ -298,8 +307,24 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
         }
       : null;
 
+  const faq = cafe && cafe.isLeadListing ? leadFaq(cafe, links?.nearby ?? []) : null;
+  const faqJsonLd = faq
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faq.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: { '@type': 'Answer', text: item.answer },
+        })),
+      }
+    : null;
+
   return (
     <>
+      {faqJsonLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      )}
       {breadcrumbJsonLd && (
         <script
           type="application/ld+json"
@@ -315,6 +340,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
       <CafeDetailClient initialCafe={cafe ?? undefined} initialWaitlist={waitlist ?? undefined} />
       {links && (
         <div className="mx-auto flex max-w-4xl flex-col gap-6 border-t border-border pb-28 pt-8 mt-4">
+          {cafe && faq && <LeadCafeFacts cafe={cafe} faq={faq} />}
           <nav aria-label="Breadcrumb" className="text-caption text-text-secondary">
             <Link href="/browse" className="hover:text-primary">All cities</Link> /{' '}
             <Link href={links.city.path} className="hover:text-primary">{links.city.name}</Link> / {cafe?.name}
