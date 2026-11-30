@@ -16,8 +16,9 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.time import IST, now_ist
 from app.database import get_db
 from app.models.booking import Booking, BookingStatus, SEAT_HOLDING_STATUSES
-from app.models.counter import CounterSale, CounterSession, CounterDayClose
+from app.models.counter import CounterSale, CounterSession, CounterDayClose, CounterMenuItem
 from app.models.hardware_tier import HardwareTier
+from app.models.hardware_tier_unit import HardwareTierUnit
 from app.models.user import User
 from app.services import counter_service as cs
 from app.services import counter_holds as ch
@@ -468,3 +469,98 @@ async def rename_setup(tier_id: UUID, body: RenameIn, user: User = Depends(requi
     t.name = name
     await db.commit()
     return _ok({"id": str(t.id), "name": t.name})
+
+
+# ------------------------------------------------------------------ rename one machine (PS5 1 -> PS5 Sofa 1)
+class MachineRenameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+
+
+@router.patch("/setups/{tier_id}/machines/{machine_no}")
+async def rename_machine(tier_id: UUID, machine_no: int, body: MachineRenameIn, user: User = Depends(require_staff_or_owner),
+                         db: AsyncSession = Depends(get_db)):
+    """Give one machine its own name. Machines that were only numbered become real units first
+    (same count, same order), so every session keeps pointing at the same machine."""
+    from datetime import timezone as _tz
+    cafe = await _cafe(user, db)
+    t = (await db.execute(select(HardwareTier).where(HardwareTier.id == tier_id, HardwareTier.cafe_id == cafe.id))).scalars().first()
+    if not t:
+        raise NotFoundException("That setup was not found.")
+    name = " ".join(body.name.split())
+    if not name:
+        raise BadRequestException("Give it a name.", "NEED_NAME")
+    machines = await cs.tier_machines(db, t)
+    if not 1 <= machine_no <= len(machines):
+        raise NotFoundException("That machine was not found.")
+    if any(m["no"] != machine_no and m["label"].strip().lower() == name.lower() for m in machines):
+        raise BadRequestException("Another machine here already has that name.", "NAME_TAKEN")
+    units = list((await db.execute(select(HardwareTierUnit).where(HardwareTierUnit.tier_id == t.id)
+                                   .order_by(HardwareTierUnit.created_at, HardwareTierUnit.label))).scalars().all())
+    base = datetime.now(_tz.utc) - timedelta(seconds=len(machines) + 5)
+    if not units:
+        units = [HardwareTierUnit(tier_id=t.id, label=m["label"]) for m in machines]
+        db.add_all(units)
+    # Fix the order in stone, so changing a label can never shuffle which machine is "number 3".
+    for i, u in enumerate(units):
+        u.created_at = base + timedelta(milliseconds=i)
+    units[machine_no - 1].label = name
+    await db.commit()
+    return _ok({"no": machine_no, "label": name})
+
+
+# ------------------------------------------------------------------ the café's own menu
+class MenuIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    price: float = Field(gt=0, le=100000)
+    category: Literal["food", "drinks", "other"] = "food"
+
+
+def _menu_json(x: CounterMenuItem) -> dict:
+    return {"id": str(x.id), "name": x.name, "price": float(x.price), "category": x.category}
+
+
+@router.get("/menu")
+async def menu_list(user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    rows = (await db.execute(select(CounterMenuItem).where(CounterMenuItem.cafe_id == cafe.id, CounterMenuItem.is_active.is_(True))
+                             .order_by(CounterMenuItem.name))).scalars().all()
+    return _ok({"items": [_menu_json(x) for x in rows]})
+
+
+@router.post("/menu")
+async def menu_add(body: MenuIn, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    name = " ".join(body.name.split())
+    same = (await db.execute(select(CounterMenuItem).where(CounterMenuItem.cafe_id == cafe.id, CounterMenuItem.is_active.is_(True)))).scalars().all()
+    hit = next((x for x in same if x.name.lower() == name.lower()), None)
+    if hit:  # typing the same item again just updates its price
+        hit.price, hit.category = body.price, body.category
+        x = hit
+    else:
+        x = CounterMenuItem(cafe_id=cafe.id, name=name, price=body.price, category=body.category)
+        db.add(x)
+    await db.commit()
+    return _ok(_menu_json(x))
+
+
+@router.patch("/menu/{item_id}")
+async def menu_edit(item_id: UUID, body: MenuIn, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    x = (await db.execute(select(CounterMenuItem).where(CounterMenuItem.id == item_id, CounterMenuItem.cafe_id == cafe.id,
+                                                       CounterMenuItem.is_active.is_(True)))).scalars().first()
+    if not x:
+        raise NotFoundException("That item was not found.")
+    x.name, x.price, x.category = " ".join(body.name.split()), body.price, body.category
+    await db.commit()
+    return _ok(_menu_json(x))
+
+
+@router.delete("/menu/{item_id}")
+async def menu_remove(item_id: UUID, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    x = (await db.execute(select(CounterMenuItem).where(CounterMenuItem.id == item_id, CounterMenuItem.cafe_id == cafe.id))).scalars().first()
+    if not x:
+        raise NotFoundException("That item was not found.")
+    x.is_active = False  # past sales keep their text
+    await db.commit()
+    return _ok({"id": str(x.id)})

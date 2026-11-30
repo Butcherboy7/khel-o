@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, CalendarClock, CreditCard, Copy, Smartphone, Clock, Play, Check, Plus, Minus } from 'lucide-react';
-import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow, type ReserveLabel } from '@/lib/api/counter';
+import { Banknote, CalendarClock, CreditCard, Copy, Smartphone, Clock, Play, Check, Pencil, Plus, Minus, Trash2 } from 'lucide-react';
+import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow, type ReserveLabel, type MenuItem } from '@/lib/api/counter';
 import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, dayLabel, dur, fmt12, hhmmOf, inputCls, phoneFmt, rs, todayIso } from './ui';
 
 export type Done = (msg: string, undo?: () => Promise<unknown>) => void;
@@ -28,7 +28,6 @@ function ModeRow({ value, onChange, allowNone, noneLabel = 'Not paid yet', tourI
 }
 
 /* ------------------------------------------------------------------ Start a customer (or a group), or reserve a time */
-const LABELS: [ReserveLabel, string][] = [['owner', 'Me / owner'], ['friend', 'Friend'], ['regular', 'Regular'], ['other', 'Other']];
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
 export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }: {
@@ -41,7 +40,6 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }:
   const [len, setLen] = useState<number | 'open' | 'day'>(setup.default_minutes || 60);
   const [pay, setPay] = useState<Mode | ''>('');
   const [payPicked, setPayPicked] = useState(false);
-  const [label, setLabel] = useState<ReserveLabel | ''>('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [ctrl, setCtrl] = useState(1);
@@ -83,8 +81,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }:
   useEffect(() => { if (later && len === 'open') setLen(60); }, [later, len]);
 
   function pickDate(d: string) { setDate(d); setFrom('now'); setPay(''); setPayPicked(false); setErr(''); }
-  const needsName = later && label !== '' && label !== 'owner' && !name.trim();
-  const canGo = !later || (label !== '' && !needsName);
+  const canGo = true;
 
   async function go(keep: boolean) {
     if (phoneBad) { setErr('Phone needs 10 digits, or leave it empty.'); return; }
@@ -96,7 +93,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }:
         const body = {
           tier_id: setup.tier_id, machine_no: m.no, kind: typeof len === 'number' ? 'timed' as const : len,
           minutes: typeof len === 'number' ? len : undefined, from_time: from === 'now' ? undefined : hhmmOf(from),
-          date: later ? date : undefined, reserved_for: later && label ? label : undefined,
+          date: later ? date : undefined, reserved_for: later ? 'other' as ReserveLabel : undefined,
           name: name || undefined, phone: phone || undefined, controllers: setup.controllers ? ctrl : 1, pay_mode: later ? undefined : pay || undefined,
         };
         const r = await counterApi.start(body);
@@ -133,7 +130,6 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }:
           <button type="button" data-tour="start-btn" disabled={busy || !canGo} onClick={() => go(false)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">
             {isFuture ? <Clock size={18} /> : <Play size={18} />}{isPast ? 'Save' : later ? 'Reserve' : isFuture ? 'Hold this time' : 'Start'}
           </button>
-          {later && !canGo && <p className="text-center text-sm text-text-secondary">{label === '' ? 'Say who it is for.' : 'Add their name so you remember who is coming.'}</p>}
           {from !== 'now' && machines.length === 1 && (
             <button type="button" disabled={busy || !canGo} onClick={() => go(true)} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface font-semibold disabled:opacity-60"><Plus size={16} />Save &amp; add another</button>
           )}
@@ -158,12 +154,6 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }:
       </div>
       {later ? (
         <>
-          <div>
-            <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Who is it for?</span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Who is it for" data-tour="who-for">
-              {LABELS.map(([k, l]) => <Opt key={k} on={label === k} onClick={() => setLabel(k)}>{l}</Opt>)}
-            </div>
-          </div>
           <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
             <b>A free reservation. No money is taken.</b> If the customer wants to pay ahead, send them your Khelo link so they book and pay there. That way you are sure of the money, and they get a reminder.
             <button type="button" onClick={copyLink} className="mt-2 flex h-11 items-center gap-2 rounded-xl bg-card px-3 font-semibold">{copied ? <><Check size={16} />Link copied</> : <><Copy size={16} />Copy my Khelo link</>}</button>
@@ -176,7 +166,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }:
         </div>
       )}
       <div className="grid grid-cols-2 gap-3" data-tour="who">
-        <Field label={later && label && label !== 'owner' ? 'Name' : 'Customer name'}><input className={`${inputCls} ${needsName ? '!border-primary' : ''}`} value={name} onChange={(e) => setName(e.target.value)} placeholder={later && label && label !== 'owner' ? 'Required' : 'Optional'} autoComplete="off" maxLength={80} /></Field>
+        <Field label="Customer name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" autoComplete="off" maxLength={80} /></Field>
         <Field label="Phone"><input className={`${inputCls} ${phoneBad ? '!border-primary' : ''}`} inputMode="tel" value={phone}
           onChange={(e) => { let d = e.target.value.replace(/\D/g, ''); if (d.length > 10 && d.startsWith('91')) d = d.slice(2); setPhone(d.slice(0, 10)); }} placeholder="10 digits" autoComplete="off" /></Field>
       </div>
@@ -335,23 +325,122 @@ export function HeldSheet({ session, onClose, onDone }: { session: CounterSessio
 
 /* ------------------------------------------------------------------ Food / other sale */
 export function SaleSheet({ onClose, onDone }: { onClose: () => void; onDone: Done }) {
+  const menu = useQuery({ queryKey: ['counter', 'menu'], queryFn: counterApi.menu });
+  const items = menu.data?.items || [];
+  const [view, setView] = useState<'sale' | 'menu'>('sale');
   const [cat, setCat] = useState<'food' | 'drinks' | 'other'>('food');
-  const [amt, setAmt] = useState('');
+  const [item, setItem] = useState('');
+  const [price, setPrice] = useState('');
+  const [qty, setQty] = useState(1);
   const [mode, setMode] = useState<Mode>('cash');
+  const [remember, setRemember] = useState(true);
   const [err, setErr] = useState('');
-  const n = Number(amt) || 0;
+  const [busy, setBusy] = useState(false);
+  const typed = item.trim();
+  const known = items.find((x) => x.name.toLowerCase() === typed.toLowerCase());
+  const found = typed ? items.filter((x) => x.name.toLowerCase().includes(typed.toLowerCase()) && x !== known).slice(0, 6) : items.slice(0, 8);
+  const unit = Number(price) || 0;
+  const total = unit * qty;
+  const off = known && unit > 0 && unit < known.price ? known.price - unit : 0;
+
+  function pick(x: MenuItem) { setItem(x.name); setPrice(String(x.price)); setCat(x.category); setQty(1); }
+
+  async function add() {
+    setBusy(true); setErr('');
+    try {
+      const note = typed ? `${qty > 1 ? `${qty} × ` : ''}${typed}${off > 0 ? ` (menu ${rs(known!.price)})` : ''}` : undefined;
+      await counterApi.sale({ category: cat, amount: total, mode, note });
+      if (typed && remember && !known) { try { await counterApi.menuSave({ name: typed, price: unit, category: cat }); menu.refetch(); } catch { /* the sale is already saved */ } }
+      onDone(`${rs(total)} added${typed ? ` · ${typed}` : ''} · ${MODE_LABEL[mode]}`);
+      onClose();
+    } catch (e) { setErr(counterError(e)); } finally { setBusy(false); }
+  }
+
+  if (view === 'menu') return <MenuManager items={items} onBack={() => { setView('sale'); menu.refetch(); }} onClose={onClose} />;
+
   return (
     <Sheet title="Food / other sale" sub="Goes into today’s total and the Excel." onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="text-sm font-semibold text-primary-dark">{err}</p>}
-          <button type="button" disabled={n <= 0} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-50"
-            onClick={async () => { try { await counterApi.sale({ category: cat, amount: n, mode }); onDone(`${rs(n)} added · ${MODE_LABEL[mode]}`); onClose(); } catch (e) { setErr(counterError(e)); } }}>Add {n > 0 ? rs(n) : ''}</button>
+          <button type="button" disabled={busy || total <= 0} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-50" onClick={add}>Add {total > 0 ? rs(total) : ''}</button>
         </div>
       }>
+      <Field label="What was it? (type it, or tap from your menu)">
+        <input autoFocus className={inputCls} value={item} maxLength={60} placeholder="e.g. Cold coffee" autoComplete="off"
+          onChange={(e) => { setItem(e.target.value); const m = items.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase()); if (m) pick(m); }} />
+      </Field>
+      {found.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Your menu">
+          {found.map((x) => <button key={x.id} type="button" onClick={() => pick(x)} className="min-h-[44px] rounded-xl bg-surface px-3 text-left text-sm font-semibold">{x.name}<b className="ml-1.5 text-text-secondary">{rs(x.price)}</b></button>)}
+        </div>
+      )}
+      {!items.length && !menu.isLoading && <p className="text-sm text-text-secondary">No menu yet. Type an item and its price, and tick “Save to my menu”. Next time just search for it.</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Price ₹ (type any amount)"><input className={inputCls} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="e.g. 180" /></Field>
+        <Field label="How many">
+          <div className="flex h-12 items-center justify-between rounded-xl bg-surface px-2">
+            <button type="button" aria-label="Fewer" onClick={() => setQty(Math.max(1, qty - 1))} className="grid h-10 w-10 place-items-center rounded-full bg-card"><Minus size={16} /></button>
+            <b className="num text-lg">{qty}</b>
+            <button type="button" aria-label="More" onClick={() => setQty(Math.min(50, qty + 1))} className="grid h-10 w-10 place-items-center rounded-full bg-card"><Plus size={16} /></button>
+          </div>
+        </Field>
+      </div>
+      {off > 0 && <p className="rounded-xl bg-green-50 px-3 py-2 text-sm font-semibold text-green-900">{rs(off)} off the menu price of {rs(known!.price)} for this sale. Your menu stays as it is.</p>}
       <div className="flex gap-2">{(['food', 'drinks', 'other'] as const).map((c) => <Opt key={c} on={cat === c} onClick={() => setCat(c)}>{c[0].toUpperCase() + c.slice(1)}</Opt>)}</div>
-      <Field label="Amount ₹"><input autoFocus className={inputCls} inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="e.g. 75" /></Field>
+      {typed && !known && unit > 0 && (
+        <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl bg-surface px-3 font-semibold"><input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />Save “{typed}” to my menu at {rs(unit)}</label>
+      )}
       <ModeRow value={mode} onChange={(m) => m && setMode(m)} />
+      <button type="button" onClick={() => setView('menu')} className="self-start rounded-xl px-1 py-2 text-sm font-bold text-primary-dark underline underline-offset-4">Edit my menu ({items.length})</button>
+    </Sheet>
+  );
+}
+
+function MenuManager({ items, onBack, onClose }: { items: MenuItem[]; onBack: () => void; onClose: () => void }) {
+  const [list, setList] = useState(items);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [cat, setCat] = useState<MenuItem['category']>('food');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const p = Number(price) || 0;
+  async function save() {
+    setBusy(true); setErr('');
+    try {
+      const r = await counterApi.menuSave({ name: name.trim(), price: p, category: cat }, editId || undefined);
+      setList((l) => [...l.filter((x) => x.id !== r.id), r].sort((a, b) => a.name.localeCompare(b.name)));
+      setEditId(null); setName(''); setPrice('');
+    } catch (e) { setErr(counterError(e)); } finally { setBusy(false); }
+  }
+  return (
+    <Sheet title="My menu" sub="Type your items and prices once. The sale sheet finds them by name." onClose={onClose}
+      footer={<button type="button" onClick={onBack} className="h-14 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)]">Done, back to the sale</button>}>
+      <div className="rounded-2xl bg-surface p-3">
+        <b className="mb-2 block text-sm">{editId ? 'Change this item' : 'Add an item'}</b>
+        <div className="grid grid-cols-[1fr_110px] gap-2">
+          <input aria-label="Item name" className={inputCls} value={name} maxLength={60} placeholder="Item, e.g. Maggi" onChange={(e) => setName(e.target.value)} />
+          <input aria-label="Price" className={inputCls} inputMode="numeric" value={price} placeholder="₹ price" onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">{(['food', 'drinks', 'other'] as const).map((c) => <Opt key={c} on={cat === c} onClick={() => setCat(c)}>{c[0].toUpperCase() + c.slice(1)}</Opt>)}</div>
+        {err && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{err}</p>}
+        <div className="mt-2 flex gap-2">
+          <button type="button" disabled={busy || !name.trim() || p <= 0} onClick={save} className="h-12 flex-1 rounded-xl bg-primary font-bold text-white disabled:opacity-50">{editId ? 'Save change' : 'Add to menu'}</button>
+          {editId && <button type="button" onClick={() => { setEditId(null); setName(''); setPrice(''); }} className="h-12 rounded-xl px-3 font-semibold text-text-secondary">Cancel</button>}
+        </div>
+      </div>
+      {list.length === 0 && <p className="text-sm text-text-secondary">Nothing here yet. Add your first item above.</p>}
+      <ul className="flex flex-col gap-1.5">
+        {list.map((x) => (
+          <li key={x.id} className="flex min-h-[52px] items-center gap-2 rounded-xl bg-surface px-3">
+            <span className="min-w-0 flex-1 truncate font-semibold">{x.name}</span>
+            <b className="num">{rs(x.price)}</b>
+            <button type="button" aria-label={`Change ${x.name}`} onClick={() => { setEditId(x.id); setName(x.name); setPrice(String(x.price)); setCat(x.category); }} className="grid h-10 w-10 place-items-center rounded-full bg-card"><Pencil size={15} /></button>
+            <button type="button" aria-label={`Remove ${x.name}`} onClick={async () => { try { await counterApi.menuDrop(x.id); setList((l) => l.filter((y) => y.id !== x.id)); } catch (e) { setErr(counterError(e)); } }} className="grid h-10 w-10 place-items-center rounded-full bg-card"><Trash2 size={15} /></button>
+          </li>
+        ))}
+      </ul>
     </Sheet>
   );
 }
@@ -489,21 +578,39 @@ export function HoldSheet({ setups, preset, onClose, onDone }: { setups: Counter
 /* ------------------------------------------------------------------ Rename a setup */
 export function RenameSheet({ setup, onClose, onDone }: { setup: CounterSetup; onClose: () => void; onDone: Done }) {
   const [name, setName] = useState(setup.name);
+  const [labels, setLabels] = useState<Record<number, string>>(() => Object.fromEntries(setup.machines.map((m) => [m.no, m.label])));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const n = name.trim();
+  const changed = setup.machines.filter((m) => (labels[m.no] || '').trim() && labels[m.no].trim() !== m.label);
+  const dirty = (n && n !== setup.name) || changed.length > 0;
+  async function save() {
+    setBusy(true); setErr('');
+    try {
+      if (n && n !== setup.name) await counterApi.rename(setup.tier_id, n);
+      for (const m of changed) await counterApi.renameMachine(setup.tier_id, m.no, labels[m.no].trim());
+      onDone('Names saved.');
+      onClose();
+    } catch (e) { setErr(counterError(e)); } finally { setBusy(false); }
+  }
   return (
-    <Sheet title="Rename this setup" sub={`${setup.name} · ${rs(setup.price_per_hour)}/hr`} onClose={onClose}
+    <Sheet title="Rename" sub={`${setup.name} · ${rs(setup.price_per_hour)}/hr`} onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
-          <button type="button" disabled={busy || !n || n === setup.name} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60"
-            onClick={async () => { setBusy(true); setErr(''); try { const r = await counterApi.rename(setup.tier_id, n); onDone(`Renamed to ${r.name}. Customers see the new name too.`, () => counterApi.rename(setup.tier_id, setup.name)); onClose(); } catch (e) { setErr(counterError(e)); } finally { setBusy(false); } }}>Save name</button>
+          <button type="button" disabled={busy || !dirty} onClick={save} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">Save names</button>
         </div>
       }>
-      <Field label="Name"><input autoFocus className={inputCls} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
-      <div className="flex flex-wrap gap-2">{['Sofa', 'Bean bags', 'Pro', 'VIP'].map((x) => <button key={x} type="button" onClick={() => setName(`${setup.name.replace(/\s+(Sofa|Bean bags|Pro|VIP)$/i, '')} ${x}`)} className="h-10 rounded-full bg-surface px-3 text-sm font-semibold">+ {x}</button>)}</div>
-      <p className="text-sm text-text-secondary">This is the name customers see on Khelo too. Different seating or a different price? Keep them as separate setups, each with its own name and price, so nobody gets confused.</p>
+      <Field label="Setup name (customers see this on Khelo)"><input autoFocus className={inputCls} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
+      <div>
+        <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Each machine, for example PS5 Sofa 1 or PS5 Bean bag 2</span>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {setup.machines.map((m) => (
+            <input key={m.no} aria-label={`Name of ${m.label}`} className={inputCls} value={labels[m.no] ?? ''} maxLength={50} onChange={(e) => setLabels({ ...labels, [m.no]: e.target.value })} />
+          ))}
+        </div>
+      </div>
+      <p className="text-sm text-text-secondary">Machine names are for your floor and list. Different seating at a different price? Keep it as its own setup with its own price.</p>
     </Sheet>
   );
 }

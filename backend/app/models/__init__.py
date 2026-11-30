@@ -91,4 +91,4 @@ __all__ = [
     "Referral",
     "ReferralCredit",
 ]
-from app.models.counter import CounterSession, CounterSale, CounterDayClose, CounterHold
+from app.models.counter import CounterSession, CounterSale, CounterDayClose, CounterHold, CounterMenuItem

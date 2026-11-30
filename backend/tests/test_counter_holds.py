@@ -1,6 +1,6 @@
 """Counter reservations and event holds. The rule they all keep: Khelo stays the front door.
 
-- A reservation for a later day is free, labelled, never takes money, and cannot swallow a whole setup.
+- A reservation for a later day is free, name optional, never takes money, and cannot swallow a whole setup.
 - A reservation nobody claims gives its seat back to online booking.
 - An event hold blocks Khelo and walk-ins, shows its reason, and never cancels a paid Khelo booking.
 """
@@ -19,18 +19,18 @@ from tests.test_counter import API, TOMORROW, _client, _setup
 
 
 @pytest.mark.asyncio
-async def test_future_reservation_needs_a_label_and_takes_no_money(db_session):
+async def test_future_reservation_takes_no_money_and_a_name_is_optional(db_session):
     owner, cafe, tier = await _setup(db_session, seats=4, bookable=4)
     base = {"tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "date": TOMORROW, "from_time": "14:00"}
     async with _client() as c:
-        no_label = await c.post(f"{API}/sessions", headers=auth_headers(owner), json=base)
-        assert no_label.status_code == 400 and "who the reservation is for" in no_label.text
+        plain = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**base, "machine_no": 4})   # no label, no name: fine
+        assert plain.status_code == 200 and plain.json()["data"]["status"] == "held"
         paid = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**base, "reserved_for": "friend", "pay_mode": "cash"})
         assert paid.status_code == 400 and "Khelo" in paid.text
         ok = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={**base, "reserved_for": "owner", "name": "Me"})
         assert ok.status_code == 200 and ok.json()["data"]["status"] == "held"
         up = (await c.get(f"{API}/upcoming", headers=auth_headers(owner))).json()["data"]
-        assert [r["reserved_for"] for r in up["reservations"]] == ["owner"]
+        assert sorted(r["reserved_for"] for r in up["reservations"]) == ["other", "owner"]
         far = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={
             **base, "machine_no": 2, "date": (date.today() + timedelta(days=90)).isoformat(), "reserved_for": "friend"})
         assert far.status_code == 400 and "days ahead" in far.text
@@ -121,3 +121,36 @@ async def test_hold_of_some_machines_floor_and_rename(db_session):
         assert rn.status_code == 200 and rn.json()["data"]["name"] == "PC Sofa"
         f2 = (await c.get(f"{API}/floor", headers=auth_headers(owner))).json()["data"]["setups"][0]
         assert f2["name"] == "PC Sofa" and f2["machines"][0]["label"] == "PC Sofa 1"
+
+
+@pytest.mark.asyncio
+async def test_rename_one_machine_keeps_every_session_on_its_machine(db_session):
+    owner, cafe, tier = await _setup(db_session, seats=3, bookable=3)
+    async with _client() as c:
+        s1 = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={"tier_id": str(tier.id), "machine_no": 3, "minutes": 60, "name": "Ravi"})
+        assert s1.status_code == 200, s1.text
+        r = await c.patch(f"{API}/setups/{tier.id}/machines/1", headers=auth_headers(owner), json={"name": "Zebra Sofa"})
+        assert r.status_code == 200, r.text
+        dup = await c.patch(f"{API}/setups/{tier.id}/machines/2", headers=auth_headers(owner), json={"name": "zebra sofa"})
+        assert dup.status_code == 400
+        f = (await c.get(f"{API}/floor", headers=auth_headers(owner))).json()["data"]["setups"][0]["machines"]
+        assert [m["label"] for m in f][0] == "Zebra Sofa" and len(f) == 3          # still machine 1, even though "Z" sorts last
+        assert f[2]["state"] != "free" and f[2]["session"]["name"] == "Ravi"      # Ravi is still on machine 3
+        assert (await c.patch(f"{API}/setups/{tier.id}/machines/9", headers=auth_headers(owner), json={"name": "x"})).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_menu_is_typed_in_and_a_sale_can_use_any_price(db_session):
+    owner, cafe, tier = await _setup(db_session, seats=2, bookable=2)
+    async with _client() as c:
+        a = await c.post(f"{API}/menu", headers=auth_headers(owner), json={"name": "Cold coffee", "price": 199, "category": "drinks"})
+        assert a.status_code == 200
+        again = await c.post(f"{API}/menu", headers=auth_headers(owner), json={"name": "cold coffee", "price": 189, "category": "drinks"})
+        assert again.json()["data"]["id"] == a.json()["data"]["id"]                 # same name updates, never duplicates
+        items = (await c.get(f"{API}/menu", headers=auth_headers(owner))).json()["data"]["items"]
+        assert [(i["name"], i["price"]) for i in items] == [("Cold coffee", 189.0)]
+        sale = await c.post(f"{API}/sales", headers=auth_headers(owner), json={"category": "drinks", "amount": 180, "mode": "upi", "note": "Cold coffee (referral)"})
+        assert sale.status_code == 200
+        gone = await c.delete(f"{API}/menu/{a.json()['data']['id']}", headers=auth_headers(owner))
+        assert gone.status_code == 200
+        assert (await c.get(f"{API}/menu", headers=auth_headers(owner))).json()["data"]["items"] == []

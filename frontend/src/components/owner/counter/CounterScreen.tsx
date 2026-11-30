@@ -199,7 +199,7 @@ export function CounterScreen() {
                         data-tour={tourAttr}
                         aria-label={`${m.label}, ${m.state}`}
                         className={`relative flex min-h-[116px] flex-col items-start gap-1 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${TILE[m.state]} ${chosen ? '!border-primary ring-4 ring-primary/25' : ''}`}>
-                        <div className="flex w-full items-center gap-2"><span className="font-display font-bold">{m.label}</span>{(m.khelo) && <span className="ml-auto"><KBadge /></span>}</div>
+                        <div className="flex w-full items-center gap-2"><SetupIcon setup={s} className="h-5 w-5 shrink-0 text-text-secondary" /><span className="min-w-0 truncate font-display font-bold">{m.label}</span>{(m.khelo) && <span className="ml-auto"><KBadge /></span>}</div>
                         <TileBody m={m} />
                       </button>
                     );

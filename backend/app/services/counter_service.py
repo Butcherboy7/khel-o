@@ -325,8 +325,7 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
         # Later days: a free reservation for people the café knows. Paying customers book on Khelo.
         if day > now.date() + timedelta(days=MAX_AHEAD_DAYS):
             raise BadRequestException(f"You can reserve up to {MAX_AHEAD_DAYS} days ahead.", "TOO_FAR")
-        if not reserved_for:
-            raise BadRequestException("Say who the reservation is for: owner, friend or regular.", "NEED_RESERVE_LABEL")
+        reserved_for = reserved_for or "other"  # a name is optional; the entry is still a reservation
         if kind == "open":
             raise BadRequestException("Pick a length for a reservation.", "OPEN_IN_FUTURE")
         if pay_mode:
