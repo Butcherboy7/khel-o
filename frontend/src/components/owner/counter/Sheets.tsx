@@ -460,7 +460,7 @@ export function EditSheet({ row, sessionId, onClose, onDone }: { row: DayRow; se
       await counterApi.edit(sessionId, { name, phone });
       if (mode && owes > 0) await counterApi.collect(sessionId, mode);
       else if (mode && single) await counterApi.edit(sessionId, { change_mode_to: mode });
-      onDone(mode && owes > 0 ? `Collected ${rs(owes)} · ${MODE_LABEL[mode]}` : 'Saved');
+      onDone(mode && owes > 0 ? `Collected ${rs(owes)} · ${MODE_LABEL[mode]}` : owes > 0 ? `Name saved. ${rs(owes)} is still to collect.` : 'Saved');
       onClose();
     } catch (e) { setErr(counterError(e)); }
   }
@@ -470,7 +470,7 @@ export function EditSheet({ row, sessionId, onClose, onDone }: { row: DayRow; se
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="text-sm font-semibold text-primary-dark">{err}</p>}
           <button type="button" data-tour="edit-save" onClick={save} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)]">
-            <Check size={18} />{owes > 0 && mode ? `Collect ${rs(owes)}` : 'Save'}
+            <Check size={18} />{owes > 0 ? (mode ? `Collect ${rs(owes)}` : 'Save name only') : 'Save'}
           </button>
           <button type="button" className="h-12 rounded-2xl font-semibold text-primary-dark" onClick={async () => { try { await counterApi.remove(sessionId); onDone('Entry deleted', () => counterApi.restore(sessionId)); onClose(); } catch (e) { setErr(counterError(e)); } }}>Delete this entry</button>
         </div>
@@ -481,7 +481,7 @@ export function EditSheet({ row, sessionId, onClose, onDone }: { row: DayRow; se
       </div>
       {owes > 0 && <div className="rounded-2xl bg-surface p-4"><div className="flex justify-between"><span className="font-semibold">To collect</span><b className="font-display text-2xl">{rs(owes)}</b></div></div>}
       {(owes > 0 || single) && (
-        <div><span className="mb-1.5 block text-sm font-semibold text-text-secondary">{owes > 0 ? 'They paid by' : 'Paid by'}</span><ModeRow value={mode} onChange={(m) => setMode(m)} /></div>
+        <div><span className="mb-1.5 block text-sm font-semibold text-text-secondary">{owes > 0 ? `Pick how they paid ${rs(owes)} to collect it` : 'Paid by'}</span><ModeRow value={mode} onChange={(m) => setMode(m)} /></div>
       )}
     </Sheet>
   );
