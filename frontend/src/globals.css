@@ -905,3 +905,7 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 @media (prefers-reduced-motion: reduce) {
   .tap-cue, .tap-cue-arrow { animation: none; }
 }
+
+/* Invisible extra tap area for small text links: the box a finger can hit grows, the layout does not move. */
+.hit-area { position: relative; }
+.hit-area::after { content: ""; position: absolute; inset: -12px -6px; }

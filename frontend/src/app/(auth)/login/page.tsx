@@ -152,7 +152,7 @@ function LoginForm() {
             <div className="mt-1.5 text-right">
               <Link
                 href="/forgot-password"
-                className="text-caption font-semibold text-primary hover:underline transition-colors"
+                className="hit-area text-caption font-semibold text-primary hover:underline transition-colors"
               >
                 Forgot password?
               </Link>
@@ -211,7 +211,7 @@ export default function LoginPage() {
         Don&apos;t have an account?{' '}
         <Link
           href="/register"
-          className="font-semibold text-primary hover:underline transition-colors"
+          className="hit-area font-semibold text-primary hover:underline transition-colors"
         >
           Create an account
         </Link>
@@ -219,7 +219,7 @@ export default function LoginPage() {
       {/* Many people arrive here from a link and leave: give them a way in without signing in. */}
       <p className="mt-3 text-center text-caption text-text-secondary">
         Just looking?{' '}
-        <Link href="/gta6/near-me" className="font-semibold text-primary hover:underline">
+        <Link href="/gta6/near-me" className="hit-area font-semibold text-primary hover:underline">
           See GTA 6 cafés near you
         </Link>
       </p>

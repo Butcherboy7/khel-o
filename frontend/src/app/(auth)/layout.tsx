@@ -13,11 +13,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       {children}
 
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-caption text-text-secondary">
-        <Link href="/terms" className="hover:text-primary transition-colors">Terms</Link>
-        <Link href="/privacy" className="hover:text-primary transition-colors">Privacy</Link>
-        <Link href="/refund-policy" className="hover:text-primary transition-colors">Refunds</Link>
-        <Link href="/shipping-policy" className="hover:text-primary transition-colors">Service Delivery</Link>
-        <Link href="/contact" className="hover:text-primary transition-colors">Contact</Link>
+        <Link href="/terms" className="hit-area hover:text-primary transition-colors">Terms</Link>
+        <Link href="/privacy" className="hit-area hover:text-primary transition-colors">Privacy</Link>
+        <Link href="/refund-policy" className="hit-area hover:text-primary transition-colors">Refunds</Link>
+        <Link href="/shipping-policy" className="hit-area hover:text-primary transition-colors">Service Delivery</Link>
+        <Link href="/contact" className="hit-area hover:text-primary transition-colors">Contact</Link>
       </div>
     </div>
   );
