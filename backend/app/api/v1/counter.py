@@ -20,6 +20,7 @@ from app.models.counter import CounterSale, CounterSession, CounterDayClose
 from app.models.hardware_tier import HardwareTier
 from app.models.user import User
 from app.services import counter_service as cs
+from app.services import counter_holds as ch
 
 router = APIRouter(prefix="/owner/counter", tags=["Owner Counter"])
 
@@ -71,6 +72,7 @@ class StartIn(BaseModel):
     controllers: int = Field(default=1, ge=1, le=8)
     pay_mode: Optional[Mode] = None
     pay_amount: Optional[float] = Field(default=None, gt=0)
+    reserved_for: Optional[Literal["owner", "friend", "regular", "other"]] = None
 
 
 class PayItem(BaseModel):
@@ -129,7 +131,7 @@ def _session_json(s: CounterSession, tier: HardwareTier, label: str, now: dateti
         "planned_minutes": s.planned_minutes, "bill": float(due), "paid": float(paid), "owes": float(max(Decimal(0), due - paid)),
         "time_up": bool(s.status == "playing" and s.kind == "timed" and s.session_date == now.date()
                         and cs.minutes_of(now.timetz().replace(tzinfo=None)) >= end),
-        "discount": float(s.discount_amount or 0),
+        "discount": float(s.discount_amount or 0), "reserved_for": s.reserved_for,
     }
 
 
@@ -151,10 +153,12 @@ async def floor(user: User = Depends(require_staff_or_owner), db: AsyncSession =
     out = []
     for t in tiers:
         machines = await cs.tier_machines(db, t)
-        by_no = {m["no"]: {**m, "state": "off" if m["off"] else "free", "session": None, "khelo": None} for m in machines}
+        by_no = {m["no"]: {**m, "state": "off" if m["off"] else "free", "session": None, "khelo": None, "event": None, "free_until": None}
+                 for m in machines}
+        next_busy: dict[int, int] = {}
         for s in [x for x in sessions if x.tier_id == t.id]:
             m = by_no.get(s.machine_no)
-            if not m:
+            if not m or cs.held_released(s, now):
                 continue
             j = _session_json(s, t, m["label"], now)
             if s.status == "playing":
@@ -165,6 +169,18 @@ async def floor(user: User = Depends(require_staff_or_owner), db: AsyncSession =
                 if st - now_min <= 60 and m["state"] == "free":
                     m["state"] = "held"
                     m["session"] = j
+                elif st > now_min:
+                    next_busy[s.machine_no] = min(next_busy.get(s.machine_no, cs.DAY_MIN), st)
+        on_hold, hold_next = await ch.floor_marks(db, t.id, today, now_min)
+        for no, info in on_hold.items():
+            if no in by_no and by_no[no]["state"] == "free":
+                by_no[no]["state"] = "event"
+                by_no[no]["event"] = info
+        for no, st in hold_next.items():
+            next_busy[no] = min(next_busy.get(no, cs.DAY_MIN), st)
+        for no, mm in by_no.items():
+            if mm["state"] == "free" and no in next_busy:
+                mm["free_until"] = f"{next_busy[no] // 60:02d}:{next_busy[no] % 60:02d}"
         free_order = [m for m in machines if by_no[m["no"]]["state"] == "free"]
         upcoming = []
         for b, gname in [x for x in bookings if x[0].hardware_tier_id == t.id]:
@@ -189,7 +205,8 @@ async def floor(user: User = Depends(require_staff_or_owner), db: AsyncSession =
             "default_minutes": t.default_booking_minutes or 60, "min_minutes": t.min_booking_minutes or 60,
             "price_per_hour": float(t.price_per_hour), "controllers": bool(t.platform and t.platform.value == "ps5"),
             "machines": [{"no": m["no"], "label": m["label"], "state": by_no[m["no"]]["state"],
-                          "session": by_no[m["no"]]["session"], "khelo": by_no[m["no"]]["khelo"]} for m in machines],
+                          "session": by_no[m["no"]]["session"], "khelo": by_no[m["no"]]["khelo"],
+                          "event": by_no[m["no"]]["event"], "free_until": by_no[m["no"]]["free_until"]} for m in machines],
             "upcoming_khelo": upcoming,
         })
     return _ok({"cafe": {"id": str(cafe.id), "name": cafe.name}, "now": now.isoformat(), "now_min": now_min, "setups": out})
@@ -240,7 +257,8 @@ async def start(body: StartIn, user: User = Depends(require_staff_or_owner), db:
     s = await cs.start_session(
         db, cafe.id, user, tier_id=body.tier_id, machine_no=body.machine_no, kind=body.kind, minutes=body.minutes,
         from_minute=_tmin(body.from_time), day=_pdate(body.date) if body.date else None, name=body.name, phone=body.phone,
-        controllers=body.controllers, pay_mode=body.pay_mode, pay_amount=body.pay_amount, past_end_minute=_tmin(body.to_time))
+        controllers=body.controllers, pay_mode=body.pay_mode, pay_amount=body.pay_amount, past_end_minute=_tmin(body.to_time),
+        reserved_for=body.reserved_for)
     await db.commit()
     return _ok({"id": str(s.id), "status": s.status})
 
@@ -383,3 +401,70 @@ async def close_day(body: CloseIn, user: User = Depends(require_staff_or_owner),
     await db.commit()
     return _ok({"expected_cash": float(expected), "counted_cash": body.counted_cash,
                 "difference": float(Decimal(str(body.counted_cash)) - expected)})
+
+
+# ------------------------------------------------------------------ set aside: reservations and event holds
+class HoldItem(BaseModel):
+    tier_id: UUID
+    machine_nos: Optional[list[int]] = None      # None = every working machine of the setup
+
+
+class HoldIn(BaseModel):
+    items: list[HoldItem] = Field(min_length=1, max_length=12)
+    date: str
+    from_time: str
+    to_time: str
+    reason: str = Field(min_length=2, max_length=80)
+    show_public: bool = True
+
+
+class RenameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+@router.get("/upcoming")
+async def upcoming(user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    return _ok(await ch.upcoming_for_cafe(db, cafe.id, now_ist().date()))
+
+
+@router.post("/holds")
+async def make_hold(body: HoldIn, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    f, t = _tmin(body.from_time), _tmin(body.to_time)
+    if f is None or t is None:
+        raise BadRequestException("Pick a start and an end time.", "BAD_TIME")
+    if t == 0:
+        t = cs.DAY_MIN
+    r = await ch.create_holds(db, cafe.id, user, items=[i.model_dump() for i in body.items], day=_pdate(body.date),
+                              from_min=f, to_min=t, reason=body.reason, show_public=body.show_public)
+    await db.commit()
+    return _ok(r)
+
+
+@router.delete("/holds/{hold_id}")
+async def drop_hold(hold_id: UUID, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    await ch.cancel_hold_group(db, cafe.id, hold_id)
+    await db.commit()
+    return _ok({"id": str(hold_id)})
+
+
+@router.patch("/setups/{tier_id}")
+async def rename_setup(tier_id: UUID, body: RenameIn, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    """Rename a setup from the floor, for example PS5 to PS5 Sofa. One name everywhere, customers included.
+    The price is edited in Setups and prices, where length prices and co-op live."""
+    cafe = await _cafe(user, db)
+    t = (await db.execute(select(HardwareTier).where(HardwareTier.id == tier_id, HardwareTier.cafe_id == cafe.id))).scalars().first()
+    if not t:
+        raise NotFoundException("That setup was not found.")
+    name = " ".join(body.name.split())
+    if not name:
+        raise BadRequestException("Give it a name.", "NEED_NAME")
+    clash = (await db.execute(select(HardwareTier).where(HardwareTier.cafe_id == cafe.id, HardwareTier.id != t.id,
+                                                          HardwareTier.is_active.is_(True)))).scalars().all()
+    if any(c.name.strip().lower() == name.lower() for c in clash):
+        raise BadRequestException("You already have a setup with that name.", "NAME_TAKEN")
+    t.name = name
+    await db.commit()
+    return _ok({"id": str(t.id), "name": t.name})

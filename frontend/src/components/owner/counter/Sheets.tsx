@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, CreditCard, Smartphone, Clock, Play, Check, Plus, Minus } from 'lucide-react';
-import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow } from '@/lib/api/counter';
-import { Field, Opt, Sheet, TimeStrip, KBadge, dur, fmt12, hhmmOf, inputCls, phoneFmt, rs } from './ui';
+import { Banknote, CalendarClock, CreditCard, Copy, Smartphone, Clock, Play, Check, Plus, Minus } from 'lucide-react';
+import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow, type ReserveLabel } from '@/lib/api/counter';
+import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, dayLabel, dur, fmt12, hhmmOf, inputCls, phoneFmt, rs, todayIso } from './ui';
 
 export type Done = (msg: string, undo?: () => Promise<unknown>) => void;
 
@@ -27,32 +27,64 @@ function ModeRow({ value, onChange, allowNone, noneLabel = 'Not paid yet', tourI
   );
 }
 
-/* ------------------------------------------------------------------ Start a customer (or a group) */
-export function StartSheet({ setup, machines, nowMin, onClose, onDone }: {
-  setup: CounterSetup; machines: CounterMachine[]; nowMin: number; onClose: () => void; onDone: Done;
+/* ------------------------------------------------------------------ Start a customer (or a group), or reserve a time */
+const LABELS: [ReserveLabel, string][] = [['owner', 'Me / owner'], ['friend', 'Friend'], ['regular', 'Regular'], ['other', 'Other']];
+const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone }: {
+  setup: CounterSetup; machines: CounterMachine[]; nowMin: number; cafeId: string; onClose: () => void; onDone: Done;
 }) {
   const first = machines[0];
+  const [date, setDate] = useState(todayIso());
+  const later = date !== todayIso();
   const [from, setFrom] = useState<number | 'now'>('now');
   const [len, setLen] = useState<number | 'open' | 'day'>(setup.default_minutes || 60);
   const [pay, setPay] = useState<Mode | ''>('');
   const [payPicked, setPayPicked] = useState(false);
+  const [label, setLabel] = useState<ReserveLabel | ''>('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [ctrl, setCtrl] = useState(1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
   const mins = typeof len === 'number' ? len : len === 'day' ? 660 : 60;
-  const slots = useQuery({ queryKey: ['counter', 'slots', setup.tier_id, first.no, mins], queryFn: () => counterApi.slots(setup.tier_id, first.no, mins), staleTime: 10_000 });
+  const slots = useQuery({ queryKey: ['counter', 'slots', setup.tier_id, first.no, mins, date], queryFn: () => counterApi.slots(setup.tier_id, first.no, mins, later ? date : undefined), staleTime: 10_000 });
   const quote = useQuery({ queryKey: ['counter', 'quote', setup.tier_id, mins, ctrl], queryFn: () => counterApi.quote(setup.tier_id, mins, ctrl), staleTime: 60_000 });
   const chosen = typeof from === 'number' ? slots.data?.find((s) => s.minute === from) : undefined;
-  const isPast = !!chosen?.past || (typeof from === 'number' && from < nowMin - 1);
-  const isFuture = typeof from === 'number' && from > nowMin + 1;
+  const isPast = !later && (!!chosen?.past || (typeof from === 'number' && from < nowMin - 1));
+  const isFuture = later || (typeof from === 'number' && from > nowMin + 1);
   const startMin = from === 'now' ? nowMin : from;
   const endMin = startMin + mins;
   const lengths: [number | 'open' | 'day', string][] = [['open', 'Until they leave'], [30, '30 min'], [60, '1 hr'], [120, '2 hr'], [180, '3 hr'], ['day', 'Day pass']];
   const price = quote.data?.price ?? 0;
   const total = price * machines.length;
   const phoneBad = phone.length > 0 && phone.replace(/\D/g, '').length !== 10;
+
+  // The next thing that takes these machines today (a held customer or an event): longer lengths would clash with it.
+  const limit = useMemo(() => {
+    if (later) return null;
+    const l = machines.map((m) => (m.free_until ? toMin(m.free_until) : null)).filter((n): n is number => n !== null);
+    return l.length ? Math.min(...l) : null;
+  }, [machines, later]);
+  const lenMin = (v: number | 'open' | 'day') => (typeof v === 'number' ? v : v === 'day' ? 660 : 60);
+  const tooLong = (v: number | 'open' | 'day') => limit !== null && from === 'now' && nowMin + lenMin(v) > limit;
+  const lenOff = (v: number | 'open' | 'day') => (v === 'open' && (isPast || later)) || tooLong(v);
+
+  useEffect(() => {
+    if (!tooLong(len)) return;
+    const best = [180, 120, 60, 30].find((v) => !tooLong(v));
+    if (best) setLen(best);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [limit, from]);
+  useEffect(() => {
+    if (later && from === 'now' && slots.data) { const f = slots.data.find((s) => s.ok); if (f) setFrom(f.minute); }
+  }, [later, from, slots.data]);
+  useEffect(() => { if (later && len === 'open') setLen(60); }, [later, len]);
+
+  function pickDate(d: string) { setDate(d); setFrom('now'); setPay(''); setPayPicked(false); setErr(''); }
+  const needsName = later && label !== '' && label !== 'owner' && !name.trim();
+  const canGo = !later || (label !== '' && !needsName);
 
   async function go(keep: boolean) {
     if (phoneBad) { setErr('Phone needs 10 digits, or leave it empty.'); return; }
@@ -64,7 +96,8 @@ export function StartSheet({ setup, machines, nowMin, onClose, onDone }: {
         const body = {
           tier_id: setup.tier_id, machine_no: m.no, kind: typeof len === 'number' ? 'timed' as const : len,
           minutes: typeof len === 'number' ? len : undefined, from_time: from === 'now' ? undefined : hhmmOf(from),
-          name: name || undefined, phone: phone || undefined, controllers: setup.controllers ? ctrl : 1, pay_mode: pay || undefined,
+          date: later ? date : undefined, reserved_for: later && label ? label : undefined,
+          name: name || undefined, phone: phone || undefined, controllers: setup.controllers ? ctrl : 1, pay_mode: later ? undefined : pay || undefined,
         };
         const r = await counterApi.start(body);
         ids.push(r.id);
@@ -75,48 +108,75 @@ export function StartSheet({ setup, machines, nowMin, onClose, onDone }: {
         throw e;
       }
       const where = machines.length > 1 ? `${machines.length} machines` : first.label;
-      const msg = isPast ? `Saved ${fmt12(hhmmOf(startMin))} – ${fmt12(hhmmOf(endMin))} on ${where}` : isFuture ? `Held ${fmt12(hhmmOf(startMin))} on ${where}. Customers now see it as taken.` : `Started ${where}`;
+      const msg = later ? `Reserved ${dayLabel(date)} ${fmt12(hhmmOf(startMin))} on ${where}. Free, and the seat goes back to Khelo if they have not come 15 minutes after.`
+        : isPast ? `Saved ${fmt12(hhmmOf(startMin))} – ${fmt12(hhmmOf(endMin))} on ${where}` : isFuture ? `Held ${fmt12(hhmmOf(startMin))} on ${where}. Customers now see it as taken.` : `Started ${where}`;
       const undo = async () => { for (const id of ids) await counterApi.remove(id); };
       if (keep) { onDone(msg, undo); setFrom('now'); setPay(''); setPayPicked(false); setName(''); setPhone(''); } else { onDone(msg, undo); onClose(); }
     } catch (e) { setErr(counterError(e)); } finally { setBusy(false); }
   }
 
+  async function copyLink() {
+    const url = `${window.location.origin}/cafe/${cafeId}`;
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setErr(`Your Khelo link: ${url}`); }
+  }
+
   const summary = len === 'open' ? 'Until they leave. Billed by time played.' : len === 'day' ? 'Day pass' : `${dur(mins)} · ${isPast ? 'was' : 'ends'} ${fmt12(hhmmOf(endMin % 1440))}`;
   return (
     <Sheet
-      title={machines.length > 1 ? `Start a group (${machines.length})` : `Start ${first.label}`}
+      title={machines.length > 1 ? `Start a group (${machines.length})` : later ? `Reserve ${first.label}` : `Start ${first.label}`}
       sub={machines.length > 1 ? machines.map((m) => m.label).join(', ') : setup.name}
       onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
           <div className="flex items-baseline justify-between gap-3"><span className="text-sm font-medium">{summary}</span><b className="font-display text-2xl">{len === 'open' ? 'by time' : rs(total)}</b></div>
-          <button type="button" data-tour="start-btn" disabled={busy} onClick={() => go(false)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">
-            {isFuture ? <Clock size={18} /> : <Play size={18} />}{isPast ? 'Save' : isFuture ? 'Hold this time' : 'Start'}
+          <button type="button" data-tour="start-btn" disabled={busy || !canGo} onClick={() => go(false)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">
+            {isFuture ? <Clock size={18} /> : <Play size={18} />}{isPast ? 'Save' : later ? 'Reserve' : isFuture ? 'Hold this time' : 'Start'}
           </button>
+          {later && !canGo && <p className="text-center text-sm text-text-secondary">{label === '' ? 'Say who it is for.' : 'Add their name so you remember who is coming.'}</p>}
           {from !== 'now' && machines.length === 1 && (
-            <button type="button" disabled={busy} onClick={() => go(true)} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface font-semibold"><Plus size={16} />Save &amp; add another</button>
+            <button type="button" disabled={busy || !canGo} onClick={() => go(true)} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface font-semibold disabled:opacity-60"><Plus size={16} />Save &amp; add another</button>
           )}
         </div>
       }
     >
       <div>
+        <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Which day?</span>
+        <DateRow value={date} onChange={pickDate} />
+      </div>
+      <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">From what time?</span>
-        <TimeStrip slots={slots.data || []} loading={slots.isLoading} value={from} onPick={setFrom} />
-        {from !== 'now' && <p className="mt-1.5 text-sm text-text-secondary">{isPast ? 'This customer already finished. It goes into today’s money and the Excel.' : isFuture ? 'This holds the machine so nobody can book it online.' : ''}</p>}
+        <TimeStrip slots={slots.data || []} loading={slots.isLoading} value={from} onPick={setFrom} hideNow={later} />
+        {!later && from !== 'now' && <p className="mt-1.5 text-sm text-text-secondary">{isPast ? 'This customer already finished. It goes into today’s money and the Excel.' : isFuture ? 'This holds the machine so nobody can book it online.' : ''}</p>}
       </div>
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">How long?</span>
         <div className="flex flex-wrap gap-2" role="group" aria-label="How long" data-tour="length">
-          {lengths.map(([v, l]) => <Opt key={String(v)} on={len === v} disabled={v === 'open' && isPast} onClick={() => setLen(v)}>{l}</Opt>)}
+          {lengths.map(([v, l]) => <Opt key={String(v)} on={len === v} disabled={lenOff(v)} onClick={() => setLen(v)}>{l}</Opt>)}
         </div>
+        {limit !== null && from === 'now' && <p className="mt-1.5 text-sm text-text-secondary">Free until <b>{fmt12(hhmmOf(limit))}</b>. Longer would run into what is booked after that.</p>}
       </div>
-      <div>
-        <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Paid?</span>
-        <ModeRow value={pay} onChange={(m) => { setPay(m); setPayPicked(true); }} allowNone picked={payPicked} tourId="paid" />
-      </div>
+      {later ? (
+        <>
+          <div>
+            <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Who is it for?</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Who is it for" data-tour="who-for">
+              {LABELS.map(([k, l]) => <Opt key={k} on={label === k} onClick={() => setLabel(k)}>{l}</Opt>)}
+            </div>
+          </div>
+          <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+            <b>A free reservation. No money is taken.</b> If the customer wants to pay ahead, send them your Khelo link so they book and pay there. That way you are sure of the money, and they get a reminder.
+            <button type="button" onClick={copyLink} className="mt-2 flex h-11 items-center gap-2 rounded-xl bg-card px-3 font-semibold">{copied ? <><Check size={16} />Link copied</> : <><Copy size={16} />Copy my Khelo link</>}</button>
+          </div>
+        </>
+      ) : (
+        <div>
+          <span className="mb-1.5 block text-sm font-semibold text-text-secondary">Paid?</span>
+          <ModeRow value={pay} onChange={(m) => { setPay(m); setPayPicked(true); }} allowNone picked={payPicked} tourId="paid" />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3" data-tour="who">
-        <Field label="Customer name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" autoComplete="off" maxLength={80} /></Field>
+        <Field label={later && label && label !== 'owner' ? 'Name' : 'Customer name'}><input className={`${inputCls} ${needsName ? '!border-primary' : ''}`} value={name} onChange={(e) => setName(e.target.value)} placeholder={later && label && label !== 'owner' ? 'Required' : 'Optional'} autoComplete="off" maxLength={80} /></Field>
         <Field label="Phone"><input className={`${inputCls} ${phoneBad ? '!border-primary' : ''}`} inputMode="tel" value={phone}
           onChange={(e) => { let d = e.target.value.replace(/\D/g, ''); if (d.length > 10 && d.startsWith('91')) d = d.slice(2); setPhone(d.slice(0, 10)); }} placeholder="10 digits" autoComplete="off" /></Field>
       </div>
@@ -251,19 +311,22 @@ export function KheloSheet({ info, machine, onClose, onDone }: { info: KheloInfo
 /* ------------------------------------------------------------------ A held time (grey/amber "Held for later") */
 export function HeldSheet({ session, onClose, onDone }: { session: CounterSession; onClose: () => void; onDone: Done }) {
   const [err, setErr] = useState('');
+  const isToday = session.date === todayIso();
+  const who = session.reserved_for ? ({ owner: 'the owner', friend: 'a friend', regular: 'a regular', other: 'someone you know' } as const)[session.reserved_for] : null;
   return (
-    <Sheet title={`Held · ${session.machine}`} sub={`${fmt12(session.from)} – ${fmt12(session.to)}`} onClose={onClose}
+    <Sheet title={`${who ? 'Reserved' : 'Held'} · ${session.machine}`} sub={`${isToday ? '' : `${dayLabel(session.date)} · `}${fmt12(session.from)} – ${fmt12(session.to)}`} onClose={onClose}
       footer={
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
-          <button type="button" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)]"
-            onClick={async () => { try { await counterApi.begin(session.id); onDone(`${session.name || 'Customer'} started on ${session.machine}`, () => counterApi.remove(session.id)); onClose(); } catch (e) { setErr(counterError(e)); } }}><Play size={18} />They arrived, start now</button>
+          {isToday && <button type="button" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)]"
+            onClick={async () => { try { await counterApi.begin(session.id); onDone(`${session.name || 'Customer'} started on ${session.machine}`, () => counterApi.remove(session.id)); onClose(); } catch (e) { setErr(counterError(e)); } }}><Play size={18} />They arrived, start now</button>}
           <button type="button" className="h-12 rounded-2xl font-semibold text-primary-dark"
-            onClick={async () => { try { await counterApi.remove(session.id); onDone('Hold removed', () => counterApi.restore(session.id)); onClose(); } catch (e) { setErr(counterError(e)); } }}>Remove this hold</button>
+            onClick={async () => { try { await counterApi.remove(session.id); onDone(who ? 'Reservation removed. The seat is back on Khelo.' : 'Hold removed', () => counterApi.restore(session.id)); onClose(); } catch (e) { setErr(counterError(e)); } }}>{who ? 'Remove this reservation' : 'Remove this hold'}</button>
         </div>
       }>
       <div className="rounded-2xl bg-surface p-4 text-[15px]">
         <p><b>{session.name || 'No name'}</b>{session.phone ? ` · ${phoneFmt(session.phone)}` : ''}</p>
+        {who && <p className="text-text-secondary">Free reservation for {who}. If they have not come 15 minutes after the start time, the seat goes back to Khelo booking.</p>}
         <p className="text-text-secondary">{session.paid > 0 ? `${rs(session.paid)} taken in advance. It is in the drawer, not today’s sales.` : 'Nothing paid yet.'}</p>
       </div>
     </Sheet>
@@ -331,6 +394,116 @@ export function EditSheet({ row, sessionId, onClose, onDone }: { row: DayRow; se
       {(owes > 0 || single) && (
         <div><span className="mb-1.5 block text-sm font-semibold text-text-secondary">{owes > 0 ? 'They paid by' : 'Paid by'}</span><ModeRow value={mode} onChange={(m) => setMode(m)} /></div>
       )}
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ Hold machines for an event */
+const REASONS = ['Tournament', 'Private party', 'Birthday', 'Staff only', 'Maintenance'];
+
+export function HoldSheet({ setups, preset, onClose, onDone }: { setups: CounterSetup[]; preset?: string; onClose: () => void; onDone: Done }) {
+  const [reason, setReason] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [from, setFrom] = useState('16:00');
+  const [to, setTo] = useState('21:00');
+  const [pub, setPub] = useState(true);
+  const [sel, setSel] = useState<Record<string, number[] | 'all'>>(preset ? { [preset]: 'all' } : {});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const working = (s: CounterSetup) => s.machines.filter((m) => m.state !== 'off');
+  const toggleSetup = (s: CounterSetup) => setSel((p) => { const n = { ...p }; if (n[s.tier_id]) delete n[s.tier_id]; else n[s.tier_id] = 'all'; return n; });
+  const toggleMachine = (s: CounterSetup, no: number) => setSel((p) => {
+    const w = working(s).map((m) => m.no);
+    const cur = p[s.tier_id] === 'all' ? w : (p[s.tier_id] as number[] | undefined) || [];
+    const next = cur.includes(no) ? cur.filter((x) => x !== no) : [...cur, no];
+    const n = { ...p };
+    if (!next.length) delete n[s.tier_id]; else n[s.tier_id] = next.length === w.length ? 'all' : next;
+    return n;
+  });
+  const bad = toMin(to) <= toMin(from);
+  const ok = reason.trim().length >= 2 && Object.keys(sel).length > 0 && !bad;
+
+  async function save() {
+    setBusy(true); setErr('');
+    try {
+      const r = await counterApi.hold({
+        items: Object.entries(sel).map(([tier_id, v]) => ({ tier_id, machine_nos: v === 'all' ? null : v })),
+        date, from_time: from, to_time: to, reason: reason.trim(), show_public: pub,
+      });
+      const lost = Object.values(r.online_seats_blocked).reduce((a, b) => a + b, 0);
+      onDone(`Held for ${reason.trim()} · ${dayLabel(date)} ${fmt12(from)} – ${fmt12(to)}. ${pub ? 'Customers see why.' : 'Customers just see it as taken.'}${lost ? ` Khelo will not sell ${lost} seat${lost > 1 ? 's' : ''} then.` : ''}`, () => counterApi.dropHold(r.id));
+      onClose();
+    } catch (e) { setErr(counterError(e)); } finally { setBusy(false); }
+  }
+
+  return (
+    <Sheet title="Hold for an event" sub="Take machines off the table for a stretch of time." onClose={onClose}
+      footer={
+        <div className="flex flex-col gap-2">
+          {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
+          <button type="button" disabled={busy || !ok} onClick={save} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60"><CalendarClock size={18} />Hold these machines</button>
+          {!ok && <p className="text-center text-sm text-text-secondary">{reason.trim().length < 2 ? 'Give it a short reason.' : !Object.keys(sel).length ? 'Pick what to hold.' : 'The end must be after the start.'}</p>}
+        </div>
+      }>
+      <Field label="What is it for?">
+        <input data-tour="hold-reason" className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Tekken night" maxLength={80} autoComplete="off" />
+      </Field>
+      <div className="flex flex-wrap gap-2" aria-label="Quick reasons">{REASONS.map((r) => <button key={r} type="button" onClick={() => setReason(r)} className="h-10 rounded-full bg-surface px-3 text-sm font-semibold">{r}</button>)}</div>
+      <div><span className="mb-1.5 block text-sm font-semibold text-text-secondary">Which day?</span><DateRow value={date} onChange={setDate} maxDays={180} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="From"><input type="time" className={inputCls} value={from} step={900} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="Until"><input type="time" className={`${inputCls} ${bad ? '!border-primary' : ''}`} value={to} step={900} onChange={(e) => setTo(e.target.value)} /></Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-sm font-semibold text-text-secondary">What to hold?</span>
+        <div className="flex flex-col gap-2">
+          {setups.map((s) => {
+            const v = sel[s.tier_id];
+            const w = working(s);
+            const chosenNos = v === 'all' ? w.map((m) => m.no) : v || [];
+            return (
+              <div key={s.tier_id} className={`rounded-xl border-2 p-3 ${v ? 'border-primary bg-card' : 'border-transparent bg-surface'}`}>
+                <button type="button" aria-pressed={!!v} onClick={() => toggleSetup(s)} className="flex w-full items-center gap-2 text-left font-semibold">
+                  <span className={`grid h-6 w-6 place-items-center rounded-md border-2 ${v ? 'border-primary bg-primary text-white' : 'border-border bg-card'}`}>{v && <Check size={14} />}</span>
+                  <SetupIcon setup={s} className="h-5 w-5" />{s.name}<span className="ml-auto text-sm font-medium text-text-secondary">{v ? `${chosenNos.length} of ${w.length}` : `all ${w.length}`}</span>
+                </button>
+                {v && w.length > 1 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`Machines of ${s.name}`}>
+                    {w.map((m) => <button key={m.no} type="button" aria-pressed={chosenNos.includes(m.no)} onClick={() => toggleMachine(s, m.no)} className={`h-10 min-w-[44px] rounded-lg border-2 px-2 text-sm font-semibold ${chosenNos.includes(m.no) ? 'border-primary bg-primary/10' : 'border-border bg-surface text-text-secondary'}`}>{m.label.replace(s.name, '').trim() || m.no}</button>)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <button type="button" aria-pressed={pub} onClick={() => setPub(!pub)} className="flex items-start gap-3 rounded-xl bg-surface p-3 text-left">
+        <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 ${pub ? 'border-primary bg-primary text-white' : 'border-border bg-card'}`}>{pub && <Check size={14} />}</span>
+        <span className="text-sm"><b>Tell customers why</b><br />They see “{reason.trim() || 'Tekken night'} · {fmt12(from)} to {fmt12(to)}” on the booking screen instead of a slot that is just sold out.</span>
+      </button>
+      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">A hold never cancels anyone. If a customer already booked on Khelo or is playing in that time, you will see who, and the hold waits until you pick another time.</p>
+    </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------ Rename a setup */
+export function RenameSheet({ setup, onClose, onDone }: { setup: CounterSetup; onClose: () => void; onDone: Done }) {
+  const [name, setName] = useState(setup.name);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const n = name.trim();
+  return (
+    <Sheet title="Rename this setup" sub={`${setup.name} · ${rs(setup.price_per_hour)}/hr`} onClose={onClose}
+      footer={
+        <div className="flex flex-col gap-2">
+          {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
+          <button type="button" disabled={busy || !n || n === setup.name} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60"
+            onClick={async () => { setBusy(true); setErr(''); try { const r = await counterApi.rename(setup.tier_id, n); onDone(`Renamed to ${r.name}. Customers see the new name too.`, () => counterApi.rename(setup.tier_id, setup.name)); onClose(); } catch (e) { setErr(counterError(e)); } finally { setBusy(false); } }}>Save name</button>
+        </div>
+      }>
+      <Field label="Name"><input autoFocus className={inputCls} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
+      <div className="flex flex-wrap gap-2">{['Sofa', 'Bean bags', 'Pro', 'VIP'].map((x) => <button key={x} type="button" onClick={() => setName(`${setup.name.replace(/\s+(Sofa|Bean bags|Pro|VIP)$/i, '')} ${x}`)} className="h-10 rounded-full bg-surface px-3 text-sm font-semibold">+ {x}</button>)}</div>
+      <p className="text-sm text-text-secondary">This is the name customers see on Khelo too. Different seating or a different price? Keep them as separate setups, each with its own name and price, so nobody gets confused.</p>
     </Sheet>
   );
 }

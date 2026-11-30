@@ -41,6 +41,9 @@ class CounterSession(Base):
     discount_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # [{"mode":"cash|upi|card","amt":150,"at":"iso","stage":"start|during|end|later"}]
     payments: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    # Advance reservation for someone the café knows (owner|friend|regular|other). Free, no money taken,
+    # and the seat goes back to online booking if they have not come 15 minutes after the start time.
+    reserved_for: Mapped[str | None] = mapped_column(String(12), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
@@ -75,3 +78,26 @@ class CounterDayClose(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+class CounterHold(Base):
+    """The café takes machines off the table for a stretch of time: an event, a private booking, a tournament.
+    It feeds the same seat maths as online booking, so Khelo cannot sell those seats, and when `show_public`
+    is on customers see the reason instead of a silent "sold out"."""
+    __tablename__ = "counter_holds"
+    __table_args__ = (Index("ix_counter_holds_tier_date", "tier_id", "hold_date"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    group_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)   # one event over several setups shares it
+    cafe_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cafes.id", ondelete="CASCADE"), nullable=False)
+    tier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("hardware_tiers.id"), nullable=False)
+    machine_nos: Mapped[list | None] = mapped_column(JSON, nullable=True)     # None = every working machine of the setup
+    seats: Mapped[int] = mapped_column(Integer, nullable=False)               # how many machines this takes
+    hold_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[time] = mapped_column(Time, nullable=False)
+    end_time: Mapped[time] = mapped_column(Time, nullable=False)
+    reason: Mapped[str] = mapped_column(String(80), nullable=False)
+    show_public: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    status: Mapped[str] = mapped_column(String(10), default="active", server_default="active", nullable=False)  # active|cancelled
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)

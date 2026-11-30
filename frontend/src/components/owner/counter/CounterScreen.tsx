@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, Download, Lock, Plus, Search, Undo2, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, Download, Lock, MoreHorizontal, Pencil, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
 import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type DayRow } from '@/lib/api/counter';
 import { downloadDayWorkbook } from './counterExcel';
-import { EditSheet, EndSheet, HeldSheet, KheloSheet, SaleSheet, StartSheet } from './Sheets';
+import { EditSheet, EndSheet, HeldSheet, HoldSheet, KheloSheet, RenameSheet, SaleSheet, StartSheet } from './Sheets';
 import { HelpButton, LearnSheet, TourOverlay, type TourControls } from './CounterTour';
-import { KBadge, Opt, dur, fmt12, inputCls, phoneFmt, rs } from './ui';
+import { KBadge, Opt, SetupIcon, dayLabel, dur, fmt12, inputCls, phoneFmt, rs } from './ui';
 
-type View = 'floor' | 'list' | 'close';
+type View = 'floor' | 'upcoming' | 'list' | 'close';
 type SheetState =
   | { t: 'start'; setup: CounterSetup; machines: CounterMachine[] }
   | { t: 'end'; setup: CounterSetup; session: CounterSession }
@@ -17,6 +17,8 @@ type SheetState =
   | { t: 'held'; session: CounterSession }
   | { t: 'edit'; row: DayRow }
   | { t: 'sale' }
+  | { t: 'hold'; preset?: string }
+  | { t: 'rename'; setup: CounterSetup }
   | { t: 'learn' };
 
 const TILE: Record<string, string> = {
@@ -24,6 +26,7 @@ const TILE: Record<string, string> = {
   playing: 'border-primary/50 bg-primary/10 text-text-primary',
   timeup: 'border-primary bg-primary/15 animate-pulse text-text-primary',
   held: 'border-dashed border-amber-600/60 bg-amber-50 text-amber-900',
+  event: 'border-dashed border-text-secondary/60 bg-surface text-text-primary',
   khelo: 'border-amber-600/60 bg-amber-100 text-amber-950',
   playing_khelo: 'border-primary/50 bg-primary/10 text-text-primary',
   off: 'border-border bg-surface text-text-secondary opacity-70',
@@ -50,6 +53,7 @@ export function CounterScreen() {
   const [toast, setToast] = useState<{ msg: string; undo?: () => Promise<unknown>; id: number } | null>(null);
   const [tour, setTour] = useState<number | null>(null);
   const [coachOff, setCoachOff] = useState(true);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'due' | 'khelo' | 'play'>('all');
   const [counted, setCounted] = useState('');
@@ -60,6 +64,7 @@ export function CounterScreen() {
 
   const floor = useQuery({ queryKey: ['counter', 'floor'], queryFn: counterApi.floor, refetchInterval: 15_000, refetchOnWindowFocus: true });
   const day = useQuery({ queryKey: ['counter', 'day'], queryFn: () => counterApi.day(), refetchInterval: 15_000, refetchOnWindowFocus: true });
+  const upcoming = useQuery({ queryKey: ['counter', 'upcoming'], queryFn: counterApi.upcoming, refetchInterval: 60_000 });
   const refresh = useCallback(() => { qc.invalidateQueries({ queryKey: ['counter'] }); }, [qc]);
 
   const say = useCallback((msg: string, undo?: () => Promise<unknown>) => {
@@ -95,6 +100,7 @@ export function CounterScreen() {
     else if (m.state === 'khelo' && m.khelo) setSheet({ t: 'khelo', machine: m });
     else if (m.state === 'playing_khelo' && m.khelo) setSheet({ t: 'khelo', machine: m });
     else if (m.state === 'held' && m.session) setSheet({ t: 'held', session: m.session });
+    else if (m.state === 'event') setView('upcoming');
   }
 
   function startGroup() {
@@ -138,10 +144,15 @@ export function CounterScreen() {
         <HelpButton onClick={() => setSheet({ t: 'learn' })} />
       </header>
 
-      <div role="tablist" className="mt-3 inline-flex rounded-full bg-surface p-1" data-tour="tabs">
-        {([['floor', 'Floor'], ['list', 'Today’s list'], ['close', 'Close day']] as [View, string][]).map(([v, l]) => (
-          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`h-11 rounded-full px-4 text-[15px] font-semibold ${view === v ? 'bg-card shadow-sm' : 'text-text-secondary'}`}>{l}</button>
-        ))}
+      <div role="tablist" className="mt-3 inline-flex max-w-full overflow-x-auto rounded-full bg-surface p-1 [scrollbar-width:none]" data-tour="tabs">
+        {([['floor', 'Floor'], ['upcoming', 'Upcoming'], ['list', 'Today’s list'], ['close', 'Close day']] as [View, string][]).map(([v, l]) => {
+          const n = v === 'upcoming' ? (upcoming.data?.reservations.length || 0) + (upcoming.data?.events.length || 0) : 0;
+          return (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold ${view === v ? 'bg-card shadow-sm' : 'text-text-secondary'}`}>
+              {l}{n > 0 && <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold text-white">{n}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {!coachOff && view === 'floor' && (
@@ -161,6 +172,7 @@ export function CounterScreen() {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button className="inline-flex h-12 items-center gap-2 rounded-xl bg-surface px-4 font-semibold" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / other sale</button>
+            <button className="inline-flex h-12 items-center gap-2 rounded-xl bg-surface px-4 font-semibold" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Hold for an event</button>
             <button className={`inline-flex h-12 items-center gap-2 rounded-xl px-4 font-semibold ${selecting ? 'bg-primary text-white' : 'bg-surface'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel group' : 'Start a group'}</button>
             {selecting && <button disabled={!picked.length} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-white disabled:opacity-50" onClick={startGroup}>Start {picked.length || ''} together</button>}
           </div>
@@ -168,7 +180,25 @@ export function CounterScreen() {
             const fc = s.machines.filter((m) => m.state === 'free').length;
             return (
               <section key={s.tier_id} className="mt-5">
-                <div className="mb-2 flex items-baseline justify-between"><h2 className="font-display text-lg font-bold">{s.name}</h2><span className="text-sm text-text-secondary">{fc} free of {s.machines.length}</span></div>
+                <div className="mb-2 flex items-center gap-2">
+                  <SetupIcon setup={s} className="h-6 w-6 shrink-0 text-text-secondary" />
+                  <h2 className="min-w-0 truncate font-display text-lg font-bold">{s.name}</h2>
+                  <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-sm font-semibold">{rs(s.price_per_hour)}<small className="font-medium text-text-secondary">/hr</small></span>
+                  <span className="ml-auto shrink-0 text-sm text-text-secondary">{fc} free of {s.machines.length}</span>
+                  <div className="relative shrink-0">
+                    <button type="button" aria-label={`Options for ${s.name}`} aria-haspopup="menu" aria-expanded={menuFor === s.tier_id} onClick={() => setMenuFor(menuFor === s.tier_id ? null : s.tier_id)} className="grid h-11 w-11 place-items-center rounded-full bg-surface"><MoreHorizontal size={18} /></button>
+                    {menuFor === s.tier_id && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setMenuFor(null)} />
+                        <div role="menu" className="absolute right-0 z-20 mt-1 w-60 rounded-2xl border border-border bg-card p-1.5 shadow-xl">
+                          <button role="menuitem" className="flex h-12 w-full items-center gap-2.5 rounded-xl px-3 text-left font-semibold hover:bg-surface" onClick={() => { setMenuFor(null); setSheet({ t: 'rename', setup: s }); }}><Pencil size={16} />Rename</button>
+                          <a role="menuitem" href="/owner/tiers" className="flex h-12 w-full items-center gap-2.5 rounded-xl px-3 font-semibold hover:bg-surface"><Tag size={16} />Change price</a>
+                          <button role="menuitem" className="flex h-12 w-full items-center gap-2.5 rounded-xl px-3 text-left font-semibold hover:bg-surface" onClick={() => { setMenuFor(null); setSheet({ t: 'hold', preset: s.tier_id }); }}><CalendarClock size={16} />Hold for an event</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {s.machines.map((m) => {
                     const chosen = picked.some((p) => p.tier === s.tier_id && p.no === m.no);
@@ -190,6 +220,12 @@ export function CounterScreen() {
             );
           })}
         </>
+      )}
+
+      {view === 'upcoming' && (
+        <UpcomingView data={upcoming.data} loading={upcoming.isLoading} onHold={() => setSheet({ t: 'hold' })}
+          onRemoveRes={async (id) => { try { await counterApi.remove(id); say('Reservation removed. The seat is back on Khelo.', () => counterApi.restore(id)); } catch (e) { say(counterError(e)); } }}
+          onCancelEvent={async (id) => { try { await counterApi.dropHold(id); say('Hold cancelled. Customers can book those machines again.'); } catch (e) { say(counterError(e)); } }} />
       )}
 
       {view === 'list' && day.data && (
@@ -244,12 +280,14 @@ export function CounterScreen() {
         </div>
       )}
 
-      {sheet?.t === 'start' && <StartSheet setup={sheet.setup} machines={sheet.machines} nowMin={nowMin} onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'start' && <StartSheet setup={sheet.setup} machines={sheet.machines} nowMin={nowMin} cafeId={floor.data!.cafe.id} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'end' && <EndSheet setup={sheet.setup} session={sheet.session} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'khelo' && sheet.machine.khelo && <KheloSheet info={sheet.machine.khelo} machine={sheet.machine.label} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'held' && <HeldSheet session={sheet.session} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'edit' && <EditSheet row={sheet.row} sessionId={sheet.row.id} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'sale' && <SaleSheet onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'hold' && <HoldSheet setups={setups} preset={sheet.preset} onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'rename' && <RenameSheet setup={sheet.setup} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'learn' && <LearnSheet onClose={() => setSheet(null)} onStart={(i) => { setSheet(null); setTimeout(() => setTour(i), 300); }} />}
       {tour !== null && <TourOverlay lesson={tour} controls={controls} onEnd={() => { setTour(null); setSheet(null); setView('floor'); }} />}
 
@@ -267,7 +305,13 @@ export function CounterScreen() {
 
 function TileBody({ m }: { m: CounterMachine }) {
   const s = m.session;
-  if (m.state === 'free') return <span className="mt-auto inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-bold text-white"><Check size={12} />FREE</span>;
+  if (m.state === 'free') return (
+    <div className="mt-auto flex flex-col items-start gap-1">
+      <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-bold text-white"><Check size={12} />FREE</span>
+      {m.free_until && <span className="text-xs font-semibold text-green-900">Free until {fmt12(m.free_until)}</span>}
+    </div>
+  );
+  if (m.state === 'event' && m.event) return (<><span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-white">ON HOLD</span><span className="mt-auto text-sm font-semibold">{m.event.reason}<small className="block font-medium text-text-secondary">until {fmt12(m.event.until)}</small></span></>);
   if (m.state === 'off') return <span className="mt-auto text-sm">Not working</span>;
   if (m.state === 'khelo' && m.khelo) return (<><span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-bold text-white">KHELO BOOKING</span><span className="mt-auto text-sm font-semibold">{m.khelo.name || 'Customer'} · {fmt12(m.khelo.from)}</span></>);
   if (m.state === 'playing_khelo' && m.khelo) return (<><span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-white">PLAYING</span><span className="mt-auto text-sm font-semibold">{m.khelo.name || 'Customer'} · till {fmt12(m.khelo.to)}</span></>);
@@ -328,7 +372,7 @@ function ListView({ day, q, setQ, filter, setFilter, onOpen }: {
           <div className="hidden grid-cols-[1.3fr_1.2fr_1.4fr_1.1fr_.8fr_1fr] gap-3 px-4 text-xs font-bold uppercase tracking-wide text-text-secondary lg:grid" aria-hidden><span>From – To</span><span>Machine</span><span>Customer</span><span>Paid by</span><span>Amount</span><span>Status</span></div>
           {rows.map((r, i) => {
             const kh = r.source === 'khelo';
-            const status = r.status === 'playing' ? ['Playing', 'bg-primary/10 text-primary-dark'] : r.status === 'held' ? ['Held', 'bg-amber-100 text-amber-900'] : kh && r.status === 'confirmed' ? ['Booked on Khelo', 'bg-amber-100 text-amber-900'] : r.owes > 0 ? ['Not paid yet', 'bg-primary text-white'] : ['Done', 'bg-green-100 text-green-900'];
+            const status = r.status === 'playing' ? ['Playing', 'bg-primary/10 text-primary-dark'] : r.status === 'held' && r.released ? ['Did not come', 'bg-surface text-text-secondary'] : r.status === 'held' ? [r.reserved_for ? 'Reserved' : 'Held', 'bg-amber-100 text-amber-900'] : kh && r.status === 'confirmed' ? ['Booked on Khelo', 'bg-amber-100 text-amber-900'] : r.owes > 0 ? ['Not paid yet', 'bg-primary text-white'] : ['Done', 'bg-green-100 text-green-900'];
             const clickable = r.kind === 'session';
             const Tag = clickable ? 'button' : 'div';
             return (
@@ -346,6 +390,49 @@ function ListView({ day, q, setQ, filter, setFilter, onOpen }: {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+
+function UpcomingView({ data, loading, onHold, onRemoveRes, onCancelEvent }: {
+  data: import('@/lib/api/counter').Upcoming | undefined; loading: boolean; onHold: () => void;
+  onRemoveRes: (id: string) => void; onCancelEvent: (id: string) => void;
+}) {
+  const [confirm, setConfirm] = useState<string | null>(null);
+  if (loading) return <p className="mt-4 text-text-secondary">Loading…</p>;
+  const res = data?.reservations || [];
+  const ev = data?.events || [];
+  return (
+    <div className="mt-4 flex flex-col gap-4">
+      <p className="rounded-2xl bg-surface p-3 text-sm text-text-secondary">Everything you set aside for later. Khelo bookings come first: these only use machines Khelo customers have not booked, and a reservation nobody comes for gives its seat back after 15 minutes.</p>
+      <section>
+        <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold">Event holds</h2><button className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-white" onClick={onHold}><CalendarClock size={16} />New hold</button></div>
+        {!ev.length ? <p className="mt-2 rounded-2xl bg-card p-4 text-sm text-text-secondary">No events. Use this to take machines off Khelo for a tournament, a party or maintenance. Customers see the reason.</p> : ev.map((e) => (
+          <div key={e.id} className="mt-2 rounded-2xl border border-border bg-card p-3.5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0"><b className="block">{e.reason}</b><small className="text-text-secondary">{dayLabel(e.date)} · {fmt12(e.from)} – {fmt12(e.to)}</small></div>
+              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${e.show_public ? 'bg-green-100 text-green-900' : 'bg-surface text-text-secondary'}`}>{e.show_public ? 'Customers see why' : 'Shown as taken'}</span>
+            </div>
+            <p className="mt-1.5 text-sm">{e.setups.map((x) => `${x.name}: ${x.machines === 'all' ? `all ${x.seats}` : x.machines}`).join(' · ')}</p>
+            {confirm === e.id ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">Customers can book these again.</span>
+                <button className="h-11 rounded-xl bg-primary px-4 font-bold text-white" onClick={() => { setConfirm(null); onCancelEvent(e.id); }}>Yes, cancel the hold</button>
+                <button className="h-11 rounded-xl bg-surface px-4 font-semibold" onClick={() => setConfirm(null)}>Keep it</button></div>
+            ) : <button className="mt-2 h-11 rounded-xl bg-surface px-4 font-semibold text-primary-dark" onClick={() => setConfirm(e.id)}>Cancel this hold</button>}
+          </div>
+        ))}
+      </section>
+      <section>
+        <h2 className="font-display text-lg font-bold">Reservations</h2>
+        {!res.length ? <p className="mt-2 rounded-2xl bg-card p-4 text-sm text-text-secondary">None. To reserve for a friend or yourself, tap a free machine on the Floor and pick another day.</p> : res.map((r) => (
+          <div key={r.id} className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-dashed border-amber-600/60 bg-card p-3.5">
+            <div className="min-w-0"><b className="block">{dayLabel(r.date)} · {fmt12(r.from)} – {fmt12(r.to)}</b>
+              <small className="text-text-secondary">{r.machine}{r.name ? ` · ${r.name}` : ''}{r.reserved_for ? ` · ${r.reserved_for === 'owner' ? 'owner' : r.reserved_for}` : ''}{r.phone ? ` · ${phoneFmt(r.phone)}` : ''}</small></div>
+            <button className="h-11 shrink-0 rounded-xl bg-surface px-3 font-semibold text-primary-dark" onClick={() => onRemoveRes(r.id)}>Remove</button>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }

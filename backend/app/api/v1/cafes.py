@@ -221,6 +221,20 @@ async def get_cafe_availability(
 
     app_bookable_seats = tier.app_bookable_seats or tier.total_seats or 10
 
+    # Machines the café set aside for an event or private booking (Counter > Hold for an event). They take seats
+    # exactly as the booking guard counts them: only what goes past the machines kept for walk-ins.
+    from app.services import counter_service as csvc
+    walkin_kept = max(0, int(tier.total_seats or 0) - int(tier.app_bookable_seats or 0))
+    kept_for_events = []
+    for h in await csvc.active_holds(db, tier_id, parsed_date):
+        hs, he = csvc.span(h.start_time, h.end_time)
+        lost = max(0, int(h.seats) - walkin_kept)
+        if lost:
+            booked_slots.append({"startTime": f"{hs // 60:02d}:{hs % 60:02d}:00", "endTime": f"{he // 60:02d}:{he % 60:02d}:00", "seatsCount": lost})
+        if h.show_public:
+            kept_for_events.append({"title": h.reason, "seats": int(h.seats),
+                                    "startTime": h.start_time.strftime("%H:%M"), "endTime": h.end_time.strftime("%H:%M")})
+
     # A broken machine (owner-set, any kind of setup: a snooker table, or "PC 7")
     # takes one seat out of what customers can book. Gaming setups only have such
     # rows while something is broken, so the COUNT is almost always 0 and is one
@@ -247,6 +261,7 @@ async def get_cafe_availability(
             "appBookableSeats": app_bookable_seats,
             "remainingSeats": app_bookable_seats,
             "bookedSlots": booked_slots,
+            "keptForEvents": kept_for_events,
             "keptForDrops": [
                 {"title": d.title, "slug": d.slug, "game": d.game, "seats": dsvc.tier_seats(d, tier_id),
                  "startTime": d.daily_start_time.strftime("%H:%M"), "endTime": d.daily_end_time.strftime("%H:%M")}

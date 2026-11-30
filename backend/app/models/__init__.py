@@ -89,4 +89,4 @@ __all__ = [
     "DropReservation",
     "DropWaitlist",
 ]
-from app.models.counter import CounterSession, CounterSale, CounterDayClose
+from app.models.counter import CounterSession, CounterSale, CounterDayClose, CounterHold
