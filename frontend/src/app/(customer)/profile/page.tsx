@@ -45,6 +45,7 @@ import {
   KeyRound,
   Lock,
   Swords,
+  Info,
 } from 'lucide-react';
 
 const CITIES = ['Bengaluru', 'Hyderabad', 'Mumbai', 'Delhi', 'Pune', 'Chennai'];
@@ -585,6 +586,28 @@ export default function ProfilePage() {
             <ChevronRight className="h-4 w-4 text-text-secondary" />
           </Link>
 
+          <Link
+            href="/about"
+            className="flex items-center justify-between p-3.5 hover:bg-surface rounded-xl transition-colors"
+          >
+            <div className="flex items-center gap-3 text-text-primary font-semibold text-body">
+              <Info className="h-4 w-4 text-text-secondary" />
+              <span>About KHEL-O</span>
+            </div>
+            <ChevronRight className="h-4 w-4 text-text-secondary" />
+          </Link>
+
+          <Link
+            href="/contact"
+            className="flex items-center justify-between p-3.5 hover:bg-surface rounded-xl transition-colors"
+          >
+            <div className="flex items-center gap-3 text-text-primary font-semibold text-body">
+              <Phone className="h-4 w-4 text-text-secondary" />
+              <span>Contact Us</span>
+            </div>
+            <ChevronRight className="h-4 w-4 text-text-secondary" />
+          </Link>
+
           <button
             onClick={openEmailModal}
             className="flex items-center justify-between p-3.5 hover:bg-surface rounded-xl transition-colors text-left"
@@ -630,14 +653,12 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Legal Footer Links */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-caption text-text-secondary">
-        <Link href="/about" className="hover:text-primary transition-colors">About Us</Link>
-        <Link href="/terms" className="hover:text-primary transition-colors">Terms &amp; Conditions</Link>
-        <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
-        <Link href="/refund-policy" className="hover:text-primary transition-colors">Cancellation &amp; Refunds</Link>
-        <Link href="/shipping-policy" className="hover:text-primary transition-colors">Service Delivery</Link>
-        <Link href="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
+      {/* Legal links: one quiet line each, so nothing wraps into a ragged block. */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 px-1 text-caption text-text-secondary">
+        <Link href="/terms" className="flex min-h-[40px] items-center hover:text-primary transition-colors">Terms &amp; Conditions</Link>
+        <Link href="/privacy" className="flex min-h-[40px] items-center hover:text-primary transition-colors">Privacy Policy</Link>
+        <Link href="/refund-policy" className="flex min-h-[40px] items-center hover:text-primary transition-colors">Cancellations &amp; Refunds</Link>
+        <Link href="/shipping-policy" className="flex min-h-[40px] items-center hover:text-primary transition-colors">Service Delivery</Link>
       </div>
 
       {/* Sign Out Button */}

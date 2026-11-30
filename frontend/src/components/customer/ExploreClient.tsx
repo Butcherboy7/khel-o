@@ -744,26 +744,27 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
       {/* Legal footer — the social row sits above the policy links and is
           separated by more space than the links give each other, so the two
           read as distinct groups rather than one long wrapped line. */}
-      <footer className="flex flex-col items-center gap-3 pt-5 pb-2 border-t border-border/60">
+      {/* pb-24 on phones: the fixed bottom tab bar used to sit on top of the copyright line. */}
+      <footer className="flex flex-col items-center gap-5 border-t border-border/60 pt-6 pb-24 sm:pb-4">
         <CommunityButton where="footer_home" />
         <SocialLinks />
-        <nav
-          aria-label="Legal and company links"
-          className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-caption text-text-secondary"
-        >
-          <Link href="/browse" className="hover:text-primary transition-colors">Browse All Cafés</Link>
-          <Link href="/about" className="hover:text-primary transition-colors">About Us</Link>
-          <Link href="/terms" className="hover:text-primary transition-colors">Terms &amp; Conditions</Link>
-          <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
-          <Link href="/refund-policy" className="hover:text-primary transition-colors">Cancellation &amp; Refunds</Link>
-          <Link href="/shipping-policy" className="hover:text-primary transition-colors">Service Delivery</Link>
-          <Link href="/contact" className="hover:text-primary transition-colors">Contact Us</Link>
+        <nav aria-label="Company and legal links" className="grid w-full max-w-md grid-cols-2 gap-x-6 gap-y-5 text-caption">
+          <div className="flex flex-col gap-1">
+            <span className="mb-1 text-overline font-bold uppercase tracking-wider text-text-tertiary">KHEL-O</span>
+            <Link href="/about" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">About us</Link>
+            <Link href="/contact" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Contact us</Link>
+            <Link href="/browse" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Browse all cafés</Link>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="mb-1 text-overline font-bold uppercase tracking-wider text-text-tertiary">Legal</span>
+            <Link href="/terms" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Terms</Link>
+            <Link href="/privacy" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Privacy</Link>
+            <Link href="/refund-policy" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Cancellations &amp; refunds</Link>
+            <Link href="/shipping-policy" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Service delivery</Link>
+          </div>
         </nav>
-        <p className="text-overline text-text-tertiary">
-          © {new Date().getFullYear()} KHEL-O. All rights reserved.
-        </p>
-        <p className="text-overline text-text-tertiary">
-          Made with ❤️ in Hyderabad
+        <p className="text-center text-overline text-text-tertiary">
+          © {new Date().getFullYear()} KHEL-O · Made with ❤️ in Hyderabad
         </p>
       </footer>
     </div>
