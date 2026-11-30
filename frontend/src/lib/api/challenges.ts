@@ -123,6 +123,8 @@ export interface BracketMatch {
   /** "Semi-final", "Final", "3rd place". */
   name: string;
   bestOf: number;
+  /** Team challenges: rounds a team must win (5 Swift Play, 13 Standard with overtime). */
+  gameTo?: number | null;
   a: BracketSide | null;
   b: BracketSide | null;
   winner: 'a' | 'b' | null;

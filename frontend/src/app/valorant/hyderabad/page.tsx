@@ -15,7 +15,7 @@ const DESCRIPTION =
   'Play Valorant 5v5 in person in Hyderabad. Knockout bracket for teams of 5 at XQZ Gaming Cafe, Gachibowli on Sat 5 Dec. We provide the gaming PCs (RTX 5060 Ti, Ryzen 5 9600X, 540Hz). ₹250 per person, solo players welcome.';
 
 const FAQ: { q: string; a: string }[] = [
-  { q: 'Where can I play a Valorant 5v5 in Hyderabad?', a: 'KHEL-O and XQZ Gaming Cafe run a Valorant 5v5 challenge on Saturday 5 December 2026, in person at XQZ Gaming Cafe, Gachibowli, Hyderabad. Teams of 5 play Swift Play matches in a knockout bracket.' },
+  { q: 'Where can I play a Valorant 5v5 in Hyderabad?', a: 'KHEL-O and XQZ Gaming Cafe run a Valorant 5v5 challenge on Saturday 5 December 2026, in person at XQZ Gaming Cafe, Gachibowli, Hyderabad. Teams of 5 play a knockout bracket: quarterfinals in Swift Play, semifinals and final in Standard Competitive.' },
   { q: 'Is there a Valorant event or LAN in Gachibowli?', a: 'Yes. It is a LAN-style event: everyone plays in person on the same gaming PCs at XQZ Gaming Cafe, Gachibowli. Report by 11:00 AM, first matches start at 12:00 PM.' },
   { q: 'Do I need to bring my own PC or laptop?', a: 'No. XQZ provides every PC: RTX 5060 Ti 16GB, Ryzen 5 9600X, 32GB DDR5 6000, 1TB NVMe Gen4 and a 540Hz monitor. Every seat is the same build and the peripherals are provided. Bring your phone and your Riot ID.' },
   { q: 'How much does it cost?', a: '₹250 per person, so ₹1,250 for a team of 5. Rewards worth ₹5,000 come from XQZ and Team Khelo.' },
@@ -53,9 +53,9 @@ export default function ValorantHyderabadPage() {
     },
   ];
   const facts: [string, string][] = [
-    ['When', 'Saturday 5 December 2026. Report 11:00 AM, first match 12:00 PM, rewards and photos around 3:50 PM.'],
+    ['When', 'Saturday 5 December 2026. Report 11:00 AM, first match 12:00 PM, rewards and photos around 3:15 PM.'],
     ['Where', `In person at ${cfg.venue.name}, ${cfg.venue.address}`],
-    ['Format', 'Swift Play 5v5, teams of 5, knockout bracket. First team to 5 rounds wins a game.'],
+    ['Format', '5v5, teams of 5, knockout bracket, one game per match. Quarterfinals: Swift Play (first to 5 rounds). Semifinals and final: Standard Competitive (first to 13, overtime at 12-12). If both teams agree, the semifinals and final can be Swift Play.'],
     ['Entry', '₹250 per person (₹1,250 per team of 5). Solo players welcome, we place you in a team.'],
     ['Rewards', 'Worth ₹5,000, from XQZ and Team Khelo.'],
     ['Provided', cfg.provided.specs.map((s) => `${s.label}: ${s.value}`).join(' · ') + '. Mouse, keyboard and the rest are provided.'],

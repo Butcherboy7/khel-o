@@ -23,7 +23,7 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
   titleBottom: '5v5 Challenge',
   subtitle: 'A 5v5 Valorant challenge for teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹5,000.',
   game: 'Valorant',
-  mode: 'Swift Play 5v5',
+  mode: 'Swift Play and Standard 5v5',
   prizeTotal: 5000,
 
   venue: {
@@ -93,9 +93,9 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
   },
 
   skirmish: [
-    { icon: 'crosshair', text: 'Swift Play: a short, fast Valorant game.' },
-    { icon: 'users', text: 'Your 5 vs their 5.' },
-    { icon: 'timer', text: 'First team to win 5 rounds wins. About 15 to 20 minutes per game.' },
+    { icon: 'crosshair', text: 'Quarterfinals: Swift Play, first to 5 rounds.' },
+    { icon: 'users', text: 'Semifinals and final: Standard Competitive, first to 13.' },
+    { icon: 'timer', text: 'Every match is one game. Both teams can agree to play Swift Play in the semifinals and final.' },
   ],
 
   howItWorks: [
@@ -109,10 +109,10 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
   timeline: [
     { time: '11:00 AM', text: 'Report and check in' },
     { time: '11:45 AM', text: 'Check-in closes' },
-    { time: '12:00 PM', text: 'Quarterfinals start (one game each)' },
-    { time: '1:20 PM', text: 'Semifinals (best of 3)' },
-    { time: '3:00 PM', text: 'Final (best of 3)' },
-    { time: '3:50 PM', text: 'Rewards and photos' },
+    { time: '12:00 PM', text: 'Quarterfinals start (Swift Play, one game each)' },
+    { time: '1:00 PM', text: 'Semifinals (Standard Competitive, one game)' },
+    { time: '2:15 PM', text: 'Final (Standard Competitive, one game)' },
+    { time: '3:15 PM', text: 'Rewards and photos' },
   ],
 
   instagramReasons: [
@@ -139,11 +139,12 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
       'Log in before your match time. Login problems do not stop the clock.',
     ] },
     { group: 'Match format', items: [
-      'Mode: Swift Play, 5v5. First team to win 5 rounds wins the game.',
-      'Quarterfinals: 1 game.',
-      'Semifinals and final: best of 3 games. First to win 2 games wins.',
-      '1-game matches: coin toss. The team that wins the toss picks the map.',
-      'Best of 3: the team that wins the coin toss picks the first map. The team that lost game 1 picks the second map. The last map is game 3.',
+      'Every match is 1 game, 5v5.',
+      'Quarterfinals: Swift Play. First team to win 5 rounds wins.',
+      'Semifinals: Standard Competitive. First team to win 13 rounds wins. At 12-12 (overtime), play on until one team leads by 2 rounds.',
+      'Final: Standard Competitive, same rules as the semifinals (first to 13, overtime at 12-12).',
+      'Semifinals and final are Standard Competitive by default. If both teams agree to play Swift Play (first to 5), you can play Swift Play instead. Both captains must agree before the match starts.',
+      'Map: coin toss. The team that wins the toss picks the map, and the other team picks its starting side (attack or defense).',
     ] },
     { group: 'Time', items: [
       'Report at XQZ by 11:00 AM. Check-in closes at 11:45 AM.',
@@ -154,6 +155,7 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
       'Each team gets 1 pause per game, up to 5 minutes, only for a PC or internet problem.',
       'If a player disconnects in the first 2 rounds, the game restarts. After that, the game continues. If they cannot come back in 5 minutes, the team plays 4 vs 5.',
       'If the power or internet goes off for everyone, the game is played again from 0-0.',
+      'Standard Competitive games are longer (about 40 to 50 minutes). Be at your PC and ready before your match time.',
       'No cheats, scripts, macros or changing cafe PC settings. You will be removed from the challenge.',
       'No abuse of players or staff. You will be removed from the challenge.',
       "The admin's decision is final.",
@@ -167,6 +169,7 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
   faq: [
     { q: 'Do I need to bring my own PC or laptop?', a: 'No. We provide top-spec gaming PCs at XQZ (RTX 5060 Ti 16GB, Ryzen 5 9600X, 540Hz monitor, 32GB RAM). Every seat is the same build and the peripherals are provided. Just come with your phone and your Riot ID, log in and play.' },
     { q: 'What are the PC specs?', a: '540Hz monitor, RTX 5060 Ti 16GB, Ryzen 5 9600X, 32GB DDR5 6000 memory and 1TB NVMe Gen4 storage. Every seat has a Logitech Pro X Superlight 2 mouse, a Logitech G413 TKL SE keyboard and a Logitech Pro X Wired Gaming Headset.' },
+    { q: 'What game modes are played?', a: 'Every match is one game. Quarterfinals are Swift Play (first team to win 5 rounds). Semifinals and the final are Standard Competitive (first team to win 13 rounds, with overtime at 12-12 until one team leads by 2). If both teams agree, the semifinals and final can be Swift Play instead.' },
     { q: 'Is it online?', a: 'No. Everyone plays in person, on gaming PCs at XQZ Gaming Cafe, Gachibowli, Hyderabad. Your whole team needs to be there on Sat 5 Dec.' },
     { q: 'My team has fewer than 5 players.', a: 'Sign up as a team and share your link. If a player is missing on the day, we will give you someone to play with.' },
     { q: "I don't have a team.", a: 'Sign up as solo. We will find you teammates.' },

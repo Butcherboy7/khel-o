@@ -120,7 +120,7 @@ export function BracketClient({ slug, projector }: { slug: string; projector: bo
         <p className="mt-1 text-sm text-[#A3A6B1]">
           {ch.game} at {ch.cafe.name}.{' '}
           {isTeam
-            ? 'One game per match. Semi-finals and final: best of 3.'
+            ? 'One game per match. Quarterfinals: Swift Play (first to 5). Semi-finals and final: Standard Competitive (first to 13).'
             : `Best of ${ch.bestOf}${ch.finalBestOf !== ch.bestOf ? `, final best of ${ch.finalBestOf}` : ''}.`}
         </p>
 

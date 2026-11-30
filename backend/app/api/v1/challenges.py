@@ -1082,6 +1082,7 @@ def _bracket_out(ch: Challenge, rows, by_id: dict) -> dict:
             "isThirdPlace": m.is_third_place,
             "name": bracket.round_name(m.round, rounds, m.is_third_place),
             "bestOf": teams.best_of(ch, rounds, m) if teams.is_team(ch) else (ch.final_best_of if (m.round == rounds - 1 and not m.is_third_place) else ch.best_of),
+            "gameTo": teams.game_to(ch, rounds, m) if teams.is_team(ch) else None,
             "startsAt": _iso(m.starts_at),
             "lobby": m.lobby,
             "games": m.games,

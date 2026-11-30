@@ -615,9 +615,19 @@ function MatchRow({ m, busy, onTime, onResult }: {
   if (m.bye) return <li className="rounded-xl bg-surface px-3 py-2 text-body-sm text-text-secondary">{m.a?.name ?? m.b?.name ?? '—'} · bye</li>;
   const both = m.a && m.b;
   const parsed = games.map((g) => ({ a: g.a === '' ? null : Number(g.a), b: g.b === '' ? null : Number(g.b) }));
-  const gameTo = 5; // Swift Play: first to 5 rounds (matches backend gameTo)
-  const wonA = parsed.filter((g) => g.a === gameTo && (g.b ?? 0) < gameTo).length;
-  const wonB = parsed.filter((g) => g.b === gameTo && (g.a ?? 0) < gameTo).length;
+  const gameTo = m.gameTo ?? 5; // 5 = Swift Play, 13 = Standard (overtime at 12-12, win by 2)
+  // Same rule as the server: gameTo to 0..gameTo-2 (Standard) or less (Swift), or overtime 14-12, 15-13...
+  const finished = (g: { a: number | null; b: number | null }) => {
+    const a = g.a ?? -1, b = g.b ?? -1;
+    if (a < 0 || b < 0) return false;
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    if (gameTo < 13) return hi === gameTo && lo < gameTo;
+    if (hi === 5 && lo < 5) return true; // both teams agreed to play Swift Play
+    if (hi === gameTo) return lo <= gameTo - 2;
+    return hi > gameTo && hi - lo === 2 && lo >= gameTo - 1;
+  };
+  const wonA = parsed.filter((g) => finished(g) && (g.a ?? 0) > (g.b ?? 0)).length;
+  const wonB = parsed.filter((g) => finished(g) && (g.b ?? 0) > (g.a ?? 0)).length;
   const need = n === 3 ? 2 : 1;
   const winner: 'a' | 'b' | null = wonA >= need ? 'a' : wonB >= need ? 'b' : null;
 
@@ -649,7 +659,7 @@ function MatchRow({ m, busy, onTime, onResult }: {
           ))}
           <button type="button" className={btnPrimary} disabled={!winner || busy === `s${m.id}`}
             onClick={() => winner && onResult(m.id, winner, parsed.filter((g) => g.a !== null || g.b !== null))}>
-            {winner ? `Save: ${winner === 'a' ? m.a?.name : m.b?.name} wins` : `Enter round scores (first to ${gameTo})`}
+            {winner ? `Save: ${winner === 'a' ? m.a?.name : m.b?.name} wins` : gameTo >= 13 ? 'Enter round scores (first to 13, win by 2 after 12–12)' : `Enter round scores (first to ${gameTo})`}
           </button>
         </div>
       )}

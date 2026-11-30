@@ -50,11 +50,11 @@ RULES_MD = """**Teams**
 6. Log in before your match time. Login problems do not stop the clock.
 
 **Match format**
-7. Mode: Swift Play, 5v5. First team to win 5 rounds wins the game.
-8. Round of 16 and quarterfinals: 1 game.
-9. Semifinals and final: best of 3 games. First to win 2 games wins.
-10. 1-game matches: coin toss. The team that wins the toss picks the map.
-11. Best of 3: the team that wins the coin toss picks the first map. The team that lost game 1 picks the second map. The last map is game 3.
+7. Every match is 1 game, 5v5.
+8. Quarterfinals: Swift Play. First team to win 5 rounds wins.
+9. Semifinals and final: Standard Competitive. First team to win 13 rounds wins. At 12-12 (overtime), play on until one team leads by 2 rounds.
+10. If both teams agree, the semifinals and final can be Swift Play (first to 5) instead.
+11. Map: coin toss. The team that wins the toss picks the map, and the other team picks its starting side (attack or defense).
 
 **Time**
 12. Report at XQZ by 11:00 AM. Check-in closes at 11:45 AM.

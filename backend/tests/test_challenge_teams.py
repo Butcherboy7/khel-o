@@ -252,11 +252,12 @@ async def test_draw_sets_times_and_lobbies_from_the_schedule(async_client, db_se
     assert r1 == [(timedelta(0), "A"), (timedelta(0), "B"), (timedelta(minutes=20), "A")]
     assert all(m.starts_at is None and m.lobby is None for m in rows if m.bye)
     assert at(1, 0) == (timedelta(minutes=40), "A") and at(1, 3) == (timedelta(minutes=60), "B")
-    assert at(2, 0) == (timedelta(minutes=80), "A") and at(2, 1) == (timedelta(minutes=80), "B")
-    assert at(3, 0) == (timedelta(minutes=130), "A")
+    # 20 minutes of rest, then the SF (one Standard game, 55 min), 20 more, then the final.
+    assert at(2, 0) == (timedelta(minutes=100), "A") and at(2, 1) == (timedelta(minutes=100), "B")
+    assert at(3, 0) == (timedelta(minutes=175), "A")
     bk = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/bracket")).json()["data"]
     semi = bk["rounds"][2]["matches"][0]
-    assert semi["bestOf"] == 3 and semi["lobby"] == "A"
+    assert semi["bestOf"] == 1 and semi["lobby"] == "A"
     assert bk["rounds"][0]["matches"][0]["bestOf"] == 1
 
 
@@ -268,18 +269,20 @@ async def test_results_move_winners_on_with_round_scores(async_client, db_sessio
     h = auth_headers(admin, is_admin=True)
     assert (await async_client.post(f"/api/v1/admin/challenges/{ch['id']}/teams/draw", json={"earlyOk": True}, headers=h)).status_code == 200
     bk = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/bracket")).json()["data"]
-    # 4 teams: both rounds are best of 3 (semis + final).
+    # 4 teams: semis + final are one Standard game each: first to 13, overtime from 12-12.
     sf = bk["rounds"][0]["matches"][0]
-    bad = await async_client.post(f"/api/v1/admin/challenges/{ch['id']}/teams/matches/{sf['id']}/result",
-                                  json={"winner": "a", "games": [{"a": 10, "b": 7}]}, headers=h)
-    assert bad.status_code == 400
-    ok = await async_client.post(f"/api/v1/admin/challenges/{ch['id']}/teams/matches/{sf['id']}/result",
-                                 json={"winner": "a", "games": [{"a": 10, "b": 7}, {"a": 8, "b": 10}, {"a": 10, "b": 9}]}, headers=h)
+    url = f"/api/v1/admin/challenges/{ch['id']}/teams/matches/{sf['id']}/result"
+    for bad_games in ([{"a": 10, "b": 7}], [{"a": 13, "b": 12}], [{"a": 15, "b": 12}], [{"a": 13, "b": 7}, {"a": 13, "b": 5}]):
+        bad = await async_client.post(url, json={"winner": "a", "games": bad_games}, headers=h)
+        assert bad.status_code == 400, bad_games
+    wrong_winner = await async_client.post(url, json={"winner": "b", "games": [{"a": 14, "b": 12}]}, headers=h)
+    assert wrong_winner.status_code == 400
+    ok = await async_client.post(url, json={"winner": "a", "games": [{"a": 14, "b": 12}]}, headers=h)
     assert ok.status_code == 200, ok.text
     bk = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/bracket")).json()["data"]
     final = bk["rounds"][1]["matches"][0]
     assert final["a"]["name"] == sf["a"]["name"]
-    assert bk["rounds"][0]["matches"][0]["games"][2] == {"a": 10, "b": 9}
+    assert bk["rounds"][0]["matches"][0]["games"][0] == {"a": 14, "b": 12}
 
 
 def test_input_checks():

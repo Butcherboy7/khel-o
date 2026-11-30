@@ -924,8 +924,8 @@ async def admin_match_time(challenge_id: UUID, match_id: UUID, body: TimeIn, db:
 
 
 class GameIn(BaseModel):
-    a: Optional[int] = Field(None, ge=0, le=10)
-    b: Optional[int] = Field(None, ge=0, le=10)
+    a: Optional[int] = Field(None, ge=0, le=40)
+    b: Optional[int] = Field(None, ge=0, le=40)
 
 
 class TeamResultIn(_Camel):

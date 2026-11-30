@@ -49,7 +49,7 @@ async def main() -> None:
         fields = dict(
             title="KHELO Valorant 5v5 Challenge", cafe_id=cafe.id, game="Valorant",
             setup_line="Swift Play 5v5 on XQZ's PCs", format="Swift Play 5v5, knockout",
-            best_of=1, final_best_of=3,
+            best_of=1, final_best_of=1,
             starts_at=datetime(2026, 12, 5, 12, 0, tzinfo=IST), ends_at=datetime(2026, 12, 5, 15, 50, tzinfo=IST),
             checkin_opens_at=datetime(2026, 12, 5, 11, 0, tzinfo=IST),
             checkin_closes_at=datetime(2026, 12, 5, 11, 45, tzinfo=IST),

@@ -78,8 +78,12 @@ DEFAULTS: dict[str, Any] = {
     "maxTeams": 16,
     "minTeams": 8,
     "slotMinutes": 20,      # one single-game match, start to start
-    "bo3Minutes": 50,       # a best of 3, start to start
-    "bo3RoundsLeft": 2,     # semi-finals and the final are best of 3
+    "bo3Minutes": 50,       # unused now (kept so older saved settings still load)
+    "bo3RoundsLeft": 2,     # unused now: no match is a best of 3 any more
+    "lateRoundsLeft": 2,    # semi-finals and the final: one Standard Competitive game
+    "lateMinutes": 55,      # one Standard game to 13, start to start
+    "lateBreak": 20,        # minutes of rest before the semifinals and again before the final
+    "lateGameTo": 13,      # first to 13 rounds; at 12-12 play on until one team leads by 2
     "gameTo": 10,           # rounds a team must win to take one game (Swift Play: 5)
     "lobbies": 2,           # games that run at the same time (PCs for 2 teams each)
     "registrationClosesAt": None,
@@ -1000,8 +1004,10 @@ def schedule(ch: Challenge, rows: list[ChallengeMatch]) -> None:
     t = first
     for r in range(total):
         ms = sorted((m for m in rows if m.round == r and not m.is_third_place), key=lambda m: m.position)
-        bo3 = (total - r) <= cfg["bo3RoundsLeft"]
-        step = timedelta(minutes=cfg["bo3Minutes"] if bo3 else cfg["slotMinutes"])
+        late = (total - r) <= cfg["lateRoundsLeft"]
+        if late:
+            t = t + timedelta(minutes=cfg["lateBreak"])  # a short rest before each Standard game
+        step = timedelta(minutes=cfg["lateMinutes"] if late else cfg["slotMinutes"])
         real = [m for m in ms if not m.bye]
         for m in ms:
             if m.bye:
@@ -1018,8 +1024,29 @@ def rounds_of(rows: list[ChallengeMatch]) -> int:
 
 
 def best_of(ch: Challenge, rounds: int, m: ChallengeMatch) -> int:
+    return 1  # every match is one game now
+
+
+def game_to(ch: Challenge, rounds: int, m: ChallengeMatch) -> int:
+    """Rounds a team must win: 5 (Swift Play) in the quarterfinals, 13
+    (Standard Competitive, overtime at 12-12) in the semifinals and final."""
     cfg = config(ch)
-    return 3 if (rounds - m.round) <= cfg["bo3RoundsLeft"] else 1
+    if (rounds - m.round) <= cfg["lateRoundsLeft"]:
+        return int(cfg.get("lateGameTo") or 13)
+    return int(cfg.get("gameTo") or 10)
+
+
+def valid_game_score(a: int, b: int, to: int) -> bool:
+    """One finished game. Swift Play: exactly `to` for the winner, fewer for the other.
+    Standard: `to` to 0..to-2, or overtime (12-12 then a 2-round lead): 14-12, 15-13..."""
+    hi, lo = max(a, b), min(a, b)
+    if to < 13:
+        return hi == to and lo < to
+    if hi == 5 and lo < 5:
+        return True  # both teams agreed to play Swift Play in the semifinals or final
+    if hi == to:
+        return lo <= to - 2
+    return hi > to and hi - lo == 2 and lo >= to - 1
 
 
 def team_numbers(ch: Challenge, entries: list[ChallengeEntry]) -> dict:
@@ -1110,17 +1137,20 @@ async def record_result(db: AsyncSession, ch: Challenge, match_id: UUID, winner:
     if m is None:
         raise TeamError("No such match.", "MATCH_NOT_FOUND", 404)
     bo = best_of(ch, rounds_of(rows), m)
-    to = int(config(ch).get("gameTo") or 10)
+    to = game_to(ch, rounds_of(rows), m)
     clean: list[dict] = []
     for g in games or []:
         a, b = g.get("a"), g.get("b")
         if a is None and b is None:
             continue
-        if not (isinstance(a, int) and isinstance(b, int) and 0 <= a <= to and 0 <= b <= to and (a == to) != (b == to)):
-            raise TeamError(f"Each game ends when one team wins {to} rounds, like {to}–{to - 3}.", "BAD_SCORE")
+        if not (isinstance(a, int) and isinstance(b, int) and 0 <= a <= 40 and 0 <= b <= 40 and valid_game_score(a, b, to)):
+            raise TeamError(
+                f"A game ends when one team wins {to} rounds, like {to}–{to - 3}." if to < 13
+                else "A game ends when one team wins 13 rounds, like 13–9. At 12–12 it goes on until one team leads by 2, like 14–12. (If both teams agreed on Swift Play, first to 5.)",
+                "BAD_SCORE")
         clean.append({"a": a, "b": b})
-    wins_a = sum(1 for g in clean if g["a"] == to)
-    wins_b = sum(1 for g in clean if g["b"] == to)
+    wins_a = sum(1 for g in clean if g["a"] > g["b"])
+    wins_b = sum(1 for g in clean if g["b"] > g["a"])
     need = bo // 2 + 1
     if clean:
         if len(clean) > bo:

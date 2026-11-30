@@ -388,8 +388,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                 ))}
               </ol>
 
-              <PanelTitle className="mt-7">What is Swift Play?</PanelTitle>
-              <p className="text-[15px] text-[#DCD7E0]">A short, fast Valorant mode. Five rounds win the game.</p>
+              <PanelTitle className="mt-7">How the matches work</PanelTitle>
+              <p className="text-[15px] text-[#DCD7E0]">Quarterfinals are short, fast Swift Play games. Semifinals and final are full Standard Competitive games.</p>
               <ul className="mt-3 grid border-t border-[#2A2530]">
                 {cfg.skirmish.map((sk) => (
                   <li key={sk.text} className="flex items-start gap-3 border-b border-[#2A2530] py-2.5">
