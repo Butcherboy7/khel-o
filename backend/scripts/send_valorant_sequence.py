@@ -4,6 +4,7 @@ Run on prod:  prod_python.sh send_valorant_sequence.py MODE=dry|test|send|approv
   dry      : counts only (default)
   test     : the real letter to TO=<address>, marked [Test]. Nobody else. Nothing recorded.
   send     : send KIND to everyone who has not had it. Refused unless CONFIRM equals the count a dry run shows.
+  SKIP=a@x.com,b@y.com leaves out our own test accounts.
   approve  : let the reminder cron send KIND on schedule (friend: Thursday 6 PM IST).
 Safe to re-run: nobody gets the same letter twice.
 """
@@ -25,7 +26,8 @@ async def main() -> None:
         raise SystemExit(f"KIND must be one of {vs.KINDS}")
     async with AsyncSessionLocal() as db:
         ch = (await db.execute(select(Challenge).where(Challenge.slug == SLUG))).scalar_one()
-        aud = await vs.audience(db, ch, kind)
+        skip = frozenset(x.strip().lower() for x in os.environ.get("SKIP", "").split(",") if x.strip())
+        aud = [t for t in await vs.audience(db, ch, kind) if t.email not in skip]
         print(f"{kind}: {len(aud)} people would get it")
         if mode == "dry":
             for t in aud:
@@ -50,7 +52,7 @@ async def main() -> None:
             if os.environ.get("CONFIRM") != str(len(aud)):
                 print("REFUSED: CONFIRM must equal the count above")
                 return
-            print("sent:", await vs.send_all(db, ch, kind))
+            print("sent:", await vs.send_all(db, ch, kind, skip=skip))
 
 
 asyncio.run(main())

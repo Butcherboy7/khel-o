@@ -223,9 +223,11 @@ async def send_test(kind: str, to: str, *, first: str = "Uzair", captain: bool =
     return await _send(Target(None, to, first, captain=captain, has_sub=False, stage=stage), kind, test=True)
 
 
-async def send_all(db: AsyncSession, ch: Challenge, kind: str, *, limit: Optional[int] = None) -> dict:
+async def send_all(db: AsyncSession, ch: Challenge, kind: str, *, limit: Optional[int] = None, skip: frozenset = frozenset()) -> dict:
     sent = failed = 0
     for t in await audience(db, ch, kind):
+        if t.email in skip:  # our own test accounts
+            continue
         if limit is not None and sent >= limit:
             break
         try:
