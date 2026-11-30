@@ -1,0 +1,70 @@
+hyderabad:0|Gamers Guild Banjara Hills - Gaming Cafe|4.3|120||086397 13524|gamersguild.in|17.4131919|78.4479782|500034
+hyderabad:1|Gamers Guild (Begumpet)|4.4|276||089786 61707|gamersguild.in|17.4432971|78.4787855|500003
+hyderabad:2|Gamers Guild Hyderguda - Gaming cafe|5.0|3|||gamersguild.in|||500029
+hyderabad:3|Gamers Guild (Madhapur)|4.4|211|PERM|075696 13318|gamersguild.in|17.453285|78.3851699|500081
+hyderabad:4|Rebellion eSports Gaming Cafe|4.5|587||099664 20620|rebellionesports.gg|17.4454394|78.3925418|500081
+hyderabad:5|Rebellion eSports Gaming Cafe LB Nagar|4.8|70||080964 20720|rebellionesports.gg|17.3387947|78.5573687|500074
+hyderabad:6|1up Gaming cafe|4.9|619||088866 67979||17.5006733|78.4746327|500067
+hyderabad:7|Nighthawk Gaming Lounge|4.6|126|PERM|090007 90088|dinein.petpooja.com|17.4432085|78.485999|
+hyderabad:8|Xsha Elite Gaming Lounge XSE|4.6|526||040 4600 7769|facebook.com|17.485769|78.3874427|500085
+hyderabad:10|Cafe Game Theory - Fusion Lounge & Kitchen|4.7|768|PERM|077994 20720||17.5340597|78.4790711|500100
+hyderabad:11|YOLO ARENA|||||||17.458907|78.3888513|
+hyderabad:9|Critikalhit Gaming|4.8|134||096656 21369|instagram.com|17.473994|78.3093222|500019
+hyderabad:11|YOLO ARENA|3.6|489||095152 92685||17.458907|78.3888513|500081
+hyderabad:13|Clash of Consoles|4.9|436||085220 06115|clashofconsoles.com|17.3236519|78.5656355|500070
+hyderabad:14|Clash of Consoles|5.0|15||085220 06115|clashofconsoles.com|17.2139267|78.6119273|501510
+hyderabad:15|Rox Gaming Lounge|4.7|188||099669 90816||17.4843833|78.4115493|500072
+hyderabad:16|Gamers Valhalla|4.7|110||063043 60846||17.4695153|78.3594496|500084
+hyderabad:17|Spawn Gaming Center|4.1|54|TEMP|||17.4382668|78.4567199|500016
+mumbai:0|Simply Gaming|4.9|1641||099877 94974|simplygaming.in|19.1306736|72.8309601|400053
+mumbai:1|Next Level Gaming Juhu|4.8|1561||090835 56008|website3.me|19.1162784|72.8284335|400049
+mumbai:2|Next Level Gaming Goregaon|4.5|713||081087 38655|next-level.gg|19.1638174|72.8434953|400104
+mumbai:3|Next Level Bandra|4.7|123|PERM||next-level.gg|19.0657062|72.8331359|400052
+mumbai:4|Next Level Vile Parle|4.9|121||090823 98595|next-level.gg|19.0969629|72.8505354|400057
+mumbai:6|Next Level Sion|4.8|126||070212 70159|next-level.gg|19.0433109|72.8616108|400022
+mumbai:9|Score Gaming Lounge|4.3|97||077100 87260|marwahsports.com|19.111316|72.8862468|400072
+mumbai:10|Game Craft|4.9|524||072087 82027|gamecraft.in|19.1278294|72.8291873|400053
+mumbai:11|Bombay Gaming Co.|4.7|99||079779 49455|instagram.com|19.0742709|72.908231|400077
+mumbai:12|Bombay Gaming Co.|4.9|27||077380 78777|instagram.com|19.1723663|72.941154|400080
+mumbai:13|Escape Gaming co|4.8|79||073040 87448|escapegamingzone.com|19.0545657|72.8393714|400050
+mumbai:14|HotBox - PS Gaming Lounge|4.5|79||086525 71667||19.2539374|72.982516|400607
+mumbai:18|GLITCH E-sports|4.8|167||077770 66982|instagram.com|19.0146257|73.0396847|400614
+mumbai:28|Gamers Tech Republic|4.5|207||099204 26377||19.2421572|72.9821949|400607
+mumbai:20|Pacific Gaming Cafe - Kandivali|4.5|363||089281 62002||19.2134958|72.8416061|400067
+mumbai:22|Aim Gaming Cafe|4.4|341||085911 63040|instagram.com|18.9598827|72.8137831|400007
+mumbai:24|Circle Gaming Cafe|5.0|1||||19.1632781|72.8413953|400104
+mumbai:25|Nexarc Gaming Cafe|4.8|26||077000 35462|nexarcgaming.com|19.1737384|72.8397131|400104
+mumbai:26|Uni Gaming Cafe Goregaon W|4.8|47||081690 63977|unigamingcafe.com|19.1640502|72.8478938|400104
+mumbai:27|Vortex gaming|4.8|36||083695 10314||19.0016432|73.1256446|410206
+mumbai:29|FABX Gaming Lounge|5.0|32||097699 55922|instagram.com|19.2469273|72.9765351|400607
+mumbai:30|Vertigo Esports Gaming (Belapur)|4.3|281||088794 00614|vertigo.in|19.0303787|73.0429496|400614
+chennai:0|Pelican741 Gaming Cafe|4.9|287||073053 36665|pelican741.com|12.9499972|80.1991839|600117
+chennai:1|LXG Nungambakkam|4.5|1159|PERM|073959 58584|lxgindia.com|13.0531472|80.2488979|600034
+chennai:4|Retro Paradise - The Gaming Hub|4.9|231||073054 76767|retroparadise.in|13.0857366|80.1956101|600040
+chennai:2|LXG Anna Nagar|4.4|72|PERM||lxgindia.com|13.0946097|80.205502|600040
+chennai:3|VR Game Cafe|4.7|645||094444 18188|vrgamecafe.in|13.0843414|80.2218609|600102
+chennai:5|Killer Zone|4.9|74||091764 79994|killerzone.in|13.0884055|80.2236065|600102
+chennai:6|3i Gaming Zone|4.8|68||079045 70973|3igaming.in|13.1407174|80.1998367|600099
+chennai:7|House of Gaming|4.8|76||099626 63395||13.0814366|80.2333312|600010
+chennai:8|V1gamingcafe|5.0|23||090920 95300|v1gamingcafe.com|13.136487|80.2088906|600099
+chennai:9|Black Hole Gaming Cafe|5.0|16||090032 73047||12.8483197|80.2263267|600130
+chennai:10|Game Zone|4.9|167||079043 05020|gamezonechennai.com|13.0162574|80.1515791|600125
+chennai:11|XGT Royapettah|4.7|182||073959 58584|thexgt.com|13.0565358|80.2584135|600014
+chennai:12|Brothers Gaming Cafe|4.9|15||079042 02902|brothersgamingcafe.com|12.9604511|80.1626192|600117
+chennai:14|ELITE GAMER|4.7|1255||090256 70007||12.9346732|80.234612|600097
+chennai:15|Ultimatix cyberhub|4.7|43|PERM|||12.9943519|80.2177707|600042
+chennai:16|Tagbot Gaming|4.9|20||094444 73823||13.0442162|80.218318|600083
+chennai:17|L1 Gaming Cafe|4.6|278|PERM|||13.1247363|80.2047932|600099
+chennai:18|Klasse Entertainment|4.5|625||099629 62961|klasseentertainment.co|13.0900111|80.2418694|600012
+chennai:20|H and D Gaming Cafe|4.8|69||073583 92315||12.9425451|80.2067613|600100
+chennai:21|Chaos Entertainment|4.4|1203||081480 51055|chaosgaming.co.in|13.002502|80.2564481|600020
+karnataka:0|Echo Esports Gaming Cafe|5.0|754||099645 59967||12.949127|77.574658|560004
+karnataka:1|Echo Esports Gaming Cafe|4.9|204||096322 68188|instagram.com|12.9607212|77.5951445|560027
+karnataka:2|Alpha Esports Gaming cafe|4.6|153|PERM|095353 33909||12.9600868|77.5271117|560040
+karnataka:6|Radiant Geek Zone|4.3|96||095382 67985||13.0242275|77.5982035|560032
+karnataka:17|M80 Esports Gaming Cafe|4.8|150||070229 46056||13.0808522|77.5597104|560097
+karnataka:19|Zoltrex Arena|5.0|17||070196 31612|picktime.com|13.0478843|77.5137879|560057
+karnataka:21|The Godown|5.0|625||095606 05234|thegodown.in|13.0218381|77.6397166|560043
+tamilnadu:0|V Vibe Gaming Lounge|4.6|104||096292 60883|instagram.com|9.9524038|78.1329768|625014
+tamilnadu:1|Boomer's gaming cafe|4.9|3069||081222 10532|boomersgaming.com|11.0212513|76.9876175|641037
+tamilnadu:10|Cuephoria Gaming Lounge & Cafe|4.9|754||086376 25155|cuephoria.in|10.7941281|78.7618773|620019

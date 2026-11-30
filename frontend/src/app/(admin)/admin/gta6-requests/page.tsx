@@ -212,8 +212,6 @@ export default function AdminGta6RequestsPage() {
         <h1 className="font-heading text-h2 font-bold text-text-primary">GTA 6 slot requests</h1>
         <p className="text-body text-text-secondary">Check each one with the café on WhatsApp, then Allow. Allow holds the seat for the player for 15 minutes.</p>
       </div>
-      <FreeSlotPanel />
-      <SettingsPanel />
       <div className="flex gap-2" role="tablist" aria-label="Request status">
         {TABS.map((t) => (
           <button
@@ -235,8 +233,20 @@ export default function AdminGta6RequestsPage() {
       ) : data.items.length === 0 ? (
         <EmptyState title="Nothing here" description={tab === 'waiting' ? 'No request is waiting.' : 'Nothing in this list yet.'} />
       ) : (
-        data.items.map((r) => <RequestCard key={r.id} r={r} onDone={refresh} />)
+        <div className="grid gap-4 lg:grid-cols-2">
+          {data.items.map((r) => <RequestCard key={r.id} r={r} onDone={refresh} />)}
+        </div>
       )}
+      {/* Set-and-forget tools sit below the queue, so the requests are the first thing you see. */}
+      <details className="rounded-2xl border border-border bg-card">
+        <summary className="min-h-[48px] cursor-pointer list-none px-4 py-3 font-heading text-body-emphasis font-bold text-text-primary">
+          Settings and tools
+        </summary>
+        <div className="flex flex-col gap-4 border-t border-border p-4">
+          <FreeSlotPanel />
+          <SettingsPanel />
+        </div>
+      </details>
     </div>
   );
 }

@@ -1,0 +1,1083 @@
+[
+ {
+  "name": "Gamers Guild Banjara Hills",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Banjara Hills",
+  "address": "5th Floor, Block A, Delta Seacon Building, 8-2-816, Road No. 11, Banjara Hills, Hyderabad 500034",
+  "pincode": "500034",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4131919,78.4479782",
+  "lat": 17.4131919,
+  "lng": 78.4479782,
+  "phone": "+918639713524",
+  "phone_source": "https://gamersguild.in/locations",
+  "instagram": "gamersguildhyd",
+  "ig_followers": null,
+  "website": "https://gamersguild.in/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 4060",
+     "count": 35
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": 200,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "confirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "Live website with GTA VI slot booking (gamersguild.in/gta6) and branch phone, fetched 30 Nov 2026; magicpin last checked Sep 2026",
+  "sources": [
+   "https://gamersguild.in/",
+   "https://gamersguild.in/locations",
+   "https://gamersguild.in/gta6",
+   "https://teluguesportscommunity.in/places/gamers-guild-banjara-hills-hyderabad",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "35 PCs per Telugu Esports Community/magicpin; gamingnation says 25 PCs. 3 Simagic sims, Meta Quest 3, Switch, PS5 lounge (count unlisted). Rs200/hr PC; GTA VI from Rs150 (gta6 page). Google 4.4 from 73 reviews (magicpin). Valorant/CS2/Dota 2 LANs advertised. IG follower count not visible.",
+  "maps_rating": 4.3,
+  "maps_reviews": 120
+ },
+ {
+  "name": "Gamers Guild Begumpet",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Begumpet",
+  "address": "Mayfair Building, 1-8-303/34, 4th Floor, Sardar Patel Road, Sindhi Colony, Begumpet, Hyderabad 500003",
+  "pincode": "500003",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4432971,78.4787855",
+  "lat": 17.4432971,
+  "lng": 78.4787855,
+  "phone": "+918978661707",
+  "phone_source": "https://gamersguild.in/locations",
+  "instagram": "gamersguildhyd",
+  "ig_followers": null,
+  "website": "https://gamersguild.in/",
+  "opens": "11:00",
+  "closes": "01:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 5060",
+     "count": 30
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 175,
+  "price_per_hour_max": 175,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Live website with GTA VI booking, fetched 30 Nov 2026; district.in listing",
+  "sources": [
+   "https://gamersguild.in/locations",
+   "https://gamersguild.in/gta6",
+   "https://gamersguild.in/",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/",
+   "https://www.district.in/events/gamers-guild-begumpet-nov7-2025-buy-tickets"
+  ],
+  "notes": "30 systems RTX 5060 per gamingnation (not on own site). PS5 present, count unlisted. gamingnation hours 11AM-2AM vs own site 11AM-1AM.",
+  "maps_rating": 4.4,
+  "maps_reviews": 276
+ },
+ {
+  "name": "Gamers Guild Hyderguda",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Himayatnagar / Hyderguda",
+  "address": "Kareem Manzil Estate, 6/289, Street No. 3, Avanti Nagar, Himayatnagar, Hyderguda, Hyderabad 500029",
+  "pincode": "500029",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+917569613318",
+  "phone_source": "https://gamersguild.in/locations",
+  "instagram": "gamersguildhyd",
+  "ig_followers": null,
+  "website": "https://gamersguild.in/",
+  "opens": "08:00",
+  "closes": "01:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 5060",
+     "count": null
+    }
+   ],
+   "ps5": 7,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 200,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Listed with phone and hours on own site; earlier page said 'Opening soon' (pre-launch pricing closed 31 Aug 2026); no dated review seen",
+  "sources": [
+   "https://gamersguild.in/locations",
+   "https://gamersguild.in/hyderguda",
+   "https://gamersguild.in/"
+  ],
+  "notes": "Search snippet: 6 PS5 + 1 PS5 Pro lounge (ps5=7 counts both). 320Hz panels. Newest branch; confirm it has opened.",
+  "maps_rating": 5.0,
+  "maps_reviews": 3
+ },
+ {
+  "name": "Gamers Guild Madhapur",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Madhapur",
+  "address": "Ayyappa Society, Madhapur, inside The Street complex (per gamingnation)",
+  "pincode": "500081",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.453285,78.3851699",
+  "lat": 17.453285,
+  "lng": 78.3851699,
+  "phone": "+917569613318",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "gamersguildhyd",
+  "ig_followers": null,
+  "website": "https://gamersguild.in/",
+  "opens": "10:00",
+  "closes": "02:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX mid-to-high tier",
+     "count": 35
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 175,
+  "price_per_hour_max": 175,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Only an old district.in event page (Nov 2025) and gamingnation; NOT listed on gamersguild.in current branches (Banjara Hills, Begumpet, Hyderguda) | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://www.district.in/events/gamers-guild-madhapur-nov14-2025-buy-tickets",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/",
+   "https://gamersguild.in/"
+  ],
+  "notes": "Possibly closed or rebranded; the user's article may be stale. Verify before outreach.",
+  "maps_rating": 4.4,
+  "maps_reviews": 211
+ },
+ {
+  "name": "Rebellion eSports Madhapur",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Madhapur",
+  "address": "Above Balaji Grand Bazar, Ayyappa Society, Madhapur, Hyderabad",
+  "pincode": "500081",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4454394,78.3925418",
+  "lat": 17.4454394,
+  "lng": 78.3925418,
+  "phone": "+919966420620",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 3000 series",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Listed in gamingnation 2026 guide (prices dated May 2026); Telangana Today 2023 feature | Google Maps 4.5 stars, 587 reviews, not marked closed",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/",
+   "https://telanganatoday.com/vr-gaming-on-the-rise-in-hyderabad"
+  ],
+  "notes": "Hours conflict: 24/7 vs 11AM-11PM across guides. Price Rs50-100 or Rs100. Has PlayStation/Xbox section, VR lounge. No phone or IG found.",
+  "maps_rating": 4.5,
+  "maps_reviews": 587
+ },
+ {
+  "name": "Rebellion eSports LB Nagar",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "LB Nagar",
+  "address": "Above Grab n Go, Chintalkunta, LB Nagar, Hyderabad",
+  "pincode": "500074",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.3387947,78.5573687",
+  "lat": 17.3387947,
+  "lng": 78.5573687,
+  "phone": "+918096420720",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Mentioned in gamingnation 2026 guide only",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "No hours/price/specs found.",
+  "maps_rating": 4.8,
+  "maps_reviews": 70
+ },
+ {
+  "name": "1UP Gaming Cafe",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Suchitra (Alwal/Quthbullapur)",
+  "address": "Suchitra Circle, beside Priyadharshini Hotel, Automart Lane, above Medigen medical shop, opp. Ambha Bhavani Hotel, Hyderabad 500067",
+  "pincode": "500067",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.5006733,78.4746327",
+  "lat": 17.5006733,
+  "lng": 78.4746327,
+  "phone": "+918886667979",
+  "phone_source": "https://yappe.in/telangana/hyderabad/1up-gaming-cafe/437239",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://1up-gaming-cafe.business.site",
+  "opens": "09:00",
+  "closes": "23:30",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 4060 (per search snippet)",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": true
+  },
+  "price_per_hour_min": 80,
+  "price_per_hour_max": 120,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "district.in event page shows sessions on 29-30 Nov 2026 (sold out), 4.9 from ~619 ratings",
+  "sources": [
+   "https://yappe.in/telangana/hyderabad/1up-gaming-cafe/437239",
+   "https://www.district.in/events/1up-gaming-cafe-2026-buy-tickets",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "Yappe listing last updated Jan 2024 (hours 9AM-11:30PM) vs district 10AM-9PM. Racing simulators per reviewers. Sells tickets on District: strong social proof. No IG found.",
+  "maps_rating": 4.9,
+  "maps_reviews": 619
+ },
+ {
+  "name": "Night Hawk Gaming Lounge & Cafe",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Paradise Circle, Secunderabad",
+  "address": "Paradise Circle, beside Paradise Fire Station, SP Road, Secunderabad",
+  "pincode": null,
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4432085,78.485999",
+  "lat": 17.4432085,
+  "lng": 78.485999,
+  "phone": "+919000790088",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "00:00",
+  "closes": "23:59",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Only gamingnation (4.6, 115+ ratings); no own listing found in search | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "Listed as 24/7. No phone/IG found.",
+  "maps_rating": 4.6,
+  "maps_reviews": 126
+ },
+ {
+  "name": "Xsha Elite Gaming Lounge (XSE)",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "KPHB / Kukatpally",
+  "address": "499, 2nd floor, HIG, KPHB Phase 6, Kukatpally, Hyderabad 500085 (inside Nexus Hyderabad Mall per magicpin; gamingnation says BHEL HIG Phase 2 KPHB 6)",
+  "pincode": "500085",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.485769,78.3874427",
+  "lat": 17.485769,
+  "lng": 78.3874427,
+  "phone": "+914046007769",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "09:30",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "GTX 1050 up to RTX",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 60,
+  "price_per_hour_max": 80,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "magicpin 4.6/78 ratings; gamingnation 500+ Google reviews (2026) | Google Maps 4.6 stars, 526 reviews, not marked closed",
+  "sources": [
+   "https://magicpin.in/Hyderabad/Nexus-Hyderabad-Mall/Other/Xsha-Elite-Gaming-Lounge-Xse/store/26236a7",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "Own description: PCs with 144/240Hz monitors and PS5; gamingnation says no PS5 (conflict). magicpin has only a WhatsApp enquiry link (+91 87965 76868) - not a verified business line, so phone left null.",
+  "maps_rating": 4.6,
+  "maps_reviews": 526
+ },
+ {
+  "name": "CritikalHit Gaming",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Nallagandla",
+  "address": null,
+  "pincode": "500019",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.473994,78.3093222",
+  "lat": 17.473994,
+  "lng": 78.3093222,
+  "phone": "+919665621369",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "12:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Only gamingnation (4.0); searches found nothing else | Live Google Maps listing, 4.8 stars, 134 reviews, not marked closed (Nov 2026)",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "PS5 and Xbox Series X per guide, counts unknown. Unverifiable beyond one listicle.",
+  "maps_rating": 4.8,
+  "maps_reviews": 134
+ },
+ {
+  "name": "Cafe Game Theory (Game Theory Kompally)",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Kompally",
+  "address": "Jayabheri Park Road, Kompally (per gamingnation)",
+  "pincode": "500100",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.5340597,78.4790711",
+  "lat": 17.5340597,
+  "lng": 78.4790711,
+  "phone": "+917799420720",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 150,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "EazyDiner 4.8 from 627 ratings (undated); gamingnation 4.6 from 965 Justdial ratings | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://www.eazydiner.com/hyderabad/cafe-game-theory-kompally-hyderabad-694219/reviews",
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/",
+   "https://lbb.in/hyderabad/cafes-board-games/"
+  ],
+  "notes": "Board-game + PS5 + PC cafe with private mini theatre. One article puts 'Cafe Game Theory' in Madhapur 11AM-3AM; EazyDiner says Kompally 11-11. Treated as one business; may be two. Map coords from EazyDiner 17.5340597,78.4816407.",
+  "maps_rating": 4.7,
+  "maps_reviews": 768
+ },
+ {
+  "name": "YOLO Arena",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Madhapur",
+  "address": null,
+  "pincode": "500081",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.458907,78.3888513",
+  "lat": 17.458907,
+  "lng": 78.3888513,
+  "phone": "+919515292685",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 70,
+  "price_per_hour_max": 110,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Only gamingnation guide | Live Google Maps listing, 3.6 stars, 489 reviews, not marked closed (Nov 2026)",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-hyderabad/"
+  ],
+  "notes": "PC-first, mid-tier, limited consoles. Might be same brand as YOLO Esports (Himayatnagar, closed).",
+  "maps_rating": 3.6,
+  "maps_reviews": 489
+ },
+ {
+  "name": "YOLO Esports Himayatnagar",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Himayatnagar",
+  "address": "Street no 7, F.no 401, Zeeplaza, Himayatnagar, Hyderabad 500029",
+  "pincode": "500029",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+917032657009",
+  "phone_source": "https://yappe.in/telangana/hyderabad/yolo-esports/37410",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "GTX 1080",
+     "count": 20
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Shown as closed on Justdial (per brief); Yappe data dated Jan 2024",
+  "sources": [
+   "https://yappe.in/telangana/hyderabad/yolo-esports/37410"
+  ],
+  "notes": "Do not re-add. Phone is stale."
+ },
+ {
+  "name": "Clash of Consoles Vanasthalipuram",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Vanasthalipuram",
+  "address": null,
+  "pincode": "500070",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.3236519,78.5656355",
+  "lat": 17.3236519,
+  "lng": 78.5656355,
+  "phone": "+918522006115",
+  "phone_source": "https://www.clashofconsoles.com/",
+  "instagram": "clashofconsoles",
+  "ig_followers": null,
+  "website": "https://www.clashofconsoles.com/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Own site live, but page shows a countdown to 19 Nov 2026 and unclear age; opening date uncertain | Google Maps 4.9 stars, 436 reviews, not marked closed",
+  "sources": [
+   "https://www.clashofconsoles.com/"
+  ],
+  "notes": "Second number +91 99897 72103. PS5 bays, cockpit racing, VR, snooker, private theatre. Email Clashofconsoles.gamingcafe@gmail.com. Possibly new.",
+  "maps_rating": 4.9,
+  "maps_reviews": 436
+ },
+ {
+  "name": "Clash of Consoles Sheriguda",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Sheriguda (Ibrahimpatnam)",
+  "address": null,
+  "pincode": "501510",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.2139267,78.6119273",
+  "lat": 17.2139267,
+  "lng": 78.6119273,
+  "phone": "+918522006115",
+  "phone_source": "https://www.clashofconsoles.com/",
+  "instagram": "clashofconsoles",
+  "ig_followers": null,
+  "website": "https://www.clashofconsoles.com/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Same as Vanasthalipuram",
+  "sources": [
+   "https://www.clashofconsoles.com/"
+  ],
+  "notes": "Shared contact numbers with the other branch.",
+  "maps_rating": 5.0,
+  "maps_reviews": 15
+ },
+ {
+  "name": "ROX Gaming Lounge",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Kukatpally",
+  "address": "First Floor, Shop 3, Sai Vikram Towers, Kukatpally Metro Station, Balaji Nagar, Hyderabad 500072",
+  "pincode": "500072",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4843833,78.4115493",
+  "lat": 17.4843833,
+  "lng": 78.4115493,
+  "phone": "+919966990816",
+  "phone_source": "https://yappe.in/telangana/hyderabad/rox-gaming-lounge/437229",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "10:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null,
+     "count": 10
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Yappe 4.7/172 reviews but data from Jan 2024, reviews 4-6 years old | Live Google Maps listing, 4.7 stars, 188 reviews, not marked closed (Nov 2026)",
+  "sources": [
+   "https://yappe.in/telangana/hyderabad/rox-gaming-lounge/437229"
+  ],
+  "notes": "Small (10 PCs, per old review), 144Hz monitors. Likely stale; verify. Phone is directory-published, not confirmed on own site.",
+  "maps_rating": 4.7,
+  "maps_reviews": 188
+ },
+ {
+  "name": "Gamers Valhalla",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Kondapur",
+  "address": "3rd floor, Ragava Plaza, F.No 302, opp. Vaikuntapuram restaurant, Kondapur, Hyderabad 500084",
+  "pincode": "500084",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4695153,78.3594496",
+  "lat": 17.4695153,
+  "lng": 78.3594496,
+  "phone": "+916304360846",
+  "phone_source": "https://magicpin.in/Hyderabad/Kondapur/Other/Gamers-Valhalla/store/2379661",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "magicpin listing 4.7 from 23 ratings; undated | Google Maps 4.7 stars, 110 reviews, not marked closed",
+  "sources": [
+   "https://magicpin.in/Hyderabad/Kondapur/Other/Gamers-Valhalla/store/2379661"
+  ],
+  "notes": "PC and PS5 lounge. Small review count.",
+  "maps_rating": 4.7,
+  "maps_reviews": 110
+ },
+ {
+  "name": "Spawn Gaming Center / Playmax 2",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Ameerpet (Leelanagar)",
+  "address": "Leelanagar, Ameerpet, Hyderabad 500016",
+  "pincode": "500016",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=17.4382668,78.4567199",
+  "lat": 17.4382668,
+  "lng": 78.4567199,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "10:00",
+  "closes": "18:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null,
+     "count": 55
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 50,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe data Jan 2024; reviews 4-8 years old | Google Maps shows temporarily closed",
+  "sources": [
+   "https://yappe.in/telangana/hyderabad/spawn-gaming-center/341525"
+  ],
+  "notes": "Possibly renamed PLAYMAX 2 (55 PCs). Reviews mention toxicity/smoking - legacy LAN style; low priority.",
+  "maps_rating": 4.1,
+  "maps_reviews": 54
+ },
+ {
+  "name": "Playmax Interactive",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Banjara Hills (Sri Nagar Colony)",
+  "address": "2nd-4th floors above Hotel Vindu, opp. SBI, Sri Nagar Colony, Banjara Hills, Hyderabad",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+914023731554",
+  "phone_source": "https://lbb.in/hyderabad/playmax-interactive-gaming-zone/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Undated LBB article; phone also in Telugu Esports directory",
+  "sources": [
+   "https://lbb.in/hyderabad/playmax-interactive-gaming-zone/",
+   "https://teluguesportscommunity.in/places"
+  ],
+  "notes": "Membership 3 hrs for Rs200. May be the same group as Spawn/Playmax 2."
+ },
+ {
+  "name": "XSE Gaming (Board Game Cafe & PS5 Lounge)",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Pragathi Nagar",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "magicpin/Lyfskills listing, 4.9 from 77 reviews; undated",
+  "sources": [
+   "https://magicpin.in/Hyderabad/Pragathi-Nagar/Other/Xse-Gaming-Board-Game-Cafe-and-Ps5-Lounge/store/19b0873",
+   "https://discover.lyfskills.com/play/listing/1456"
+  ],
+  "notes": "Probably same brand as Xsha Elite (XSE). Page fetch of lyfskills blocked; no address/phone captured."
+ },
+ {
+  "name": "Phantom Gaming Lounge",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Bachupally",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Lyfskills listing only",
+  "sources": [
+   "https://discover.lyfskills.com/facilities/8655"
+  ],
+  "notes": "High-performance PCs and PS5 per listing; another listing disagrees on location."
+ },
+ {
+  "name": "VR Gaming Cafe",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Kondapur",
+  "address": "Opp. AMB Cinemas Mall, Kondapur, Hyderabad",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://vrgamingcafe.com",
+  "opens": "12:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "2022 article; X profile",
+  "sources": [
+   "https://newsmeter.in/hyderabad/virtual-reality-here-is-list-of-hyderabads-gaming-cafes-to-chill-out-693417",
+   "https://x.com/vrgamingcafe"
+  ],
+  "notes": "VR-focused, not PC/console; low fit."
+ },
+ {
+  "name": "Hall of Game",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Kompally",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+917799937317",
+  "phone_source": "https://teluguesportscommunity.in/places",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Launch coverage (Siddu Jonnalagadda opened it, Apr 2023); directory listing",
+  "sources": [
+   "https://www.thehansindia.com/cinema/siddu-jonnalagadda-anam-mirza-launches-hall-of-game-at-kompally-793365",
+   "https://teluguesportscommunity.in/places"
+  ],
+  "notes": "Arcade/gaming zone with food court; not a PC/console cafe."
+ },
+ {
+  "name": "PSXTREME Gaming Zone",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Khilwat (Old City)",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Lyfskills comparison table only",
+  "sources": [
+   "https://discover.lyfskills.com/play/hyderabad/game-zones-arcades"
+  ],
+  "notes": "Listed for PS5 consoles; nothing else verified."
+ },
+ {
+  "name": "The Game Room",
+  "city": "Hyderabad",
+  "state": "Telangana",
+  "area": "Jubilee Hills",
+  "address": "Metro Pillar 1634, 3rd Floor, Jubilee Hills, Hyderabad",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "district.in event page (Jun 2025)",
+  "sources": [
+   "https://www.district.in/events/the-game-room-jun-2025-buy-tickets"
+  ],
+  "notes": "Arcade/alley/bar venue, not PC/console cafe."
+ }
+]

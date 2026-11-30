@@ -189,6 +189,10 @@ class CafeResponse(CafeBase):
     # response did not, so a lead listing opened as an ordinary café with a
     # booking bar that could never produce a slot.
     is_lead_listing: bool = False
+    # Set when KHEL-O phoned the café and confirmed its setups; the page then says "Confirmed by phone".
+    lead_rigs_confirmed_at: Optional[datetime] = None
+    # {"gta6": "yes|no|unknown", ...}. Only meaningful (and only shown) once rigs are confirmed.
+    lead_games: Dict[str, Any] = Field(default_factory=dict)
     average_rating: float = 0.0
     total_reviews: int = 0
     booking_cap_total: float = 0.0

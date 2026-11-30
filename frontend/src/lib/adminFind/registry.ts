@@ -24,6 +24,8 @@ export const ADMIN_FIND_ITEMS: AdminFindItem[] = [
   // Cafés
   { id: 'cafes', title: 'All cafés', description: 'Every listed café: edit, suspend, see the owner', area: 'Cafés', href: '/admin/cafes', kind: 'page', keywords: ['venues', 'listings', 'stores', 'shops', 'owners', 'suspend', 'edit cafe'] },
   { id: 'booking-soon', title: 'Booking soon cafés', description: 'Listed cafés not taking online bookings yet', area: 'Cafés', href: '/admin/booking-soon', kind: 'page', keywords: ['lead', 'leads', 'coming soon', 'not live', 'pitch'] },
+  { id: 'lead-desk', title: 'Café outreach', description: 'Booking soon cafés to call, players waiting for a seat, owner WhatsApp pitch', area: 'Cafés', href: '/admin/lead-desk', kind: 'page', keywords: ['outreach', 'pitch', 'call', 'owner', 'whatsapp', 'slot request', 'leads', 'sales', 'funnel'] },
+  { id: 'inbox', title: 'Inbox', description: 'Everything waiting on you, grouped by type', area: 'Home', href: '/admin/inbox', kind: 'page', keywords: ['notifications', 'waiting', 'to do', 'requests', 'alerts'] },
   { id: 'demand', title: 'Demand (notify me)', description: 'Players waiting for a café to go live, and owner intros', area: 'Cafés', href: '/admin/leads', kind: 'page', keywords: ['notify', 'waitlist', 'demand', 'leads', 'owner intro', 'know the owner', 'votes'] },
   { id: 'setups', title: 'Setups across cafés', description: 'Every PC, PS5 and table, with prices', area: 'Cafés', href: '/admin/inventory/setups', kind: 'page', keywords: ['consoles', 'ps5', 'xbox', 'pc', 'inventory', 'machines', 'tiers', 'prices'] },
   { id: 'reviews', title: 'Reviews', description: 'What players wrote about cafés', area: 'Cafés', href: '/admin/reviews', kind: 'page', keywords: ['ratings', 'stars', 'feedback', 'comments'] },

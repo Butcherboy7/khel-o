@@ -37,6 +37,8 @@ import {
   Target,
   Filter,
   BellRing,
+  Inbox,
+  Phone,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { enablePush, resolvePushState, resyncPushSubscription, type PushState } from '@/lib/alerts/subscribe';
@@ -69,6 +71,7 @@ const adminNavGroups: NavGroup[] = [
     label: 'Home',
     items: [
       { label: 'Overview', href: '/admin', icon: BarChart3 },
+      { label: 'Inbox', href: '/admin/inbox', icon: Inbox },
       { label: 'Applications', href: '/admin/verification-queue', icon: ShieldCheck },
       { label: 'Health', href: '/admin/marketplace-health', icon: Activity },
       { label: 'Support', href: '/admin/support', icon: LifeBuoy },
@@ -79,6 +82,7 @@ const adminNavGroups: NavGroup[] = [
     items: [
       { label: 'All cafés', href: '/admin/cafes', icon: Store },
       { label: 'Booking soon', href: '/admin/booking-soon', icon: Clock },
+      { label: 'Outreach', href: '/admin/lead-desk', icon: Phone },
       { label: 'Demand', href: '/admin/leads', icon: Megaphone },
       { label: 'Setups', href: '/admin/inventory/setups', icon: Monitor },
       { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },
@@ -178,7 +182,14 @@ function useAdminBadges(): Record<string, number> {
       refetchInterval: 30_000,
       staleTime: 15_000,
     }).data ?? 0;
-  return { '/admin/support': tickets, '/admin/gta6-requests': requests };
+  const leads =
+    useQuery({
+      queryKey: ['admin', 'lead-waiting-count'],
+      queryFn: async () => (await apiClient.get('/api/v1/admin/lead-desk/waiting-count')).data?.data?.count as number,
+      refetchInterval: 30_000,
+      staleTime: 15_000,
+    }).data ?? 0;
+  return { '/admin/support': tickets, '/admin/gta6-requests': requests, '/admin/lead-desk': leads };
 }
 
 const groupBadge = (g: { items: { href: string }[] }, b: Record<string, number>) =>

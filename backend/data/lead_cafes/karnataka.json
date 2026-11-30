@@ -1,0 +1,1125 @@
+[
+ {
+  "name": "Echo Esports Gaming Cafe Basavanagudi",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Basavanagudi",
+  "address": "4th Floor, 1 Vishweshwarapura, National High School Road, Basavanagudi, Bangalore 560004",
+  "pincode": "560004",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.949127,77.574658",
+  "lat": 12.949127,
+  "lng": 77.574658,
+  "phone": "+919964559967",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "gaming_ki_dukaan",
+  "ig_followers": null,
+  "website": "https://echoesports.gg",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 80,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Justdial 5.0 from 592 reviews per Gaming Nation page updated Aug 2026; no dated review seen | Google Maps 5.0 stars, 754 reviews, not marked closed",
+  "sources": [
+   "https://gamingnation.in/echo-esports-bangalore-cafe-review/",
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Instagram handle comes only from the Gaming Nation article (contact via Instagram); not confirmed as the cafe's own. Phone not published in any source I could reach (echoesports.gg is JS-only). Prices are a Gaming Nation range, not a rate card. Strong lead: 592 reviews.",
+  "maps_rating": 5.0,
+  "maps_reviews": 754
+ },
+ {
+  "name": "Echo Esports Gaming Cafe Shanti Nagar",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Shanti Nagar",
+  "address": "3rd Floor, 14/3 Bheemanna Garden, Shanthi Pura, Andree Road, Shanti Nagar, Bengaluru 560027",
+  "pincode": "560027",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9607212,77.5951445",
+  "lat": 12.9607212,
+  "lng": 77.5951445,
+  "phone": "+919632268188",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "gaming_ki_dukaan",
+  "ig_followers": null,
+  "website": "https://echoesports.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Justdial 4.8 from 121 reviews per Gaming Nation Aug 2026 | Google Maps 4.9 stars, 204 reviews, not marked closed",
+  "sources": [
+   "https://gamingnation.in/echo-esports-bangalore-cafe-review/"
+  ],
+  "notes": "Second Echo branch; same caveats.",
+  "maps_rating": 4.9,
+  "maps_reviews": 204
+ },
+ {
+  "name": "Alpha Esports Gaming Cafe",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Chandra Layout",
+  "address": "33, 1st Floor, 9th Cross Road, Bus Depot Road, Chandra Layout, Bangalore 560040",
+  "pincode": "560040",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9600868,77.5271117",
+  "lat": 12.9600868,
+  "lng": 77.5271117,
+  "phone": "+919535333909",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 40,
+  "price_per_hour_max": 80,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Justdial 4.6 from 156 reviews per Gaming Nation Aug 2026 | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://gamingnation.in/alpha-esports-gaming-cafe-review/",
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Facebook alphagamingesportshub only; no Instagram found. GPU range GTX 1660 Ti to RTX 3060 is a projection. Budget cafe.",
+  "maps_rating": 4.6,
+  "maps_reviews": 153
+ },
+ {
+  "name": "MegaGamerz Malleshpalya",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Malleshpalya / Vignana Nagar",
+  "address": "2nd Floor, Above Not Just Parathas, 1st A Main, Vignana Nagar, Bangalore 560075",
+  "pincode": "560075",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://megagamerz.in",
+  "opens": "11:30",
+  "closes": "02:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 50,
+  "price_per_hour_max": 120,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Justdial 4.7 from 101 reviews; Gaming Nation article updated Oct 2026",
+  "sources": [
+   "https://gamingnation.in/megagamerz-gaming-cafe-bengaluru-review/"
+  ],
+  "notes": "PC+PS5+PS4 and console rental. Prices are unverified market estimates. megagamerz.in did not resolve for me. No phone or Instagram in reachable sources."
+ },
+ {
+  "name": "MegaGamerz Banaswadi",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Banaswadi",
+  "address": "Opposite Panchamukhi Ganesha Temple, Dodda Main Road, Banaswadi, Bangalore 560043",
+  "pincode": "560043",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Justdial 4.8 from 75 reviews; article updated Oct 2026",
+  "sources": [
+   "https://gamingnation.in/megagamerz-gaming-cafe-bengaluru-review/"
+  ],
+  "notes": "Same brand as Malleshpalya."
+ },
+ {
+  "name": "MegaGamerz New Thippasandra",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "New Thippasandra / HAL",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Listed on Justdial with limited data",
+  "sources": [
+   "https://gamingnation.in/megagamerz-gaming-cafe-bengaluru-review/"
+  ],
+  "notes": "Third MegaGamerz branch; no street address published."
+ },
+ {
+  "name": "Radiant Geek Zone",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Hebbal",
+  "address": "38, 1st R Block, Hanumanthappa Layout, Sultanpalya, Hebbal, Bangalore 560024",
+  "pincode": "560024",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0242275,77.5982035",
+  "lat": 13.0242275,
+  "lng": 77.5982035,
+  "phone": "+919538267985",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://rgzindia.com",
+  "opens": null,
+  "closes": "22:30",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Google 4.3 from 81 reviews per Gaming Nation Aug 2026",
+  "sources": [
+   "https://gamingnation.in/radiant-geek-zone-bangalore-review/"
+  ],
+  "notes": "PS5, PS4, Xbox and PC listed, no counts. Facebook RGZ.gaming. No phone or Instagram found.",
+  "maps_rating": 4.3,
+  "maps_reviews": 96
+ },
+ {
+  "name": "CLAN Gaming",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "HBR Layout / Kammanahalli",
+  "address": "Second floor, Mathrushree Complex, Hennur Village Road, near Kammanahalli (per 2020 Bangalore Mirror piece)",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null,
+     "count": 20
+    }
+   ],
+   "ps5": null,
+   "ps4": 3,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 120,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a 2020 article and a ranking page",
+  "sources": [
+   "https://www.bindugopalrao.com/?p=9084",
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Address and counts (20+ PCs, 3 PS4) are from 2020; 2026 ranking says HBR Layout, 3000 sq ft. 2020 price Rs 60 vs 2026 Rs 120-200: inconsistent. May have moved or closed."
+ },
+ {
+  "name": "1vX Gaming",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Jayanagar",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a ranking page mentions it",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Rating 4.4+ per ranking; PS5 not confirmed. No address found."
+ },
+ {
+  "name": "Torq Entertainment Center",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 80,
+  "price_per_hour_max": 130,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a ranking page mentions it",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Appears only in the Gaming Nation top-10; no address, phone or reviews found. Treat as unverified."
+ },
+ {
+  "name": "Immortal Gaming",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 50,
+  "price_per_hour_max": 90,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a ranking page mentions it",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Appears only in the Gaming Nation top-10; no address, phone or reviews found. Treat as unverified."
+ },
+ {
+  "name": "XP Gaming Zone",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Central Bangalore",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 40,
+  "price_per_hour_max": 70,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a ranking page mentions it",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Appears only in the Gaming Nation top-10; no address, phone or reviews found. Treat as unverified."
+ },
+ {
+  "name": "Pixel Gaming Lounge",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 50,
+  "price_per_hour_max": 90,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a ranking page mentions it",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-bangalore/"
+  ],
+  "notes": "Appears only in the Gaming Nation top-10; no address, phone or reviews found. Treat as unverified."
+ },
+ {
+  "name": "Gamineazy",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Named in the user-supplied article only",
+  "sources": [],
+  "notes": "Nothing found in my searches."
+ },
+ {
+  "name": "Netzone Gaming Lounge",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Banashankari",
+  "address": "701, 2nd Cross Rd, above Kodak photo studio, behind BMS Engineering college Hostel, Mount Joy Extension, Ashok Nagar, Banashankari 1st Stage, Bengaluru 560050",
+  "pincode": "560050",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919620283047",
+  "phone_source": "https://yappe.in/karnataka/bengaluru/netzone-gaming-lounge/1170899",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "10:00",
+  "closes": "21:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Google 4.3 from 292 reviews but sampled reviews are 42 months old",
+  "sources": [
+   "https://yappe.in/karnataka/bengaluru/netzone-gaming-lounge/1170899",
+   "https://www.district.in/events/netzone-gaming-lounge-2025-buy-tickets"
+  ],
+  "notes": "PC LAN cafe (Sunday CS LAN), no PS5 mentioned. Facebook only. Phone is from a Yappe directory listing."
+ },
+ {
+  "name": "Agamer Game Zone",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Jayanagar 9th Block",
+  "address": "Near Bangalore Central Mall, South End Main Rd, Jayanagar 9th Block, Bengaluru 560069",
+  "pincode": "560069",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+917411054944",
+  "phone_source": "https://yappe.in/karnataka/bengaluru/agamer/1907363",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://www.agamer.in",
+  "opens": "12:00",
+  "closes": "21:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Google 4.4 from 510 reviews; sampled reviews 40 months old; listing updated Jan 2024",
+  "sources": [
+   "https://yappe.in/karnataka/bengaluru/agamer/1907363"
+  ],
+  "notes": "PC and PS4 cafe on a terrace (no AC). Owner Anurag also runs a Game Khabri channel. Instagram not found. Hours conflict on the listing."
+ },
+ {
+  "name": "Antharal Gamebridge",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Basavanagudi (Gandhi Bazaar)",
+  "address": "Vanivilas Road, Gandhi Bazaar, Basavanagudi, Bengaluru",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919480088339",
+  "phone_source": "https://lbb.in/delhi/gaming-centre-in-basavanagudi-antharal-gamebridge",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "09:00",
+  "closes": "21:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null,
+     "count": 16
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 40,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Undated LBB article (mentions PS3, so likely old)",
+  "sources": [
+   "https://lbb.in/delhi/gaming-centre-in-basavanagudi-antharal-gamebridge"
+  ],
+  "notes": "Probably stale article. Phone published by LBB, not confirmed as the business line. Could be closed."
+ },
+ {
+  "name": "M80 Esports",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Vidyaranyapura",
+  "address": null,
+  "pincode": "560097",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0808522,77.5597104",
+  "lat": 13.0808522,
+  "lng": 77.5597104,
+  "phone": "+917022946056",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null,
+     "count": 6
+    }
+   ],
+   "ps5": 4,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google reviews '2 months ago' on District page (fetched Nov 2026); 4.8 from 149 reviews",
+  "sources": [
+   "https://www.district.in/events/m80-esports-vidyaranyapura-aug-2025-buy-tickets"
+  ],
+  "notes": "Counts (6 PCs, 4 PS5, 2 sim rigs) come from one reviewer, not the venue. No address, phone or Instagram on the page.",
+  "maps_rating": 4.8,
+  "maps_reviews": 150
+ },
+ {
+  "name": "Dans Gaming Hub",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Google reviews '3 months ago' (borderline); 4.8 from 55 reviews",
+  "sources": [
+   "https://www.district.in/events/dans-gaming-hub-2026-buy-tickets"
+  ],
+  "notes": "District page lists only Bengaluru. Needs a Maps lookup for area and phone."
+ },
+ {
+  "name": "Zoltrex Arena",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": "560057",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0478843,77.5137879",
+  "lat": 13.0478843,
+  "lng": 77.5137879,
+  "phone": "+917019631612",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google review '2 months ago' on District page; 5.0 from 16 reviews",
+  "sources": [
+   "https://www.district.in/events/zoltrex-arena-premium-gaming-experience-sep13-2026-buy-tickets"
+  ],
+  "notes": "High-end PC, PS4/PS5, racing sim, tournaments. Small review count. Address and phone unknown. Page also shows Event ended.",
+  "maps_rating": 5.0,
+  "maps_reviews": 17
+ },
+ {
+  "name": "Lucid Arena",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Chikkabanavara (per one reviewer)",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "12:00",
+  "closes": "23:59",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 60,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Newest Google review 10 months old; 4.8 from 41",
+  "sources": [
+   "https://www.district.in/events/lucid-arena-bengaluru-2026-buy-tickets"
+  ],
+  "notes": "PS5 + private theatre + board games lounge. Location from a single reviewer."
+ },
+ {
+  "name": "Game On (The Godown)",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": "560043",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0218381,77.6397166",
+  "lat": 13.0218381,
+  "lng": 77.6397166,
+  "phone": "+919560605234",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": 2,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google review '2 months ago'; 5.0 from 625 reviews",
+  "sources": [
+   "https://www.district.in/events/game-on-the-godown-2026-buy-tickets"
+  ],
+  "notes": "Games lounge (pool, snooker, a couple of PS5, VR cricket), not a PC cafe. 625 reviews = high visibility. Open till midnight per a reviewer. Address unknown; ps5=2 is from a reviewer's 'a couple'.",
+  "maps_rating": 5.0,
+  "maps_reviews": 625
+ },
+ {
+  "name": "Hakuna Matata Gaming Cafe",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "JP Nagar",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "No dated evidence (District page returned Event Not Found)",
+  "sources": [
+   "https://tribe.best/p/hakuna-matata/gaming-cafe"
+  ],
+  "notes": "Search snippets: restaurant + PS5 stations (FIFA, COD, Tekken). District slug says Koramangala, snippet says JP Nagar: inconsistent."
+ },
+ {
+  "name": "Laegamers Lounge",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "District page marked event ended, no reviews",
+  "sources": [
+   "https://www.district.in/events/laegamers-lounge-esports-oct-2025-buy-tickets"
+  ],
+  "notes": "High-end rigs and PlayStation pods per listing; no area or counts."
+ },
+ {
+  "name": "Hanusha E-Sports Lounge",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "Indiranagar (HAL 2nd Stage, 12th Main)",
+  "address": "12th Main Road, HAL 2nd Stage, Indiranagar (per 2020 articles)",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 90,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only 2020-era articles",
+  "sources": [
+   "https://www.gizbot.com/gaming/news/bengaluru-gets-a-new-place-to-game-on-with-hanusha-e-sports-lounge-062960.html"
+  ],
+  "notes": "Capacity 150. Very likely stale; verify open before outreach."
+ },
+ {
+  "name": "Live The Game",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "HSR Layout",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Search snippet only",
+  "sources": [
+   "https://tribe.best/p/live-the-game/cafe-services"
+  ],
+  "notes": "Hardware unknown."
+ },
+ {
+  "name": "Entertainment Zone (PlayStation)",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "area": "HSR Layout Sector 2",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Search snippet only",
+  "sources": [
+   "https://tribe.best/p/the-riders-adda/entertainment-zone"
+  ],
+  "notes": "Casual PlayStation station; PC and esports not mentioned."
+ },
+ {
+  "name": "Warpzone Gaming",
+  "city": "Udupi",
+  "state": "Karnataka",
+  "area": "Udupi",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918047828436",
+  "phone_source": "https://m.indiamart.com/warpzone-gaming",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "One 5.0 IndiaMART review, undated",
+  "sources": [
+   "https://m.indiamart.com/warpzone-gaming"
+  ],
+  "notes": "Udupi, outside target cities. IndiaMART listing; phone looked truncated on page. Weak lead."
+ }
+]

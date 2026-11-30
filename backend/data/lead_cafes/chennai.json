@@ -1,0 +1,1269 @@
+[
+ {
+  "name": "Pelican741 Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "S Kolathur",
+  "address": null,
+  "pincode": "600117",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9499972,80.1991839",
+  "lat": 12.9499972,
+  "lng": 80.1991839,
+  "phone": "+917305336665",
+  "phone_source": "https://pelican741.com/contact",
+  "instagram": "pelican741gamingcafe",
+  "ig_followers": 244,
+  "website": "https://pelican741.com",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "unconfirmed",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Listed in 2026 gamingnation ranking; own site has online booking; no dated post/review seen | Google Maps 4.9 stars, 287 reviews, not marked closed",
+  "sources": [
+   "https://pelican741.com/",
+   "https://pelican741.com/contact",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Console-only (PS4, PS5, PS5 Pro on 4K OLED/QD-OLED per site meta). Gamingnation says GTA 6 Rs140 per player in its FAQ; not confirmed from the site text (site is a JS app). Instagram handle matched by name only. Hours: weekdays 12-22, Fri-Sun 11-23 per gamingnation.",
+  "maps_rating": 4.9,
+  "maps_reviews": 287
+ },
+ {
+  "name": "LXG (League of Extraordinary Gamers) Nungambakkam",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Nungambakkam",
+  "address": "No. 1 Fortuna Towers, 1st Floor, Kodambakkam High Rd, Tirumurthy Nagar, Nungambakkam, Chennai 600034",
+  "pincode": "600034",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0531472,80.2488979",
+  "lat": 13.0531472,
+  "lng": 80.2488979,
+  "phone": "+917395958584",
+  "phone_source": "https://lxgindia.com",
+  "instagram": "lxgindia",
+  "ig_followers": 1608,
+  "website": "https://lxgindia.com",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 3060",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 90,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "closed",
+  "status_evidence": "Own site lists outlet; gamingnation 2026 listing; no dated post checked | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://lxgindia.com",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/",
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Instagram is the chain account (@lxgindia). RTX 3060 / Ryzen 5600X rigs and PS5 zone per gamingnation, not own site. Original Chennai branch.",
+  "maps_rating": 4.5,
+  "maps_reviews": 1159
+ },
+ {
+  "name": "LXG (League of Extraordinary Gamers) Anna Nagar",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Anna Nagar",
+  "address": "No 1943/78, 1st Floor, 18th Main Rd, Aishwarya Colony, Thangam Colony, Anna Nagar, Chennai 600040",
+  "pincode": "600040",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0946097,80.205502",
+  "lat": 13.0946097,
+  "lng": 80.205502,
+  "phone": "+917604822364",
+  "phone_source": "https://lxgindia.com",
+  "instagram": "lxgindia",
+  "ig_followers": 1608,
+  "website": "https://lxgindia.com",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 3060 12GB",
+     "count": 30
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 90,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "closed",
+  "status_evidence": "Own site lists outlet; gamingnation 2026 listing | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://lxgindia.com",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Chain account. 30 stations, ZOTAC RTX 3060 12GB + Ryzen 5600X per gamingnation (third party).",
+  "maps_rating": 4.4,
+  "maps_reviews": 72
+ },
+ {
+  "name": "VR Game Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Anna Nagar East",
+  "address": "3rd Floor, Plot No 103, Door No. 25 B Block, AS Towers, 2nd Ave, Anna Nagar East, Chennai 600102",
+  "pincode": "600102",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0843414,80.2218609",
+  "lat": 13.0843414,
+  "lng": 80.2218609,
+  "phone": "+919444418188",
+  "phone_source": "https://vrgamecafe.in",
+  "instagram": "vrgamecafe",
+  "ig_followers": 3726,
+  "website": "https://vrgamecafe.in",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 150,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Own site live; 507 Instagram posts; gamingnation 2026 listing; no dated post checked | Google Maps 4.7 stars, 645 reviews, not marked closed",
+  "sources": [
+   "https://vrgamecafe.in",
+   "https://www.instagram.com/vrgamecafe/",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Highest-following genuine gaming cafe found. VR + PS5 + food. PS5 Rs150/hr per gamingnation. Email info@vrgamecafe.in.",
+  "maps_rating": 4.7,
+  "maps_reviews": 645
+ },
+ {
+  "name": "Retro Paradise - The Gaming Hub",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Thirumangalam",
+  "address": "No 79, 2nd Floor, V V Kovil Street, Tiruvalleeswarar Nagar, Thirumangalam, Chennai 600040",
+  "pincode": "600040",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0857366,80.1956101",
+  "lat": 13.0857366,
+  "lng": 80.1956101,
+  "phone": "+917305476767",
+  "phone_source": "https://retroparadise.in/",
+  "instagram": "retro__paradise",
+  "ig_followers": 931,
+  "website": "https://retroparadise.in/",
+  "opens": "11:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": true
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Own site (fetched 2026-11-30) lists GTA VI playable on PS5 from launch 19 Nov 2026 at Rs200/hr",
+  "sources": [
+   "https://retroparadise.in/",
+   "https://www.instagram.com/retro__paradise/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. 7 consoles total across PS5/PS4/PS2 (PS5 count not split). PS5 Rs150 single / Rs100 per person multiplayer; GTA VI Rs200/hr; racing sim Rs240/hr. Online booking at booking.retroparadise.in.",
+  "maps_rating": 4.9,
+  "maps_reviews": 231
+ },
+ {
+  "name": "Killer Zone",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Anna Nagar East",
+  "address": "G-55, First Main Road, Anna Nagar East, Chennai",
+  "pincode": "600102",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0884055,80.2236065",
+  "lat": 13.0884055,
+  "lng": 80.2236065,
+  "phone": "+919444409996",
+  "phone_source": "https://www.killerzone.in/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://www.killerzone.in/",
+  "opens": "11:00",
+  "closes": "00:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": 4,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 150,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Own site live (undated); recent-looking fit-out (Forza Horizon 6 murals)",
+  "sources": [
+   "https://www.killerzone.in/"
+  ],
+  "notes": "PS5-only (4 consoles, 4K). Solo Rs200/hr, group Rs150 per person. No Instagram linked on site.",
+  "maps_rating": 4.9,
+  "maps_reviews": 74
+ },
+ {
+  "name": "3i Gaming Zone",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Kolathur",
+  "address": "1C, Venkateshwara Complex, Surapet Main Rd, Opp. Godson Public School, Thirumal Nagar, Kolathur, Chennai 600099",
+  "pincode": "600099",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.1407174,80.1998367",
+  "lat": 13.1407174,
+  "lng": 80.1998367,
+  "phone": "+917904570973",
+  "phone_source": "https://www.3igaming.in/",
+  "instagram": "3igamingzone",
+  "ig_followers": 98,
+  "website": "https://www.3igaming.in/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 120,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "confirmed",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Own site + booking app live; no dated evidence",
+  "sources": [
+   "https://www.3igaming.in/",
+   "https://app.3igaming.in/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. PS5 from Rs120/hr, VR, motion gaming, party zone Rs1499/hr. Site lists GTA V; no GTA 6 listed.",
+  "maps_rating": 4.8,
+  "maps_reviews": 68
+ },
+ {
+  "name": "House of Gaming",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Kilpauk",
+  "address": "Kilpauk, Chennai 600010 (street address not published)",
+  "pincode": "600010",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0814366,80.2333312",
+  "lat": 13.0814366,
+  "lng": 80.2333312,
+  "phone": "+919962663395",
+  "phone_source": "https://gentle-stroopwafel-24f528.netlify.app/",
+  "instagram": "__houseofgaming__",
+  "ig_followers": 394,
+  "website": "https://gentle-stroopwafel-24f528.netlify.app/",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 4060",
+     "count": 10
+    }
+   ],
+   "ps5": 3,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 110,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Business page (netlify) live; undated",
+  "sources": [
+   "https://gentle-stroopwafel-24f528.netlify.app/",
+   "https://www.instagram.com/__houseofgaming__/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Details from its own netlify page (240Hz, Meta Quest 3s). PC Rs110/hr; PS5 Rs200/hr 1 controller. Second handle houseofgaming_chennai linked on page, not checked.",
+  "maps_rating": 4.8,
+  "maps_reviews": 76
+ },
+ {
+  "name": "V1 Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Redhills / Kalpalayam",
+  "address": "98, 1st Floor, Red Hills Rd, Akbar Nagar, Kalpalayam, Chennai 600099",
+  "pincode": "600099",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.136487,80.2088906",
+  "lat": 13.136487,
+  "lng": 80.2088906,
+  "phone": "+919092095300",
+  "phone_source": "https://v1gamingcafe.com/",
+  "instagram": "v1gamingcafe",
+  "ig_followers": 64,
+  "website": "https://v1gamingcafe.com/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "confirmed",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Own site with online booking; undated",
+  "sources": [
+   "https://v1gamingcafe.com/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. PS5, PS4 Pro, sim, VR, VIP lounge zones; no PC/GPU details. Email V1gamingcafevv@gmail.com.",
+  "maps_rating": 5.0,
+  "maps_reviews": 23
+ },
+ {
+  "name": "BlackHole Gaming Lounge",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Navalur (OMR)",
+  "address": "First Floor, Black Hole, 1/8B, Rajiv Gandhi Salai, Navalur, Chennai 600130",
+  "pincode": "600130",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.8483197,80.2263267",
+  "lat": 12.8483197,
+  "lng": 80.2263267,
+  "phone": "+918778146474",
+  "phone_source": "https://blackhole-gaming-lounge.vercel.app/",
+  "instagram": "_blackhole.gaming",
+  "ig_followers": 222,
+  "website": "https://blackhole-gaming-lounge.vercel.app/",
+  "opens": "00:00",
+  "closes": "24:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": 5,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Own site (2026) live; Instagram 11 posts; undated",
+  "sources": [
+   "https://blackhole-gaming-lounge.vercel.app/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Site says 24/7, 5 PS5 setups + 4 snooker tables. Second number +919003273047 on site. Site is on a vercel.app subdomain (small operator).",
+  "maps_rating": 5.0,
+  "maps_reviews": 16
+ },
+ {
+  "name": "Game Zone",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Porur / Kolapakkam",
+  "address": "Kolapakkam, Porur, Chennai (500 m from main road; full address not captured)",
+  "pincode": "600125",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0162574,80.1515791",
+  "lat": 13.0162574,
+  "lng": 80.1515791,
+  "phone": "+917904305020",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "gamezonechennai",
+  "ig_followers": 425,
+  "website": "https://gamezonechennai.com/",
+  "opens": "10:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Own site (fetched 2026-11-30) post: GTA VI installed on every PS5 (post-19 Nov 2026)",
+  "sources": [
+   "https://gamezonechennai.com/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Handle matched by name only. Phone not published in page text (WhatsApp booking). PS5, PS4, G29 sim racing, VR, retro consoles, PC-build/repair store.",
+  "maps_rating": 4.9,
+  "maps_reviews": 167
+ },
+ {
+  "name": "XGT (Xtreme Gaming Tribe) Royapettah",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Royapettah",
+  "address": "Old no 16C, New, Whites Rd, Peters Colony, Royapettah, Chennai 600014",
+  "pincode": "600014",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0565358,80.2584135",
+  "lat": 13.0565358,
+  "lng": 80.2584135,
+  "phone": "+917395958584",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://vrescaperooms.in/blog/vr-gaming-cafe-chennai-xgt",
+  "opens": "00:00",
+  "closes": "24:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 130,
+  "price_per_hour_max": 130,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Partner blog updated 1 Oct 2026; outsyd listing 24h at Rs130/hr; district.in event page Nov 2026 (shows 'Cancelled' text)",
+  "sources": [
+   "https://www.outsyd.in/chennai/activities/ps5-gaming-royapettah",
+   "https://vrescaperooms.in/blog/vr-gaming-cafe-chennai-xgt",
+   "https://www.district.in/events/xtreme-gaming-tribe-xgt-cafe-chennai-2026-buy-tickets"
+  ],
+  "notes": "Phone null: the only number on the partner blog (+91 73959 58584) is identical to LXG Nungambakkam's, so unreliable. Linked to XQZ VR escape-room operator (xqz.escaperoom). One district.in reviewer disputes advertised opening time.",
+  "maps_rating": 4.7,
+  "maps_reviews": 182
+ },
+ {
+  "name": "Brothers Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Pallavaram",
+  "address": "No.55A, P.V. Vaithiyalingam Road, Old Pallavaram, Chennai 600117",
+  "pincode": "600117",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9604511,80.1626192",
+  "lat": 12.9604511,
+  "lng": 80.1626192,
+  "phone": "+918048046681",
+  "phone_source": "https://www.brothersgamingcafe.com/",
+  "instagram": "brothersgamingcafe",
+  "ig_followers": 249,
+  "website": "https://www.brothersgamingcafe.com/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Own site updates dated Apr-May 2026 (WWE 2K25 tournament 25 May 2026), older than 90 days",
+  "sources": [
+   "https://www.brothersgamingcafe.com/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. PlayStation centre near Pallavaram station. Listed number 08048046681 (site says dial with 0) looks like an IndiaMART virtual number that may be a call-forwarder; stored in +91 form. Instagram matched by name only.",
+  "maps_rating": 4.9,
+  "maps_reviews": 15
+ },
+ {
+  "name": "Arknemesis Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Nungambakkam",
+  "address": "Ispahani Centre, Lower Ground Floor, 123/124 High Road, Nungambakkam, Chennai 600034",
+  "pincode": "600034",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919500084400",
+  "phone_source": "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX (tiered zones)",
+     "count": 68
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only 2017 launch coverage + 2026 gamingnation listing that tells readers to verify status on Instagram; no dated post/review found",
+  "sources": [
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/",
+   "https://www.thenewsminute.com/atom/gaming-startup-nemesis-gaming-launches-india-s-largest-gaming-caf-chennai-69178"
+  ],
+  "notes": "68-PC count is from 2017 launch news. Phone from old LBB listing. @arknemesis exists with 51 followers and 0 posts (probably not the cafe) so Instagram left null. Verify it still operates before outreach."
+ },
+ {
+  "name": "Elite Gamer",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Thoraipakkam (OMR)",
+  "address": "4/34, Raj Nagar, 2nd Street, PTC Quarters, Thoraipakkam, Chennai",
+  "pincode": "600097",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9346732,80.234612",
+  "lat": 12.9346732,
+  "lng": 80.234612,
+  "phone": "+919025670007",
+  "phone_source": "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "10:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 3060",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": 1,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 30,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "Gamingnation 2026 listing (4.7/5); phone from older LBB listing | Google Maps 4.7 stars, 1255 reviews, not marked closed",
+  "sources": [
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/"
+  ],
+  "notes": "No Instagram or website found. Third-party sources only.",
+  "maps_rating": 4.7,
+  "maps_reviews": 1255
+ },
+ {
+  "name": "Ultimatix Cyberhub",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Velachery",
+  "address": "Victoria Towers, 5/11-A, Nagendra Nagar, Velachery, Chennai",
+  "pincode": "600042",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9943519,80.2177707",
+  "lat": 12.9943519,
+  "lng": 80.2177707,
+  "phone": "+918825591482",
+  "phone_source": "https://lbb.in/places/Ultimatix-cyberhub-velachery-083a57",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 75,
+  "price_per_hour_max": 80,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "closed",
+  "status_evidence": "Gamingnation 2026 listing (4.8/5); phone from older LBB listing | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/",
+   "https://lbb.in/places/Ultimatix-cyberhub-velachery-083a57"
+  ],
+  "notes": "Gamingnation: PC Rs75/hr, console Rs80/hr, PS4 Pro/Xbox One; LBB says near Phoenix Palladium (sources disagree on mall). No IG found.",
+  "maps_rating": 4.7,
+  "maps_reviews": 43
+ },
+ {
+  "name": "Tagbot Gaming",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Ashok Nagar",
+  "address": null,
+  "pincode": "600083",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0442162,80.218318",
+  "lat": 13.0442162,
+  "lng": 80.218318,
+  "phone": "+919444473823",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "tagbotgaming",
+  "ig_followers": 365,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Gamingnation 2026 listing (4.7/5); Instagram 69 posts",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/",
+   "https://www.instagram.com/tagbotgaming/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Also a larger Ramapuram branch per gamingnation. Instagram matched by name only. No phone found.",
+  "maps_rating": 4.9,
+  "maps_reviews": 20
+ },
+ {
+  "name": "L1 Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Kolathur",
+  "address": "100 Feet Road, Kolathur, Chennai (house number not found)",
+  "pincode": "600099",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.1247363,80.2047932",
+  "lat": 13.1247363,
+  "lng": 80.2047932,
+  "phone": null,
+  "phone_source": null,
+  "instagram": "l1gamingcafe",
+  "ig_followers": 948,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX (model unstated)",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 80,
+  "price_per_hour_max": 150,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "closed",
+  "status_evidence": "Gamingnation 2026 listing (4.5/5); Instagram 34 posts | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/",
+   "https://www.instagram.com/l1gamingcafe/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Instagram matched by handle name only (display name is stylised L1GamingCafe). No phone found.",
+  "maps_rating": 4.6,
+  "maps_reviews": 278
+ },
+ {
+  "name": "Klasse Entertainment",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Kilpauk",
+  "address": null,
+  "pincode": "600012",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.0900111,80.2418694",
+  "lat": 13.0900111,
+  "lng": 80.2418694,
+  "phone": "+919962962961",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "klasseentertainment",
+  "ig_followers": 114,
+  "website": "http://klasseentertainment.com/",
+  "opens": "00:00",
+  "closes": "24:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 45,
+  "price_per_hour_max": 50,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Own site live; gamingnation 2026 lists it 24 hours | Google Maps 4.5 stars, 625 reviews, not marked closed",
+  "sources": [
+   "http://klasseentertainment.com/",
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. PC + PlayStation; Rs100 lifetime membership, Rs250 overnight (gamingnation). Site is a JS app, no phone in static HTML.",
+  "maps_rating": 4.5,
+  "maps_reviews": 625
+ },
+ {
+  "name": "Dopamine Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Nungambakkam",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 3060",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 50,
+  "price_per_hour_max": 100,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a secondary guide mention (144Hz RTX 3060, Rs50-100/hr); no site, phone, IG or listing found",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-chennai/"
+  ],
+  "notes": "Could not verify existence; do not contact until confirmed."
+ },
+ {
+  "name": "H and D Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Pallikaranai",
+  "address": "283, Velachery Main Rd, VGP Rajesh Nagar, Pallikaranai, Chennai",
+  "pincode": "600100",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=12.9425451,80.2067613",
+  "lat": 12.9425451,
+  "lng": 80.2067613,
+  "phone": "+917358392315",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:59",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "EazyDiner page: Google 4.9 from 59 ratings; reviews undated",
+  "sources": [
+   "https://www.eazydiner.com/chennai/h-and-d-gaming-cafe-pallikaranai-chennai-711892"
+  ],
+  "notes": "Racing sims, PS5, PC, food, regular events. No business phone published on the page.",
+  "maps_rating": 4.8,
+  "maps_reviews": 69
+ },
+ {
+  "name": "Chaos Entertainment",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Adyar",
+  "address": "2/2/57, Near Ajna Infotech, Balaraman Road, Adyar, Chennai",
+  "pincode": "600020",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=13.002502,80.2564481",
+  "lat": 13.002502,
+  "lng": 80.2564481,
+  "phone": "+918072309842",
+  "phone_source": "https://lbb.in/delhi/chaos-entertainment-adyar",
+  "instagram": "chaosentertainment",
+  "ig_followers": 3194,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram 1,272 posts; LBB listing; no dated post checked | Google Maps 4.4 stars, 1203 reviews, not marked closed",
+  "sources": [
+   "https://lbb.in/delhi/chaos-entertainment-adyar",
+   "https://www.instagram.com/chaosentertainment/"
+  ],
+  "notes": "Instagram follower count read from the public profile page on 2026-11-30. Entertainment hub (futsal, laser tag, gaming, tournaments), not a pure gaming cafe, but strong social reach. Instagram matched by name.",
+  "maps_rating": 4.4,
+  "maps_reviews": 1203
+ },
+ {
+  "name": "GAMEtric",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Adambakkam",
+  "address": "56, 1st Floor, Vellalar Street, Paramesh Nagar, Adambakkam, Chennai",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918939339947",
+  "phone_source": "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only an old LBB listing",
+  "sources": [
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+   "https://lbb.in/delhi/gametric-adambakkam-gaming-cafe"
+  ],
+  "notes": "Not re-verified; older listing."
+ },
+ {
+  "name": "Playerz Gaming",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Nungambakkam",
+  "address": "81, 3rd Floor, Valluvar Kottam High Road, Nungambakkam, Chennai",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918925625123",
+  "phone_source": "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "00:00",
+  "closes": "24:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only an old LBB listing (24/7)",
+  "sources": [
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/"
+  ],
+  "notes": "Not re-verified; older listing."
+ },
+ {
+  "name": "Oasis Gaming",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Perungudi (OMR)",
+  "address": "1/70, 1st Floor, Old Mahabalipuram Road, Perungudi, Chennai",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918220777797",
+  "phone_source": "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only an old LBB listing",
+  "sources": [
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/"
+  ],
+  "notes": "Not re-verified; older listing."
+ },
+ {
+  "name": "GSquare PlayStation Zone",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Mogappair West",
+  "address": "2-PC/4-D, 2nd Floor, Mogappair West Main Road, Mogappair West, Chennai",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918838878161",
+  "phone_source": "https://lbb.in/chennai/top-gaming-places-in-chennai/",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only an old LBB listing",
+  "sources": [
+   "https://lbb.in/chennai/top-gaming-places-in-chennai/"
+  ],
+  "notes": "Not re-verified; older listing."
+ },
+ {
+  "name": "Alchemy Gaming (Perambur)",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Perambur",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "district.in reviews: PlayStation section reported closed ~2 months (review 4 months old), venue moved from Nandanam to Perambur; Google 4.6 from 186 reviews",
+  "sources": [
+   "https://www.district.in/events/alchemy-gaming-nandanam-chennai-2026-buy-tickets",
+   "https://www.district.in/events/alchemy-gaming-perambur-chennai-2026-buy-tickets"
+  ],
+  "notes": "Instagram @alchemygaming has 1 follower (not the cafe). Contact details not found."
+ },
+ {
+  "name": "Huzzle Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Nungambakkam",
+  "address": "20/5, Subbarayan Street, near Valluvar Kottam, Nungambakkam, Chennai",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Only a Dec 2020 DT Next article",
+  "sources": [
+   "https://www.dtnext.in/news/chennai/new-city-cafe-aims-to-create-a-community-of-gamers"
+  ],
+  "notes": "Console cafe (PS4/PS5) from 2020; may be closed."
+ },
+ {
+  "name": "Midgard E-sports Gaming Cafe",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "Anna Nagar",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://midgardesportss.com/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Site live but JS-only; Instagram unverified",
+  "sources": [
+   "https://midgardesportss.com/"
+  ],
+  "notes": "Advertises luxury gaming lounge, PS5 private rooms. Candidate Instagram @midgardesports (108 followers) has display name Migar Esports, so not confirmed; left null."
+ },
+ {
+  "name": "Nassaa Uth Hub",
+  "city": "Chennai",
+  "state": "Tamil Nadu",
+  "area": "ECR (Kanathur Reddykuppam)",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "PlaySport listing only",
+  "sources": [
+   "https://playsport.com/nassaauthhubinchennaiecrbowlingsnookerlasertagarcadeps5vrcafemysteryroomsinchennaiecr_ag_21555f36"
+  ],
+  "notes": "Entertainment hub: bowling, snooker, laser tag, PS5, VR. Not a pure gaming cafe."
+ }
+]

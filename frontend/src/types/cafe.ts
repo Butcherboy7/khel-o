@@ -108,6 +108,10 @@ export interface Cafe {
   longitude?: number | null;
   /** Listed by KHEL-O from research; not bookable until the venue claims it. */
   isLeadListing?: boolean;
+  /** Booking soon only: when KHEL-O phoned the café and confirmed its setups. */
+  leadRigsConfirmedAt?: string | null;
+  /** Booking soon only: what the café told us about games, e.g. {gta6: 'yes'}. Shown only once rigs are confirmed. */
+  leadGames?: Record<string, 'yes' | 'no' | 'unknown'>;
   googleMapsUrl?: string | null;
   createdAt: string;
   updatedAt: string;

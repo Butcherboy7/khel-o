@@ -1,0 +1,530 @@
+[
+ {
+  "name": "V Vibe Gaming Lounge",
+  "city": "Madurai",
+  "state": "Tamil Nadu",
+  "area": "Reserve Line",
+  "address": "32A, Sripriya complex, Reserve line, Madurai (per Instagram bio; one third-party listing says Maatuthavani Fruit Market complex - inconsistent)",
+  "pincode": "625014",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=9.9524038,78.1329768",
+  "lat": 9.9524038,
+  "lng": 78.1329768,
+  "phone": "+919629260883",
+  "phone_source": "https://www.instagram.com/vvibe.gaming/",
+  "instagram": "vvibe.gaming",
+  "ig_followers": 4579,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": 0,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram posts dated 18-27 Nov 2026 (as shown on profile)",
+  "sources": [
+   "https://www.instagram.com/vvibe.gaming/",
+   "https://v-vibe-gaming-lounge-ps-vr.wheree.com/"
+  ],
+  "notes": "Bio: Madurai's 1st PS5, PS4, steering & VR; hourly rates, prebooking on the number. Phone is from the bio (prebooking line). Counts unknown. Third-party listing says it also has PS3/PS2.",
+  "maps_rating": 4.6,
+  "maps_reviews": 104
+ },
+ {
+  "name": "Boomer's Gaming Cafe",
+  "city": "Coimbatore",
+  "state": "Tamil Nadu",
+  "area": "Lakshmi Mills / Nava India Road",
+  "address": "48/3, 2nd Floor, Teak Home Building, Opposite SRD College, Nava India Road, Lakshmi Mills, Coimbatore 641044",
+  "pincode": "641044",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=11.0212513,76.9876175",
+  "lat": 11.0212513,
+  "lng": 76.9876175,
+  "phone": "+918122210532",
+  "phone_source": "https://www.district.in/dining/coimbatore/boomers-gaming-cafe-lakshmi-mills",
+  "instagram": "boomersgamingcafe_official",
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 4070 Super",
+     "count": 10
+    },
+    {
+     "gpu": "RTX 4060",
+     "count": 10
+    }
+   ],
+   "ps5": 4,
+   "ps4": 0,
+   "xbox": 0,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "confirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "District page shows active offers and menu updated ~5 months ago; ran Boomer's Knight Valorant/EA FC events; no dated review/post read | Google Maps 4.9 stars, 3069 reviews, not marked closed",
+  "sources": [
+   "https://www.district.in/dining/coimbatore/boomers-gaming-cafe-lakshmi-mills",
+   "https://magicpin.in/Coimbatore/Lakshmi-Mills-Mall/Other/Boomers-Gaming-Caf%C3%A9/store/2034a42",
+   "https://www.instagram.com/boomersgamingcafe_official/",
+   "https://www.district.in/events/boomers-knight-coimbatore-2025-buy-tickets"
+  ],
+  "notes": "Rig counts from magicpin listing (4 PS5, 20 PCs). Hours conflict: District 12am-4am vs magicpin 10am-5am. Valorant only via District event listing (Boomer's Knight), not read on own site. Instagram bio (search snippet) mentions PS5, PC, G29, VR2, Pune and Coimbatore. Rating 4.0 (21) on District, 4.9 (426) on magicpin.",
+  "maps_rating": 4.9,
+  "maps_reviews": 3069
+ },
+ {
+  "name": "Gamers Arena",
+  "city": "Coimbatore",
+  "state": "Tamil Nadu",
+  "area": "R.S. Puram",
+  "address": "Paal Company, 2B, 1st St, Near Nehru Vidyalaya School Back Gate, P.M. Swamy Colony, R.S. Puram, Coimbatore 641001",
+  "pincode": "641001",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919952126341",
+  "phone_source": "https://yappe.in/tamil-nadu/coimbatore/gamers-arena/522482",
+  "instagram": "gamers_arena_cbe",
+  "ig_followers": null,
+  "website": null,
+  "opens": "09:00",
+  "closes": "21:30",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe hours last updated Jan 2024; reviews 41-49 months old; YouTube video ~907 days old",
+  "sources": [
+   "https://yappe.in/tamil-nadu/coimbatore/gamers-arena/522482",
+   "https://m.youtube.com/watch?v=cgUokwIna6Q"
+  ],
+  "notes": "Rating 4.9 from 253 (yappe). Video description mentions PS5, Xbox, high-end PC, PS VR2, private theatre. Stale data; needs a current check."
+ },
+ {
+  "name": "Gamer Point",
+  "city": "Coimbatore",
+  "state": "Tamil Nadu",
+  "area": null,
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": "gamer_point_cbe",
+  "ig_followers": 38,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": 0,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Last Instagram post 15 Feb 2026 (over 90 days)",
+  "sources": [
+   "https://www.instagram.com/gamer_point_cbe/"
+  ],
+  "notes": "Tiny account (38 followers); bio: PS4, PS5, PC games, shop sales and service. Low priority."
+ },
+ {
+  "name": "Golden Hub Gaming Cafe",
+  "city": "Coimbatore",
+  "state": "Tamil Nadu",
+  "area": "Gopalapuram",
+  "address": "73, near VOC Park, Nehru Stadium, Grey Town, ATT Colony, Gopalapuram, Coimbatore",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "EazyDiner listing, no reviews, menu updated 'few months ago'",
+  "sources": [
+   "https://www.eazydiner.com/coimbatore/golden-hub-gaming-cafe-gopalapuram-coimbatore-715329"
+  ],
+  "notes": "Listed as cafe/continental on EazyDiner; gaming equipment not shown. May be a food cafe."
+ },
+ {
+  "name": "X-OR Gaming Cafe",
+  "city": "Coimbatore",
+  "state": "Tamil Nadu",
+  "area": "Peelamedu",
+  "address": "VISA Towers, First Floor, A 54, PPS Colony, Peelamedu, Coimbatore",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "EazyDiner listing, no reviews",
+  "sources": [
+   "https://www.eazydiner.com/coimbatore/x-or-gaming-cafe-peelamedu-coimbatore-713851"
+  ],
+  "notes": "EazyDiner page lists only its own support number (not the cafe's); gaming gear not shown."
+ },
+ {
+  "name": "RNR E-Sports Gaming Lounge and Cafe",
+  "city": "Vellore",
+  "state": "Tamil Nadu",
+  "area": "VIT All-Mart Road",
+  "address": "VIT All-Mart, RNR E-Sports Road, 3rd Main Landmark, behind Student Limra Restaurant, Vellore 632014",
+  "pincode": "632014",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919940761715",
+  "phone_source": "https://yappe.in/tamil-nadu/vellore/rnr-e-sports-gaming-lounge-and-cafe/403416",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe hours updated 13 Jan 2026 (24x7); shown reviews 4-7 years old",
+  "sources": [
+   "https://yappe.in/tamil-nadu/vellore/rnr-e-sports-gaming-lounge-and-cafe/403416"
+  ],
+  "notes": "Rating 4.7 from 283. A reviewer says PS5 and PC games, space for 5v5. Student area near VIT."
+ },
+ {
+  "name": "Master Gaming Center",
+  "city": "Tiruchirappalli",
+  "state": "Tamil Nadu",
+  "area": "Sundar Nagar",
+  "address": "Sathanur Main Rd, Sundar Nagar, Tiruchirappalli 620021",
+  "pincode": "620021",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919345866138",
+  "phone_source": "https://yappe.in/tamil-nadu/tiruchirappalli/master-gaming-center/1375705",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "09:30",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe page updated ~Jan 2026; shown reviews 3-4 years old",
+  "sources": [
+   "https://yappe.in/tamil-nadu/tiruchirappalli/master-gaming-center/1375705"
+  ],
+  "notes": "Rating 5.0 from 153; reviewers mention PS4, PS5, PC, private rooms."
+ },
+ {
+  "name": "Madurai Gaming Zone",
+  "city": "Madurai",
+  "state": "Tamil Nadu",
+  "area": "Meenakshi Bazaar, Scott Road",
+  "address": "Shop No 206, 207, Meenakshi Bazaar, Scott Rd, Madurai 625001",
+  "pincode": "625001",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919360536978",
+  "phone_source": "https://yappe.in/tamil-nadu/madurai/madurai-gaming-aming-zone/399391",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe hours updated Jan 2024; reviews 4+ years old",
+  "sources": [
+   "https://yappe.in/tamil-nadu/madurai/madurai-gaming-aming-zone/399391"
+  ],
+  "notes": "Listed on yappe as 'Madurai gaming aming zone'. Reviews describe a console parts/repair/sales shop, probably NOT a play lounge. Likely poor lead."
+ },
+ {
+  "name": "Station VI",
+  "city": "Hosur",
+  "state": "Tamil Nadu",
+  "area": "Sunnambu Jeebi",
+  "address": "No 9, Thanu Shree Radha Complex, near Agarwal Eye Hospital, Sunnambu Jeebi, Hosur 635109",
+  "pincode": "635109",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919790088610",
+  "phone_source": "https://stationvi.in/",
+  "instagram": "station_vi.in",
+  "ig_followers": null,
+  "website": "https://stationvi.in/",
+  "opens": "10:00",
+  "closes": "21:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": 5,
+   "ps4": 0,
+   "xbox": 0,
+   "vr": false,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 136,
+  "price_per_hour_max": 466,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "confirmed",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Own site live with current pricing; no dated post/review read",
+  "sources": [
+   "https://stationvi.in/"
+  ],
+  "notes": "Own site: 5 PS5 stations; solo Rs136/hr, solo GTA VI Rs166, group of 2 Rs206, 3 Rs306, 4 Rs466 per hour; lunch break 2-3 PM. Site says GTA VI will be on every station from launch day but another section says 'here' already - unclear which is current. 32 titles incl GTA V. WhatsApp number same as phone."
+ },
+ {
+  "name": "Cuephoria",
+  "city": "Tiruchirappalli",
+  "state": "Tamil Nadu",
+  "area": "Thiruverumbur",
+  "address": null,
+  "pincode": "620019",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=10.7941281,78.7618773",
+  "lat": 10.7941281,
+  "lng": 78.7618773,
+  "phone": "+918637625155",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://www.cuephoria.in/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": false
+  },
+  "price_per_hour_min": 150,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Own site with booking page live (page text not fully readable) | Google Maps 4.9 stars, 754 reviews, not marked closed",
+  "sources": [
+   "https://www.cuephoria.in/",
+   "https://www.cuephoria.in/book"
+  ],
+  "notes": "PS5 + pool/snooker club for students; search snippet showed PS5 Rs150/hr (discounted Rs97.50), squad pricing. Site fetch returned only a title, so phone/address/IG not captured.",
+  "maps_rating": 4.9,
+  "maps_reviews": 754
+ },
+ {
+  "name": "Elite Gamer",
+  "city": "Tiruchirappalli",
+  "state": "Tamil Nadu",
+  "area": "Chatram",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://egtrichy.dayschedule.com/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": false,
+   "sim_racing": true
+  },
+  "price_per_hour_min": 200,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Live booking page (snippet only)",
+  "sources": [
+   "https://egtrichy.dayschedule.com/"
+  ],
+  "notes": "Snippet: PS5 from Rs200/hr, driving sim with wheel. Page text not retrievable for details."
+ },
+ {
+  "name": "Pro Gaming (Madurai)",
+  "city": "Madurai",
+  "state": "Tamil Nadu",
+  "area": "Bypass Road (per directory)",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://www.facebook.com/progamingmdu/",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Facebook page only, not readable",
+  "sources": [
+   "https://www.facebook.com/progamingmdu/"
+  ],
+  "notes": "Facebook snippet: PC, PS4, VR games. Needs verification."
+ }
+]

@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone, time
+from datetime import date, datetime, timezone, time
 from typing import Any
-from sqlalchemy import event, or_, select, String, Text, Boolean, DateTime, Enum, ForeignKey, Numeric, Integer, Time, JSON
+from sqlalchemy import event, or_, select, String, Text, Boolean, Date, DateTime, Enum, ForeignKey, Numeric, Integer, Time, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 import enum
 
@@ -67,6 +67,22 @@ class Cafe(Base):
     # listing's waitlist — tunable per café so outreach can set a lower bar
     # for a café they're already mid-conversation with.
     waitlist_goal: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    # Sales profile for a lead listing (admin only, except rigs/games once confirmed by phone).
+    # lead_status: new | contacted | interested | onboarding | joined | declined | dead
+    lead_status: Mapped[str] = mapped_column(String(16), default="new", server_default="new", nullable=False, index=True)
+    lead_owner_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    lead_owner_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    lead_instagram: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    lead_ig_followers: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    lead_website: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    lead_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    lead_sources: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
+    # Set when KHEL-O phoned the café and confirmed what it has; the café page then says "Confirmed by phone".
+    lead_rigs_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # {"gta6": "yes|no|unknown", "valorant": ..., "gta5": ...}: only shown to players once rigs are confirmed.
+    lead_games: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    lead_last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    lead_next_follow_up: Mapped[date | None] = mapped_column(Date, nullable=True)
     amenities: Mapped[dict[str, Any]] = mapped_column(JSON, default=list, nullable=False)
     photos: Mapped[dict[str, Any]] = mapped_column(JSON, default=list, nullable=False)
     supported_games: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)

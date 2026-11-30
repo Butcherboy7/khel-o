@@ -14,6 +14,7 @@ export type AnalyticsEventType =
   | 'location_shared'
   | 'city_selected'
   | 'notify_me'
+  | 'lead_slot_open'
   | 'google_signin_failed'
   | 'checkout_login_shown'
   | 'payment_opened'

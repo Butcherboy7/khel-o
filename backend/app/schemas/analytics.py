@@ -23,6 +23,7 @@ class AnalyticsEventType(str, Enum):
     LOCATION_SHARED = "location_shared"
     CITY_SELECTED = "city_selected"
     NOTIFY_ME = "notify_me"
+    LEAD_SLOT_OPEN = "lead_slot_open"
     GOOGLE_SIGNIN_FAILED = "google_signin_failed"
     # Checkout, after "Book": where a paid session is won or lost.
     CHECKOUT_LOGIN_SHOWN = "checkout_login_shown"

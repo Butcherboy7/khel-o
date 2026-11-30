@@ -21,6 +21,7 @@ import { recordJoin } from '@/lib/communityJoin';
 import { COMMUNITY_MEMBERS_FLOOR, COMMUNITY_URL } from '@/lib/challenge';
 import { useLocationStore } from '@/store/locationStore';
 import { CafeCard } from '@/components/customer/CafeCard';
+import { cafePath } from '@/lib/api/cafes';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
 import { KonamiEgg } from '@/components/customer/KonamiEgg';
 import { HomeTabRow, DropsPanel, DropSpotlight, ChallengesPanel, CommunityPanel, type HomeTab } from '@/components/customer/HomeTabs';
@@ -369,6 +370,17 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
     sortedCafes.sort((a, b) => distanceOf(a) - distanceOf(b));
   }
 
+  // Booking soon cafés with no photo yet stay off the main grid (a card with only a placeholder looks
+  // unfinished). They wait in a "Show more" list grouped by city, and join the grid once a photo is added.
+  // A search shows everything so a café someone types is never hidden.
+  const isPending = (c: CafeListItem) => c.isLeadListing && (c.photos?.length ?? 0) === 0;
+  const pendingCafes = searchQuery ? [] : sortedCafes.filter(isPending);
+  const gridCafes = searchQuery ? sortedCafes : sortedCafes.filter((c) => !isPending(c));
+  const pendingByCity = pendingCafes.reduce<Record<string, CafeListItem[]>>((acc, c) => {
+    (acc[c.city] ||= []).push(c);
+    return acc;
+  }, {});
+
   // A filter that cannot return anything should not be on screen (22
   // researched cafés carry no confirmed hours or prices yet).
   const facets = {
@@ -705,9 +717,9 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
             truncating café names and city labels. */}
         {/* Card names are h3s; this keeps the heading outline h1 → h2 → h3. */}
         <h2 className="sr-only">Places to play</h2>
-        {!isLoading && !isError && sortedCafes.length > 0 && (
+        {!isLoading && !isError && gridCafes.length > 0 && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {sortedCafes.map((cafe, i) => (
+            {gridCafes.map((cafe, i) => (
               // On a phone the list is a long scroll; past the first few cards
               // the rest wait behind one button. Wider screens show everything.
               <div key={cafe.id} className={!showAllOnPhone && i >= PHONE_CARD_LIMIT ? 'hidden sm:block sm:h-full' : 'h-full'}>
@@ -716,14 +728,41 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
             ))}
           </div>
         )}
-        {!isLoading && !isError && !showAllOnPhone && sortedCafes.length > PHONE_CARD_LIMIT && (
+        {!isLoading && !isError && !showAllOnPhone && gridCafes.length > PHONE_CARD_LIMIT && (
           <button
             type="button"
             onClick={() => setShowAllOnPhone(true)}
             className="mt-3 min-h-[44px] w-full rounded-xl border border-border bg-card text-caption font-semibold text-text-primary sm:hidden"
           >
-            Show {sortedCafes.length - PHONE_CARD_LIMIT} more
+            Show {gridCafes.length - PHONE_CARD_LIMIT} more
           </button>
+        )}
+        {!isLoading && !isError && pendingCafes.length > 0 && (
+          // A closed <details> keeps every link in the HTML for search engines.
+          <details open={gridCafes.length === 0} className="group mt-4 rounded-2xl border border-border bg-card">
+            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 px-4 text-body font-semibold text-text-primary [&::-webkit-details-marker]:hidden">
+              <span>More cafés coming soon <span className="text-text-secondary">({pendingCafes.length})</span></span>
+              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="flex flex-col gap-4 px-4 pb-4">
+              <p className="text-caption text-text-secondary">We list these from research. Photos and booking are coming. Vote for one, or ask us to check a slot.</p>
+              {Object.entries(pendingByCity).map(([city, list]) => (
+                <div key={city}>
+                  <h3 className="mb-1 text-caption font-bold uppercase tracking-wide text-text-secondary">{city} · {list.length}</h3>
+                  <ul className="divide-y divide-border">
+                    {list.map((c) => (
+                      <li key={c.id}>
+                        <Link href={cafePath(c)} className="flex min-h-[44px] items-center justify-between gap-3 py-2 text-body text-text-primary">
+                          <span className="min-w-0 truncate font-semibold">{c.name}{c.addressLine2 ? <span className="font-normal text-text-secondary"> · {c.addressLine2}</span> : null}</span>
+                          <span className="flex-none rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-secondary">Booking soon</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </details>
         )}
       </section>
 

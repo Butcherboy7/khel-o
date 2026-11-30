@@ -1,0 +1,1442 @@
+[
+ {
+  "name": "Simply Gaming (Andheri West)",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Andheri West",
+  "address": "314, Crystal Point Mall, above Star Bazaar/Zudio, near DN Nagar Metro, Link Road, Andheri West, Mumbai 400058",
+  "pincode": "400058",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1306736,72.8309601",
+  "lat": 19.1306736,
+  "lng": 72.8309601,
+  "phone": "+919987794974",
+  "phone_source": "https://www.simplygaming.in/cart",
+  "instagram": "simplygaming.in",
+  "ig_followers": 13300,
+  "website": "https://www.simplygaming.in",
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": 1,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": 100,
+  "price_per_hour_max": 180,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "unconfirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram reels 1 week and 4 weeks ago (Nov 2026 Google results); simplygaming.in guide dated 17 Nov 2026; Google 4.9 (1,641 reviews)",
+  "sources": [
+   "https://www.simplygaming.in",
+   "https://www.google.com/search?q=Simply+Gaming+Crystal+Point+Andheri+West"
+  ],
+  "notes": "2nd phone +917738379444 (Google). GTA 6 confirmed by own Instagram reel (Hindi: GTA 6 available at Andheri and Kandivali, book a slot). Valorant only mentioned in customer reviews. Also Kandivali West branch: GP23 Raghuleela Mall. Racing sims, VR, Xbox, Switch. Also sells consoles. Price range from gamingnation.",
+  "maps_rating": 4.9,
+  "maps_reviews": 1641
+ },
+ {
+  "name": "Next Level Gaming Juhu",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Juhu",
+  "address": "Bus Depot, Shiv Kunj, Bhaktivedant Swami Marg, near JVPD, Juhu, Mumbai 400049",
+  "pincode": "400049",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1162784,72.8284335",
+  "lat": 19.1162784,
+  "lng": 72.8284335,
+  "phone": "+919083556008",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": "00:00",
+  "closes": "24:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 120,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked | Google Maps 4.8 stars, 1561 reviews, not marked closed",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. Flagship; 24x7 per Knocksense/gamingnation; Yappe 4.8 (1,506 reviews) but shown reviews old. VR + racing sims.",
+  "maps_rating": 4.8,
+  "maps_reviews": 1561
+ },
+ {
+  "name": "Next Level Gaming Goregaon West",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Goregaon West",
+  "address": "34, 2nd floor, A-wing, Kiran Industrial Estate, Rambagh, MG Road, Goregaon West, Mumbai 400062",
+  "pincode": "400062",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1638174,72.8434953",
+  "lat": 19.1638174,
+  "lng": 72.8434953,
+  "phone": "+918108738655",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked | Google Maps 4.5 stars, 713 reviews, not marked closed",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. Google: 4.5 (713 reviews), open 24 hours; Instagram post for this branch ~1 year ago.",
+  "maps_rating": 4.5,
+  "maps_reviews": 713
+ },
+ {
+  "name": "Next Level Gaming Bandra",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Bandra",
+  "address": "Upper Basement, Link Corner Mall, 33rd Rd, Bandra West, Mumbai 400050",
+  "pincode": "400050",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0657062,72.8331359",
+  "lat": 19.0657062,
+  "lng": 72.8331359,
+  "phone": "+918591279971",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked | Google Maps shows PERMANENTLY CLOSED (Nov 2026)",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. Gamingnation: 12:00-00:00, Rs120-180/hr.",
+  "maps_rating": 4.7,
+  "maps_reviews": 123
+ },
+ {
+  "name": "Next Level Gaming Vile Parle (Irla)",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Vile Parle (Irla)",
+  "address": "1st Floor, Prime Mall, Shop F-1, Soty Road, Vile Parle West, Mumbai 400056",
+  "pincode": "400056",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0969629,72.8505354",
+  "lat": 19.0969629,
+  "lng": 72.8505354,
+  "phone": "+918108848020",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked | Google Maps 4.9 stars, 121 reviews, not marked closed",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. ",
+  "maps_rating": 4.9,
+  "maps_reviews": 121
+ },
+ {
+  "name": "Next Level Gaming Vile Parle East",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Vile Parle East",
+  "address": "First Floor, Sharda Bhavan A wing 7 & 8, Nanda Patkar Road, Vile Parle East, Mumbai 400057",
+  "pincode": "400057",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919082398595",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. "
+ },
+ {
+  "name": "Next Level Gaming Sion",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Sion",
+  "address": "Sion Bhagini Samaj, Plot 6/A, Road No 24, Sion West, Mumbai 400022",
+  "pincode": "400022",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0433109,72.8616108",
+  "lat": 19.0433109,
+  "lng": 72.8616108,
+  "phone": "+917021270159",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked | Google Maps 4.8 stars, 126 reviews, not marked closed",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. ",
+  "maps_rating": 4.8,
+  "maps_reviews": 126
+ },
+ {
+  "name": "Next Level Gaming Airoli",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "Airoli",
+  "address": "Shop No. 4, Mahavir Plaza, Sector-19, Airoli, Navi Mumbai 400708",
+  "pincode": "400708",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918451049009",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. "
+ },
+ {
+  "name": "Next Level Gaming Mira Road",
+  "city": "Thane",
+  "state": "Maharashtra",
+  "area": "Mira Road",
+  "address": "Mafia Gaming Studio, Vinay Nagar, Mira Road East 401107",
+  "pincode": "401107",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919821529728",
+  "phone_source": "https://www.next-level.gg",
+  "instagram": "next.level.cafe",
+  "ig_followers": null,
+  "website": "https://www.next-level.gg",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Branch listed on chain's own site; Instagram next.level.cafe live; per-branch recency not checked",
+  "sources": [
+   "https://www.next-level.gg"
+  ],
+  "notes": "Multi-branch chain (12 outlets incl. Nashik/Nagpur/Delhi); one shared Instagram, pitch as one account. Site labels it 'Mira Road, Thane'."
+ },
+ {
+  "name": "Score Gaming Lounge",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Chandivali / Marol, Andheri East",
+  "address": "Rooftop, Marwah House, Krishanlal Marwah Marg, Marol/Chandivali, Andheri East, Mumbai 400072",
+  "pincode": "400072",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.111316,72.8862468",
+  "lat": 19.111316,
+  "lng": 72.8862468,
+  "phone": "+917710087260",
+  "phone_source": "https://score.marwah.in",
+  "instagram": "score_gaminglounge",
+  "ig_followers": 680,
+  "website": "https://score.marwah.in",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": null,
+     "count": 16
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Justdial 4.3 (87 reviews); official site live; no dated recent post seen",
+  "sources": [
+   "https://score.marwah.in",
+   "https://marwahsports.com/sgl",
+   "https://www.google.com/search?q=Score+Gaming+Lounge+Chandivali+Andheri+East"
+  ],
+  "notes": "Run by Marwah Sports. '16 gaming PCs' from Google AI overview, unverified. Hours conflict: 24x7 (own site) vs 11:00-23:00 (gamingnation). Streaming booths, racing sim, PS5. Follower count '680+' from Google snippet.",
+  "maps_rating": 4.3,
+  "maps_reviews": 97
+ },
+ {
+  "name": "Game Craft",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Andheri West (DN Nagar)",
+  "address": "C/3-201, Sai Kanwal Complex, near DN Nagar Metro exit 6, opp Westside, Indira Nagar, Andheri West, Mumbai 400053",
+  "pincode": "400053",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1278294,72.8291873",
+  "lat": 19.1278294,
+  "lng": 72.8291873,
+  "phone": "+917208782027",
+  "phone_source": "https://gamecraft.in",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://gamecraft.in",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 4060",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "confirmed",
+   "valorant": "confirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google 4.9 (524 reviews); creators' Instagram reels Mar and Apr 2026; Gamehood blog 31 Oct 2026 lists it; own site live | Google Maps 4.9 stars, 524 reviews, not marked closed",
+  "sources": [
+   "https://gamecraft.in",
+   "https://gamecraft.in/contact",
+   "https://www.google.com/search?q=GameCraft+Gaming+Cafe+Andheri+West+DN+Nagar"
+  ],
+  "notes": "Open 24h per Google. Own site lists Valorant, Dota 2, GTA V, PUBG. Entry roughly Rs60-200. Own Instagram handle not found.",
+  "maps_rating": 4.9,
+  "maps_reviews": 524
+ },
+ {
+  "name": "Bombay Gaming Co. (Ghatkopar)",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Ghatkopar East (Garodia Nagar)",
+  "address": "Basement 1, Garodia Shopping Centre, Garodia Nagar, Ghatkopar East, Mumbai 400077",
+  "pincode": "400077",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0742709,72.908231",
+  "lat": 19.0742709,
+  "lng": 72.908231,
+  "phone": "+917977949455",
+  "phone_source": "https://www.instagram.com/bombaygamingco._/ (bio) and Google listing",
+  "instagram": "bombaygamingco._",
+  "ig_followers": 3500,
+  "website": null,
+  "opens": "10:00",
+  "closes": "03:30",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram reels '5 days ago' and '1 month ago' in Google results (Nov 2026); Google 4.7 (99 reviews)",
+  "sources": [
+   "https://www.google.com/search?q=Bombay+Gaming+Co+Mumbai+gaming+lounge",
+   "https://www.district.in/events/bombay-gaming-co-2026-buy-tickets"
+  ],
+  "notes": "PCs, PS5, pool table, live screenings, cafe; promo from Rs50/hr. Fri-Sat until 6 AM. Instagram handle ends with underscore.",
+  "maps_rating": 4.7,
+  "maps_reviews": 99
+ },
+ {
+  "name": "Bombay Gaming Co. (Mulund)",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Mulund West",
+  "address": "Unit 130, 1st Floor, Avior Nirmal Galaxy, LBS Marg, Mulund West, Mumbai 400080",
+  "pincode": "400080",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1723663,72.941154",
+  "lat": 19.1723663,
+  "lng": 72.941154,
+  "phone": "+917738078777",
+  "phone_source": "https://www.instagram.com/bombaygamingco._/ (bio)",
+  "instagram": "bombaygamingco._",
+  "ig_followers": 3500,
+  "website": null,
+  "opens": "10:00",
+  "closes": "04:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram 'WE ARE OPEN, Mulund doors' reel ~1 month ago; reel 3 weeks ago; Google 4.9 (27 reviews)",
+  "sources": [
+   "https://www.google.com/search?q=Bombay+Gaming+Co+Mumbai+gaming+lounge"
+  ],
+  "notes": "New branch (300Hz PCs, PS5, racing sim, pool). Shares Instagram with Ghatkopar branch.",
+  "maps_rating": 4.9,
+  "maps_reviews": 27
+ },
+ {
+  "name": "Escape Gaming Co.",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Bandra West",
+  "address": "3rd Floor, 304/306/307, Bandra Commercial Wing, Sayba Emerald Building, Station Road, near Bandra Bus Depot, Bandra, Mumbai 400050",
+  "pincode": "400050",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0545657,72.8393714",
+  "lat": 19.0545657,
+  "lng": 72.8393714,
+  "phone": "+917304087448",
+  "phone_source": "https://www.instagram.com/escape.gaming.co/ (post captions Aug-Oct 2026)",
+  "instagram": "escape.gaming.co",
+  "ig_followers": 173,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": true,
+   "sim_racing": true
+  },
+  "price_per_hour_min": 120,
+  "price_per_hour_max": 399,
+  "games": {
+   "gta6": "confirmed",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram posts 29 Oct 2026, 23 Aug 2026, 'one week ago'",
+  "sources": [
+   "https://www.google.com/search?q=Escape+Gaming+Co+Bandra+phone+instagram",
+   "https://www.district.in/events/escape-zone-gaming-jan-2026-buy-tickets"
+  ],
+  "notes": "Other numbers in captions: +919167862341 (bookings), 9769464603. PC from Rs120/hr, PS5 Rs249/hr, sim Rs399/hr, VR. GTA VI slots advertised (Rs220-999) per Google summary of own Instagram. Instagram-only, no website.",
+  "maps_rating": 4.8,
+  "maps_reviews": 79
+ },
+ {
+  "name": "Hot Box - The Gaming Lounge",
+  "city": "Thane",
+  "state": "Maharashtra",
+  "area": "Hiranandani Estate, Thane West",
+  "address": "Shop No. 128, Arcadia, Hiranandani Estate, Thane West",
+  "pincode": "400607",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.2539374,72.982516",
+  "lat": 19.2539374,
+  "lng": 72.982516,
+  "phone": "+918652571667",
+  "phone_source": "https://www.instagram.com/hotbox_thegaminglounge/ (bio, PS Lounge line)",
+  "instagram": "hotbox_thegaminglounge",
+  "ig_followers": 941,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram profile snippet dated 19 Nov 2026 (270 posts)",
+  "sources": [
+   "https://www.google.com/search?q=Hotbox+The+Gaming+Lounge+Thane+phone+instagram"
+  ],
+  "notes": "Older posts quote Rs120/hr, 11AM-11PM; pricing unverified.",
+  "maps_rating": 4.5,
+  "maps_reviews": 79
+ },
+ {
+  "name": "YOLO Esports Cafe (new location)",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "Navi Mumbai (new home, area unconfirmed)",
+  "address": null,
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918169913338",
+  "phone_source": "https://www.instagram.com/yoloesportscafe/",
+  "instagram": "yoloesportscafe",
+  "ig_followers": 330,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "unconfirmed",
+   "gta5": "no_info",
+   "valorant": "confirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram post 19 Sep 2026 'upgraded YOLO Esports Cafe'; bio says 'YOLO just got a new home'",
+  "sources": [
+   "https://www.google.com/search?q=YOLO+Gaming+Cafe+Seawoods+Navi+Mumbai+phone+instagram",
+   "https://www.district.in/events/yolo-esports-cafe-navi-mumbai-2025-buy-tickets"
+  ],
+  "notes": "360Hz PCs + PS5 on 60-inch. Valorant hashtag on own post; bio has 'GTA VI drops at midnight, we drop the price' (price promo; GTA VI presence unconfirmed). New address not found; old Seawoods Sector 38 site is marked permanently closed."
+ },
+ {
+  "name": "YOLO Gaming Cafe (Seawoods, old site)",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "Seawoods",
+  "address": "Plot No. 20, Shop 8 & 9, Seawoods West, Sector 38, Seawoods 400706",
+  "pincode": "400706",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Google lists old Plot 20 site as permanently closed; operator moved (see YOLO Esports Cafe)",
+  "sources": [
+   "https://www.google.com/search?q=YOLO+Gaming+Cafe+Seawoods+Navi+Mumbai+phone+instagram"
+  ],
+  "notes": "Do not re-add; successor is YOLO Esports Cafe."
+ },
+ {
+  "name": "Base1 Gaming & Esports Cafe",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "Kharghar Sector 7",
+  "address": "Shop No. 13, Simran Residency Road, Sector 7, Kharghar 410210 (next to Zohra Restaurant)",
+  "pincode": "410210",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+917977892962",
+  "phone_source": "https://www.justdial.com/Navi-Mumbai/Base1-Gaming",
+  "instagram": "base1gaming",
+  "ig_followers": 174,
+  "website": "https://base1gaming.com",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Google AI overview: listed as permanently closed; website shows no information",
+  "sources": [
+   "https://www.google.com/search?q=Base1+Gaming+Esports+Cafe+Kharghar"
+  ],
+  "notes": "Closed per Google; do not re-add."
+ },
+ {
+  "name": "GLITCH E-Sports",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "CBD Belapur",
+  "address": "Shop No. 67, Kukreja Plaza, Sector 11, CBD Belapur, Navi Mumbai",
+  "pincode": "400614",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0146257,73.0396847",
+  "lat": 19.0146257,
+  "lng": 73.0396847,
+  "phone": "+917777066982",
+  "phone_source": "https://www.instagram.com/glitch.nm/ (bio) and Google Maps listing",
+  "instagram": "glitch.nm",
+  "ig_followers": 1041,
+  "website": null,
+  "opens": "10:30",
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram posts '1 week ago'; Google 4.8 (167); Justdial 4.8 (168)",
+  "sources": [
+   "https://www.google.com/search?q=Glitch+Esports+Gaming+Cafe+CBD+Belapur+instagram+phone"
+  ],
+  "notes": "PS5 + PC (144Hz); daytime PC promo from Rs49/hr. Captions also list numbers 8355847794 and 9653687149 - ignored.",
+  "maps_rating": 4.8,
+  "maps_reviews": 167
+ },
+ {
+  "name": "The Gaming Cafe (TGC)",
+  "city": "Thane",
+  "state": "Maharashtra",
+  "area": "Brahmand, Ghodbunder Road, Thane West",
+  "address": "Shop No. 37, Swastik Palm Society, Brahmand Complex, Brahmand Hiranandani Link Road, Ghodbunder Road, Thane West 400607",
+  "pincode": "400607",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919136212670",
+  "phone_source": "https://www.instagram.com/the.gamingcafe/ (bio) and Justdial",
+  "instagram": "the.gamingcafe",
+  "ig_followers": 320,
+  "website": null,
+  "opens": "12:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Justdial 4.7 (83); last dated Instagram post seen ~1 year ago",
+  "sources": [
+   "https://www.google.com/search?q=The+Gaming+Cafe+Brahmand+Ghodbunder+Road+Thane+phone"
+  ],
+  "notes": "Second line +919769271905. Also rents PS5. Rs70-120/hr per gamingnation."
+ },
+ {
+  "name": "Pacific Gaming (Kandivali)",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Kandivali West",
+  "address": "Shop No 26, 1st Floor, X Central Mall, Boraspada Rd, Mahavir Nagar, Kandivali West, Mumbai 400067",
+  "pincode": "400067",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.2134958,72.8416061",
+  "lat": 19.2134958,
+  "lng": 72.8416061,
+  "phone": "+918928162002",
+  "phone_source": "https://www.instagram.com/gaming.pacific/ (bio)",
+  "instagram": "gaming.pacific",
+  "ig_followers": 580,
+  "website": null,
+  "opens": "11:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google 4.5 (363 reviews); latest Instagram post seen ~7 months ago | Google Maps 4.5 stars, 363 reviews, not marked closed",
+  "sources": [
+   "https://www.google.com/search?q=Pacific+Gaming+Cafe+Kandivali+Borivali+phone+instagram"
+  ],
+  "notes": "Sunday until 23:00. Shares Instagram with Borivali branch.",
+  "maps_rating": 4.5,
+  "maps_reviews": 363
+ },
+ {
+  "name": "Pacific Gaming (Borivali)",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Borivali West",
+  "address": "3rd Floor, Ajanta Estate, Bhaji Market Road, Sundar Nagar, Borivali West, Mumbai 400092",
+  "pincode": "400092",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918169797920",
+  "phone_source": "https://www.instagram.com/gaming.pacific/ (bio)",
+  "instagram": "gaming.pacific",
+  "ig_followers": 580,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Shared Instagram; Borivali post ~9 months ago",
+  "sources": [
+   "https://www.google.com/search?q=Pacific+Gaming+Cafe+Kandivali+Borivali+phone+instagram"
+  ],
+  "notes": null
+ },
+ {
+  "name": "Aim Gaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Nana Chowk, Grant Road / Gamdevi",
+  "address": "Basement, Auto Commerce House, Nana Chowk, next to Kennedy Bridge, Jyoti Studio Compound, Gamdevi, Mumbai 400007",
+  "pincode": "400007",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=18.9598827,72.8137831",
+  "lat": 18.9598827,
+  "lng": 72.8137831,
+  "phone": "+918591163040",
+  "phone_source": "Google Maps listing (Nov 2026)",
+  "instagram": "aimgamingcafe",
+  "ig_followers": 2272,
+  "website": "https://aimgamingcafe.com",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "RTX 30 series (3060-4070 per guides)",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "unconfirmed",
+   "gta5": "unconfirmed",
+   "valorant": "unconfirmed"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram 233 posts, bio live (profile loaded); gamingnation review updated 17 Oct 2026; District 4.4 (334 Google reviews) | Google Maps 4.4 stars, 341 reviews, not marked closed",
+  "sources": [
+   "https://www.instagram.com/aimgamingcafe/",
+   "https://gamingnation.in/aim-gaming-cafe-mumbai-review/",
+   "https://www.district.in/events/pc-gaming-2025-buy-tickets"
+  ],
+  "notes": "Phone: only an IndiaMART proxy line found (+918044566750 ext 1563), not used. Facebook facebook.com/aimgamingmumbai. 24h, pool/snooker, PS5 Rs150/hr, PC from Rs100/hr, night pass Rs1000. aimgamingcafe.com did not load for me.",
+  "maps_rating": 4.4,
+  "maps_reviews": 341
+ },
+ {
+  "name": "Retaliate Gaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Goregaon West",
+  "address": "First floor, back side, 2/16, Mahatma Gandhi Rd, Unnat Nagar III, Goregaon West, Mumbai 400104",
+  "pincode": "400104",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918850211659",
+  "phone_source": "https://yappe.in/maharashtra/mumbai/retaliate-gaming-cafe/1360439",
+  "instagram": "retaliate_gaming",
+  "ig_followers": null,
+  "website": null,
+  "opens": "09:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe: 4.8 (125), newest reviews ~42 months old; hours updated Jan 2026",
+  "sources": [
+   "https://yappe.in/maharashtra/mumbai/retaliate-gaming-cafe/1360439"
+  ],
+  "notes": "IG follower count not read. Same lane/building as Circle Gaming Cafe (MG Road, Unnat Nagar III) - possible rebrand/duplicate; unchecked."
+ },
+ {
+  "name": "Circle Gaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Goregaon West",
+  "address": "Division 3 / 2/16, Mahatma Gandhi Rd, opposite Nutan Dal Mill, Unnat Nagar III, Goregaon West 400104",
+  "pincode": "400104",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1632781,72.8413953",
+  "lat": 19.1632781,
+  "lng": 72.8413953,
+  "phone": null,
+  "phone_source": null,
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "10:00",
+  "closes": "01:00",
+  "rigs": {
+   "pcs": [
+    {
+     "gpu": "GTX 1660 Ti / RTX 3060 / RTX 3080 (Bronze/Silver/Gold tiers)",
+     "count": null
+    }
+   ],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": 70,
+  "price_per_hour_max": 200,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Justdial 4.5 (716), 'open 24 hrs'; Google Maps entry has only 1 review",
+  "sources": [
+   "https://gamingnation.in/best-gaming-cafe-in-mumbai",
+   "https://www.google.com/search?q=Circle+Gaming+Cafe+Goregaon+West+phone+instagram"
+  ],
+  "notes": "No published phone or own Instagram found. Possible duplicate of Retaliate address. Hours conflict: 10-1 (gamingnation) vs 24h (Justdial).",
+  "maps_rating": 5.0,
+  "maps_reviews": 1
+ },
+ {
+  "name": "NexArc Gaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Goregaon West (near Inorbit Mall)",
+  "address": "Near Inorbit Mall, Goregaon West",
+  "pincode": "400104",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1737384,72.8397131",
+  "lat": 19.1737384,
+  "lng": 72.8397131,
+  "phone": "+918779487787",
+  "phone_source": "Instagram reel caption 9 Sep 2026 (seen via Google results)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Instagram reel 9 Sep 2026",
+  "sources": [
+   "https://www.google.com/search?q=Circle+Gaming+Cafe+Goregaon+West+phone+instagram"
+  ],
+  "notes": "Open 24/7; PC Rs99/hr promo. Handle not captured. Other number in caption: +917710010105.",
+  "maps_rating": 4.8,
+  "maps_reviews": 26
+ },
+ {
+  "name": "Unigaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Goregaon West",
+  "address": "20, Ground Floor, Topiwala Centre Mall, Goregaon West, Mumbai 400104",
+  "pincode": "400104",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.1640502,72.8478938",
+  "lat": 19.1640502,
+  "lng": 72.8478938,
+  "phone": "+918169063977",
+  "phone_source": "https://www.instagram.com/unigaming_cafe/ (bio snippet)",
+  "instagram": "unigaming_cafe",
+  "ig_followers": 510,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Instagram bio live; no dated post seen",
+  "sources": [
+   "https://www.google.com/search?q=Circle+Gaming+Cafe+Goregaon+West+phone+instagram"
+  ],
+  "notes": null,
+  "maps_rating": 4.8,
+  "maps_reviews": 47
+ },
+ {
+  "name": "Vortex Gaming (New Panvel)",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "New Panvel East",
+  "address": "1st Floor, Pragati Ornate, Shop 5-6, Sector 10, New Panvel East",
+  "pincode": "410206",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0016432,73.1256446",
+  "lat": 19.0016432,
+  "lng": 73.1256446,
+  "phone": "+918369510314",
+  "phone_source": "https://www.instagram.com/gamingatvortex/",
+  "instagram": "gamingatvortex",
+  "ig_followers": 460,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Instagram post 16 Jan 2026; reels 8-11 months old",
+  "sources": [
+   "https://www.google.com/search?q=Vortex+Gaming+Lounge+Thane+phone+instagram"
+  ],
+  "notes": "PC, console, driving sim, pool/snooker. No Thane Vortex Gaming Lounge found (vortexgaminglounge.in is Pune).",
+  "maps_rating": 4.8,
+  "maps_reviews": 36
+ },
+ {
+  "name": "Gamers Tech Republic",
+  "city": "Thane",
+  "state": "Maharashtra",
+  "area": "Brahmand, Thane West",
+  "address": "703 C-1, Brahmand Phase 4, opp Orchids International School, Azad Nagar, Thane West",
+  "pincode": "400607",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.2421572,72.9821949",
+  "lat": 19.2421572,
+  "lng": 72.9821949,
+  "phone": "+919920426377",
+  "phone_source": "Google Maps listing (Google search results)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "10:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google Maps listing 4.5 (207 reviews) | Google Maps 4.5 stars, 207 reviews, not marked closed",
+  "sources": [
+   "https://www.google.com/search?q=The+Gaming+Cafe+Brahmand+Ghodbunder+Road+Thane+phone"
+  ],
+  "notes": null,
+  "maps_rating": 4.5,
+  "maps_reviews": 207
+ },
+ {
+  "name": "FABX Gaming Lounge",
+  "city": "Thane",
+  "state": "Maharashtra",
+  "area": "Patlipada, Thane West",
+  "address": "Office No. 214, 2nd Floor, STG Signature Residency, Patlipada, Hiranandani Estate Road, Thane West",
+  "pincode": "400607",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.2469273,72.9765351",
+  "lat": 19.2469273,
+  "lng": 72.9765351,
+  "phone": "+919769955922",
+  "phone_source": "Google Maps listing (Google search results)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "08:00",
+  "closes": "22:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Google Maps 5.0 (32 reviews)",
+  "sources": [
+   "https://www.google.com/search?q=The+Gaming+Cafe+Brahmand+Ghodbunder+Road+Thane+phone"
+  ],
+  "notes": null,
+  "maps_rating": 5.0,
+  "maps_reviews": 32
+ },
+ {
+  "name": "Vertigo Esports Gaming",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "CBD Belapur",
+  "address": "Shop No. 31, CBD Belapur, Navi Mumbai",
+  "pincode": "400614",
+  "maps_url": "https://www.google.com/maps/search/?api=1&query=19.0303787,73.0429496",
+  "lat": 19.0303787,
+  "lng": 73.0429496,
+  "phone": "+918879400614",
+  "phone_source": "Google Maps listing (Google search results)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "09:00",
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_verified",
+  "status_evidence": "Google Maps 4.3 (281 reviews) | Google Maps 4.3 stars, 281 reviews, not marked closed",
+  "sources": [
+   "https://www.google.com/search?q=Glitch+Esports+Gaming+Cafe+CBD+Belapur+instagram+phone"
+  ],
+  "notes": null,
+  "maps_rating": 4.3,
+  "maps_reviews": 281
+ },
+ {
+  "name": "Zeroping Esports Cafe",
+  "city": "Navi Mumbai",
+  "state": "Maharashtra",
+  "area": "Navi Mumbai (Belapur-area listing)",
+  "address": "Shop no. 12, Tharwani Heritage",
+  "pincode": null,
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+918657302426",
+  "phone_source": "Google Maps listing (Google search results)",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "00:00",
+  "closes": "24:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "open_unverified",
+  "status_evidence": "Google Maps 5.0 (104 reviews), open 24h",
+  "sources": [
+   "https://www.google.com/search?q=Glitch+Esports+Gaming+Cafe+CBD+Belapur+instagram+phone"
+  ],
+  "notes": "Exact area inferred from search context; verify."
+ },
+ {
+  "name": "The Chums Gaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Marol, Andheri East",
+  "address": "Shop No. 18, Premavati Anand Chawl, Military Rd, Marol, Andheri East 400059",
+  "pincode": "400059",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919167519763",
+  "phone_source": "https://yappe.in/maharashtra/mumbai/the-chums-cafe/2036747",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": "11:00",
+  "closes": "23:00",
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe 4.4 (155); newest shown reviews 36+ months old",
+  "sources": [
+   "https://yappe.in/maharashtra/mumbai/the-chums-cafe/2036747"
+  ],
+  "notes": null
+ },
+ {
+  "name": "Ozone Gaming Cafe",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Borivali East",
+  "address": "Shop No.1-2, Gomati, Green View Complex, S.D. Road, Borivali East 400066",
+  "pincode": "400066",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919987618761",
+  "phone_source": "https://yappe.in/maharashtra/mumbai/ozone-gaming-cafe/1360195",
+  "instagram": null,
+  "ig_followers": null,
+  "website": "https://ozone-cafe.business.site",
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "unclear",
+  "status_evidence": "Yappe 4.6 (263); hours data Jan 2024; reviews ~38 months old",
+  "sources": [
+   "https://yappe.in/maharashtra/mumbai/ozone-gaming-cafe/1360195"
+  ],
+  "notes": null
+ },
+ {
+  "name": "District 13 The Gaming Zone",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "area": "Goregaon West",
+  "address": "Shop 20/E-wing, Sumit Samarth Arcade, Aarey Rd, Jawahar Nagar, Goregaon West 400104",
+  "pincode": "400104",
+  "maps_url": null,
+  "lat": null,
+  "lng": null,
+  "phone": "+919004175707",
+  "phone_source": "https://yappe.in/maharashtra/mumbai/district-13-the-gaming-zone/1360607",
+  "instagram": null,
+  "ig_followers": null,
+  "website": null,
+  "opens": null,
+  "closes": null,
+  "rigs": {
+   "pcs": [],
+   "ps5": null,
+   "ps4": null,
+   "xbox": null,
+   "vr": null,
+   "sim_racing": null
+  },
+  "price_per_hour_min": null,
+  "price_per_hour_max": null,
+  "games": {
+   "gta6": "no_info",
+   "gta5": "no_info",
+   "valorant": "no_info"
+  },
+  "status": "closed",
+  "status_evidence": "Yappe: 'This place is closed!'; reviews 62+ months old",
+  "sources": [
+   "https://yappe.in/maharashtra/mumbai/district-13-the-gaming-zone/1360607"
+  ],
+  "notes": null
+ }
+]

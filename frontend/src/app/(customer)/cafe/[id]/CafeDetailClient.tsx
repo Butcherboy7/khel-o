@@ -32,6 +32,7 @@ import { listBookings } from '@/lib/api/bookings';
 import { getWaitlistStatus, joinWaitlist, leaveWaitlist, type UnlockedBadge } from '@/lib/api/waitlist';
 import { HelperEmblem, HELPER_BADGE_COPY } from '@/components/customer/HelperEmblem';
 import { NotifyMeSheet, type NotifyStep } from '@/components/customer/NotifyMeSheet';
+import { LeadSlotSheet } from '@/components/customer/LeadSlotSheet';
 import { OwnerIntroForm } from '@/components/customer/OwnerIntroForm';
 import { queryKeys } from '@/hooks/queries/keys';
 import { BottomSheet, Button, Skeleton, ErrorState } from '@/components/ui';
@@ -175,6 +176,9 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
   const waitlistGoal = waitlist?.goal ?? 30;
   const [isJoining, setIsJoining] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
+  // Booking soon café: "Check a slot for me" (we phone the café). tier = the setup the player tapped, if any.
+  const [slotOpen, setSlotOpen] = useState(false);
+  const [slotTier, setSlotTier] = useState<{ id: string; name: string; pricePerHour: number } | null>(null);
   const [notifyStep, setNotifyStep] = useState<NotifyStep>('signin');
   const [shareCopied, setShareCopied] = useState(false);
   const [ownerIntroOpen, setOwnerIntroOpen] = useState(false);
@@ -238,6 +242,17 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
   );
 
   const joinFromSheet = useCallback(() => castVote('google'), [castVote]);
+
+  // Asking for a slot needs an account (we message them the answer). Signed-out players sign in and come straight back.
+  const openSlotSheet = (tier: { id: string; name: string; pricePerHour: number } | null = null) => {
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    fireAnalyticsEvent('lead_slot_open', { cafeId, metadata: { tier: tier?.name ?? null } });
+    setSlotTier(tier);
+    setSlotOpen(true);
+  };
 
   const handleNotifyMe = async () => {
     if (isJoining) return;
@@ -570,6 +585,24 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           booking page with an identical set of cards. Rows, not a grid of
           cards: a list scans in one pass regardless of how many tiers a
           café lists, where a 3-up grid starts wrapping awkwardly past three. */}
+      {isLead && gamingTiers.length === 0 && activityTiers.length === 0 && (
+        <section className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-heading text-h3 text-text-primary">Want to play here?</h2>
+            <p className="text-caption text-text-secondary">
+              We haven&apos;t confirmed {cafe.name}&apos;s setups yet. Tell us what you want to play and when, and we&apos;ll ask them.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openSlotSheet(null)}
+            className="btn-depth inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-primary px-6 py-3 font-heading text-btn font-semibold text-white"
+          >
+            Check a slot for me
+          </button>
+        </section>
+      )}
+
       {(gamingTiers.length > 0 || activityTiers.length > 0) && (
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-0.5">
@@ -578,7 +611,9 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           </h2>
           <p className="text-caption text-text-secondary">
             {isLead
-              ? 'Approx prices from our research. Online booking opens once they join KHEL-O.'
+              ? cafe.leadRigsConfirmedAt
+                ? `Confirmed with the café on ${new Date(cafe.leadRigsConfirmedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}. Tap one and we'll check if it's free.`
+                : 'Approx prices from our research. Tap one and we’ll ask the café if it’s free.'
               : 'Price per hour. Tap one to pick your time.'}
           </p>
           {!isLead && gta6Cfg?.enabled && gamingTiers.some((t) => t.runsGta6) && (
@@ -619,7 +654,13 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                       isLead ? 'border-border' : isSelected ? 'border-primary shadow-card transition-all active:scale-[0.99]' : 'border-border hover:bg-surface transition-all active:scale-[0.99]'
                     }`}
                   >
-                    {/* A lead café takes no bookings: the card informs, it doesn't link. */}
+                    {/* A lead café takes no bookings: tapping a setup asks us to check that slot with the café. */}
+                    {isLead && <button
+                      type="button"
+                      onClick={() => openSlotSheet({ id: tier.id, name: tier.name, pricePerHour: tier.pricePerHour })}
+                      aria-label={`Check a slot on ${tier.name}`}
+                      className="absolute inset-0 rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    />}
                     {!isLead && <button
                       type="button"
                       onClick={() => router.push(`/bookings/new?cafeId=${cafe.id}&tierId=${tier.id}${promoSuffix}`)}
@@ -637,8 +678,11 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                     <div className="flex-1 min-w-0">
                       <h3 className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-heading text-body-emphasis font-bold text-text-primary">
                         {tier.name}
-                        {!isLead && tier.runsGta6 && (
+                        {((!isLead && tier.runsGta6) || (isLead && cafe.leadRigsConfirmedAt && cafe.leadGames?.gta6 === 'yes' && tier.runsGta6)) && (
                           <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold leading-4 text-white">Plays GTA 6</span>
+                        )}
+                        {isLead && cafe.leadRigsConfirmedAt && (
+                          <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold leading-4 text-[#0b7a57]">Confirmed by phone</span>
                         )}
                       </h3>
                       {isPc ? (
@@ -719,7 +763,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                           <span className="rupee-symbol">₹</span>{shownPrice(tier.pricePerHour)}
                         </span>
                       )}
-                      {isLead && <span className="whitespace-nowrap text-[11px] text-text-secondary">(approx)</span>}
+                      {isLead && <span className="whitespace-nowrap text-[11px] text-text-secondary">{cafe.leadRigsConfirmedAt ? 'café’s price' : '(approx)'}</span>}
                       {/* Only live news earns a line here: how many are free right now. */}
                       {liveData?.openNow && freeNowByTier.has(tier.id) && tier.totalSeats > 0 && (
                         <span className={`whitespace-nowrap text-[11px] font-semibold ${(freeNowByTier.get(tier.id) ?? 0) > 0 ? 'text-success' : 'text-warning'}`}>
@@ -1162,6 +1206,27 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
         />
       )}
       {isLead && (
+        <LeadSlotSheet
+          isOpen={slotOpen}
+          onClose={() => setSlotOpen(false)}
+          cafeId={cafeId}
+          cafeName={cafe.name}
+          tier={slotTier}
+          opensAt={cafe.openingTime}
+          closesAt={cafe.closingTime}
+          defaultPhone={user?.phoneNumber ?? null}
+          games={
+            cafe.leadRigsConfirmedAt && cafe.leadGames
+              ? [
+                  ...(cafe.leadGames.valorant === 'yes' ? ['Valorant'] : []),
+                  ...(cafe.leadGames.gta6 === 'yes' ? ['GTA 6'] : []),
+                  ...(cafe.leadGames.gta5 === 'yes' ? ['GTA 5'] : []),
+                ]
+              : []
+          }
+        />
+      )}
+      {isLead && (
         <BottomSheet isOpen={ownerIntroOpen} onClose={() => setOwnerIntroOpen(false)}>
           <OwnerIntroForm cafeId={cafeId} cafeName={cafe.name} onDone={() => setOwnerIntroOpen(false)} />
         </BottomSheet>
@@ -1181,18 +1246,24 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               <div className="min-w-0">
                 <span className="text-overline text-text-secondary">{joined ? 'You voted 🫶' : 'Not on KHEL-O yet'}</span>
                 <p className="text-caption text-text-secondary">
-                  {joined ? 'Now get the squad to vote too' : 'Vote to help gamers get it listed'}
+                  {joined ? 'Now get the squad to vote too' : 'We call the café and tell you if there’s a seat'}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => openSlotSheet(null)}
+                className="btn-depth inline-flex min-h-[48px] flex-shrink-0 items-center justify-center rounded-2xl bg-primary px-5 py-3.5 font-heading text-btn font-semibold text-white shadow-float"
+              >
+                Check a slot
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-caption font-semibold text-text-primary">{joined ? 'Voted for ' + cafe.name : 'Or just vote to get it listed'}</span>
               <button
                 onClick={handleNotifyMe}
                 disabled={isJoining}
                 aria-label={joined ? 'Voted. Tap to remove your vote' : `Vote for ${cafe.name}`}
-                className={`inline-flex min-h-[48px] flex-shrink-0 items-center justify-center rounded-2xl px-6 py-3.5 font-heading text-btn font-semibold shadow-float transition-colors disabled:opacity-60 ${
-                  joined
-                    ? 'btn-depth-soft bg-surface text-text-primary border border-border'
-                    : 'btn-depth bg-primary text-white'
-                }`}
+                className="btn-depth-soft inline-flex min-h-[44px] flex-shrink-0 items-center justify-center rounded-2xl border border-border bg-surface px-5 py-2.5 font-heading text-btn font-semibold text-text-primary transition-colors disabled:opacity-60"
               >
                 {joined ? 'Voted ✓' : 'Vote'}
               </button>
