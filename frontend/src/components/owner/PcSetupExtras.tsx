@@ -11,6 +11,9 @@ import type { TierConfig } from '@/types';
 export const FPS_GAMES = [
   { key: 'valorant', name: 'Valorant' },
   { key: 'cs2', name: 'CS2' },
+  { key: 'dota2', name: 'Dota 2' },
+  { key: 'lol', name: 'League of Legends' },
+  { key: 'apex', name: 'Apex Legends' },
   { key: 'fortnite', name: 'Fortnite' },
   { key: 'gta5', name: 'GTA V' },
   { key: 'cyberpunk', name: 'Cyberpunk 2077' },

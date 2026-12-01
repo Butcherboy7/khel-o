@@ -1,6 +1,9 @@
 import re
 
 GPU_SCORES = {
+    # RTX 50 series, most specific first (matching is a substring check in order).
+    "rtx 5090": 5.0, "rtx 5080": 5.0, "rtx 5070 ti": 5.0, "rtx 5070": 4.5,
+    "rtx 5060 ti": 4.5, "rtx 5060": 4.0, "rtx 5050": 3.5,
     "gtx 1050": 1.0, "gtx 1050 ti": 1.0,
     "gtx 1060": 1.5, "gtx 1650": 1.5,
     "gtx 1660": 2.5, "gtx 1660 ti": 2.5, "gtx 1660 super": 2.5,
@@ -25,8 +28,18 @@ GPU_SCORES = {
     "playstation 2": 0.5, "ps2": 0.5,
 }
 
+def normalize_gpu_name(gpu_name: str) -> str:
+    """Lower-case and tolerant of how owners type a card: "RTX5060TI" -> "rtx 5060 ti"."""
+    name = (gpu_name or "").lower().strip()
+    return re.sub(
+        r"\b(rtx|gtx)\s*(\d{3,4})\s*(ti\s*super|ti|super)?\b",
+        lambda m: " ".join(re.sub(r"\s+", " ", g) for g in m.groups() if g),
+        name,
+    )
+
+
 def _score_gpu(gpu_name: str) -> float:
-    name = gpu_name.lower().strip()
+    name = normalize_gpu_name(gpu_name)
     # Direct match check
     for key, val in GPU_SCORES.items():
         if key in name:

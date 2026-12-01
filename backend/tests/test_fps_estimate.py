@@ -63,3 +63,22 @@ def test_response_serialises_expected_fps_camel_case():
     dumped = resp.model_dump(by_alias=True)
     assert dumped["refreshRateHz"] == 144
     assert dumped["expectedFps"][0]["game"] == "Valorant"
+
+
+def test_rtx_50_series_and_loose_spelling_are_recognised():
+    spaced = {r["key"]: r["fps"] for r in expected_fps("pc", {"gpu": "MSI RTX 5060 Ti 16GB Ventus 3X OC"}, {})}
+    glued = {r["key"]: r["fps"] for r in expected_fps("pc", {"gpu": "RTX5060TI"}, {})}
+    assert spaced == glued and spaced["valorant"] == 500
+    plain = {r["key"]: r["fps"] for r in expected_fps("pc", {"gpu": "RTX 5060"}, {})}
+    assert spaced["valorant"] > plain["valorant"]
+
+
+def test_dota_lol_apex_are_estimated_for_a_known_gpu():
+    rows = {r["key"]: r for r in expected_fps("pc", {"gpu": "RTX 5060 Ti"}, {})}
+    assert (rows["dota2"]["fps"], rows["lol"]["fps"], rows["apex"]["fps"]) == (300, 400, 200)
+    assert all(rows[k]["estimated"] for k in ("dota2", "lol", "apex"))
+
+
+def test_performance_rating_scores_50_series():
+    from app.services.performance_rating import _score_gpu
+    assert _score_gpu("RTX5060TI") == 4.5 and _score_gpu("RTX 5090") == 5.0

@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 # Display name, key, and ballpark FPS per GPU score band (scores from GPU_SCORES).
 # Bands: 1.0 (GTX 1050) 1.5 (1060/1650) 2.5 (1660) 3.0 (2060/3050) 3.5 (3060/4060)
-#        4.0 (3070/4060 Ti) 4.5 (3080/4070) 5.0 (3090/4080/4090)
+#        4.0 (3070/4060 Ti/5060) 4.5 (3080/4070/5060 Ti/5070) 5.0 (3090/4080/4090/5070 Ti+)
 GAMES: List[Dict[str, Any]] = [
     {"key": "valorant", "name": "Valorant",
      "fps": {1.0: 140, 1.5: 200, 2.5: 280, 3.0: 320, 3.5: 400, 4.0: 450, 4.5: 500, 5.0: 550}},
@@ -25,6 +25,12 @@ GAMES: List[Dict[str, Any]] = [
      "fps": {1.0: 70, 1.5: 100, 2.5: 150, 3.0: 180, 3.5: 220, 4.0: 260, 4.5: 300, 5.0: 360}},
     {"key": "gta5", "name": "GTA V",
      "fps": {1.0: 60, 1.5: 80, 2.5: 110, 3.0: 130, 3.5: 150, 4.0: 170, 4.5: 190, 5.0: 200}},
+    {"key": "dota2", "name": "Dota 2",
+     "fps": {1.0: 80, 1.5: 110, 2.5: 150, 3.0: 180, 3.5: 230, 4.0: 270, 4.5: 300, 5.0: 340}},
+    {"key": "lol", "name": "League of Legends",
+     "fps": {1.0: 100, 1.5: 150, 2.5: 220, 3.0: 260, 3.5: 320, 4.0: 360, 4.5: 400, 5.0: 450}},
+    {"key": "apex", "name": "Apex Legends",
+     "fps": {1.0: 40, 1.5: 60, 2.5: 90, 3.0: 110, 3.5: 140, 4.0: 170, 4.5: 200, 5.0: 230}},
     {"key": "cyberpunk", "name": "Cyberpunk 2077",
      "fps": {1.0: 25, 1.5: 35, 2.5: 55, 3.0: 65, 3.5: 80, 4.0: 100, 4.5: 115, 5.0: 140}},
 ]
@@ -38,7 +44,8 @@ def _pc_gpu_keys() -> Dict[str, float]:
 
 def _gpu_score(gpu_name: str) -> Optional[float]:
     """The GPU's score band, or None when it isn't a GPU we know."""
-    name = (gpu_name or "").lower().strip()
+    from app.services.performance_rating import normalize_gpu_name
+    name = normalize_gpu_name(gpu_name)
     # Longest key first so "rtx 4060 ti" beats its prefix "rtx 4060".
     keys = _pc_gpu_keys()
     for key in sorted(keys, key=len, reverse=True):
