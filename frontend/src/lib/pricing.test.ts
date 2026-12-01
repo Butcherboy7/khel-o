@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basePriceForMinutes } from './pricing';
+import { basePriceForMinutes, packageSaving } from './pricing';
 
 // Expected values are the backend's own (tests/test_duration_pricing_offer_safety.py
 // semantics): custom 15/30 prices win, otherwise hourly/4 and hourly/2.
@@ -67,5 +67,32 @@ describe('package prices per length (owner-set)', () => {
     const c = { ...t, coopExtraPlayerPrice: 50 };
     expect(basePriceForMinutes(c, 180, { players: 2, isCoop: true })).toBe(550);
     expect(basePriceForMinutes(t, 180, { seats: 2 })).toBe(800);
+  });
+});
+
+describe('packageSaving (checkout "you picked the package" note)', () => {
+  const pc = { pricePerHour: 200, lengthPrices: { '180': 550, '300': 800 } };
+
+  it('shows the real saving for a package length', () => {
+    expect(packageSaving(pc, 300)).toEqual({ minutes: 300, price: 800, regular: 1000, save: 200 });
+    expect(packageSaving(pc, 180)).toEqual({ minutes: 180, price: 550, regular: 600, save: 50 });
+  });
+
+  it('is null for a length with no package, or hourly lengths', () => {
+    expect(packageSaving(pc, 120)).toBeNull();
+    expect(packageSaving(pc, 60)).toBeNull();
+  });
+
+  it('is null when the package is not cheaper (no false saving)', () => {
+    expect(packageSaving({ pricePerHour: 200, lengthPrices: { '300': 1000 } }, 300)).toBeNull();
+    expect(packageSaving({ pricePerHour: 200, lengthPrices: { '300': 1200 } }, 300)).toBeNull();
+  });
+
+  it('skips day passes (they have their own button)', () => {
+    expect(packageSaving({ pricePerHour: 200, lengthPrices: { '660': 999 } }, 660)).toBeNull();
+  });
+
+  it('scales with consoles', () => {
+    expect(packageSaving(pc, 300, 2)?.save).toBe(400);
   });
 });

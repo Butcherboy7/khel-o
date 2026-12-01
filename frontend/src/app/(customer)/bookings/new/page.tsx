@@ -5,7 +5,7 @@ import { InfoTip } from '@/components/shared/InfoTip';
 import { CUSTOMER_INFO } from '@/lib/customerGuideCopy';
 
 import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
-import { basePriceForMinutes } from '@/lib/pricing';
+import { basePriceForMinutes, packageSaving } from '@/lib/pricing';
 import { playersCapOf, unitNoun } from '@/lib/playerCap';
 import { ActivitySpecLine, AboutThisSetup } from '@/components/customer/ActivitySpecs';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -769,6 +769,10 @@ function BookingWizardContent() {
     const label = (m: number) => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`; };
     return { start: hhmm(start), minutes: long, price: lp[String(long)], text: `${label(start)} – ${label(start + long)}` };
   })();
+  // The owner's package for the picked length (3 hr / 5 hr...): say so, with the real saving.
+  const pkgSaving = activeTier && !isCoop
+    ? packageSaving(activeTier, Math.round(durationHours * 60), consolesCount)
+    : null;
   const dayPassOn = !!dayPass && selectedTime.slice(0, 5) === dayPass.start && Math.round(durationHours * 60) === dayPass.minutes;
 
   const handleTimelineChange = (newStartTime: string, newDurationHours: number, dayOffset: number, auto = false) => {
@@ -1272,6 +1276,15 @@ function BookingWizardContent() {
           </div>
         )}
       </TimelineRangePicker>
+      {pkgSaving && (
+        <div role="status" className="flex items-start gap-2 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3">
+          <Tag className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
+          <p className="text-caption text-text-primary">
+            <span className="font-heading text-body font-bold">{pkgSaving.minutes / 60} hours: package price.</span>{' '}
+            ₹{pkgSaving.price.toLocaleString('en-IN')} instead of ₹{pkgSaving.regular.toLocaleString('en-IN')}, you save ₹{pkgSaving.save.toLocaleString('en-IN')}.
+          </p>
+        </div>
+      )}
       </div>
       <div className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-20">
 

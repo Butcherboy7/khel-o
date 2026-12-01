@@ -63,6 +63,25 @@ export function basePriceForMinutes(
   return round2(total);
 }
 
+/** A package price the owner set for exactly this length (3 hr, 5 hr...) that beats paying
+ *  hourly for the same time, for the "you picked the package" note at checkout. Null when the
+ *  length has no package, or the package is not actually cheaper (never show a false saving).
+ *  Day passes (9 hr and up) have their own button and are skipped. */
+export function packageSaving(
+  tier: PriceableTier,
+  minutes: number,
+  seats = 1,
+): { minutes: number; price: number; regular: number; save: number } | null {
+  if (minutes < 90 || minutes >= 540) return null;
+  const pkg = packagePrices(tier).find(([m]) => m === minutes);
+  if (!pkg) return null;
+  const hourly = Number(tier.pricePerHour) || 0;
+  const regular = round2(((hourly * minutes) / 60) * seats);
+  const price = round2(pkg[1] * seats);
+  const save = round2(regular - price);
+  return save > 0 ? { minutes, price, regular, save } : null;
+}
+
 /** Launch offer: a customer's first booking has no platform fee, until this
  *  moment (30 Nov 2026, 11:59 pm IST) or the first 500 such bookings. The
  *  server decides each booking (checkout_maths.py); this only gates the copy
