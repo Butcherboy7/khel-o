@@ -221,6 +221,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                 max={max}
                 joined={joined}
                 solos={solos}
+                players={team?.players ?? 0}
                 closesAt={team?.registrationClosesAt ?? cfg.dates.registrationCloses}
               />
             </div>
@@ -712,10 +713,12 @@ function Readout({ label, value, sub, href, onClick, external = false, pin = fal
 }
 
 /** Countdown and the 16 slots in one panel: how long, and how many are left. */
-function StatusPanel({ open, full, max, joined, solos, closesAt }: { open: boolean; full: boolean; max: number | null; joined: number; solos: number; closesAt: string }) {
+function StatusPanel({ open, full, max, joined, solos, players, closesAt }: { open: boolean; full: boolean; max: number | null; joined: number; solos: number; players: number; closesAt: string }) {
   const now = useNow();
   const { d, h, m, s, over, ready } = countdownParts(closesAt, now);
   const filled = max === null ? joined : Math.min(joined, max);
+  const everyone = players + solos; // real count: players seated in teams plus solos waiting for a team
+  const few = open && !full && max !== null && max - filled <= 3;
   return (
     <div className="rounded-xl bg-black/55 px-3 py-2.5 ring-1 ring-inset ring-white/10 backdrop-blur-md" aria-live="polite">
       {open ? (
@@ -739,8 +742,15 @@ function StatusPanel({ open, full, max, joined, solos, closesAt }: { open: boole
       </div>}
       <p className="mt-1.5 flex justify-between text-[13.5px] font-semibold">
         <span>{max === null ? (filled + solos > 0 ? 'People are registering' : 'Sign-ups are open') : full ? `All ${max} team spots are full` : `${filled} of ${max} teams in`}</span>
-        <span className="text-[#F2C94C]">{max === null ? 'Your team can join' : full ? 'Waitlist open' : `${max - filled} spots left`}</span>
+        <span className={`text-[#F2C94C] ${few ? 'animate-pulse motion-reduce:animate-none' : ''}`}>{max === null ? 'Your team can join' : full ? 'Waitlist open' : few ? `Only ${max - filled} left` : `${max - filled} spots left`}</span>
       </p>
+      {everyone > 0 && (
+        <p className="mt-1 text-[13px] text-white/80">
+          <b className="text-white">{everyone} {everyone === 1 ? 'player is' : 'players are'} in</b>
+          {players > 0 && solos > 0 ? ` · ${players} in teams, ${solos} solo` : solos > 0 && players === 0 ? ' · all solo, looking for a team' : ' · in teams'}
+          {full ? '. Join the waitlist before the next spot opens.' : few ? '. Teams are filling fast.' : ''}
+        </p>
+      )}
     </div>
   );
 }

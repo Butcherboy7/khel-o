@@ -26,6 +26,8 @@ export interface TeamInfo {
   holding: number;
   waitlistTeams: number;
   solosWaiting: number;
+  /** Players seated in teams (teammates and captains, no subs counted twice); optional until the API is deployed. */
+  players?: number;
 }
 
 export interface PlayerForm {

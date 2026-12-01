@@ -1471,4 +1471,5 @@ async def team_public(db: AsyncSession, ch: Challenge) -> dict:
         "holding": st["holding"],
         "waitlistTeams": st["waitlistTeams"],
         "solosWaiting": st["solosWaiting"],
+        "players": st["playersPublic"],
     }

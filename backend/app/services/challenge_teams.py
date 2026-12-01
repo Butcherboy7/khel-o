@@ -263,6 +263,7 @@ async def stats(db: AsyncSession, ch: Challenge) -> dict[str, int]:
     paid = sum(1 for e in rows if e.status == "confirmed" and not e.is_test)
     paid_all = sum(1 for e in rows if e.status == "confirmed")
     holds = len(await live_holds(db, ch.id))
+    real_entries = {e.id for e in rows if e.status == "confirmed" and not e.is_test}
     return {
         "maxTeams": cfg["maxTeams"],  # None = no limit
         "teams": paid,
@@ -273,6 +274,8 @@ async def stats(db: AsyncSession, ch: Challenge) -> dict[str, int]:
         "solosWaiting": sum(1 for p in ppl if p.role == "solo" and p.entry_id is None and p.status == "active"),
         "solosWaitlist": sum(1 for p in ppl if p.role == "solo" and p.status == "waitlist"),
         "players": sum(1 for p in ppl if p.status == "active" and p.entry_id is not None),
+        # What the public page shows: real players only (a test entry's players are never counted).
+        "playersPublic": sum(1 for p in ppl if p.status == "active" and p.entry_id in real_entries),
     }
 
 
