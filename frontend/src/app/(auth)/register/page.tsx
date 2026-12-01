@@ -287,7 +287,7 @@ export default function RegisterPage() {
 
       <Suspense
         fallback={
-          <div className="flex justify-center p-8">
+          <div className="flex min-h-[801px] items-center justify-center md:min-h-[817px]">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         }
