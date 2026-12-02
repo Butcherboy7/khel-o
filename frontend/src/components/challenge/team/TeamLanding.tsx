@@ -320,6 +320,21 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             </div>
 
             <div>
+              {full && open && !inIt ? (
+                <div className="vx-corner bg-[#141017] p-5 ring-1 ring-inset ring-[#F2C94C]/45">
+                  <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#F2C94C]">Every spot is taken</p>
+                  <p className="mt-1.5 text-[20px] font-bold leading-snug">
+                    All {max !== null && team ? `${max * team.size} player spots (${max} teams)` : 'spots'} are full right now.
+                  </p>
+                  <p className="mt-2 text-[15px] leading-snug text-[#DCD7E0]">
+                    We&apos;re deciding whether to open more spots. Join the waitlist, it&apos;s free, and we&apos;ll tell you by Thursday 3 Dec. Teams that drop out are replaced from the waitlist first.
+                  </p>
+                  <Link href={`${joinHref}?waitlist=1`} onClick={() => trackAction('challenge_signup_started', { challenge: cfg.slug, where: 'rewards_waitlist', kind: '' })}
+                    className="vx-corner mt-4 flex min-h-[52px] items-center justify-center bg-[#D0463C] px-5 text-[16px] font-bold text-white hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80">
+                    Join the free waitlist
+                  </Link>
+                </div>
+              ) : (
               <div className="grid gap-3">
                 <PriceCard
                   href={open ? (full ? `${joinHref}?waitlist=1&kind=team` : `${joinHref}?kind=team`) : undefined}
@@ -338,7 +353,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                   note="Come on your own and play as part of a team."
                 />
               </div>
-              <p className="mt-2.5 text-[13px] text-[#B4B0B8]">No booking fee. Nothing added on top.</p>
+              )}
+              {!(full && open && !inIt) && <p className="mt-2.5 text-[13px] text-[#B4B0B8]">No booking fee. Nothing added on top.</p>}
             </div>
           </div>
         </div>
@@ -561,7 +577,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       >
         <div className="mx-auto flex max-w-xl items-center gap-3 md:max-w-6xl md:px-4">
           <p className="min-w-0 flex-1 text-[14px] font-semibold leading-tight md:text-[16px]">
-            {inIt ? "You're signed up" : !open ? 'Sign-ups are closed' : full ? 'All spots are full. The waitlist is free.' : (
+            {inIt ? "You're signed up" : !open ? 'Sign-ups are closed' : full ? 'All spots are full. Join the free waitlist.' : (
               <>
                 <span className="hidden md:inline">{cfg.title} · </span>
                 {rupees(perPlayer)} per player
@@ -748,7 +764,7 @@ function StatusPanel({ open, full, max, joined, solos, players, closesAt }: { op
         <p className="mt-1 text-[13px] text-white/80">
           <b className="text-white">{everyone} {everyone === 1 ? 'player is' : 'players are'} in</b>
           {players > 0 && solos > 0 ? ` · ${players} in teams, ${solos} solo` : solos > 0 && players === 0 ? ' · all solo, looking for a team' : ' · in teams'}
-          {full ? '. Join the waitlist before the next spot opens.' : few ? '. Teams are filling fast.' : ''}
+          {full ? '. We may open more spots: join the free waitlist.' : few ? '. Teams are filling fast.' : ''}
         </p>
       )}
     </div>

@@ -49,7 +49,8 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
   const [info, setInfo] = useState<TeamInfo | null>(null);
   const [kind, setKind] = useState<Kind | null>(() => {
     const k = query.get('kind');
-    return k === 'team' || k === 'solo' ? k : null;
+    // The waitlist is free and has no price to choose between: they land straight on the details form.
+    return k === 'team' || k === 'solo' ? k : query.get('waitlist') === '1' ? 'solo' : null;
   });
   const [step, setStep] = useState<Step>('account');
   const [teamName, setTeamName] = useState('');
@@ -271,7 +272,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             {cfg.venue.name} · Sat 5 Dec · {info ? (info.maxTeams === null ? 'Sign-ups open' : `${info.spotsLeft} of ${info.maxTeams} team spots left`) : 'Checking…'}
           </p>
           <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label={`Step ${stepNo} of 4`}>
-            {['Log in', 'Choose', 'Details', 'Pay'].map((label, i) => (
+            {['Log in', 'Choose', 'Details', waitlist ? 'Join' : 'Pay'].map((label, i) => (
               <li key={label} className="flex flex-col gap-1">
                 <span className={`h-1.5 rounded-full transition-colors duration-500 ${i < stepNo ? 'bg-[#D0463C]' : 'bg-white/15'}`} />
                 <span className={`text-[12px] font-semibold ${i + 1 === stepNo ? 'text-white' : 'text-[#9A94A0]'}`}>{label}</span>
@@ -291,8 +292,9 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
           <div className="mb-4 flex items-start gap-3 rounded-2xl border border-[#F2C94C]/45 bg-[#F2C94C]/10 p-4 text-[15px] text-[#FFE59A]">
             <Hourglass className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#F2C94C]" aria-hidden />
             <span>
-              <b className="text-[#FFF1C2]">All {info?.maxTeams ?? 16} team spots are full.</b> Join the waitlist for free. If a team drops out, we
-              message you first. Join the Khelo community so you don&apos;t miss it.
+              <b className="text-[#FFF1C2]">All {info?.maxTeams ? `${info.maxTeams * info.size} player spots (${info.maxTeams} teams)` : 'spots'} are full right now.</b>{' '}
+              We&apos;re deciding whether to open more. Join the waitlist, it&apos;s free, and we&apos;ll tell you by Thursday 3 Dec. If a team drops out, we
+              message waitlisted players first.
             </span>
           </div>
         )}
@@ -329,19 +331,21 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <KindCard
               icon={<Users className="h-6 w-6" aria-hidden />}
               title="Team of 5"
-              price={info?.priceTeam ?? 1250}
-              line={`${rupees(Math.round((info?.priceTeam ?? 1250) / (info?.size ?? 5)))} per player. You pay for the team, your {(info?.size ?? 5) - 1} friends join free with your link.`}
-              badge="Best value"
+              price={waitlist ? null : info?.priceTeam ?? 1250}
+              line={waitlist
+                ? 'Free to join the waitlist. If a spot opens for your team, we tell you first.'
+                : `${rupees(Math.round((info?.priceTeam ?? 1250) / (info?.size ?? 5)))} per player. You pay for the team, your ${(info?.size ?? 5) - 1} friends join free with your link.`}
+              badge={waitlist ? undefined : 'Best value'}
               onClick={() => { setKind('team'); go('details'); }}
             />
             <KindCard
               icon={<User className="h-6 w-6" aria-hidden />}
               title="Solo"
-              price={info?.priceSolo ?? 250}
-              line="No team? We put you in a team that needs players."
+              price={waitlist ? null : info?.priceSolo ?? 250}
+              line={waitlist ? 'Free to join the waitlist. If we open more spots, we find you a team.' : 'No team? We put you in a team that needs players.'}
               onClick={() => { setKind('solo'); go('details'); }}
             />
-            <p className="text-center text-sm text-[#A49EA9]">No booking fee. Nothing added on top.</p>
+            {!waitlist && <p className="text-center text-sm text-[#A49EA9]">No booking fee. Nothing added on top.</p>}
           </section>
         )}
 
@@ -350,9 +354,20 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
           <section key="details" className="vx-step-in flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold">{kind === 'team' ? 'Your team' : 'Your details'}</h2>
-              <button type="button" onClick={() => go('kind')} className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#E8675D] hover:bg-white/5">
-                {kind === 'team' ? 'Team of 5' : 'Solo'} · Change
-              </button>
+              {waitlist ? (
+                <div className="flex gap-1.5" role="group" aria-label="How are you joining?">
+                  {(['solo', 'team'] as const).map((k) => (
+                    <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
+                      className={`min-h-[44px] rounded-full border px-3.5 text-sm font-semibold ${kind === k ? 'border-white bg-white text-[#14110F]' : 'border-white/20 text-[#B4B0B8] hover:bg-white/5'}`}>
+                      {k === 'team' ? 'Team of 5' : 'Solo'}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button type="button" onClick={() => go('kind')} className="min-h-[44px] rounded-full px-3 text-sm font-semibold text-[#E8675D] hover:bg-white/5">
+                  {kind === 'team' ? 'Team of 5' : 'Solo'} · Change
+                </button>
+              )}
             </div>
             {kind === 'team' && (
               <Labelled id="team-name" label="Team name" hint="3 to 20 letters or numbers. Shown on the bracket." error={shown('teamName')}>
@@ -380,7 +395,9 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
               <div className="rounded-2xl border border-[#2C2530] bg-[#141017] p-4">
                 <p className="text-[15px] font-bold">Your {(info?.size ?? 5) - 1} teammates</p>
                 <p className="mt-1 text-[14px] leading-snug text-[#B4B0B8]">
-                  After you pay, you get a link. Send it to them on WhatsApp and they fill their own details. Free for them.
+                  {waitlist
+                    ? 'If we open a spot for your team, you get a link to send them on WhatsApp. They fill their own details.'
+                    : 'After you pay, you get a link. Send it to them on WhatsApp and they fill their own details. Free for them.'}
                 </p>
                 {!withSub ? (
                   <button type="button" onClick={() => setWithSub(true)} className="mt-3 min-h-[44px] text-[15px] font-bold text-[#E8675D]">
@@ -495,7 +512,7 @@ function PrimaryButton({ children, busy = false, disabled = false, onClick, type
   );
 }
 
-function KindCard({ icon, title, price, line, badge, onClick }: { icon: React.ReactNode; title: string; price: number; line: string; badge?: string; onClick: () => void }) {
+function KindCard({ icon, title, price, line, badge, onClick }: { icon: React.ReactNode; title: string; price: number | null; line: string; badge?: string; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -509,7 +526,7 @@ function KindCard({ icon, title, price, line, badge, onClick }: { icon: React.Re
       <span className="flex-1">
         <span className="flex items-baseline gap-2">
           <span className="text-[18px] font-bold">{title}</span>
-          <span className={`${fightFont.className} text-[30px] font-bold leading-none`}>{rupees(price)}</span>
+          {price !== null && <span className={`${fightFont.className} text-[30px] font-bold leading-none`}>{rupees(price)}</span>}
         </span>
         <span className="mt-1 block text-[14px] leading-snug text-[#B4B0B8]">{line}</span>
       </span>
