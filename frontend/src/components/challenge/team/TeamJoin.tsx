@@ -292,7 +292,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
           <div className="mb-4 flex items-start gap-3 rounded-2xl border border-[#F2C94C]/45 bg-[#F2C94C]/10 p-4 text-[15px] text-[#FFE59A]">
             <Hourglass className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#F2C94C]" aria-hidden />
             <span>
-              <b className="text-[#FFF1C2]">All {info?.maxTeams ? `${info.maxTeams * info.size} player spots (${info.maxTeams} teams)` : 'spots'} are full right now.</b>{' '}
+              <b className="text-[#FFF1C2]">All teams are full for now.</b>{' '}
               We&apos;re deciding whether to open more. Join the waitlist, it&apos;s free, and we&apos;ll tell you by Thursday 3 Dec. If a team drops out, we
               message waitlisted players first.
             </span>

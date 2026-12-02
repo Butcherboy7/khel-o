@@ -324,7 +324,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                 <div className="vx-corner bg-[#141017] p-5 ring-1 ring-inset ring-[#F2C94C]/45">
                   <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#F2C94C]">Every spot is taken</p>
                   <p className="mt-1.5 text-[20px] font-bold leading-snug">
-                    All {max !== null && team ? `${max * team.size} player spots (${max} teams)` : 'spots'} are full right now.
+                    All teams are full for now.
                   </p>
                   <p className="mt-2 text-[15px] leading-snug text-[#DCD7E0]">
                     We&apos;re deciding whether to open more spots. Join the waitlist, it&apos;s free, and we&apos;ll tell you by Thursday 3 Dec. Teams that drop out are replaced from the waitlist first.
@@ -757,7 +757,7 @@ function StatusPanel({ open, full, max, joined, solos, players, closesAt }: { op
         ))}
       </div>}
       <p className="mt-1.5 flex justify-between text-[13.5px] font-semibold">
-        <span>{max === null ? (filled + solos > 0 ? 'People are registering' : 'Sign-ups are open') : full ? `All ${max} team spots are full` : `${filled} of ${max} teams in`}</span>
+        <span>{max === null ? (filled + solos > 0 ? 'People are registering' : 'Sign-ups are open') : full ? 'All teams are full for now' : `${filled} of ${max} teams in`}</span>
         <span className={`text-[#F2C94C] ${few ? 'animate-pulse motion-reduce:animate-none' : ''}`}>{max === null ? 'Your team can join' : full ? 'Waitlist open' : few ? `Only ${max - filled} left` : `${max - filled} spots left`}</span>
       </p>
       {everyone > 0 && (

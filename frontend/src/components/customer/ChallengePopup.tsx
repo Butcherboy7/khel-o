@@ -124,7 +124,7 @@ export function ChallengePopup() {
       : openToAll(ch.capacity)
       ? `${ch.confirmed > 0 ? `${ch.confirmed} already in · ` : ''}free to play ${startsInWords(ch.startsAt)}`
       : ch.spotsLeft === 0
-        ? `All ${ch.capacity} player spots taken · reserve list open`
+        ? 'All teams are full for now · join the waitlist'
         : `${ch.spotsLeft} of ${ch.capacity} player spots left`;
 
   return (

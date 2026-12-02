@@ -19,7 +19,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
   const spots = ch.status !== 'open'
     ? 'Player sign-ups closed'
     : full
-    ? `All ${ch.capacity} player spots taken · waitlist open`
+    ? 'All teams are full for now · join the waitlist'
     : `${ch.spotsLeft} of ${ch.capacity} player spots left`;
 
   return (
