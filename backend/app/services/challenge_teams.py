@@ -44,6 +44,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.cafe import Cafe
 from app.models.challenge import Challenge, ChallengeEntry, ChallengeMatch, ChallengePayment, ChallengePlayer
+from app.models.community import CommunityMember
 from app.models.user import User
 from app.services import challenge_bracket as bracket
 from app.services import challenge_service as svc
@@ -705,6 +706,9 @@ async def join_waitlist(db: AsyncSession, ch: Challenge, user: User, payload: di
         if not signups_open(locked):
             raise TeamError("Sign-ups are closed.", "SIGNUPS_CLOSED")
         await _check_free(db, locked, user.id, [captain["riot_key"]], team_name, phone=captain["phone"] if kind == "team" else None)
+        # Everyone on the waitlist is a warm lead: put them in the Khelo community so they get every update.
+        if await db.get(CommunityMember, user.id) is None:
+            db.add(CommunityMember(user_id=user.id))
         if kind == "team":
             entry = ChallengeEntry(
                 challenge_id=locked.id, user_id=user.id, name=team_name, display_name=team_name[:40],

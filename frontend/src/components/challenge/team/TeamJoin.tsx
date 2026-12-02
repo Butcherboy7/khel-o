@@ -451,10 +451,11 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
               </Link>
             </Tick>
 
-            <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed} onClick={pay}>
+            <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed || (waitlist && !taps.community)} onClick={pay}>
               {waitlist ? 'Join the waitlist' : kind === 'team' ? `Pay ${rupees(price)} and lock your team` : `Pay ${rupees(price)} and get a team`}
             </PrimaryButton>
             {!agreed && <p className="-mt-2 text-center text-[13px] text-[#A49EA9]">Tick the box to continue.</p>}
+            {agreed && waitlist && !taps.community && <p className="-mt-2 text-center text-[13px] text-[#F2C94C]">Tap “Join the Khelo community” above first. That is where we message waitlisted teams.</p>}
             {holdUntil && busy && !waitlist && (
               <p className="text-center text-[13px] text-[#F2C94C]">We&apos;re holding your spot for 10 minutes while you pay.</p>
             )}
