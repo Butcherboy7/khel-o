@@ -130,7 +130,7 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
               </p>
               <p className="mt-1 text-[14px] text-[#B4B0B8]">
                 {onWaitlist
-                  ? 'All spots are full. If a team drops out, we message you first on WhatsApp. You pay only then.'
+                  ? 'All teams are full for now. If a team drops out, we message you first on WhatsApp. You pay only then. Join the KHEL-O community for special discounts.'
                   : soloWaiting
                     ? 'We will find your teammates and message you.'
                     : data?.payment?.status === 'paid'

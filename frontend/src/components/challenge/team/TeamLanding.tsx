@@ -14,6 +14,7 @@ import { ShareModal } from '@/components/customer/ShareModal';
 import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { LiveBackdrop } from './LiveBackdrop';
+import { BracketBand } from './BracketBand';
 import { Opener, SoundToggle, TeamFooter, TeamIconGlyph, countdownParts, instaUrl, istDay, istTime, rupees, useNow, useVxClickSounds } from './ui';
 
 const REFRESH_MS = 30_000;
@@ -100,7 +101,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   const cta = inIt
     ? { href: `/challenge/${cfg.slug}/me`, label: 'Open my entry' }
     : !open
-      ? { href: `/challenge/${cfg.slug}/bracket`, label: 'See the bracket' }
+      ? { href: `/challenge/${cfg.slug}/bracket`, label: ch?.status === 'finished' ? 'See the results' : ch?.drawnAt ? 'See the live bracket' : 'See the bracket' }
       : full
         ? { href: `${joinHref}?waitlist=1`, label: 'Join the waitlist' }
         : { href: joinHref, label: 'Register your team' };
@@ -261,6 +262,14 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
           <LiveFeed cfg={cfg} />
         </div>
       </section>
+
+      <BracketBand
+        cfg={cfg}
+        drawn={!!ch?.drawnAt}
+        finished={ch?.status === 'finished'}
+        waitlistOpen={open && full}
+        onWaitlist={mine?.player?.status === 'waitlist'}
+      />
 
       {/* ── Tabs: one short page instead of a long scroll ───────── */}
       <div
