@@ -25,6 +25,7 @@ export function BracketBand({
   finished,
   waitlistOpen,
   onWaitlist,
+  signupsClosed,
 }: {
   cfg: TeamChallengeConfig;
   drawn: boolean;
@@ -33,6 +34,8 @@ export function BracketBand({
   waitlistOpen: boolean;
   /** The signed-in player is on the waitlist. */
   onWaitlist: boolean;
+  /** Sign-ups are over (closing time passed, or the challenge ended): offer "tell me about the next one". */
+  signupsClosed: boolean;
 }) {
   const { data } = useQuery({
     queryKey: ['challenge', cfg.slug, 'bracket'],
@@ -85,6 +88,19 @@ export function BracketBand({
           >
             Open the full bracket
           </Link>
+        )}
+
+        {(signupsClosed || finished) && !onWaitlist && (
+          <div className="mt-5 rounded-2xl bg-[#1A1114] p-4 ring-1 ring-inset ring-[#D0463C]/45">
+            <p className="text-[16px] font-bold leading-snug">Want the next Valorant challenge? Gaming cafés are asking for it, and we are scouting teams.</p>
+            <Link
+              href={`/challenge/${cfg.slug}/next`}
+              onClick={() => trackAction('challenge_next_open', { challenge: cfg.slug, where: 'band' })}
+              className="vx-corner-sm mt-3 flex h-12 items-center justify-center bg-[#D0463C] px-5 text-[16px] font-bold text-white hover:bg-[#B93C33]"
+            >
+              Leave your details
+            </Link>
+          </div>
         )}
 
         <div className="mt-5 rounded-2xl bg-[#13221A] p-4 ring-1 ring-inset ring-[#25D366]/30">

@@ -267,6 +267,18 @@ async def join_waitlist(slug: str, body: EntryIn, db: AsyncSession = Depends(get
     return {"success": True, "data": await _me(db, ch, user)}
 
 
+@public_router.post("/{slug}/team/interest")
+async def join_interest(slug: str, body: EntryIn, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    """After sign-ups close: leave your details for the next challenge."""
+    ch = await _team_challenge(db, slug)
+    try:
+        await teams.join_interest(db, ch, user, _payload(body))
+    except teams.TeamError as e:
+        await db.rollback()
+        raise _err(e)
+    return {"success": True, "data": {"saved": True}}
+
+
 @public_router.get("/{slug}/team/invite/{code}/peek")
 async def invite_peek(slug: str, code: str, db: AsyncSession = Depends(get_db)):
     """What a teammate sees BEFORE logging in: the team, the captain's first name, how many are in.
@@ -534,7 +546,8 @@ async def _desk(db: AsyncSession, ch: Challenge) -> dict:
             "lastRemindedAt": _iso(last_nudge.get(cap.id)) if cap else None,
         }
 
-    solos = [p for p in ppl if p.role == "solo" and p.entry_id is None]
+    solos = [p for p in ppl if p.role == "solo" and p.entry_id is None and p.status != "interest"]
+    interested = [p for p in ppl if p.status == "interest"]
     due_users = {p.user_id for p in pays if p.status == "refund_due"}
     due_who = {u.id: u for u in (await db.execute(select(User).where(User.id.in_(due_users)))).scalars().all()} if due_users else {}
     return {
@@ -557,6 +570,7 @@ async def _desk(db: AsyncSession, ch: Challenge) -> dict:
         "teams": [team_out(e) for e in entries if e.status == "confirmed"],
         "waitlist": [team_out(e) for e in entries if e.status == "waitlist"],
         "removed": [team_out(e) for e in entries if e.status not in ("confirmed", "waitlist")],
+        "interested": [{**pl(p), "team": (p.college or "").removeprefix("Team: ") or None, "at": _iso(p.created_at)} for p in interested],
         "solos": [{**pl(p),
                    "paid": (pay_by_player.get(p.id) is not None and pay_by_player[p.id].status == "paid"),
                    "refunded": (pay_by_player.get(p.id) is not None and pay_by_player[p.id].status == "refunded")}

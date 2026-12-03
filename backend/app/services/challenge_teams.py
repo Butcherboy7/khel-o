@@ -740,6 +740,36 @@ async def join_waitlist(db: AsyncSession, ch: Challenge, user: User, payload: di
         raise
 
 
+async def join_interest(db: AsyncSession, ch: Challenge, user: User, payload: dict) -> None:
+    """Sign-ups are over: leave your details to hear about the next challenge. Not an entry: the row has status
+    'interest', so it is never counted, seated, drawn or charged. A team name is optional (for scouting)."""
+    if signups_open(ch):
+        raise TeamError("Sign-ups are still open. Join the waitlist instead.", "STILL_OPEN", 409)
+    person = clean_player(payload.get("player") or {}, solo=True)
+    team = re.sub(r"\s+", " ", str(payload.get("teamName") or "").strip())[:40]
+    taps = _taps(payload.get("taps"))
+    mine = await player_for(db, ch.id, user.id)
+    if mine is not None and mine.status in ("active", "waitlist"):
+        raise TeamError("You're already in this challenge. Open “My entry”.", "ALREADY_IN", 409)
+    taken = (await db.execute(select(ChallengePlayer.id).where(
+        ChallengePlayer.challenge_id == ch.id, ChallengePlayer.riot_key == person["riot_key"],
+        ChallengePlayer.user_id != user.id))).first()
+    if taken:
+        raise TeamError("That Riot ID is already on our list.", "RIOT_ID_TAKEN", 409)
+    cols = _player_cols(person)
+    cols["college"] = f"Team: {team}" if team else None
+    if await db.get(CommunityMember, user.id) is None:
+        db.add(CommunityMember(user_id=user.id))
+    if mine is None:
+        db.add(ChallengePlayer(challenge_id=ch.id, entry_id=None, user_id=user.id, role="solo", status="interest",
+                               added_by="self", agreed_at=now(), **cols, **taps))
+    else:
+        for k, v in cols.items():
+            setattr(mine, k, v)
+        mine.status = "interest"
+    await db.commit()
+
+
 async def entry_by_code(db: AsyncSession, ch: Challenge, code: str) -> ChallengeEntry:
     entry = (await db.execute(select(ChallengeEntry).where(
         ChallengeEntry.challenge_id == ch.id, ChallengeEntry.invite_code == (code or "").strip().upper(),

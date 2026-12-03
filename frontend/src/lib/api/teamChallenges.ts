@@ -148,6 +148,11 @@ export function joinWaitlist(slug: string, body: EntryBody) {
   return call<MyTeamEntry>(() => apiClient.post(`${base(slug)}/waitlist`, body));
 }
 
+/** After sign-ups close: leave details to hear about the next challenge. */
+export function joinInterest(slug: string, body: EntryBody) {
+  return call<{ saved: boolean }>(() => apiClient.post(`${base(slug)}/interest`, body));
+}
+
 export function getMyTeamEntry(slug: string) {
   return call<MyTeamEntry>(() => apiClient.get(`${base(slug)}/me`));
 }
@@ -217,6 +222,7 @@ export interface TeamDesk {
   teams: DeskTeam[];
   waitlist: DeskTeam[];
   removed: DeskTeam[];
+  interested: (Member & { team: string | null; at: string })[];
   solos: (Member & { paid: boolean; refunded: boolean })[];
   money: { paid: number; refunded: number; payments: number };
   /** Paid, but no team or player was made and the automatic refund failed. */

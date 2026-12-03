@@ -16,8 +16,9 @@ import { WaitlistMessages } from './WaitlistMessages';
 import { TeamEditor } from './TeamEditor';
 import { FairDrawPanel } from './FairDrawPanel';
 import { SoloTeams } from './SoloTeams';
+import { Interested } from './Interested';
 
-type Tab = 'teams' | 'solos' | 'waitlist' | 'checkin' | 'draw' | 'rewards' | 'removed';
+type Tab = 'teams' | 'solos' | 'waitlist' | 'next' | 'checkin' | 'draw' | 'rewards' | 'removed';
 
 const btn = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-caption font-semibold text-text-primary hover:bg-surface disabled:opacity-50';
 const btnPrimary = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-caption font-semibold text-white hover:bg-primary/90 disabled:opacity-50';
@@ -82,6 +83,7 @@ export default function TeamDeskPage() {
     ['teams', stats.maxTeams === null ? `Teams ${teamCount}` : `Teams ${teamCount}/${stats.maxTeams}`],
     ['solos', `Solos ${desk.solos.filter((s) => s.status === 'active').length}`],
     ['waitlist', `Waitlist ${desk.waitlist.length + stats.solosWaitlist}`],
+    ['next', `Next challenge ${desk.interested.length}`],
     ['checkin', 'Check-in'],
     ['draw', c.drawnAt ? 'Bracket & results' : 'Draw'],
     ['rewards', 'Rewards'],
@@ -189,6 +191,7 @@ export default function TeamDeskPage() {
             )}
           </>
         )}
+        {tab === 'next' && <Interested desk={desk} />}
         {tab === 'checkin' && <CheckinDesk desk={desk} busy={busy} onToggle={(pid, present) => act(`c${pid}`, () => adminTeams.checkin(id, pid, present), present ? 'Checked in.' : 'Check-in undone.')} />}
         {tab === 'draw' && (
           <DrawDesk desk={desk} bracket={bracket} busy={busy}

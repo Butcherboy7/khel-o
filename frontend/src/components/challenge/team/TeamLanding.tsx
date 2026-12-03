@@ -229,6 +229,12 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
 
             <div className="vx-rise mt-2.5 [animation-delay:.75s]">
               <SignUpCta cta={cta} choice={choice} where="hero" slug={cfg.slug} heroRef={heroCta} />
+              {!open && !inIt && (
+                <Link href={`/challenge/${cfg.slug}/next`} onClick={() => trackAction('challenge_next_open', { challenge: cfg.slug, where: 'hero' })}
+                  className="mt-2 flex min-h-[44px] items-center justify-center rounded-xl border border-[#D0463C]/60 px-3 text-[14px] font-bold text-white hover:bg-[#D0463C]/15">
+                  Get the next Valorant challenge first
+                </Link>
+              )}
               <p className="mt-2 text-[12.5px] leading-tight text-white/70">Not playing this time? Don&apos;t miss the next one.</p>
               <div className="mt-1.5 grid grid-cols-[1.25fr_1fr] gap-2">
                 <a
@@ -269,6 +275,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         finished={ch?.status === 'finished'}
         waitlistOpen={open && full}
         onWaitlist={mine?.player?.status === 'waitlist'}
+        signupsClosed={!open}
       />
 
       {/* ── Tabs: one short page instead of a long scroll ───────── */}

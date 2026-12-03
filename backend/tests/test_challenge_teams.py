@@ -367,3 +367,25 @@ def test_follow_up_letters_use_safe_words_and_real_links():
     fmt = vs.render("format", vs.Target(None, "a@b.in", "Asha", captain=True, has_sub=False))[2]
     assert "Add a substitute" in fmt and "+1 friend" in fmt and "GTA 6" in fmt and "coin toss" in fmt
     assert "first team to win 13 rounds" in fmt.lower()
+
+
+@pytest.mark.asyncio
+async def test_interest_after_signups_close_is_saved_but_never_counted(async_client, db_session):
+    ch, admin = await _team_challenge(async_client, db_session, max_teams=1, registrationClosesAt=(datetime.now(timezone.utc) + timedelta(days=1)).isoformat())
+    late = await _player(db_session)
+    url = f"/api/v1/challenges/{ch['slug']}/team/interest"
+    # While sign-ups are open the waitlist is the way in.
+    res = await async_client.post(url, json=_entry("solo"), headers=auth_headers(late))
+    assert res.status_code == 409 and res.json()["error"]["code"] == "STILL_OPEN"
+    row = (await db_session.execute(select(Challenge).where(Challenge.id == uuid.UUID(ch["id"])))).scalar_one()
+    row.plan_config = {"team": {**row.plan_config["team"], "registrationClosesAt": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}}
+    await db_session.commit()
+    body = _entry("solo", teamName="Night Owls")
+    res = await async_client.post(url, json=body, headers=auth_headers(late))
+    assert res.status_code == 200, res.text
+    assert (await async_client.post(url, json=body, headers=auth_headers(late))).status_code == 200  # saving twice is fine
+    desk = (await async_client.get(f"/api/v1/admin/challenges/{ch['id']}/teams", headers=auth_headers(admin))).json()["data"]
+    assert len(desk["interested"]) == 1 and desk["interested"][0]["team"] == "Night Owls"
+    assert desk["solos"] == [] and desk["stats"]["solosWaiting"] == 0 and desk["stats"]["players"] == 0
+    me = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/me", headers=auth_headers(late))).json()["data"]
+    assert me["player"]["status"] == "interest"
