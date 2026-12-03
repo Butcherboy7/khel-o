@@ -102,6 +102,8 @@ function getRoleDefaultPath(role: UserRole): string {
       return '/owner/bookings';
     case 'admin':
       return '/admin';
+    case 'intern':
+      return '/intern';
     default:
       return '/';
   }

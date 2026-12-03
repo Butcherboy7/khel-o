@@ -38,6 +38,7 @@ def range_start(rng: str) -> Optional[datetime]:
 
 
 async def overview(db: AsyncSession, rng: str = "week") -> dict:
+    await svc.ensure_lead_records(db)
     recs = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
                              .where(AcquisitionRecord.is_practice == False))).all()  # noqa: E712
     ids = [c.id for _, c in recs]

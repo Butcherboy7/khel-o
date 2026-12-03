@@ -14,6 +14,7 @@ const ROLE_META: Record<
   cafe_owner: { label: 'Owner Portal', badge: 'Owner', icon: Store, color: 'amber', route: '/owner/dashboard' },
   staff: { label: 'Staff Portal', badge: 'Staff', icon: Headset, color: 'sky', route: '/owner/dashboard' },
   admin: { label: 'Admin Panel', badge: 'Admin', icon: Shield, color: 'rose', route: '/admin' },
+  intern: { label: 'Intern Desk', badge: 'Intern', icon: Headset, color: 'sky', route: '/intern' },
 };
 
 const COLOR_CLASSES: Record<string, string> = {
@@ -61,8 +62,8 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
   const isAdmin = availableRoles.includes('admin');
   // Where the person is standing decides what to offer (not the token's role: an admin token browsing the customer
   // site must still be offered Admin).
-  const here: UserActiveRole = pathname.startsWith('/admin') ? 'admin' : pathname.startsWith('/owner') ? (activeRole === 'staff' ? 'staff' : 'cafe_owner') : 'gamer';
-  const targets = (['gamer', 'cafe_owner', 'staff', 'admin'] as UserActiveRole[]).filter(
+  const here: UserActiveRole = pathname.startsWith('/admin') ? 'admin' : pathname.startsWith('/intern') ? 'intern' : pathname.startsWith('/owner') ? (activeRole === 'staff' ? 'staff' : 'cafe_owner') : 'gamer';
+  const targets = (['gamer', 'cafe_owner', 'staff', 'admin', 'intern'] as UserActiveRole[]).filter(
     (r) => availableRoles.includes(r) && r !== here && !(isAdmin && (r === 'cafe_owner' || r === 'staff')),
   );
 

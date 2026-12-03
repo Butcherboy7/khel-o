@@ -12,14 +12,17 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
   readonly fieldErrors: ApiFieldError[];
+  /** The raw error.details from the server (the acquisition draft conflict and duplicate list use it). */
+  readonly details: unknown;
   override readonly message: string;
 
-  constructor(message: string, status: number, code?: string, fieldErrors: ApiFieldError[] = []) {
+  constructor(message: string, status: number, code?: string, fieldErrors: ApiFieldError[] = [], details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.fieldErrors = fieldErrors;
+    this.details = details;
     this.message = message;
   }
 }

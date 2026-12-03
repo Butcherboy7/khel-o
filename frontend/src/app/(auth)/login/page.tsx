@@ -79,6 +79,9 @@ function LoginForm() {
           case 'admin':
             router.push('/admin');
             break;
+          case 'intern':
+            router.push('/intern');
+            break;
           default:
             router.push('/');
             break;

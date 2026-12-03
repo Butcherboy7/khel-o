@@ -64,7 +64,8 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
         due = svc.parse_due(p.callback_at)
         meta["callbackAt"] = due.isoformat()
         svc.add_task(db, cafe.id, owner_for, "callback", due, p.note or "Call back", user.id)
-    db.add(LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind=kind, note=(p.note or "").strip() or None, meta=meta or None))
+    entry = LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind=kind, note=(p.note or "").strip() or None, meta=meta or None)
+    db.add(entry)
     if kind not in svc.NO_CONTACT_UPDATE:
         cafe.lead_last_contacted_at = now
     research = dict(rec.research or {})
@@ -116,7 +117,7 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
         await db.flush()
         await svc.sync_next_follow_up(db, cafe)
     await db.commit()
-    return {"stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "readiness": ready,
+    return {"stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "readiness": ready, "logId": str(entry.id),
             "tasks": [svc.task_out(t) for t in await svc.open_tasks(db, cafe.id)], "interest": rec.interest}
 
 

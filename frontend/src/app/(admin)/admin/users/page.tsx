@@ -48,6 +48,7 @@ function roleLabel(role: UserRole): string {
     cafe_owner: 'Owner',
     staff: 'Staff',
     gamer: 'Gamer',
+    intern: 'Intern',
   };
   return map[role] ?? role;
 }

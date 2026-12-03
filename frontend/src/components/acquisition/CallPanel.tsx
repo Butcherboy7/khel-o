@@ -1,0 +1,125 @@
+'use client';
+
+import { useState } from 'react';
+import { Copy, MessageCircle, Phone } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { btnPrimary, btnSmall, btnSoft, Field, inputCls } from './bits';
+import { ago } from '@/lib/acquisition/words';
+import type { CallBody } from '@/lib/api/acquisition';
+
+interface P {
+  phone: string | null | undefined; lastContactedAt: string | null; ownerName: string | null; disabled?: boolean;
+  onLog: (b: CallBody, message: string) => Promise<void>; busy: boolean;
+}
+
+function inHours(h: number) { return new Date(Date.now() + h * 3_600_000); }
+function atTime(dayOffset: number, hour: number) { const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(hour, 0, 0, 0); return d; }
+const local = (d: Date) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, busy }: P) {
+  const [mode, setMode] = useState<null | 'callback' | 'owner' | 'staff' | 'note' | 'no' | 'maybe'>(null);
+  const [when, setWhen] = useState(local(atTime(0, 18) > new Date() ? atTime(0, 18) : atTime(1, 11)));
+  const [note, setNote] = useState('');
+  const [name, setName] = useState(ownerName ?? '');
+  const [reason, setReason] = useState('');
+  const [retry, setRetry] = useState('');
+  const [copied, setCopied] = useState(false);
+  const done = () => { setMode(null); setNote(''); setReason(''); setRetry(''); };
+  const fire = async (b: CallBody, msg: string) => { await onLog(b, msg); done(); };
+  const quick = (kind: string, label: string, tone = '') => (
+    <button type="button" key={kind} disabled={disabled || busy} onClick={() => fire({ kind }, label)} className={cn(btnSoft, 'h-12 justify-start', tone)}>{label}</button>
+  );
+  const wa = phone ? `https://wa.me/${phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}` : null;
+
+  return (
+    <section className="rounded-2xl border-2 border-primary/30 bg-card p-4" aria-label="Call this café" id="sec-call">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-caption text-text-secondary">Last contact {ago(lastContactedAt)}</p>
+          <p className="font-data text-h2 text-text-primary">{phone || 'No phone yet'}</p>
+        </div>
+        {phone && (
+          <div className="flex gap-2">
+            <a href={`tel:${phone}`} className={btnPrimary}><Phone className="h-4 w-4" /> Call</a>
+            <button type="button" className={btnSmall} onClick={async () => { try { await navigator.clipboard.writeText(phone); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* no clipboard */ } }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
+            {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnSmall}><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
+          </div>
+        )}
+      </div>
+
+      <p className="mb-2 mt-4 text-caption font-semibold text-text-primary">What happened? Tap one.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {quick('no_answer', 'No answer')}
+        {quick('busy', 'Line busy')}
+        <button type="button" disabled={disabled || busy} onClick={() => setMode('callback')} className={cn(btnSoft, 'h-12 justify-start')}>Call back later</button>
+        {quick('wrong_number', 'Wrong number')}
+        <button type="button" disabled={disabled || busy} onClick={() => setMode('staff')} className={cn(btnSoft, 'h-12 justify-start')}>Spoke to staff</button>
+        <button type="button" disabled={disabled || busy} onClick={() => setMode('owner')} className={cn(btnPrimary, 'h-12 justify-start')} data-testid="spoke-owner">Spoke to owner</button>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'whatsapp_sent' }, 'WhatsApp message noted')}>WhatsApp sent</button>
+        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'ig_dm_sent' }, 'Instagram message noted')}>Instagram DM sent</button>
+        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'wa_requested' }, 'Noted: owner wants it on WhatsApp')}>Owner wants it on WhatsApp</button>
+        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => setMode('note')}>Add a note</button>
+      </div>
+
+      {mode === 'callback' && (
+        <div className="mt-4 space-y-3 rounded-xl bg-surface p-3">
+          <p className="text-caption font-semibold">When should we call back?</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btnSmall} onClick={() => setWhen(local(inHours(1)))}>In 1 hour</button>
+            <button type="button" className={btnSmall} onClick={() => setWhen(local(atTime(0, 18)))}>This evening</button>
+            <button type="button" className={btnSmall} onClick={() => setWhen(local(atTime(1, 11)))}>Tomorrow 11 am</button>
+            <button type="button" className={btnSmall} onClick={() => setWhen(local(atTime(2, 11)))}>In 2 days</button>
+          </div>
+          <input type="datetime-local" aria-label="Call back at" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note, e.g. owner is in a meeting" />
+          <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button><button className={cn(btnPrimary, 'flex-1')} disabled={!when || busy} onClick={() => fire({ kind: 'call_back', callbackAt: new Date(when).toISOString(), note: note || undefined }, 'Call back scheduled')}>Schedule call back</button></div>
+        </div>
+      )}
+
+      {mode === 'staff' && (
+        <div className="mt-4 space-y-3 rounded-xl bg-surface p-3">
+          <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did they say? e.g. owner comes at 6 pm" />
+          <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button><button className={cn(btnPrimary, 'flex-1')} disabled={busy} onClick={() => fire({ kind: 'spoke_staff', note: note || undefined }, 'Saved: spoke to staff')}>Save</button></div>
+        </div>
+      )}
+
+      {mode === 'owner' && (
+        <div className="mt-4 space-y-3 rounded-xl bg-surface p-3">
+          <Field label="Owner / manager name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <p className="text-caption font-semibold">How did it go?</p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <button className={cn(btnPrimary, 'h-12')} disabled={busy} onClick={() => fire({ kind: 'interested', interest: 'interested', ownerName: name || undefined, note: note || undefined }, 'Great, they’re interested!')}>Interested</button>
+            <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('maybe')}>Maybe later</button>
+            <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('no')}>Not interested</button>
+          </div>
+          <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" />
+          <button className={btnSmall} onClick={() => fire({ kind: 'spoke_owner', ownerName: name || undefined, note: note || undefined }, 'Saved: spoke to the owner')}>Just save that I spoke to them</button>
+          <button className={cn(btnSmall, 'ml-2')} onClick={done}>Cancel</button>
+        </div>
+      )}
+
+      {(mode === 'no' || mode === 'maybe') && (
+        <div className="mt-4 space-y-3 rounded-xl bg-surface p-3">
+          <Field label={mode === 'no' ? 'Why not?' : 'What did they say?'}>
+            <select className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)}>
+              <option value="">Choose…</option><option>Already uses another platform</option><option>Doesn’t want to share prices</option><option>Too busy right now</option><option>Not interested in online bookings</option><option>Wants to talk to the owner</option><option>Other</option>
+            </select>
+          </Field>
+          <Field label="Try again in…"><select className={inputCls} value={retry} onChange={(e) => setRetry(e.target.value)}><option value="">Don’t schedule</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></Field>
+          <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button>
+            <button className={cn(btnPrimary, 'flex-1')} disabled={busy}
+              onClick={() => fire(mode === 'no' ? { kind: 'not_interested', interest: 'not_interested', reason: reason || undefined, retryInDays: retry ? Number(retry) : undefined, ownerName: name || undefined } : { kind: 'spoke_owner', interest: 'maybe', reason: reason || undefined, ownerName: name || undefined, note: note || undefined }, 'Saved')}>Save</button></div>
+        </div>
+      )}
+
+      {mode === 'note' && (
+        <div className="mt-4 space-y-3 rounded-xl bg-surface p-3">
+          <textarea aria-label="Note" className={cn(inputCls, 'h-24 py-2')} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="Never write passwords, OTPs or card details." />
+          <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button><button className={cn(btnPrimary, 'flex-1')} disabled={!note.trim() || busy} onClick={() => fire({ kind: 'note', note }, 'Note saved')}>Save note</button></div>
+        </div>
+      )}
+    </section>
+  );
+}

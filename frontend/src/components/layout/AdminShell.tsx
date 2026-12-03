@@ -39,6 +39,7 @@ import {
   BellRing,
   Inbox,
   Phone,
+  UserPlus,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { enablePush, resolvePushState, resyncPushSubscription, type PushState } from '@/lib/alerts/subscribe';
@@ -83,6 +84,7 @@ const adminNavGroups: NavGroup[] = [
       { label: 'All cafés', href: '/admin/cafes', icon: Store },
       { label: 'Booking soon', href: '/admin/booking-soon', icon: Clock },
       { label: 'Outreach', href: '/admin/lead-desk', icon: Phone },
+      { label: 'Acquisition', href: '/admin/acquisition', icon: UserPlus },
       { label: 'Demand', href: '/admin/leads', icon: Megaphone },
       { label: 'Setups', href: '/admin/inventory/setups', icon: Monitor },
       { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },

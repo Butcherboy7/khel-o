@@ -83,6 +83,21 @@ async def ensure_record(db: AsyncSession, cafe: Cafe, assigned_to: Optional[UUID
     return rec
 
 
+_STAGE_FROM_LEAD = {"new": "not_contacted", "contacted": "contacted", "interested": "info_pending", "declined": "not_interested"}
+
+
+async def ensure_lead_records(db: AsyncSession) -> int:
+    """Bring every lead-listing café that has no acquisition record yet into the programme (unassigned). Idempotent."""
+    have = select(AcquisitionRecord.cafe_id)
+    rows = (await db.execute(select(Cafe).where(Cafe.is_lead_listing == True, Cafe.id.not_in(have)))).scalars().all()  # noqa: E712
+    for c in rows:
+        db.add(AcquisitionRecord(cafe_id=c.id, assigned_to=None, research={}, draft={}, review_notes=[], owner_feedback=[], media_log=[],
+                                 stage=_STAGE_FROM_LEAD.get(c.lead_status or "new", "not_contacted")))
+    if rows:
+        await db.commit()
+    return len(rows)
+
+
 async def load_for_user(db: AsyncSession, cafe_id: UUID, user: User, is_admin: bool) -> tuple[Cafe, AcquisitionRecord]:
     """404 (not 403) for a café the intern isn't assigned: the endpoint must not reveal which cafés exist."""
     cafe = await db.get(Cafe, cafe_id)

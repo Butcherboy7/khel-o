@@ -1,0 +1,53 @@
+'use client';
+
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
+import { getTasks, patchTask, type Task } from '@/lib/api/acquisition';
+import { Empty, Skeleton, btnSmall, useToast } from '@/components/acquisition/bits';
+import { fmtWhen } from '@/lib/acquisition/words';
+
+const TITLES: Record<string, string> = { overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', week: 'This week', later: 'Later', waitingOwner: 'Waiting for the owner', waitingFounder: 'Waiting for your founder' };
+const KIND: Record<string, string> = { callback: 'Call back', promised_info: 'Owner promised info', awaiting_photos: 'Get the photos', instagram_reply: 'Instagram reply', awaiting_review: 'Waiting for review', fix_changes: 'Fix and resubmit', other: 'To do' };
+
+export default function FollowUps() {
+  const qc = useQueryClient();
+  const { toast, node } = useToast();
+  const q = useQuery({ queryKey: ['acq', 'tasks'], queryFn: () => getTasks('mine') });
+  const act = useMutation({
+    mutationFn: (v: { t: Task; body: Parameters<typeof patchTask>[1] }) => patchTask(v.t.id, v.body),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['acq'] }); },
+    onError: (e: Error) => toast(e.message, 'bad'),
+  });
+  const snooze = (t: Task, days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(11, 0, 0, 0); act.mutate({ t, body: { dueAt: d.toISOString() } }); toast(days === 1 ? 'Moved to tomorrow' : `Moved ${days} days`); };
+
+  if (!q.data) return <div className="space-y-3"><Skeleton className="h-10 w-48" /><Skeleton /><Skeleton /></div>;
+  const groups = Object.entries(q.data.groups).filter(([, v]) => v.length);
+  return (
+    <div className="space-y-6">
+      <h1 className="text-h1 text-text-primary">Follow-ups</h1>
+      {groups.length === 0 && <Empty title="You’re all caught up" body="When you tell us someone asked to be called back, it shows up here." />}
+      {groups.map(([k, tasks]) => (
+        <section key={k} aria-label={TITLES[k]}>
+          <h2 className={`mb-2 text-h3 ${k === 'overdue' ? 'text-error' : 'text-text-primary'}`}>{TITLES[k]} <span className="text-text-secondary">({tasks.length})</span></h2>
+          <ul className="space-y-2">
+            {tasks.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
+                <div className="min-w-0 flex-1">
+                  <Link href={`/intern/cafes/${t.cafeId}`} className="block truncate text-body font-semibold text-text-primary hover:underline">{t.cafeName}</Link>
+                  <p className="text-caption text-text-secondary">{KIND[t.kind] ?? t.kind} · {fmtWhen(t.dueAt)}{t.note ? ` · ${t.note}` : ''}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Link href={`/intern/cafes/${t.cafeId}`} className={btnSmall}>Open</Link>
+                  {k !== 'waitingFounder' && <button className={btnSmall} onClick={() => snooze(t, 1)}>Tomorrow</button>}
+                  {k !== 'waitingFounder' && <button className={btnSmall} onClick={() => { act.mutate({ t, body: { status: 'done' } }); toast('Marked done'); }}><Check className="h-3.5 w-3.5" /> Done</button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {node}
+    </div>
+  );
+}

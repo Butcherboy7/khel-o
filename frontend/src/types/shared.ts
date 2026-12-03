@@ -25,7 +25,7 @@ export interface TierSpecs {
 
 // ── Enum Types ───────────────────────────────────────────────────────────────
 
-export type UserRole = 'gamer' | 'cafe_owner' | 'staff' | 'admin';
+export type UserRole = 'gamer' | 'cafe_owner' | 'staff' | 'admin' | 'intern';
 
 export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended' | 'changes_requested';
 

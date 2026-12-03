@@ -101,7 +101,7 @@ function normaliseError(err: unknown): ApiError {
       message = 'An unexpected error occurred.';
     }
 
-    return new ApiError(message, axiosErr.response.status, code, fieldErrors);
+    return new ApiError(message, axiosErr.response.status, code, fieldErrors, data?.error?.details);
   }
 
   if (axiosErr.isAxiosError && !axiosErr.response) {

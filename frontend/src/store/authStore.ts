@@ -12,7 +12,7 @@ interface BookingDraft {
   seatsCount?: number;
 }
 
-export type UserActiveRole = 'gamer' | 'cafe_owner' | 'staff' | 'admin';
+export type UserActiveRole = 'gamer' | 'cafe_owner' | 'staff' | 'admin' | 'intern';
 
 // activeRole is a VIEW-MODE preference persisted in localStorage, which the user
 // can edit freely. It is never a permission. Any value not backed by the roles

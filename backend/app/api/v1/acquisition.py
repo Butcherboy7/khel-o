@@ -47,6 +47,8 @@ async def get_next(after: Optional[UUID] = None, user: User = Depends(require_in
 async def get_cafes(stage: Optional[str] = None, q: Optional[str] = Query(None, max_length=80), sort: str = "priority",
                     page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200), assigned: Optional[str] = None,
                     user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
+    if _is_admin(user):
+        await svc.ensure_lead_records(db)
     return _ok(await act.list_cafes(db, user, _is_admin(user), stage=stage, q=q, sort=sort, page=page, page_size=page_size,
                                     assigned=assigned, include_practice=not _is_admin(user)))
 
