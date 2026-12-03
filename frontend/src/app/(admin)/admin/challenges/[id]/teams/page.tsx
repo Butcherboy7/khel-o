@@ -111,7 +111,7 @@ export default function TeamDeskPage() {
         onResolve={(pid, refundId) => act(`rd${pid}`, () => adminTeams.resolveRefund(id, pid, refundId), 'Marked as refunded. Recorded in the audit log.')}
       />
 
-      <FollowUps id={id} link={`https://khel-o.com/challenge/${c.slug}`} closes="Thu 3 Dec, 9 PM" />
+      <FollowUps id={id} link={`https://khel-o.com/challenge/${c.slug}`} closes="Fri 4 Dec, 10 PM" />
       <FunnelPanel id={id} />
 
       {desk.practiceAllowed && (

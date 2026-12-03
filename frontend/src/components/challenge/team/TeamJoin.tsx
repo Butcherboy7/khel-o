@@ -293,7 +293,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <Hourglass className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#F2C94C]" aria-hidden />
             <span>
               <b className="text-[#FFF1C2]">All teams are full for now.</b>{' '}
-              We&apos;re deciding whether to open more. Join the waitlist, it&apos;s free, and we&apos;ll tell you by Thursday 3 Dec. If a team drops out, we
+              We&apos;re deciding whether to open more. Join the waitlist, it&apos;s free, it stays open till Friday 4 Dec, 10 PM, and we&apos;ll tell you as soon as we decide. If a team drops out, we
               message waitlisted players first.
             </span>
           </div>

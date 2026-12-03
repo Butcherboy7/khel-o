@@ -21,7 +21,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'How much does it cost?', a: '₹250 per person, so ₹1,250 for a team of 5. Rewards worth ₹5,000 come from XQZ and Team Khelo.' },
   { q: 'Can I join without a team?', a: 'Yes. Sign up as a solo player and KHEL-O will find you teammates.' },
   { q: 'What rank do I need?', a: 'All ranks can join. You may meet much stronger players.' },
-  { q: 'How do I sign up?', a: `Open ${SITE_URL}${CHALLENGE}, choose team or solo and pay online. Sign-ups close on Thursday 3 December at 9:00 PM or when all team spots are taken.` },
+  { q: 'How do I sign up?', a: `Open ${SITE_URL}${CHALLENGE}, choose team or solo and pay online. Sign-ups close on Friday 4 December at 10:00 PM or when all team spots are taken.` },
 ];
 
 export const metadata: Metadata = {

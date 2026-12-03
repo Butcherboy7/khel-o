@@ -327,7 +327,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                     All teams are full for now.
                   </p>
                   <p className="mt-2 text-[15px] leading-snug text-[#DCD7E0]">
-                    We&apos;re deciding whether to open more spots. Join the waitlist, it&apos;s free, and we&apos;ll tell you by Thursday 3 Dec. Teams that drop out are replaced from the waitlist first.
+                    We&apos;re deciding whether to open more spots. Join the waitlist, it&apos;s free, it stays open till Friday 4 Dec, 10 PM, and we&apos;ll tell you as soon as we decide. Teams that drop out are replaced from the waitlist first.
                   </p>
                   <Link href={`${joinHref}?waitlist=1`} onClick={() => trackAction('challenge_signup_started', { challenge: cfg.slug, where: 'rewards_waitlist', kind: '' })}
                     className="vx-corner mt-4 flex min-h-[52px] items-center justify-center bg-[#D0463C] px-5 text-[16px] font-bold text-white hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80">
