@@ -22,6 +22,9 @@ export function TeamGroupHint({ teamId, teamName, members, meId, alwaysShow = fa
     setOpen(false);
     try { if (!alwaysShow) localStorage.setItem(KEY(teamId), '1'); } catch { /* fine */ }
   };
+  const myName = members.find((m) => m.id === meId)?.fullName?.trim() ?? '';
+  const intro = (m: Member) =>
+    `Hi ${m.fullName.trim().split(/\s+/)[0]}, ${myName ? `I am ${myName}` : 'I am your teammate'} from ${teamName}. You and I are on the same team for the KHEL-O Valorant 5v5 at XQZ on Sat 5 Dec. Let's create a WhatsApp group for our team for this tournament so we can plan together.`;
   const others = members.filter((m) => m.role !== 'sub' && m.id !== meId && digits(m.phone));
   if (!others.length) return null;
   const copy = () => {
@@ -30,10 +33,10 @@ export function TeamGroupHint({ teamId, teamName, members, meId, alwaysShow = fa
   };
   const row = (m: Member) => (
     <li key={m.id} className="flex items-center justify-between gap-2 rounded-xl bg-[#102418] px-3 py-2.5">
-      <span className="min-w-0 text-[15px]"><b className="break-words">{m.fullName}</b> <span className="text-[#A9D9BA]">· {m.rank ?? 'Unrated'}</span><span className="block break-all text-[13px] text-[#A9D9BA]">{m.riotId}</span></span>
-      <a href={`https://wa.me/91${digits(m.phone).slice(-10)}`} target="_blank" rel="noopener noreferrer" aria-label={`Message ${m.fullName} on WhatsApp`}
+      <span className="min-w-0 text-[15px]"><b className="break-words">{m.fullName}</b> <span className="text-[#A9D9BA]">· {m.rank ?? 'Unrated'}</span><span className="block text-[15px] font-semibold tabular-nums text-[#E9FBEF]">+91 {digits(m.phone).slice(-10)}</span><span className="block break-all text-[13px] text-[#A9D9BA]">{m.riotId}</span></span>
+      <a href={`https://wa.me/91${digits(m.phone).slice(-10)}?text=${encodeURIComponent(intro(m))}`} target="_blank" rel="noopener noreferrer" aria-label={`Message ${m.fullName} on WhatsApp`}
         className="inline-flex min-h-[44px] flex-shrink-0 items-center gap-1.5 rounded-xl bg-[#25D366] px-3 text-[14px] font-bold text-[#06210F]">
-        <MessageCircle className="h-4 w-4" aria-hidden /> Message
+        <MessageCircle className="h-4 w-4" aria-hidden /> Say hi
       </a>
     </li>
   );
