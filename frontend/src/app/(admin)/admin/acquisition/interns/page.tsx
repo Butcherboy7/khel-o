@@ -77,7 +77,7 @@ export default function Interns() {
 
         <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Import cafés">
           <h2 className="text-h3">Import a CSV of cafés</h2>
-          <p className="text-caption text-text-secondary">Columns: Name, Area, City, Phone, Maps, Instagram, Priority. Existing cafés are matched, not duplicated. Assigned to the intern picked on the right.</p>
+          <p className="text-caption text-text-secondary">Columns: Name, Area, City, Phone, Maps, Instagram, Priority. Existing cafés are matched, not duplicated. Assigned to the intern picked in the box below.</p>
           <textarea aria-label="CSV" className={cn(inputCls, 'h-28 py-2 font-data')} value={csv} onChange={(e) => { setCsv(e.target.value); setPrev(null); }} placeholder={'Name,Area,City,Phone\nLevel 7 Gaming,Kompally,Hyderabad,9876543210'} />
           <input type="file" accept=".csv,text/csv" aria-label="Choose a CSV file" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setCsv(await f.text()); setPrev(null); } }} />
           <div className="flex gap-2"><button className={btnSoft} disabled={!csv.trim() || imp.isPending} onClick={() => imp.mutate(false)}>Preview</button><button className={btnPrimary} disabled={!prev || prev.applied || prev.counts.new + prev.counts.matched === 0 || imp.isPending} onClick={() => imp.mutate(true)}>Import</button></div>

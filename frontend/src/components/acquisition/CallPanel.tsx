@@ -34,7 +34,7 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
   return (
     <section className="rounded-2xl border-2 border-primary/30 bg-card p-4" aria-label="Call this café" id="sec-call">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="text-caption text-text-secondary">Last contact {ago(lastContactedAt)}</p>
           <p className="font-data text-h2 text-text-primary">{phone || 'No phone yet'}</p>
         </div>

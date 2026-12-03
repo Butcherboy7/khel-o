@@ -12,8 +12,8 @@ import type { TaxonomyAttribute } from '@/types/taxonomy';
 interface P { eff: Listing; canEdit: boolean; update: (d: Draft) => void; status?: React.ReactNode }
 const GAME_SUGGEST = ['GTA 6', 'GTA 5', 'FC 26', 'Valorant', 'CS2', 'Tekken 8', 'God of War', 'Spider-Man 2', 'Call of Duty', 'Fortnite', 'Forza', 'Mortal Kombat', 'Marvel Rivals', 'NBA 2K'];
 
-function Num({ value, onChange, min = 0, max = 100000, label, disabled, placeholder }: { value: number | null | undefined; onChange: (n: number | null) => void; min?: number; max?: number; label: string; disabled?: boolean; placeholder?: string }) {
-  return <input aria-label={label} inputMode="numeric" className={inputCls} disabled={disabled} placeholder={placeholder} value={value ?? ''}
+function Num({ value, onChange, min = 0, max = 100000, label, disabled, placeholder, pad }: { pad?: boolean; value: number | null | undefined; onChange: (n: number | null) => void; min?: number; max?: number; label: string; disabled?: boolean; placeholder?: string }) {
+  return <input aria-label={label} inputMode="numeric" className={cn(inputCls, pad && 'pl-7')} disabled={disabled} placeholder={placeholder} value={value ?? ''}
     onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); onChange(t === '' ? null : Math.min(max, Math.max(min, Number(t)))); }} />;
 }
 
@@ -43,7 +43,7 @@ function Packages({ items, onChange, disabled }: { items: Package[]; onChange: (
           <select aria-label="Session length" className={inputCls} disabled={disabled} value={p.minutes} onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, minutes: Number(e.target.value) } : x)))}>
             {[60, 90, 120, 180, 240, 300, 360, 480, 600].map((m) => <option key={m} value={m}>{m >= 60 ? `${m / 60} hr` : `${m} min`}</option>)}
           </select>
-          <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span><Num label="Total price" disabled={disabled} value={p.amount} onChange={(n) => onChange(items.map((x, j) => (j === i ? { ...x, amount: n ?? 0 } : x)))} /></div>
+          <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span><Num pad label="Total price" disabled={disabled} value={p.amount} onChange={(n) => onChange(items.map((x, j) => (j === i ? { ...x, amount: n ?? 0 } : x)))} /></div>
           <button type="button" aria-label="Remove" disabled={disabled} onClick={() => onChange(items.filter((_, j) => j !== i))} className="rounded-lg text-text-secondary hover:bg-surface"><Trash2 className="mx-auto h-4 w-4" /></button>
         </div>
       ))}
