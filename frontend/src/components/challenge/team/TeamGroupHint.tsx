@@ -12,15 +12,15 @@ const digits = (p?: string) => (p ?? '').replace(/\D/g, '');
  * For a team KHEL-O put together from solo players: the teammates, with a WhatsApp tap each, and a small pop-up the first time
  * asking them to make a WhatsApp group so they can plan together. Numbers are shown only to people on this team.
  */
-export function TeamGroupHint({ teamId, teamName, members, meId }: { teamId: string; teamName: string; members: Member[]; meId: string | undefined }) {
+export function TeamGroupHint({ teamId, teamName, members, meId, alwaysShow = false }: { teamId: string; teamName: string; members: Member[]; meId: string | undefined; alwaysShow?: boolean }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    try { if (!localStorage.getItem(KEY(teamId))) setOpen(true); } catch { setOpen(true); }
-  }, [teamId]);
+    try { if (alwaysShow || !localStorage.getItem(KEY(teamId))) setOpen(true); } catch { setOpen(true); }
+  }, [teamId, alwaysShow]);
   const close = () => {
     setOpen(false);
-    try { localStorage.setItem(KEY(teamId), '1'); } catch { /* fine */ }
+    try { if (!alwaysShow) localStorage.setItem(KEY(teamId), '1'); } catch { /* fine */ }
   };
   const others = members.filter((m) => m.role !== 'sub' && m.id !== meId && digits(m.phone));
   if (!others.length) return null;

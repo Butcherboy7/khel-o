@@ -66,6 +66,7 @@ export interface Order {
 
 export interface Member {
   id: string;
+  teamLink?: string;
   role: 'captain' | 'player' | 'sub' | 'solo';
   status: string;
   fullName: string;
@@ -151,6 +152,18 @@ export function joinWaitlist(slug: string, body: EntryBody) {
 /** After sign-ups close: leave details to hear about the next challenge. */
 export function joinInterest(slug: string, body: EntryBody) {
   return call<{ saved: boolean }>(() => apiClient.post(`${base(slug)}/interest`, body));
+}
+
+export interface TeamMates {
+  teamId: string;
+  teamName: string;
+  meId: string;
+  meName: string;
+  members: { id: string; role: string; fullName: string; riotId: string; rank: string | null; phone: string }[];
+}
+/** A player's own team link (no login): their teammates and WhatsApp numbers. */
+export function getTeamMates(slug: string, token: string) {
+  return call<TeamMates>(() => apiClient.get(`${base(slug)}/mates/${encodeURIComponent(token)}`));
 }
 
 export function getMyTeamEntry(slug: string) {

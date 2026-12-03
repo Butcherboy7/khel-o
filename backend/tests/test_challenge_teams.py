@@ -389,3 +389,24 @@ async def test_interest_after_signups_close_is_saved_but_never_counted(async_cli
     assert desk["solos"] == [] and desk["stats"]["solosWaiting"] == 0 and desk["stats"]["players"] == 0
     me = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/me", headers=auth_headers(late))).json()["data"]
     assert me["player"]["status"] == "interest"
+
+
+@pytest.mark.asyncio
+async def test_solo_team_player_link_shows_teammates_numbers_without_login(async_client, db_session):
+    ch, admin = await _team_challenge(async_client, db_session)
+    for i in range(3):
+        u = await _player(db_session, f"Mate {i}")
+        res = await _pay(async_client, ch["slug"], u, _entry("solo", player=_person(playStyle="support")))
+        assert (await _verify(async_client, ch["slug"], u, res.json()["data"]["orderId"])).status_code == 200
+    h = auth_headers(admin, is_admin=True)
+    desk = (await async_client.get(f"/api/v1/admin/challenges/{ch['id']}/teams", headers=h)).json()["data"]
+    ids = [s["id"] for s in desk["solos"]]
+    desk = (await async_client.post(f"/api/v1/admin/challenges/{ch['id']}/teams/solo-team", json={"playerIds": ids}, headers=h)).json()["data"]
+    members = desk["teams"][0]["members"]
+    assert all(m["teamLink"].startswith("http") and "/team/" in m["teamLink"] for m in members)
+    token = members[0]["teamLink"].rsplit("/", 1)[1]
+    res = await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/mates/{token}")  # no login
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert len(data["members"]) == 3 and all(m["phone"].endswith("98765" + m["phone"][-5:]) for m in data["members"])
+    assert (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/mates/nope")).status_code == 404

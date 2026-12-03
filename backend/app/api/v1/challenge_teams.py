@@ -279,6 +279,27 @@ async def join_interest(slug: str, body: EntryIn, db: AsyncSession = Depends(get
     return {"success": True, "data": {"saved": True}}
 
 
+@public_router.get("/{slug}/team/mates/{token}")
+async def team_mates(slug: str, token: str, db: AsyncSession = Depends(get_db)):
+    """A player's own link (no login): their team made from solo players, with each teammate's WhatsApp number.
+    Only for teams KHEL-O put together; the signed token says who is asking."""
+    ch = await _team_challenge(db, slug)
+    pid = teams.player_id_from_token(token)
+    me = await db.get(ChallengePlayer, pid) if pid else None
+    if me is None or me.challenge_id != ch.id or me.status != "active" or me.entry_id is None:
+        raise AppException(message="This link isn't working. Ask KHEL-O for your team link.", error_code="BAD_LINK", status_code=404)
+    entry = await svc.entry_for(db, ch.id, entry_id=me.entry_id)
+    if entry is None or entry.kind != "solo_group":
+        raise AppException(message="This link isn't working. Ask KHEL-O for your team link.", error_code="BAD_LINK", status_code=404)
+    mates = [p for p in await teams.players(db, ch.id) if p.entry_id == entry.id and p.status == "active" and p.role != "sub"]
+    order = {"captain": 0, "player": 1}
+    return {"success": True, "data": {
+        "teamId": str(entry.id), "teamName": entry.name, "meId": str(me.id), "meName": me.full_name,
+        "members": [{"id": str(p.id), "role": p.role, "fullName": p.full_name, "riotId": p.riot_id, "rank": p.rank, "phone": p.phone}
+                    for p in sorted(mates, key=lambda p: order.get(p.role, 2))],
+    }}
+
+
 @public_router.get("/{slug}/team/invite/{code}/peek")
 async def invite_peek(slug: str, code: str, db: AsyncSession = Depends(get_db)):
     """What a teammate sees BEFORE logging in: the team, the captain's first name, how many are in.
@@ -540,7 +561,8 @@ async def _desk(db: AsyncSession, ch: Challenge) -> dict:
             "paid": pay is not None and pay.status == "paid", "refunded": pay is not None and pay.status == "refunded",
             "amount": float(pay.amount) if pay else None, "paidAt": _iso(pay.paid_at) if pay else None,
             "paymentId": pay.razorpay_payment_id if pay else None,
-            "members": [pl(p) for p in mates],
+            "members": [({**pl(p), "teamLink": f"{settings.FRONTEND_URL.rstrip('/')}/challenge/{ch.slug}/team/{teams.player_token(p.id)}"}
+                         if e.kind == "solo_group" and p.status == "active" else pl(p)) for p in mates],
             "checkedIn": sum(1 for p in live if p.checked_in_at),
             "captain": ({"name": cap.full_name, "phone": cap.phone, "email": emails.get(cap.user_id)} if cap else None),
             "lastRemindedAt": _iso(last_nudge.get(cap.id)) if cap else None,
