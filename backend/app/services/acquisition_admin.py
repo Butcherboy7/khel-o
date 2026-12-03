@@ -1,0 +1,304 @@
+"""Founder's side of the acquisition programme: overview, review queue, interns, assignment, import, export."""
+import csv
+import io
+import re
+import secrets
+import string
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import ConflictException, NotFoundException, ValidationException
+from app.core.security import get_password_hash
+from app.core.time import IST
+from app.models.acquisition import AcquisitionRecord, AcquisitionTask
+from app.models.cafe import Cafe, VerificationStatus
+from app.models.lead_request import LeadCallLog
+from app.models.user import User, UserRole
+from app.models.user_role import UserRoleMapping
+from app.schemas.acquisition import CONNECTED_KINDS, CONTACT_KINDS, NewCafeIn
+from app.services import acquisition_actions as act
+from app.services import acquisition_service as svc
+from app.services import listing_publisher
+from app.services.acquisition_stage import STAGE_LABELS
+
+PRACTICE_NAME = "Practice Café (only you see this)"
+_RANGES = {"today": 0, "week": 7, "month": 30, "all": None}
+
+
+def range_start(rng: str) -> Optional[datetime]:
+    if rng not in _RANGES or _RANGES[rng] is None:
+        return None
+    start, _ = svc.ist_day_bounds()
+    return start - timedelta(days=_RANGES[rng]) if _RANGES[rng] else start
+
+
+async def overview(db: AsyncSession, rng: str = "week") -> dict:
+    recs = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                             .where(AcquisitionRecord.is_practice == False))).all()  # noqa: E712
+    ids = [c.id for _, c in recs]
+    kinds_by: dict = {}
+    if ids:
+        for cid, k in (await db.execute(select(LeadCallLog.cafe_id, LeadCallLog.kind).where(LeadCallLog.cafe_id.in_(ids)))).all():
+            kinds_by.setdefault(cid, set()).add(k)
+    contact_k, conn_k = set(CONTACT_KINDS), set(CONNECTED_KINDS)
+    f = {"total": len(recs), "researched": 0, "attempted": 0, "reached": 0, "interested": 0, "infoCollected": 0, "submitted": 0,
+         "published": 0, "onboarded": 0}
+    info_stages = {"info_collected", "awaiting_photos", "ready_for_review", "changes_requested", "published"}
+    for r, c in recs:
+        ks = kinds_by.get(c.id, set())
+        if len([1 for kk in ("mapsChecked", "instagramChecked", "phoneVerified", "hoursFound", "photosSeen") if (r.research or {}).get(kk) is True]) >= 3 or ks & contact_k:
+            f["researched"] += 1
+        if ks & contact_k:
+            f["attempted"] += 1
+        if ks & conn_k:
+            f["reached"] += 1
+        if r.interest == "interested":
+            f["interested"] += 1
+        if r.stage in info_stages:
+            f["infoCollected"] += 1
+        if r.submitted_at or r.review_state in ("submitted", "published", "changes_requested", "rejected"):
+            f["submitted"] += 1
+        if r.review_state == "published":
+            f["published"] += 1
+        if c.lead_status == "joined" or not c.is_lead_listing:
+            f["onboarded"] += 1
+    stage_counts: dict[str, int] = {}
+    for r, _ in recs:
+        stage_counts[r.stage] = stage_counts.get(r.stage, 0) + 1
+    demand = await svc.demand_for(db, ids)
+    names = await svc.user_names(db, [r.assigned_to for r, _ in recs])
+    now = svc.utcnow()
+    waiting = sorted([(r, c) for r, c in recs if r.review_state == "submitted"], key=lambda x: svc.aware(x[0].submitted_at) or now)
+    hot = sorted([(r, c) for r, c in recs if r.interest == "interested" and r.review_state != "published" and demand.get(c.id, {}).get("score", 0) >= 5],
+                 key=lambda x: -demand[x[1].id]["score"])
+    tasks = list((await db.execute(select(AcquisitionTask).where(AcquisitionTask.status == "open"))).scalars().all())
+    esc = [t for t in tasks if t.escalated]
+    cname = {c.id: c.name for _, c in recs}
+    start, _end = svc.ist_day_bounds()
+    overdue_by: dict = {}
+    for t in tasks:
+        if svc.aware(t.due_at) < start and t.assigned_to:
+            overdue_by[t.assigned_to] = overdue_by.get(t.assigned_to, 0) + 1
+    inames = await svc.user_names(db, list(overdue_by))
+    since = range_start(rng)
+    q = select(LeadCallLog.kind, func.count()).where(LeadCallLog.admin_id.isnot(None))
+    if since:
+        q = q.where(LeadCallLog.created_at >= since)
+    kind_counts = dict((await db.execute(q.group_by(LeadCallLog.kind))).all())
+    acts = {"callsAttempted": sum(v for k, v in kind_counts.items() if k in contact_k - {"whatsapp_sent", "ig_dm_sent", "wa_requested"}),
+            "connected": sum(v for k, v in kind_counts.items() if k in conn_k), "interested": kind_counts.get("interested", 0),
+            "infoCollected": kind_counts.get("info_collected", 0)}
+    def card(r, c):
+        return {"id": str(c.id), "name": c.name, "area": c.address_line2, "city": c.city, "stage": r.stage, "stageLabel": STAGE_LABELS.get(r.stage, r.stage),
+                "assignedToName": names.get(r.assigned_to, ""), "demand": demand.get(c.id, {}).get("score", 0),
+                "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None}
+    return {"funnel": f, "stageCounts": stage_counts, "activity": acts, "range": rng,
+            "attention": {"waiting": [card(r, c) for r, c in waiting], "escalated": [{"id": str(t.id), "cafeId": str(t.cafe_id), "cafeName": cname.get(t.cafe_id, ""), "note": t.note} for t in esc],
+                          "hot": [card(r, c) for r, c in hot[:10]],
+                          "overdueByIntern": [{"internId": str(i), "name": inames.get(i, ""), "overdue": n} for i, n in overdue_by.items()],
+                          "wrongPhone": len([1 for r, _ in recs if (r.research or {}).get("phoneVerified") is False]),
+                          "unassigned": len([1 for r, _ in recs if r.assigned_to is None])},
+            "waitingCount": len(waiting)}
+
+
+async def review_queue(db: AsyncSession) -> list[dict]:
+    recs = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                             .where(AcquisitionRecord.review_state == "submitted").order_by(AcquisitionRecord.submitted_at))).all()
+    names = await svc.user_names(db, [r.assigned_to for r, _ in recs])
+    out = []
+    from app.services import acquisition_readiness as rd
+    for r, c in recs:
+        tiers = await svc.live_tiers(db, c.id)
+        eff = svc.effective_listing(c, tiers, r.draft or {})
+        rr = rd.evaluate(eff, {l.kind for l in await svc.recent_logs(db, c.id)}, {"research": r.research, "interest": r.interest})
+        photos = [p for p in eff["photos"]]
+        out.append({"id": str(c.id), "name": c.name, "area": c.address_line2, "city": c.city, "intern": names.get(r.assigned_to, ""),
+                    "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None, "basicPct": rr["levels"]["basic"]["pct"],
+                    "verifiedPct": rr["levels"]["verified"]["pct"], "photoCount": len(photos),
+                    "pendingPhotos": len([p for p in photos if p.get("source") == "permission_pending"]),
+                    "changes": len(listing_publisher.build_diff(c, tiers, r.draft or {}))})
+    return out
+
+
+async def diff_for(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord) -> dict:
+    tiers = await svc.live_tiers(db, cafe.id)
+    return {"diff": listing_publisher.build_diff(cafe, tiers, rec.draft or {}), "draftVersion": rec.draft_version}
+
+
+# ------------------------------------------------------------------ assignment
+async def assign(db: AsyncSession, admin: User, cafe_ids: list[str], intern_id: Optional[str], priority: Optional[int]) -> dict:
+    intern = None
+    if intern_id:
+        intern = await db.get(User, UUID(intern_id))
+        if intern is None or "intern" not in await svc.get_roles(db, intern.id):
+            raise ValidationException(message="That person isn't an intern.", error_code="NOT_INTERN")
+    n = 0
+    for cid in cafe_ids:
+        cafe = await db.get(Cafe, UUID(cid))
+        if cafe is None:
+            continue
+        rec = await svc.ensure_record(db, cafe)
+        rec.assigned_to = intern.id if intern else None
+        if priority:
+            rec.priority = priority
+        for t in (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open"))).scalars().all():
+            if t.kind != "awaiting_review":
+                t.assigned_to = rec.assigned_to
+        from app.services.acquisition_review import audit
+        audit(db, admin, "acq.assigned" if intern else "acq.unassigned", cafe, intern.full_name if intern else None)
+        n += 1
+    await db.commit()
+    return {"updated": n}
+
+
+# ------------------------------------------------------------------ interns
+async def list_interns(db: AsyncSession, rng: str = "week") -> list[dict]:
+    ids = (await db.execute(select(UserRoleMapping.user_id).where(UserRoleMapping.role == UserRole.INTERN))).scalars().all()
+    users = list((await db.execute(select(User).where(User.id.in_(ids)))).scalars().all()) if ids else []
+    since = range_start(rng)
+    out = []
+    for u in users:
+        q = select(LeadCallLog.kind).where(LeadCallLog.admin_id == u.id)
+        if since:
+            q = q.where(LeadCallLog.created_at >= since)
+        kinds = list((await db.execute(q)).scalars().all())
+        attempted = len([k for k in kinds if k in CONTACT_KINDS and k not in ("whatsapp_sent", "ig_dm_sent", "wa_requested")])
+        connected = len([k for k in kinds if k in CONNECTED_KINDS and k != "call_back"])
+        interested = kinds.count("interested")
+        recs = list((await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.assigned_to == u.id, AcquisitionRecord.is_practice == False))).scalars().all())  # noqa: E712
+        def in_range(d):
+            return d is not None and (since is None or svc.aware(d) >= since)
+        submitted = len([r for r in recs if in_range(r.submitted_at)])
+        published = len([r for r in recs if in_range(r.published_at)])
+        changes = len([r for r in recs if r.review_notes])
+        tasks = list((await db.execute(select(AcquisitionTask).where(AcquisitionTask.assigned_to == u.id))).scalars().all())
+        due = [t for t in tasks if svc.aware(t.due_at) <= svc.utcnow() and (since is None or svc.aware(t.due_at) >= since)]
+        on_time = [t for t in due if t.status == "done" and t.completed_at and svc.aware(t.completed_at) <= svc.aware(t.due_at) + timedelta(hours=24)]
+        out.append({"id": str(u.id), "name": u.full_name, "email": u.email, "isActive": u.is_active, "assigned": len(recs),
+                    "callsAttempted": attempted, "connected": connected, "connectRate": round(100 * connected / attempted) if attempted else 0,
+                    "interested": interested, "interestRate": round(100 * interested / connected) if connected else 0,
+                    "infoCollected": kinds.count("info_collected"), "submitted": submitted, "published": published,
+                    "changesRequested": changes, "followUpsDue": len(due), "followUpsOnTime": len(on_time),
+                    "onboarded": len([1 for r in recs if r.stage == "published"])})
+    out.sort(key=lambda x: x["name"])
+    return out
+
+
+async def create_practice_cafe(db: AsyncSession, intern: User) -> Cafe:
+    owner = User(id=uuid.uuid4(), email=f"practice.{uuid.uuid4().hex[:8]}@khel-o.com", phone_number="0000000000", full_name="Practice Café",
+                 role=UserRole.CAFE_OWNER, is_active=True, password_hash=get_password_hash("Khelo@" + secrets.token_urlsafe(12)))
+    db.add(owner)
+    db.add(UserRoleMapping(id=uuid.uuid4(), user_id=owner.id, role=UserRole.CAFE_OWNER, cafe_id=None))
+    await db.flush()
+    cafe = Cafe(id=uuid.uuid4(), owner_id=owner.id, name=PRACTICE_NAME, address_line1="Practice Street", address_line2="Practice Area", city="Hyderabad",
+                state="Telangana", pincode="500001", phone_number="0000000000", email=owner.email, verification_status=VerificationStatus.VERIFIED,
+                is_active=False, is_lead_listing=True, waitlist_goal=20, amenities=[], photos=[], supported_games={}, menu_photos=[], house_rules=[],
+                social_links={}, lead_status="new", lead_sources=["practice"], lead_games={})
+    db.add(cafe)
+    await db.flush()
+    rec = await svc.ensure_record(db, cafe, intern.id)
+    rec.is_practice = True
+    rec.research = {"practice": True}
+    return cafe
+
+
+async def create_intern(db: AsyncSession, admin: User, full_name: str, email: str, password: Optional[str]) -> dict:
+    email = email.strip().lower()
+    if "@" not in email or " " in email or "." not in email.split("@")[-1]:
+        raise ValidationException(message="That email doesn't look right.", error_code="INVALID_EMAIL")
+    if (await db.execute(select(User.id).where(User.email == email))).first():
+        raise ConflictException(message="Another account already uses that email.", error_code="EMAIL_TAKEN")
+    pw = password or ("Khelo@" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(10)))
+    u = User(id=uuid.uuid4(), email=email, full_name=full_name.strip(), role=UserRole.INTERN, is_active=True, password_hash=get_password_hash(pw))
+    db.add(u)
+    db.add(UserRoleMapping(id=uuid.uuid4(), user_id=u.id, role=UserRole.GAMER, cafe_id=None))
+    db.add(UserRoleMapping(id=uuid.uuid4(), user_id=u.id, role=UserRole.INTERN, cafe_id=None))
+    await db.flush()
+    practice = await create_practice_cafe(db, u)
+    from app.services.acquisition_review import audit
+    audit(db, admin, "acq.intern_created", practice, email)
+    await db.commit()
+    return {"id": str(u.id), "email": email, "temporaryPassword": pw}
+
+
+async def set_intern_active(db: AsyncSession, user_id: UUID, active: bool) -> dict:
+    u = await db.get(User, user_id)
+    if u is None or "intern" not in await svc.get_roles(db, u.id):
+        raise NotFoundException(message="We couldn't find that intern.", error_code="INTERN_NOT_FOUND")
+    u.is_active = active
+    await db.commit()
+    return {"id": str(u.id), "isActive": u.is_active}
+
+
+# ------------------------------------------------------------------ CSV import / export
+_ALIASES = {"name": ("name", "cafe name", "café name", "cafe", "café"), "area": ("area", "locality", "neighbourhood", "neighborhood"),
+            "city": ("city",), "phone": ("phone", "phone number", "mobile", "contact"), "maps": ("maps", "google maps", "google maps url", "maps url", "map link"),
+            "instagram": ("instagram", "ig", "instagram handle", "instagram url"), "priority": ("priority",), "state": ("state",)}
+
+
+def _col(row: dict, key: str) -> str:
+    low = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+    for a in _ALIASES[key]:
+        if low.get(a):
+            return low[a]
+    return ""
+
+
+async def import_csv(db: AsyncSession, user: User, text: str, apply: bool, intern_id: Optional[str]) -> dict:
+    rows = list(csv.DictReader(io.StringIO(text)))
+    if not rows:
+        raise ValidationException(message="The file has no rows.", error_code="CSV_EMPTY")
+    if len(rows) > 1000:
+        raise ValidationException(message="Please import at most 1000 cafés at a time.", error_code="CSV_TOO_LONG")
+    intern = await db.get(User, UUID(intern_id)) if intern_id else None
+    out, counts = [], {"new": 0, "matched": 0, "skipped": 0}
+    for i, r in enumerate(rows, start=2):
+        name, city, area = _col(r, "name"), _col(r, "city"), _col(r, "area")
+        if len(name) < 2 or len(city) < 2:
+            counts["skipped"] += 1
+            out.append({"row": i, "name": name, "status": "skipped", "why": "name or city missing"})
+            continue
+        try:
+            phone = act._phone(_col(r, "phone")) if _col(r, "phone") else None
+        except ValidationException:
+            phone = None
+        ig = re.sub(r"^.*instagram\.com/", "", _col(r, "instagram")).strip("/@ ") or None
+        dups = await act.find_duplicates(db, name, city, phone, ig, None)
+        prio = int(_col(r, "priority")) if _col(r, "priority").isdigit() and 1 <= int(_col(r, "priority")) <= 3 else None
+        if dups:
+            counts["matched"] += 1
+            out.append({"row": i, "name": name, "status": "matched", "cafeId": str(dups[0].id), "matchedName": dups[0].name})
+            if apply:
+                rec = await svc.ensure_record(db, dups[0], intern.id if intern else None)
+                if intern:
+                    rec.assigned_to = intern.id
+                if prio:
+                    rec.priority = prio
+        else:
+            counts["new"] += 1
+            out.append({"row": i, "name": name, "status": "new"})
+            if apply:
+                res = await act.add_new_cafe(db, user, NewCafeIn(name=name, area=area or city, city=city, state=_col(r, "state") or None, phone=phone,
+                                                                  maps_url=_col(r, "maps") or None, instagram=ig, force=True), intern.id if intern else None)
+                if prio:
+                    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == UUID(res["id"])))).scalars().first()
+                    rec.priority = prio
+    if apply:
+        await db.commit()
+    return {"applied": apply, "counts": counts, "rows": out[:300], "total": len(rows)}
+
+
+async def export_csv(db: AsyncSession, admin: User) -> str:
+    res = await act.list_cafes(db, admin, True, stage=None, q=None, sort="priority", page=1, page_size=5000)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Café", "Area", "City", "Phone", "Stage", "Interest", "Assigned to", "Basic %", "Verified %", "Full %", "Demand", "Last contact", "Next follow-up", "Review"])
+    for i in res["items"]:
+        w.writerow([i["name"], i["area"] or "", i["city"], i["phone"] or "", i["stageLabel"], i["interest"] or "", i["assignedToName"], i["basicPct"],
+                    i["verifiedPct"], i["fullPct"], i["demand"], i["lastContactedAt"] or "", i["nextFollowUp"] or "", i["reviewState"]])
+    return buf.getvalue()

@@ -135,3 +135,14 @@ async def require_cafe_ownership(
     return cafe
 
 get_current_cafe_owner = require_cafe_owner
+
+
+async def require_intern_or_admin(
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+) -> User:
+    roles = await get_user_roles(current_user.id, db)
+    if "intern" not in roles and "admin" not in roles:
+        raise ForbiddenException("This area is for interns and admins")
+    current_user._is_admin = "admin" in roles  # type: ignore[attr-defined]
+    return current_user

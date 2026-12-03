@@ -12,6 +12,7 @@ class UserRole(str, enum.Enum):
     CAFE_OWNER = "cafe_owner"
     STAFF = "staff"
     ADMIN = "admin"
+    INTERN = "intern"
 
 # Fixed, code-defined taxonomy (not DB-driven) -- new activities are added
 # here, no migration needed since `User.preferences.activities` is a JSON

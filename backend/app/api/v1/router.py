@@ -29,6 +29,7 @@ from app.api.v1.cafe_suggestions import public_router as cafe_suggestions_router
 from app.api.v1.gta6_requests import router as gta6_requests_router, admin_router as admin_gta6_requests_router
 from app.api.v1.lead_requests import router as lead_requests_router, admin_router as admin_lead_desk_router
 from app.api.v1.admin_inbox import router as admin_inbox_router
+from app.api.v1.acquisition import router as acquisition_router, admin_router as admin_acquisition_router
 from app.api.v1.launch_list import public_router as launch_list_router, admin_router as admin_launch_list_router
 from app.api.v1.challenges import public_router as challenges_router, admin_router as admin_challenges_router
 from app.api.v1.challenge_teams import public_router as team_challenges_router, admin_router as admin_team_challenges_router
@@ -70,6 +71,8 @@ api_router.include_router(gta6_requests_router)
 api_router.include_router(admin_gta6_requests_router)
 api_router.include_router(lead_requests_router)
 api_router.include_router(admin_lead_desk_router)
+api_router.include_router(acquisition_router)
+api_router.include_router(admin_acquisition_router)
 api_router.include_router(admin_inbox_router)
 api_router.include_router(admin_launch_list_router)
 api_router.include_router(campaign_links_router)

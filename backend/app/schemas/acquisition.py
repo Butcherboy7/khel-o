@@ -1,0 +1,269 @@
+"""Shapes for the intern acquisition workspace (camelCase on the wire, like the lead desk)."""
+import re
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.alias_generators import to_camel
+
+GAMING_KINDS = ("pc", "ps5", "ps5_slim", "ps5_pro", "ps4", "ps4_pro", "xbox_series_x", "xbox_series_s", "xbox_one", "nintendo", "other_console")
+PRICE_UNITS = ("per_setup_hour", "per_person_hour", "per_hour", "per_session", "per_game", "per_person_session")
+PHOTO_SOURCES = ("owner_provided", "owner_approved_public", "other_authorised", "permission_pending")
+PHOTO_CATEGORIES_WS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
+FIELD_STATUS = ("owner_confirmed", "unverified", "unknown")
+
+CONTACT_KINDS = ("call_connected", "no_answer", "busy", "call_back", "wrong_number", "spoke_staff", "spoke_owner",
+                 "interested", "not_interested", "info_collected", "wa_requested", "whatsapp_sent", "ig_dm_sent", "slot_checked")
+CONNECTED_KINDS = ("call_connected", "spoke_staff", "spoke_owner", "interested", "info_collected", "not_interested", "call_back")
+SPOKE_KINDS = ("call_connected", "spoke_staff", "spoke_owner", "interested", "info_collected")
+ALL_LOG_KINDS = CONTACT_KINDS + ("note", "stage_change", "submitted", "review")
+
+_MAPS_HOSTS = ("google.com/maps", "maps.app.goo.gl", "goo.gl/maps", "maps.google.com", "google.co.in/maps", "g.co/kgs", "share.google")
+_IG_RE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+
+
+class Camel(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+
+
+def clean_url(v: Optional[str]) -> Optional[str]:
+    if v is None:
+        return None
+    v = v.strip()
+    if not v:
+        return None
+    if not re.match(r"^https?://", v, re.I):
+        v = "https://" + v
+    return v[:500]
+
+
+class Price(Camel):
+    amount: Optional[float] = Field(None, ge=0, le=100000)
+    unit: Optional[Literal[PRICE_UNITS]] = None          # type: ignore[valid-type]
+    session_minutes: Optional[int] = Field(None, ge=5, le=720)
+    confirmed: bool = False
+
+
+class Package(Camel):
+    minutes: int = Field(..., ge=60, le=720)
+    amount: float = Field(..., gt=0, le=1_000_000)
+
+
+class SetupDraft(Camel):
+    key: str = Field(..., min_length=1, max_length=64)
+    tier_id: Optional[str] = None
+    kind: Literal[GAMING_KINDS] = "pc"                   # type: ignore[valid-type]
+    name: str = Field("", max_length=100)
+    quantity: int = Field(1, ge=1, le=200)
+    specs: dict[str, Any] = Field(default_factory=dict)
+    refresh_rate_hz: Optional[int] = Field(None, ge=24, le=1000)
+    controllers: Optional[int] = Field(None, ge=0, le=12)
+    players_per_setup: Optional[int] = Field(None, ge=1, le=8)
+    screen: Optional[str] = Field(None, max_length=60)
+    games: list[str] = Field(default_factory=list, max_length=40)
+    price: Price = Field(default_factory=Price)
+    packages: list[Package] = Field(default_factory=list, max_length=10)
+    premium_zone: bool = False
+    is_room: bool = False
+    field_status: dict[str, str] = Field(default_factory=dict)
+    notes: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("specs")
+    @classmethod
+    def _specs(cls, v: dict) -> dict:
+        return {str(k)[:30]: str(x)[:120] for k, x in v.items() if x not in (None, "")}
+
+
+class ActivityDraft(Camel):
+    key: str = Field(..., min_length=1, max_length=64)
+    tier_id: Optional[str] = None
+    taxonomy_key: str = Field("custom", max_length=80)
+    custom_name: Optional[str] = Field(None, max_length=60)
+    quantity: int = Field(1, ge=1, le=200)
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    price: Price = Field(default_factory=Price)
+    packages: list[Package] = Field(default_factory=list, max_length=10)
+    field_status: dict[str, str] = Field(default_factory=dict)
+    notes: Optional[str] = Field(None, max_length=500)
+
+
+class PhotoDraft(Camel):
+    url: str = Field(..., min_length=1, max_length=600)
+    category: Literal[PHOTO_CATEGORIES_WS] = "other"     # type: ignore[valid-type]
+    source: Optional[Literal[PHOTO_SOURCES]] = None      # type: ignore[valid-type]
+    cover: bool = False
+    order: int = 0
+    setup_key: Optional[str] = Field(None, max_length=64)
+
+
+class ProfileDraft(Camel):
+    name: Optional[str] = Field(None, max_length=255)
+    address_line1: Optional[str] = Field(None, max_length=255)
+    area: Optional[str] = Field(None, max_length=255)
+    city: Optional[str] = Field(None, max_length=100)
+    state: Optional[str] = Field(None, max_length=100)
+    pincode: Optional[str] = Field(None, max_length=10)
+    google_maps_url: Optional[str] = Field(None, max_length=500)
+    phone: Optional[str] = Field(None, max_length=20)
+    alt_phone: Optional[str] = Field(None, max_length=20)
+    whatsapp: Optional[str] = Field(None, max_length=20)
+    email: Optional[str] = Field(None, max_length=255)
+    website: Optional[str] = Field(None, max_length=255)
+    instagram: Optional[str] = Field(None, max_length=80)
+    opening_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    closing_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    open24h: Optional[bool] = None
+    weekly_off: Optional[str] = Field(None, max_length=20)
+    description: Optional[str] = Field(None, max_length=600)
+    amenities: Optional[list[str]] = Field(None, max_length=20)
+
+    @field_validator("google_maps_url", "website")
+    @classmethod
+    def _url(cls, v):
+        return clean_url(v)
+
+    @field_validator("instagram")
+    @classmethod
+    def _ig(cls, v):
+        if v is None:
+            return None
+        v = v.strip().lstrip("@")
+        m = re.search(r"instagram\.com/([A-Za-z0-9._]+)", v)
+        if m:
+            v = m.group(1)
+        if v and not _IG_RE.match(v):
+            raise ValueError("That Instagram handle doesn't look right")
+        return v or None
+
+
+class OwnerConfirmed(Camel):
+    at: Optional[str] = None
+    by: Optional[str] = Field(None, max_length=120)
+    what: list[str] = Field(default_factory=list, max_length=6)
+
+
+class PricingExtras(Camel):
+    weekend: Optional[str] = Field(None, max_length=300)
+    peak: Optional[str] = Field(None, max_length=300)
+    off_peak: Optional[str] = Field(None, max_length=300)
+    memberships: Optional[str] = Field(None, max_length=300)
+    day_pass: Optional[str] = Field(None, max_length=300)
+    group_offers: Optional[str] = Field(None, max_length=300)
+    taxes_included: Optional[Literal["yes", "no", "unknown"]] = None
+
+
+class Draft(Camel):
+    profile: Optional[ProfileDraft] = None
+    setups: Optional[list[SetupDraft]] = Field(None, max_length=30)
+    activities: Optional[list[ActivityDraft]] = Field(None, max_length=30)
+    pricing_extras: Optional[PricingExtras] = None
+    photos: Optional[list[PhotoDraft]] = Field(None, max_length=30)
+    owner_confirmed: Optional[OwnerConfirmed] = None
+
+
+# ---- requests -----------------------------------------------------------------------------------------------
+class DraftPatchIn(Camel):
+    draft_version: int = Field(..., ge=0)
+    patch: dict[str, Any]
+
+
+class InternalPatchIn(Camel):
+    lead_owner_name: Optional[str] = Field(None, max_length=120)
+    lead_owner_phone: Optional[str] = Field(None, max_length=20)
+    lead_instagram: Optional[str] = Field(None, max_length=80)
+    lead_ig_followers: Optional[int] = Field(None, ge=0, le=100_000_000)
+    lead_website: Optional[str] = Field(None, max_length=255)
+    lead_notes: Optional[str] = Field(None, max_length=4000)
+    research: Optional[dict[str, Any]] = None
+    priority: Optional[int] = Field(None, ge=1, le=3)
+    owner_feedback_add: Optional["FeedbackIn"] = None
+
+
+class FeedbackIn(Camel):
+    tag: Literal["customer_acquisition", "low_weekday_footfall", "booking_management", "payment_management", "pos_requirements",
+                 "inventory_management", "marketing", "tournaments", "staff_management", "other"] = "other"
+    text: str = Field(..., min_length=1, max_length=600)
+
+
+InternalPatchIn.model_rebuild()
+
+
+class CallIn(Camel):
+    kind: Literal[ALL_LOG_KINDS]                         # type: ignore[valid-type]
+    note: Optional[str] = Field(None, max_length=1000)
+    callback_at: Optional[str] = None                    # ISO datetime (IST offset ok)
+    preferred_time: Optional[str] = Field(None, max_length=30)
+    interest: Optional[Literal["interested", "maybe", "not_interested"]] = None
+    reason: Optional[str] = Field(None, max_length=120)
+    retry_in_days: Optional[int] = Field(None, ge=1, le=90)
+    owner_name: Optional[str] = Field(None, max_length=120)
+    owner_phone: Optional[str] = Field(None, max_length=20)
+
+
+class TaskIn(Camel):
+    cafe_id: str
+    kind: Literal["callback", "promised_info", "awaiting_photos", "instagram_reply", "awaiting_review", "fix_changes", "other"] = "other"
+    due_at: str
+    note: Optional[str] = Field(None, max_length=500)
+
+
+class TaskPatchIn(Camel):
+    status: Optional[Literal["done", "cancelled", "open"]] = None
+    due_at: Optional[str] = None
+    escalate: Optional[bool] = None
+    note: Optional[str] = Field(None, max_length=500)
+
+
+class NewCafeIn(Camel):
+    name: str = Field(..., min_length=2, max_length=255)
+    area: str = Field(..., min_length=1, max_length=255)
+    city: str = Field(..., min_length=2, max_length=100)
+    state: Optional[str] = Field(None, max_length=100)
+    phone: Optional[str] = Field(None, max_length=20)
+    maps_url: Optional[str] = Field(None, max_length=500)
+    instagram: Optional[str] = Field(None, max_length=80)
+    force: bool = False
+
+
+class PresignIn(Camel):
+    content_type: str = Field("image/jpeg", min_length=3, max_length=60)
+
+
+class ChangeNote(Camel):
+    field: Literal["profile", "inventory", "pricing", "photos", "contact", "general"] = "general"
+    message: str = Field(..., min_length=1, max_length=400)
+
+
+class RequestChangesIn(Camel):
+    notes: list[ChangeNote] = Field(..., min_length=1, max_length=20)
+
+
+class RejectIn(Camel):
+    reason: str = Field(..., min_length=2, max_length=500)
+    not_interested: bool = False
+
+
+class PublishIn(Camel):
+    draft_version: int = Field(..., ge=0)
+    exclude_photo_urls: list[str] = Field(default_factory=list, max_length=40)
+
+
+class AssignIn(Camel):
+    cafe_ids: Optional[list[str]] = Field(None, max_length=500)
+    intern_id: Optional[str] = None
+    priority: Optional[int] = Field(None, ge=1, le=3)
+
+
+class InternCreateIn(Camel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=255)
+    password: Optional[str] = Field(None, min_length=8, max_length=100)
+
+
+class InternPatchIn(Camel):
+    is_active: bool
+
+
+class ImportIn(Camel):
+    csv: str = Field(..., min_length=5, max_length=2_000_000)
+    apply: bool = False
+    intern_id: Optional[str] = None

@@ -89,3 +89,5 @@ __all__ = [
     "DropReservation",
     "DropWaitlist",
 ]
+
+from app.models.acquisition import AcquisitionRecord, AcquisitionTask  # noqa: E402,F401

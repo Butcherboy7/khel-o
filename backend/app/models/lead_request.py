@@ -8,7 +8,7 @@ status: requested | available | unavailable | alternative | expired | cancelled
 import uuid
 from datetime import date, datetime, time, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, Time
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, String, Text, Time
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -53,4 +53,6 @@ class LeadCallLog(Base):
     # call_connected | no_answer | whatsapp_sent | wrong_number | note | slot_checked
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Structured extras for the acquisition workspace: {callbackAt, preferredTime, from, to, diff}
+    meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)

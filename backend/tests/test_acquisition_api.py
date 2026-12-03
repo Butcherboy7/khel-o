@@ -1,0 +1,312 @@
+"""Intern acquisition workspace, end to end through the API: assignment, drafts, calls, review, publish."""
+import uuid
+
+from sqlalchemy import select
+
+from app.models.acquisition import AcquisitionRecord
+from app.models.cafe import Cafe, VerificationStatus
+from app.models.hardware_tier import HardwareTier
+from app.models.user import UserRole
+from app.services.storage_service import build_public_url
+from tests.conftest import auth_headers, create_test_user
+
+A = "/api/v1/acquisition"
+ADM = "/api/v1/admin/acquisition"
+
+
+async def _fresh(db, cafe_id):
+    return (await db.execute(select(Cafe).where(Cafe.id == cafe_id).execution_options(populate_existing=True))).scalar_one()
+
+
+async def _lead(db, name="Level 7 Gaming", **kw) -> Cafe:
+    owner = await create_test_user(db, role=UserRole.CAFE_OWNER)
+    await db.flush()
+    f = dict(id=uuid.uuid4(), owner_id=owner.id, name=name, address_line1="Kompally", address_line2="Kompally", city="Hyderabad", state="Telangana",
+             pincode="500014", phone_number="+919876543210", google_maps_url="https://maps.app.goo.gl/abc", verification_status=VerificationStatus.VERIFIED, is_active=True,
+             is_lead_listing=True, amenities=[], photos=[], supported_games={}, menu_photos=[], house_rules=[], social_links={})
+    f.update(kw)
+    c = Cafe(**f)
+    db.add(c)
+    await db.commit()
+    return c
+
+
+async def _setup(db, async_client, n=1):
+    admin = await create_test_user(db, role=UserRole.ADMIN)
+    intern = await create_test_user(db, role=UserRole.INTERN)
+    other = await create_test_user(db, role=UserRole.INTERN)
+    cafes = [await _lead(db, f"Cafe {uuid.uuid4().hex[:5]}") for _ in range(n)]
+    await db.commit()
+    r = await async_client.post(f"{ADM}/assign", json={"cafeIds": [str(c.id) for c in cafes], "internId": str(intern.id)}, headers=auth_headers(admin, True))
+    assert r.status_code == 200, r.text
+    return admin, intern, other, cafes
+
+
+def H(u, admin=False):
+    return auth_headers(u, admin)
+
+
+async def _ws(async_client, cafe, who):
+    r = await async_client.get(f"{A}/cafes/{cafe.id}", headers=H(who))
+    assert r.status_code == 200, r.text
+    return r.json()["data"]
+
+
+def _pc(price=80):
+    return {"key": "pc1", "kind": "pc", "name": "RTX 3060 PCs", "quantity": 10, "specs": {"gpu": "RTX 3060", "ram": "16 GB"},
+            "price": {"amount": price, "unit": "per_setup_hour", "confirmed": True}, "packages": [{"minutes": 180, "amount": 200}]}
+
+
+async def _save(async_client, cafe, who, ver, patch):
+    return await async_client.patch(f"{A}/cafes/{cafe.id}/draft", json={"draftVersion": ver, "patch": patch}, headers=H(who))
+
+
+async def test_intern_only_sees_assigned_cafes(db_session, async_client):
+    admin, intern, other, (c1, c2) = await _setup(db_session, async_client, 2)
+    # unassign c2
+    await async_client.post(f"{ADM}/assign", json={"cafeIds": [str(c2.id)], "internId": None}, headers=H(admin, True))
+    mine = (await async_client.get(f"{A}/cafes", headers=H(intern))).json()["data"]
+    assert [i["id"] for i in mine["items"]] == [str(c1.id)]
+    assert (await async_client.get(f"{A}/cafes/{c2.id}", headers=H(intern))).status_code == 404
+    assert (await async_client.get(f"{A}/cafes/{c1.id}", headers=H(other))).status_code == 404
+    assert (await async_client.get(f"{A}/cafes/{c1.id}", headers=H(intern))).status_code == 200
+
+
+async def test_intern_cannot_use_admin_endpoints(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    for method, url, body in [("get", f"{ADM}/overview", None), ("post", f"{ADM}/cafes/{c.id}/publish", {"draftVersion": 0}),
+                              ("post", f"{ADM}/assign", {"cafeIds": [str(c.id)]}), ("get", f"{ADM}/interns", None),
+                              ("post", f"{ADM}/cafes/{c.id}/reject", {"reason": "no"})]:
+        r = await getattr(async_client, method)(url, headers=H(intern), **({"json": body} if body is not None else {}))
+        assert r.status_code == 403, (url, r.text)
+    gamer = await create_test_user(db_session, role=UserRole.GAMER)
+    await db_session.commit()
+    assert (await async_client.get(f"{A}/today", headers=H(gamer))).status_code == 403
+
+
+async def test_call_logging_moves_the_stage_and_makes_follow_ups(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "no_answer"}, headers=H(intern))
+    assert r.status_code == 201 and r.json()["data"]["stage"] == "no_answer"
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "call_back"}, headers=H(intern))
+    assert r.status_code == 422                                           # needs a time
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "call_back", "callbackAt": "2099-01-05T18:00:00+05:30", "note": "after 6"}, headers=H(intern))
+    d = r.json()["data"]
+    assert d["stage"] == "call_back" and any(t["kind"] == "callback" for t in d["tasks"])
+    ws = await _ws(async_client, c, intern)
+    assert ws["internal"]["nextFollowUp"] == "2099-01-05"
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "spoke_owner", "interest": "interested", "ownerName": "Ravi"}, headers=H(intern))
+    d = r.json()["data"]
+    assert d["stage"] == "info_pending" and d["interest"] == "interested"
+    assert not any(t["kind"] == "callback" for t in d["tasks"])            # the call-back is done now
+    assert any(t["kind"] == "awaiting_photos" for t in d["tasks"])
+    await db_session.refresh(c)
+    assert c.lead_status == "interested" and c.lead_owner_name == "Ravi" and c.lead_last_contacted_at is not None
+
+
+async def test_undo_only_by_author_within_a_minute(db_session, async_client):
+    _a, intern, other, (c,) = await _setup(db_session, async_client)
+    await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "no_answer"}, headers=H(intern))
+    log = (await _ws(async_client, c, intern))["history"][0]
+    assert (await async_client.delete(f"{A}/calls/{log['id']}", headers=H(other))).status_code == 404
+    assert (await async_client.delete(f"{A}/calls/{log['id']}", headers=H(intern))).status_code == 200
+    assert (await _ws(async_client, c, intern))["record"]["stage"] == "not_contacted"
+
+
+async def test_wrong_number_and_secret_notes(db_session, async_client):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "wrong_number"}, headers=H(intern))
+    assert r.status_code == 201
+    assert (await _ws(async_client, c, intern))["record"]["research"]["phoneVerified"] is False
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "note", "note": "card 4111 1111 1111 1111"}, headers=H(intern))
+    assert r.status_code == 422 and "NO_PAYMENT_DETAILS" in r.text
+
+
+async def test_draft_autosave_conflict_and_validation(db_session, async_client):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    r = await _save(async_client, c, intern, 0, {"setups": [_pc()]})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["draftVersion"] == 1
+    stale = await _save(async_client, c, intern, 0, {"setups": [_pc(90)]})
+    assert stale.status_code == 409 and stale.json()["error"]["details"][0]["draftVersion"] == 1
+    bad = await _save(async_client, c, intern, 1, {"setups": [{**_pc(), "quantity": 0}]})
+    assert bad.status_code == 422
+    r = await _save(async_client, c, intern, 1, {"profile": {"phone": "9876500001", "instagram": "https://instagram.com/abc.gaming/"}})
+    assert r.json()["data"]["draft"]["profile"]["instagram"] == "abc.gaming"
+    assert (await _save(async_client, c, intern, 2, {"nope": 1})).status_code == 422
+    foreign = await _save(async_client, c, intern, 2, {"photos": [{"url": "https://evil.example/x.jpg", "category": "exterior", "source": "owner_provided"}]})
+    assert foreign.status_code == 422
+    live = await db_session.get(Cafe, c.id)
+    await db_session.refresh(live)
+    assert live.phone_number == "+919876543210"                            # the live café is untouched until publish
+
+
+async def _ready_cafe(db, async_client, intern, c, with_photos=True):
+    url = lambda n: build_public_url(f"cafes/{c.id}/pending/{n}.jpg")
+    patch = {"profile": {"openingTime": "10:00", "closingTime": "23:00", "phone": "9876500001"},
+             "setups": [_pc(), {"key": "ps", "kind": "ps5", "quantity": 4, "playersPerSetup": 2, "games": ["GTA 6", "FC 26"],
+                                "price": {"amount": 100, "unit": "per_person_hour", "confirmed": True}}],
+             "activities": [{"key": "pool", "taxonomyKey": "pool", "quantity": 1, "attributes": {"players_max": 4},
+                             "price": {"amount": 150, "unit": "per_hour", "confirmed": True}}],
+             "ownerConfirmed": {"what": ["inventory", "pricing"]}}
+    if with_photos:
+        patch["photos"] = [{"url": url("a"), "category": "exterior", "source": "owner_provided", "cover": True, "order": 0},
+                           {"url": url("b"), "category": "pc", "source": "owner_provided", "order": 1, "setupKey": "pc1"},
+                           {"url": url("c"), "category": "playstation", "source": "permission_pending", "order": 2}]
+    ver = (await _ws(async_client, c, intern))["record"]["draftVersion"]
+    r = await _save(async_client, c, intern, ver, patch)
+    assert r.status_code == 200, r.text
+    await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "interested", "ownerName": "Ravi"}, headers=H(intern))
+
+
+async def test_submit_review_publish_flow(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    assert (await async_client.post(f"{A}/cafes/{c.id}/submit", headers=H(intern))).status_code == 422     # nothing yet
+    await _ready_cafe(db_session, async_client, intern, c)
+    ws = await _ws(async_client, c, intern)
+    assert ws["readiness"]["basicReady"] and ws["permissions"]["canSubmit"]
+    r = await async_client.post(f"{A}/cafes/{c.id}/submit", headers=H(intern))
+    assert r.status_code == 200 and r.json()["data"]["stage"] == "ready_for_review"
+    # read-only while waiting
+    assert (await _save(async_client, c, intern, ws["record"]["draftVersion"], {"profile": {"phone": "9000000000"}})).status_code == 403
+    # intern can still log calls
+    assert (await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "note", "note": "thinking"}, headers=H(intern))).status_code == 201
+    q = (await async_client.get(f"{ADM}/review", headers=H(admin, True))).json()["data"]["items"]
+    assert [i["id"] for i in q] == [str(c.id)]
+    diff = (await async_client.get(f"{ADM}/cafes/{c.id}/diff", headers=H(admin, True))).json()["data"]
+    texts = " | ".join(d["text"] for d in diff["diff"])
+    assert "10 × RTX 3060 PCs" in texts and "3 hr for ₹200" in texts and "held back" in texts
+
+    # request changes -> intern fixes -> resubmits
+    r = await async_client.post(f"{ADM}/cafes/{c.id}/request-changes", json={"notes": [{"field": "inventory", "message": "Add the PS5 games"}]}, headers=H(admin, True))
+    assert r.status_code == 200 and r.json()["data"]["reviewState"] == "changes_requested"
+    ws = await _ws(async_client, c, intern)
+    assert ws["record"]["stage"] == "changes_requested" and ws["record"]["reviewNotes"][0]["message"] == "Add the PS5 games"
+    assert (await async_client.post(f"{A}/cafes/{c.id}/submit", headers=H(intern))).status_code == 200
+
+    # publish with a stale version is refused, the right one works
+    stale = await async_client.post(f"{ADM}/cafes/{c.id}/publish", json={"draftVersion": 0}, headers=H(admin, True))
+    assert stale.status_code == 409
+    ver = (await _ws(async_client, c, admin))["record"]["draftVersion"]
+    pub = await async_client.post(f"{ADM}/cafes/{c.id}/publish", json={"draftVersion": ver}, headers=H(admin, True))
+    assert pub.status_code == 200, pub.text
+    assert pub.json()["data"]["reviewState"] == "published"
+
+    cafe = await _fresh(db_session, c.id)
+    assert cafe.phone_number == "+919876500001" and cafe.opening_time.hour == 10 and cafe.lead_rigs_confirmed_at is not None
+    assert [p["category"] for p in cafe.photos] == ["exterior", "equipment"]           # cover first; the pending one is held back
+    assert cafe.supported_games["playstation"] == ["GTA 6", "FC 26"] and cafe.lead_games.get("gta6") == "yes"
+    tiers = (await db_session.execute(select(HardwareTier).where(HardwareTier.cafe_id == c.id, HardwareTier.is_active == True).execution_options(populate_existing=True))).scalars().all()  # noqa: E712
+    by = {t.name: t for t in tiers}
+    pcs = by["RTX 3060 PCs"]
+    assert pcs.total_seats == 10 and float(pcs.price_per_hour) == 80 and pcs.length_prices == {"180": 200.0} and pcs.specs["gpu"] == "RTX 3060" and len(pcs.photos) == 1
+    ps = by["PlayStation 5"]
+    assert ps.coop_enabled and ps.coop_max_players == 2 and float(ps.coop_extra_player_price) == 100 and ps.total_seats == 4
+    pool = next(t for t in tiers if t.tier_type == "activity")
+    assert pool.taxonomy_key == "pool" and pool.total_seats == 1 and float(pool.price_per_hour) == 150
+    assert (await db_session.execute(select(AcquisitionRecord.stage).where(AcquisitionRecord.cafe_id == c.id))).scalar() == "published"
+
+    # a second publish after editing switches a removed setup off but never deletes it
+    ws = await _ws(async_client, c, intern)
+    r = await _save(async_client, c, intern, ws["record"]["draftVersion"], {"setups": [ws["effective"]["setups"][0]]})
+    assert r.status_code == 200 and r.json()["data"]["reviewState"] == "none"
+    await async_client.post(f"{A}/cafes/{c.id}/submit", headers=H(intern))
+    ver = (await _ws(async_client, c, admin))["record"]["draftVersion"]
+    assert (await async_client.post(f"{ADM}/cafes/{c.id}/publish", json={"draftVersion": ver}, headers=H(admin, True))).status_code == 200
+    allt = (await db_session.execute(select(HardwareTier).where(HardwareTier.cafe_id == c.id).execution_options(populate_existing=True))).scalars().all()
+    assert len(allt) == 3 and len([t for t in allt if t.is_active and t.tier_type == "gaming"]) == 1
+
+
+async def test_failed_publish_changes_nothing(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    await _ready_cafe(db_session, async_client, intern, c, with_photos=False)
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == c.id))).scalars().first()
+    rec.draft = {**rec.draft, "activities": [{**rec.draft["activities"][0], "attributes": {}}]}   # pool without players_max
+    await db_session.commit()
+    ver = (await _ws(async_client, c, admin))["record"]["draftVersion"]
+    r = await async_client.post(f"{ADM}/cafes/{c.id}/publish", json={"draftVersion": ver}, headers=H(admin, True))
+    assert r.status_code == 422
+    assert (await _fresh(db_session, c.id)).phone_number == "+919876543210"
+    assert (await db_session.execute(select(HardwareTier).where(HardwareTier.cafe_id == c.id))).scalars().first() is None
+
+
+async def test_responses_never_carry_secrets(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    await _ready_cafe(db_session, async_client, intern, c)
+    blob = (await async_client.get(f"{A}/cafes/{c.id}", headers=H(intern))).text.lower()
+    for bad in ("password", "temporarypassword", "gstin", "business_pan", "payout", "upi", "@test.com", "khel-o.com"):
+        assert bad not in blob, bad
+    assert "password" not in (await async_client.get(f"{A}/cafes", headers=H(intern))).text.lower()
+
+
+async def test_live_cafe_is_read_only_and_new_cafe_is_hidden_until_published(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    live = await _lead(db_session, "Already Live", is_lead_listing=False)
+    await async_client.post(f"{ADM}/assign", json={"cafeIds": [str(live.id)], "internId": str(intern.id)}, headers=H(admin, True))
+    ws = await _ws(async_client, live, intern)
+    assert ws["permissions"]["canEdit"] is False and "manages its own page" in ws["permissions"]["readOnlyReason"]
+    assert (await _save(async_client, live, intern, 0, {"profile": {"name": "X"}})).status_code == 403
+    # an intern adds a brand-new café: hidden, assigned to her, duplicates are caught
+    new = await async_client.post(f"{A}/cafes", json={"name": "Brand New Arena", "area": "Madhapur", "city": "Hyderabad", "phone": "9123456780"}, headers=H(intern))
+    assert new.status_code == 201, new.text
+    cid = uuid.UUID(new.json()["data"]["id"])
+    cafe = await db_session.get(Cafe, cid)
+    assert cafe.is_active is False and cafe.is_lead_listing is True
+    again = await async_client.post(f"{A}/cafes", json={"name": "brand new arena", "area": "Madhapur", "city": "hyderabad"}, headers=H(intern))
+    assert again.status_code == 409 and again.json()["error"]["details"][0]["name"] == "Brand New Arena"
+    assert (await async_client.get(f"{A}/cafes/{cid}", headers=H(intern))).status_code == 200
+
+
+async def test_today_next_and_tasks(db_session, async_client):
+    _a, intern, _o, (c1, c2) = await _setup(db_session, async_client, 2)
+    t = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]
+    assert t["assigned"] == 2 and t["notContacted"] == 2 and t["next"]["id"] in (str(c1.id), str(c2.id))
+    first = t["next"]["id"]
+    nxt = (await async_client.get(f"{A}/next", params={"after": first}, headers=H(intern))).json()["data"]["cafe"]
+    assert nxt["id"] != first
+    await async_client.post(f"{A}/cafes/{first}/calls", json={"kind": "no_answer"}, headers=H(intern))
+    t = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]
+    assert t["stats"]["calls"] == 1 and t["stats"]["spoke"] == 0
+    mk = await async_client.post(f"{A}/tasks", json={"cafeId": first, "kind": "callback", "dueAt": "2020-01-01"}, headers=H(intern))
+    assert mk.status_code == 201
+    tl = (await async_client.get(f"{A}/tasks", headers=H(intern))).json()["data"]
+    assert tl["overdueCount"] == 1 and tl["groups"]["overdue"][0]["cafeName"]
+    done = await async_client.patch(f"{A}/tasks/{mk.json()['data']['id']}", json={"status": "done"}, headers=H(intern))
+    assert done.status_code == 200
+    assert (await async_client.get(f"{A}/tasks", headers=H(intern))).json()["data"]["overdueCount"] == 0
+
+
+async def test_admin_overview_interns_import_export(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "spoke_owner", "interest": "interested"}, headers=H(intern))
+    ov = (await async_client.get(f"{ADM}/overview", params={"range": "all"}, headers=H(admin, True))).json()["data"]
+    assert ov["funnel"]["total"] >= 1 and ov["funnel"]["reached"] >= 1 and ov["funnel"]["interested"] >= 1
+    new = await async_client.post(f"{ADM}/interns", json={"fullName": "Shifa", "email": f"shifa{uuid.uuid4().hex[:4]}@example.com"}, headers=H(admin, True))
+    assert new.status_code == 201 and new.json()["data"]["temporaryPassword"]
+    ints = (await async_client.get(f"{ADM}/interns", headers=H(admin, True))).json()["data"]["items"]
+    assert any(i["name"] == "Shifa" for i in ints)
+    sid = new.json()["data"]["id"]
+    # the new intern gets one practice café, hidden from the admin lists
+    login_h = auth_headers(await db_session.get(type(intern), uuid.UUID(sid)))
+    t = (await async_client.get(f"{A}/today", headers=login_h)).json()["data"]
+    assert t["practiceCafeId"]
+    csv_text = "Café Name,Area,City,Phone,Instagram,Priority\nBrand New Zone,Gachibowli,Hyderabad,9123456781,@newzone,1\n" \
+               f"{c.name},Kompally,Hyderabad,,,\n,,,,,\n"
+    prev = (await async_client.post(f"{ADM}/import", json={"csv": csv_text, "apply": False, "internId": sid}, headers=H(admin, True))).json()["data"]
+    assert prev["counts"] == {"new": 1, "matched": 1, "skipped": 1}
+    done = (await async_client.post(f"{ADM}/import", json={"csv": csv_text, "apply": True, "internId": sid}, headers=H(admin, True))).json()["data"]
+    assert done["applied"]
+    mine = (await async_client.get(f"{A}/cafes", headers=login_h)).json()["data"]
+    assert len(mine["items"]) >= 3                                       # practice + 2 imported
+    out = await async_client.get(f"{ADM}/export.csv", headers=H(admin, True))
+    assert out.status_code == 200 and "Brand New Zone" in out.text
+    assert (await async_client.patch(f"{ADM}/interns/{sid}", json={"isActive": False}, headers=H(admin, True))).status_code == 200
+    assert (await async_client.get(f"{A}/today", headers=login_h)).status_code == 403
+
+
+async def test_old_lead_desk_still_sees_the_cafe_and_its_stage(db_session, async_client):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "spoke_owner", "interest": "interested"}, headers=H(intern))
+    desk = (await async_client.get("/api/v1/admin/lead-desk", headers=H(admin, True))).json()["data"]
+    row = next(r for r in desk["items"] if r["id"] == str(c.id))
+    assert row["leadStatus"] == "interested" and row["lastContactedAt"]

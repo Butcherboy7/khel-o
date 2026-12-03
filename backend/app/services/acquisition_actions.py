@@ -1,0 +1,455 @@
+"""Acquisition workspace actions: log a call, follow-up tasks, internal fields, add a café, next café, the lists."""
+import re
+import secrets
+import string
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+from urllib.parse import quote_plus
+from uuid import UUID
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.owner_intros import normalise_phone
+from app.core.exceptions import ConflictException, ForbiddenException, NotFoundException, ValidationException
+from app.core.security import get_password_hash
+from app.core.time import IST
+from app.models.acquisition import AcquisitionRecord, AcquisitionTask
+from app.models.cafe import Cafe, VerificationStatus
+from app.models.lead_request import LeadCallLog
+from app.models.user import User, UserRole
+from app.models.user_role import UserRoleMapping
+from app.schemas.acquisition import CONNECTED_KINDS, CallIn, InternalPatchIn, NewCafeIn, clean_url
+from app.services import acquisition_service as svc
+from app.services.acquisition_stage import STAGE_LABELS
+
+PLACEHOLDER_PHONE = "0000000000"
+RESEARCH_KEYS = ("mapsChecked", "instagramChecked", "phoneVerified", "hoursFound", "photosSeen", "notes")
+ONBOARDING_KEYS = ("wantsBookings", "ownerEmail", "opsName", "opsPhone", "founderSpoke")
+_LONG_DIGITS = re.compile(r"(?:\d[ -]?){12,}")
+
+
+def no_secrets(*texts: Optional[str]) -> None:
+    """Interns must not type card numbers into notes. Block long digit runs; the UI warns on softer patterns."""
+    for t in texts:
+        if t and _LONG_DIGITS.search(t):
+            raise ValidationException(message="Please don't write card, bank or payment numbers here.", error_code="NO_PAYMENT_DETAILS")
+
+
+def _phone(raw: Optional[str]) -> Optional[str]:
+    if not raw or not raw.strip():
+        return None
+    try:
+        return normalise_phone(raw)
+    except ValueError:
+        raise ValidationException(message="Enter a valid phone number.", error_code="PHONE_INVALID")
+
+
+# ------------------------------------------------------------------ calls
+async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, p: CallIn) -> dict:
+    no_secrets(p.note, p.reason)
+    now = svc.utcnow()
+    meta: dict = {}
+    if p.preferred_time:
+        meta["preferredTime"] = p.preferred_time
+    if p.reason:
+        meta["reason"] = p.reason
+    owner_for = rec.assigned_to or user.id
+    kind = p.kind
+
+    if kind == "call_back":
+        if not p.callback_at:
+            raise ValidationException(message="Pick when to call back.", error_code="CALLBACK_TIME_REQUIRED")
+        due = svc.parse_due(p.callback_at)
+        meta["callbackAt"] = due.isoformat()
+        svc.add_task(db, cafe.id, owner_for, "callback", due, p.note or "Call back", user.id)
+    db.add(LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind=kind, note=(p.note or "").strip() or None, meta=meta or None))
+    if kind not in svc.NO_CONTACT_UPDATE:
+        cafe.lead_last_contacted_at = now
+    research = dict(rec.research or {})
+
+    if kind == "wrong_number":
+        research["phoneVerified"] = False
+        svc.add_task(db, cafe.id, owner_for, "other", now, "Find the right phone number", user.id)
+    elif kind in ("spoke_staff", "spoke_owner", "interested"):
+        if p.owner_name and p.owner_name.strip():
+            cafe.lead_owner_name = p.owner_name.strip()[:120]
+        if p.owner_phone:
+            cafe.lead_owner_phone = _phone(p.owner_phone)
+        research["phoneVerified"] = True if research.get("phoneVerified") is not False else True
+        if p.callback_at:
+            svc.add_task(db, cafe.id, owner_for, "callback", svc.parse_due(p.callback_at), p.note or "Call back the owner", user.id)
+    if kind == "interested":
+        rec.interest = "interested"
+    elif kind == "not_interested":
+        rec.interest = "not_interested"
+        if p.retry_in_days:
+            svc.add_task(db, cafe.id, owner_for, "other", now + timedelta(days=p.retry_in_days), "Try again (said not interested)", user.id)
+    elif kind in ("spoke_owner", "spoke_staff") and p.interest:
+        rec.interest = p.interest
+    elif kind == "wa_requested":
+        tomorrow = (datetime.now(IST) + timedelta(days=1)).replace(hour=11, minute=0, second=0, microsecond=0)
+        svc.add_task(db, cafe.id, owner_for, "promised_info", tomorrow.astimezone(timezone.utc), "Owner asked for details on WhatsApp", user.id)
+    elif kind == "no_answer":
+        await db.flush()
+        rows = (await db.execute(select(LeadCallLog.kind).where(LeadCallLog.cafe_id == cafe.id).order_by(LeadCallLog.created_at.desc()).limit(40))).scalars().all()
+        streak = 0
+        for k in rows:
+            if k in ("no_answer", "busy"):
+                streak += 1
+            elif k in CONNECTED_KINDS:
+                break
+        if streak >= 3 and not any(t.note == "Try once more next week" for t in await svc.open_tasks(db, cafe.id)):
+            svc.add_task(db, cafe.id, owner_for, "other", now + timedelta(days=7), "Try once more next week", user.id)
+
+    if kind in CONNECTED_KINDS and kind != "call_back":
+        for t in await svc.open_tasks(db, cafe.id):
+            if t.kind in ("callback", "promised_info") and not (kind == "wa_requested"):
+                t.status, t.completed_at = "done", now
+    rec.research = research
+    rec.updated_by = user.id
+    await db.flush()
+    ready = await svc.recompute(db, cafe, rec)
+    if rec.interest == "interested" and not ready["hasUsablePhotos"] and not any(t.kind == "awaiting_photos" for t in await svc.open_tasks(db, cafe.id)):
+        svc.add_task(db, cafe.id, owner_for, "awaiting_photos", now + timedelta(days=2), "Ask the owner for photos", user.id)
+        await db.flush()
+        await svc.sync_next_follow_up(db, cafe)
+    await db.commit()
+    return {"stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "readiness": ready,
+            "tasks": [svc.task_out(t) for t in await svc.open_tasks(db, cafe.id)], "interest": rec.interest}
+
+
+async def delete_call(db: AsyncSession, log_id: UUID, user: User) -> dict:
+    log = await db.get(LeadCallLog, log_id)
+    if log is None or log.admin_id != user.id:
+        raise NotFoundException(message="We couldn't find that entry.", error_code="LOG_NOT_FOUND")
+    if (svc.utcnow() - svc.aware(log.created_at)).total_seconds() > 60:
+        raise ForbiddenException(message="You can only undo within a minute.", error_code="UNDO_EXPIRED")
+    cafe = await db.get(Cafe, log.cafe_id)
+    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == log.cafe_id))).scalars().first()
+    await db.delete(log)
+    await db.flush()
+    if rec and cafe:
+        await svc.recompute(db, cafe, rec)
+    await db.commit()
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ internal fields
+async def patch_internal(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, is_admin: bool, p: InternalPatchIn) -> dict:
+    sent = p.model_fields_set
+    no_secrets(p.lead_notes, (p.research or {}).get("notes") if p.research else None, p.owner_feedback_add.text if p.owner_feedback_add else None)
+    if "lead_owner_name" in sent:
+        cafe.lead_owner_name = (p.lead_owner_name or "").strip() or None
+    if "lead_owner_phone" in sent:
+        cafe.lead_owner_phone = _phone(p.lead_owner_phone)
+    if "lead_instagram" in sent:
+        v = (p.lead_instagram or "").strip().lstrip("@")
+        m = re.search(r"instagram\.com/([A-Za-z0-9._]+)", v)
+        v = m.group(1) if m else v
+        if v and not re.match(r"^[A-Za-z0-9._]{1,30}$", v):
+            raise ValidationException(message="That Instagram handle doesn't look right.", error_code="IG_INVALID")
+        cafe.lead_instagram = v or None
+    if "lead_ig_followers" in sent:
+        cafe.lead_ig_followers = p.lead_ig_followers
+    if "lead_website" in sent:
+        cafe.lead_website = clean_url(p.lead_website)
+    if "lead_notes" in sent:
+        cafe.lead_notes = (p.lead_notes or "").strip() or None
+    if p.priority is not None and is_admin:
+        rec.priority = p.priority
+    if p.research is not None:
+        r = dict(rec.research or {})
+        for k in RESEARCH_KEYS:
+            if k in p.research:
+                v = p.research[k]
+                r[k] = (str(v)[:2000] if k == "notes" else (None if v is None else bool(v)))
+        if isinstance(p.research.get("onboarding"), dict):
+            ob = dict(r.get("onboarding") or {})
+            for k in ONBOARDING_KEYS:
+                if k in p.research["onboarding"]:
+                    if k == "founderSpoke" and not is_admin:
+                        continue
+                    v = p.research["onboarding"][k]
+                    ob[k] = bool(v) if k in ("wantsBookings", "founderSpoke") else str(v or "")[:255]
+            r["onboarding"] = ob
+        rec.research = r
+    if p.owner_feedback_add:
+        fb = list(rec.owner_feedback or [])
+        fb.append({"tag": p.owner_feedback_add.tag, "text": p.owner_feedback_add.text.strip(), "at": svc.utcnow().isoformat(), "by": user.full_name})
+        rec.owner_feedback = fb
+    rec.updated_by = user.id
+    ready = await svc.recompute(db, cafe, rec)
+    await db.commit()
+    return {"stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "readiness": ready, "research": rec.research,
+            "ownerFeedback": rec.owner_feedback}
+
+
+# ------------------------------------------------------------------ tasks
+async def create_task(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, kind: str, due: str, note: Optional[str]) -> dict:
+    no_secrets(note)
+    t = svc.add_task(db, cafe.id, rec.assigned_to or user.id, kind, svc.parse_due(due), note, user.id)
+    await db.flush()
+    await svc.sync_next_follow_up(db, cafe)
+    await db.commit()
+    return svc.task_out(t)
+
+
+async def patch_task(db: AsyncSession, task_id: UUID, user: User, is_admin: bool, status: Optional[str], due: Optional[str],
+                     escalate: Optional[bool], note: Optional[str]) -> dict:
+    t = await db.get(AcquisitionTask, task_id)
+    if t is None or (not is_admin and t.assigned_to != user.id):
+        raise NotFoundException(message="We couldn't find that follow-up.", error_code="TASK_NOT_FOUND")
+    cafe = await db.get(Cafe, t.cafe_id)
+    if status:
+        t.status = status
+        t.completed_at = svc.utcnow() if status == "done" else None
+    if due:
+        t.due_at = svc.parse_due(due)
+    if note is not None:
+        no_secrets(note)
+        t.note = note.strip() or None
+    if escalate is True and not t.escalated:
+        t.escalated = True
+        from app.services.admin_alerts import alert_admins
+        await alert_admins(db, "Intern needs you", f"{cafe.name}: {t.note or t.kind}", "/admin/acquisition")
+    await db.flush()
+    if cafe:
+        await svc.sync_next_follow_up(db, cafe)
+    await db.commit()
+    return svc.task_out(t, {t.cafe_id: cafe.name if cafe else None})
+
+
+async def list_tasks(db: AsyncSession, user: User, is_admin: bool, scope: str = "mine") -> dict:
+    stmt = select(AcquisitionTask).where(AcquisitionTask.status == "open")
+    if not (is_admin and scope == "all"):
+        stmt = stmt.where(AcquisitionTask.assigned_to == user.id)
+    rows = list((await db.execute(stmt.order_by(AcquisitionTask.due_at))).scalars().all())
+    names = {i: n for i, n in (await db.execute(select(Cafe.id, Cafe.name).where(Cafe.id.in_({t.cafe_id for t in rows})))).all()} if rows else {}
+    start, end = svc.ist_day_bounds()
+    now = svc.utcnow()
+    groups = {"overdue": [], "today": [], "tomorrow": [], "week": [], "later": [], "waitingOwner": [], "waitingFounder": []}
+    for t in rows:
+        o = svc.task_out(t, names)
+        due = svc.aware(t.due_at)
+        if t.kind in ("awaiting_review",) or t.escalated:
+            groups["waitingFounder"].append(o)
+        elif t.kind in ("promised_info", "awaiting_photos", "instagram_reply") and due >= end:
+            groups["waitingOwner"].append(o)
+        elif due < start or (due < now and due < end and due.astimezone(IST).date() < now.astimezone(IST).date()):
+            groups["overdue"].append(o)
+        elif due < end:
+            groups["today"].append(o)
+        elif due < end + timedelta(days=1):
+            groups["tomorrow"].append(o)
+        elif due < end + timedelta(days=6):
+            groups["week"].append(o)
+        else:
+            groups["later"].append(o)
+    due_count = len(groups["overdue"]) + len(groups["today"])
+    return {"groups": groups, "dueCount": due_count, "overdueCount": len(groups["overdue"])}
+
+
+# ------------------------------------------------------------------ add a café, duplicates
+def _maps_for(name: str, area: str, city: str) -> str:
+    return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{name} {area} {city}")
+
+
+async def find_duplicates(db: AsyncSession, name: str, city: str, phone: Optional[str], ig: Optional[str], maps: Optional[str]) -> list[Cafe]:
+    conds = [(func.lower(Cafe.name) == name.strip().lower()) & (func.lower(Cafe.city) == city.strip().lower())]
+    if phone:
+        conds.append(Cafe.phone_number == phone)
+    if ig:
+        conds.append(func.lower(Cafe.lead_instagram) == ig.lower())
+    if maps:
+        conds.append(Cafe.google_maps_url == maps)
+    return list((await db.execute(select(Cafe).where(or_(*conds)).limit(5))).scalars().all())
+
+
+def _slugify(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", ".", s.lower()).strip(".")[:60]
+
+
+async def add_new_cafe(db: AsyncSession, user: User, p: NewCafeIn, assign_to: Optional[UUID] = None) -> dict:
+    phone = _phone(p.phone)
+    ig = (p.instagram or "").strip().lstrip("@") or None
+    maps = clean_url(p.maps_url)
+    dups = await find_duplicates(db, p.name, p.city, phone, ig, maps)
+    if dups and not p.force:
+        err = ConflictException(message=f"This looks like {dups[0].name} ({dups[0].city}). Open that one instead?", error_code="DUPLICATE")
+        err.details = [{"id": str(d.id), "name": d.name, "city": d.city, "area": d.address_line2} for d in dups]
+        raise err
+    name, city, area = p.name.strip(), p.city.strip(), p.area.strip()
+    email = f"{_slugify(name)}.{_slugify(city)}@khel-o.com"
+    if (await db.execute(select(User.id).where(User.email == email))).first():
+        email = f"{_slugify(name)}.{_slugify(city)}.{secrets.token_hex(2)}@khel-o.com"
+    owner = User(id=uuid.uuid4(), email=email, phone_number=phone or PLACEHOLDER_PHONE, full_name=name, role=UserRole.CAFE_OWNER, is_active=True,
+                 password_hash=get_password_hash("Khelo@" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(14))))
+    db.add(owner)
+    db.add(UserRoleMapping(id=uuid.uuid4(), user_id=owner.id, role=UserRole.CAFE_OWNER, cafe_id=None))
+    await db.flush()
+    cafe = Cafe(id=uuid.uuid4(), owner_id=owner.id, name=name, address_line1=area[:255], address_line2=area, city=city,
+                state=(p.state or "").strip(), pincode="000000", google_maps_url=(maps or _maps_for(name, area, city))[:500],
+                phone_number=phone or PLACEHOLDER_PHONE, email=email, verification_status=VerificationStatus.VERIFIED,
+                is_active=False, is_lead_listing=True, waitlist_goal=20, amenities=[], photos=[], supported_games={}, menu_photos=[],
+                house_rules=[], social_links={"instagram": ig} if ig else {}, lead_status="new", lead_instagram=ig, lead_sources=["intern"],
+                lead_games={})
+    db.add(cafe)
+    await db.flush()
+    rec = await svc.ensure_record(db, cafe, assign_to or user.id)
+    rec.updated_by = user.id
+    await db.commit()
+    return {"id": str(cafe.id), "name": cafe.name}
+
+
+# ------------------------------------------------------------------ lists
+SORTS = ("priority", "area", "last_contacted", "follow_up", "info")
+
+
+async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Optional[str], q: Optional[str], sort: str,
+                     page: int, page_size: int, assigned: Optional[str] = None, include_practice: bool = True) -> dict:
+    base = select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+    if not is_admin:
+        base = base.where(AcquisitionRecord.assigned_to == user.id)
+    elif assigned == "none":
+        base = base.where(AcquisitionRecord.assigned_to.is_(None))
+    elif assigned:
+        base = base.where(AcquisitionRecord.assigned_to == UUID(assigned))
+    if not include_practice or is_admin:
+        base = base.where(AcquisitionRecord.is_practice == False)  # noqa: E712
+    rows = (await db.execute(base)).all()
+    counts: dict[str, int] = {}
+    for rec, _cafe in rows:
+        counts[rec.stage] = counts.get(rec.stage, 0) + 1
+    needle = (q or "").strip().lower()
+    digits = re.sub(r"\D", "", needle)
+
+    def match(rec, cafe) -> bool:
+        if stage and rec.stage != stage:
+            return False
+        if not needle:
+            return True
+        hay = " ".join([cafe.name or "", cafe.address_line2 or "", cafe.city or "", cafe.lead_instagram or ""]).lower()
+        if needle in hay:
+            return True
+        return bool(digits) and len(digits) >= 4 and digits in re.sub(r"\D", "", f"{cafe.phone_number or ''}{cafe.lead_owner_phone or ''}")
+
+    sel = [(r, c) for r, c in rows if match(r, c)]
+    demand = await svc.demand_for(db, [c.id for _, c in sel])
+    names = await svc.user_names(db, [r.assigned_to for r, _ in sel])
+    ready_cache: dict = {}
+    # info % needs readiness; compute basic % cheaply from the effective listing without extra queries for tiers (use live counts)
+    from app.models.hardware_tier import HardwareTier
+    tier_rows = (await db.execute(select(HardwareTier).where(HardwareTier.cafe_id.in_([c.id for _, c in sel]), HardwareTier.is_active == True))).scalars().all() if sel else []  # noqa: E712
+    by_cafe: dict = {}
+    for t in tier_rows:
+        by_cafe.setdefault(t.cafe_id, []).append(t)
+    kinds_rows = (await db.execute(select(LeadCallLog.cafe_id, LeadCallLog.kind).where(LeadCallLog.cafe_id.in_([c.id for _, c in sel])))).all() if sel else []
+    kinds_by: dict = {}
+    for cid, k in kinds_rows:
+        kinds_by.setdefault(cid, set()).add(k)
+    from app.services import acquisition_readiness as rd
+    items = []
+    for rec, cafe in sel:
+        eff = svc.effective_listing(cafe, by_cafe.get(cafe.id, []), rec.draft or {})
+        r = rd.evaluate(eff, kinds_by.get(cafe.id, set()), {"research": rec.research, "interest": rec.interest})
+        d = demand.get(cafe.id, {})
+        items.append({
+            "id": str(cafe.id), "name": cafe.name, "area": cafe.address_line2, "city": cafe.city,
+            "phone": cafe.phone_number if cafe.phone_number and cafe.phone_number != PLACEHOLDER_PHONE else None,
+            "stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "priority": rec.priority,
+            "basicPct": r["levels"]["basic"]["pct"], "verifiedPct": r["levels"]["verified"]["pct"], "fullPct": r["levels"]["full"]["pct"],
+            "lastContactedAt": cafe.lead_last_contacted_at.isoformat() if cafe.lead_last_contacted_at else None,
+            "nextFollowUp": cafe.lead_next_follow_up.isoformat() if cafe.lead_next_follow_up else None,
+            "assignedTo": str(rec.assigned_to) if rec.assigned_to else None, "assignedToName": names.get(rec.assigned_to, ""),
+            "reviewState": rec.review_state, "demand": d.get("score", 0), "votes": d.get("votes", 0), "requests30": d.get("requests30", 0),
+            "followers": cafe.lead_ig_followers or 0, "instagram": cafe.lead_instagram, "isPractice": rec.is_practice,
+            "interest": rec.interest,
+        })
+    far = datetime(9999, 1, 1, tzinfo=timezone.utc).isoformat()
+    keyf = {
+        "priority": lambda i: (i["priority"], -i["demand"], -i["followers"], i["name"]),
+        "area": lambda i: ((i["area"] or "zzz").lower(), i["name"]),
+        "last_contacted": lambda i: (i["lastContactedAt"] or "", i["name"]),
+        "follow_up": lambda i: (i["nextFollowUp"] or far, i["name"]),
+        "info": lambda i: (i["basicPct"], i["name"]),
+    }[sort if sort in SORTS else "priority"]
+    items.sort(key=keyf)
+    total = len(items)
+    page_items = items[(page - 1) * page_size: page * page_size]
+    return {"items": page_items, "total": total, "page": page, "pageSize": page_size, "stageCounts": counts, "allCount": len(rows)}
+
+
+# ------------------------------------------------------------------ next café + today
+async def next_cafe(db: AsyncSession, user: User, after: Optional[UUID] = None) -> Optional[dict]:
+    rows = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                             .where(AcquisitionRecord.assigned_to == user.id, AcquisitionRecord.is_practice == False))).all()  # noqa: E712
+    if not rows:
+        return None
+    now = svc.utcnow()
+    start, end = svc.ist_day_bounds()
+    tasks = list((await db.execute(select(AcquisitionTask).where(AcquisitionTask.assigned_to == user.id, AcquisitionTask.status == "open"))).scalars().all())
+    overdue = {t.cafe_id for t in tasks if svc.aware(t.due_at) < start}
+    today = {t.cafe_id for t in tasks if start <= svc.aware(t.due_at) < end and svc.aware(t.due_at) <= now + timedelta(hours=1)}
+    demand = await svc.demand_for(db, [c.id for _, c in rows])
+    names_stage = {}
+
+    def rank(rec, cafe):
+        d = demand.get(cafe.id, {})
+        if cafe.id in overdue:
+            return (0, 0, 0, 0), "A follow-up is overdue"
+        if cafe.id in today:
+            return (1, 0, 0, 0), "A follow-up is due now"
+        if rec.stage == "changes_requested":
+            return (2, 0, 0, 0), "The founder asked for changes"
+        if rec.stage == "not_contacted":
+            why = f"{d.get('requests30', 0) + d.get('votes', 0)} gamers asked for it" if d.get("score") else "Not contacted yet"
+            return (3, rec.priority, -d.get("score", 0), -(cafe.lead_ig_followers or 0)), why
+        if rec.stage in ("no_answer", "research_done"):
+            last = svc.aware(cafe.lead_last_contacted_at)
+            if last is None or now - last > timedelta(hours=4):
+                return (4, rec.priority, -d.get("score", 0), 0), "Try again, they didn't pick up"
+        return None, None
+
+    cands = []
+    for rec, cafe in rows:
+        if after and cafe.id == after:
+            continue
+        k, why = rank(rec, cafe)
+        if k is not None:
+            cands.append((k, cafe.name, cafe, rec, why))
+    if not cands:
+        return None
+    cands.sort(key=lambda x: (x[0], x[1]))
+    _, _, cafe, rec, why = cands[0]
+    return {"id": str(cafe.id), "name": cafe.name, "area": cafe.address_line2, "city": cafe.city, "stage": rec.stage,
+            "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "why": why}
+
+
+async def today(db: AsyncSession, user: User) -> dict:
+    start, end = svc.ist_day_bounds()
+    logs = (await db.execute(select(LeadCallLog.kind).where(LeadCallLog.admin_id == user.id, LeadCallLog.created_at >= start, LeadCallLog.created_at < end))).scalars().all()
+    contact = [k for k in logs if k not in svc.NO_CONTACT_UPDATE]
+    stats = {"calls": len([k for k in contact if k not in ("whatsapp_sent", "ig_dm_sent", "wa_requested")]),
+             "spoke": len([k for k in contact if k in CONNECTED_KINDS and k != "call_back"]),
+             "interested": len([k for k in contact if k == "interested"]),
+             "infoCollected": len([k for k in contact if k == "info_collected"])}
+    recs = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                             .where(AcquisitionRecord.assigned_to == user.id, AcquisitionRecord.is_practice == False))).all()  # noqa: E712
+    counts: dict[str, int] = {}
+    for r, _ in recs:
+        counts[r.stage] = counts.get(r.stage, 0) + 1
+    week = svc.utcnow() - timedelta(days=7)
+    cont = [(r, c) for r, c in recs if r.stage in ("info_pending", "awaiting_photos", "changes_requested") and svc.aware(r.updated_at) >= week]
+    cont.sort(key=lambda x: x[0].updated_at, reverse=True)
+    recent = sorted(recs, key=lambda x: svc.aware(x[0].updated_at), reverse=True)[:5]
+    tl = await list_tasks(db, user, False)
+    practice = (await db.execute(select(AcquisitionRecord.cafe_id).where(AcquisitionRecord.assigned_to == user.id, AcquisitionRecord.is_practice == True))).scalars().first()  # noqa: E712
+
+    def mini(r, c):
+        return {"id": str(c.id), "name": c.name, "area": c.address_line2, "stage": r.stage, "stageLabel": STAGE_LABELS.get(r.stage, r.stage)}
+    return {"stats": stats, "assigned": len(recs), "notContacted": counts.get("not_contacted", 0), "readyForReview": counts.get("ready_for_review", 0),
+            "dueCount": tl["dueCount"], "overdueCount": tl["overdueCount"], "next": await next_cafe(db, user),
+            "continue": [mini(r, c) for r, c in cont[:5]], "recent": [mini(r, c) for r, c in recent],
+            "practiceCafeId": str(practice) if practice else None, "stageCounts": counts}
