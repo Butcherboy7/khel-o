@@ -134,9 +134,16 @@ def closes_at(ch: Challenge) -> Optional[datetime]:
 
 
 def signups_open(ch: Challenge, at: Optional[datetime] = None) -> bool:
-    if ch.status != "open" or ch.checkin_closed_at is not None:
+    """Open for the free waitlist (and for paid teams while a spot is free). An early draw sets the
+    challenge live; the waitlist then stays open until the closing time, but no new paid team can
+    come in (see _room), because the bracket is already made."""
+    if ch.checkin_closed_at is not None:
         return False
     close = closes_at(ch)
+    if ch.status == "live" and ch.drawn_at is not None:
+        return close is not None and (at or now()) < close
+    if ch.status != "open":
+        return False
     return close is None or (at or now()) < close
 
 
@@ -270,7 +277,7 @@ async def stats(db: AsyncSession, ch: Challenge) -> dict[str, int]:
         "teams": paid,
         "teamsWithTest": paid_all,
         "holding": holds,
-        "spotsLeft": None if cfg["maxTeams"] is None else max(cfg["maxTeams"] - paid_all - holds, 0),
+        "spotsLeft": 0 if ch.drawn_at is not None else (None if cfg["maxTeams"] is None else max(cfg["maxTeams"] - paid_all - holds, 0)),
         "waitlistTeams": sum(1 for e in rows if e.status == "waitlist"),
         "solosWaiting": sum(1 for p in ppl if p.role == "solo" and p.entry_id is None and p.status == "active"),
         "solosWaitlist": sum(1 for p in ppl if p.role == "solo" and p.status == "waitlist"),
@@ -282,6 +289,8 @@ async def stats(db: AsyncSession, ch: Challenge) -> dict[str, int]:
 
 async def _room(db: AsyncSession, ch: Challenge, *, exclude_payment=None) -> int:
     cfg = config(ch)
+    if ch.drawn_at is not None:
+        return 0  # the bracket is made: nobody new joins it, new sign-ups go to the waitlist
     paid = sum(1 for e in await team_entries(db, ch.id) if e.status == "confirmed")
     holds = len(await live_holds(db, ch.id, exclude_id=exclude_payment))
     if cfg["maxTeams"] is None:
@@ -897,6 +906,67 @@ async def make_solo_team(db: AsyncSession, ch: Challenge, player_ids: list[UUID]
         raise
 
 
+async def rename_team(db: AsyncSession, ch: Challenge, entry_id: UUID, name: str) -> ChallengeEntry:
+    """Admin: change a team's name."""
+    new = clean_team_name(name)
+    entry = await svc.entry_for(db, ch.id, entry_id=entry_id)
+    if entry is None or entry.kind is None:
+        raise TeamError("No such team.", "BAD_TEAM", 404)
+    clash = (await db.execute(select(ChallengeEntry.id).where(
+        ChallengeEntry.challenge_id == ch.id, func.lower(ChallengeEntry.name) == new.lower(),
+        ChallengeEntry.status.in_(("confirmed", "waitlist")), ChallengeEntry.id != entry.id))).first()
+    if clash:
+        raise TeamError(f"A team called {new} already exists. Pick another name.", "TEAM_NAME_TAKEN", 409)
+    entry.name = new
+    entry.display_name = new[:40]
+    await db.commit()
+    return entry
+
+
+async def edit_player(db: AsyncSession, ch: Challenge, player_id: UUID, raw: dict, make_captain: bool = False) -> ChallengePlayer:
+    """Admin: fix a player's name, Riot ID, rank, WhatsApp number or college, or make them the team's captain.
+    Checked the way the sign-up form checks it. A Riot ID can't be on two people."""
+    p = await db.get(ChallengePlayer, player_id)
+    if p is None or p.challenge_id != ch.id:
+        raise TeamError("No such player.", "BAD_PLAYER", 404)
+    merged = {"fullName": p.full_name, "phone": p.phone, "riotId": p.riot_id, "rank": p.rank, "instagram": p.instagram, "college": p.college}
+    merged.update({k: v for k, v in (raw or {}).items() if v is not None})
+    c = clean_player(merged, by_someone_else=True)
+    if c["riot_key"] != p.riot_key:
+        taken = (await db.execute(select(ChallengePlayer.riot_id).where(
+            ChallengePlayer.challenge_id == ch.id, ChallengePlayer.riot_key == c["riot_key"],
+            ChallengePlayer.status.in_(("active", "waitlist")), ChallengePlayer.id != p.id))).scalars().first()
+        if taken:
+            raise TeamError(f"The Riot ID {taken} is already in this challenge.", "RIOT_ID_TAKEN", 409)
+    entry = await svc.entry_for(db, ch.id, entry_id=p.entry_id) if p.entry_id else None
+    old_phone = p.phone
+    for k, v in _player_cols(c).items():
+        if k == "play_style":
+            continue
+        setattr(p, k, v)
+    if entry is not None and p.role == "captain" and c["phone"] != old_phone:
+        clash = (await db.execute(select(ChallengeEntry.name).where(
+            ChallengeEntry.challenge_id == ch.id, ChallengeEntry.phone == c["phone"], ChallengeEntry.id != entry.id))).scalars().first()
+        if clash:
+            raise TeamError(f"That WhatsApp number is already on the team {clash}.", "PHONE_TAKEN", 409)
+        entry.phone = c["phone"]
+    if make_captain and entry is not None and p.role != "captain":
+        if p.role not in ("player", "solo") or p.user_id is None:
+            raise TeamError("Only a main player who has a KHEL-O account can be made captain.", "BAD_CAPTAIN")
+        clash = (await db.execute(select(ChallengeEntry.name).where(
+            ChallengeEntry.challenge_id == ch.id, ChallengeEntry.phone == p.phone, ChallengeEntry.id != entry.id))).scalars().first()
+        if clash:
+            raise TeamError(f"That player's number is already on the team {clash}.", "PHONE_TAKEN", 409)
+        for q in await players(db, ch.id):
+            if q.entry_id == entry.id and q.role == "captain":
+                q.role = "player"
+        p.role = "captain"
+        entry.user_id = p.user_id
+        entry.phone = p.phone
+    await db.commit()
+    return p
+
+
 async def place_solo(db: AsyncSession, ch: Challenge, player_id: UUID, entry_id: UUID) -> None:
     """Fill a gap in a team that's short of players with a paid solo player."""
     cfg = config(ch)
@@ -1067,7 +1137,7 @@ def team_numbers(ch: Challenge, entries: list[ChallengeEntry]) -> dict:
 
 
 async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bool = False,
-               slots: Optional[list[Optional[UUID]]] = None) -> int:
+               slots: Optional[list[Optional[UUID]]] = None, fair_seed: Optional[int] = None) -> int:
     """Shuffle the paid teams into a bracket (byes for the empty spots) and set
     the match times. Done on Friday, before check-in, so it doesn't need anyone
     to be here. Can be redone until the first real result is in.
@@ -1079,9 +1149,8 @@ async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bo
 
     locked = await svc.lock(db, ch.id)
     existing = await day.matches(db, ch.id)
-    if not existing and not early_ok and signups_open(locked):
-        await db.commit()
-        raise TeamError("Sign-ups are still open. Drawing now closes them for everyone.", "SIGNUPS_OPEN", 409)
+    # Drawing while the waitlist is open is fine: it stays open (see signups_open) and the bracket is made from
+    # the paid teams only.
     if existing and not redo:
         await db.commit()
         raise TeamError("The draw is already made. Use “Draw again” to redo it.", "ALREADY_DRAWN", 409)
@@ -1106,7 +1175,7 @@ async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bo
         if any(ids[2 * k] is None and ids[2 * k + 1] is None for k in range(want // 2)):
             await db.rollback()
             raise TeamError("Two empty spots can't face each other. Give each pair at least one team.", "BAD_ARRANGEMENT", 400)
-        seed = 0
+        seed = fair_seed or 0
     else:
         seed = secrets.randbits(32)
         import random as _random
@@ -1136,8 +1205,9 @@ async def draw(db: AsyncSession, ch: Challenge, redo: bool = False, early_ok: bo
     schedule(locked, made)
     cfg_all = dict(locked.plan_config or {})
     team_cfg = dict(cfg_all.get("team") or {})
-    team_cfg["drawSeed"] = seed if slots is None else None
-    team_cfg["drawnByHand"] = slots is not None
+    team_cfg["drawSeed"] = seed if (slots is None or fair_seed) else None
+    team_cfg["drawnByHand"] = slots is not None and not fair_seed
+    team_cfg["drawnFair"] = bool(fair_seed)
     numbers = {str(e.id): i for i, e in enumerate(sorted(teams, key=lambda e: e.position), start=1)}
     team_cfg["numbers"] = numbers
     cfg_all["team"] = team_cfg

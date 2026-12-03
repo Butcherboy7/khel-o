@@ -13,6 +13,9 @@ import { FollowUps } from './FollowUpQueue';
 import { RefundNeeded } from './RefundNeeded';
 import { Arranger } from './Arranger';
 import { WaitlistMessages } from './WaitlistMessages';
+import { TeamEditor } from './TeamEditor';
+import { FairDrawPanel } from './FairDrawPanel';
+import { SoloTeams } from './SoloTeams';
 
 type Tab = 'teams' | 'solos' | 'waitlist' | 'checkin' | 'draw' | 'rewards' | 'removed';
 
@@ -154,18 +157,23 @@ export default function TeamDeskPage() {
         {tab === 'teams' && (
           <>
             <NeedsAttention desk={desk} busy={busy} id={id} act={act} goSolos={() => setTab('solos')} />
-            <TeamList list={desk.teams} empty="No paid teams yet." render={(t) => (
+            <TeamList list={desk.teams} empty="No paid teams yet." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
               <TeamActions t={t} slug={c.slug} busy={busy} onRefund={(reason) => act(`r${t.id}`, () => adminTeams.refundTeam(id, t.id, reason), `Refunded ${t.name}.`)} />
             )} />
             <CancelAll busy={busy === 'cancel'} onCancel={(reason) => act('cancel', () => adminTeams.cancelAll(id, reason), 'Challenge cancelled. Refunds sent.')} />
           </>
         )}
-        {tab === 'solos' && <Solos desk={desk} busy={busy} act={act} id={id} />}
+        {tab === 'solos' && (
+          <div className="flex flex-col gap-5">
+            <SoloTeams desk={desk} />
+            <Solos desk={desk} busy={busy} act={act} id={id} />
+          </div>
+        )}
         {tab === 'rewards' && <RewardsDesk desk={desk} slug={c.slug} />}
         {tab === 'waitlist' && (
           <>
             <WaitlistMessages desk={desk} slug={c.slug} community={teamChallengeConfig(c.slug)?.links.communityInvite ?? 'https://khel-o.com/community'} />
-            <TeamList list={desk.waitlist} empty="No teams on the waitlist." render={(t) => (
+            <TeamList list={desk.waitlist} empty="No teams on the waitlist." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
               <button type="button" className={t.offered ? btn : btnPrimary} disabled={busy === `o${t.id}` || (!t.offered && (stats.spotsLeft ?? 1) <= 0)}
                 onClick={() => act(`o${t.id}`, () => adminTeams.offer(id, t.id, !t.offered), t.offered ? 'Offer taken back.' : `Offered a slot to ${t.name}. Message the captain to pay on “My entry”.`)}>
                 {t.offered ? 'Take back offer' : 'Offer slot'}
@@ -185,7 +193,7 @@ export default function TeamDeskPage() {
         {tab === 'draw' && (
           <DrawDesk desk={desk} bracket={bracket} busy={busy}
             onWin={(m, side) => act(`s${m.id}`, () => adminTeams.result(id, m.id, side, []), `${(side === 'a' ? m.a : m.b)?.name} won. Tap Undo if that was wrong.`)}
-            onDraw={(redo, early, slots) => act('draw', () => adminTeams.draw(id, redo, early, slots), 'Bracket drawn. Times and lobbies are set.', ['SIGNUPS_OPEN'])}
+            onDraw={(redo, early, slots, opts) => act('draw', () => adminTeams.draw(id, redo, early, slots, opts), opts?.notify === false ? 'Bracket drawn. Nobody was emailed. Times and lobbies are set.' : 'Bracket drawn. Times and lobbies are set.')}
             onTime={(mid, at, lobby) => act(`t${mid}`, () => adminTeams.matchTime(id, mid, at, lobby), 'Time saved.')}
             onResult={(mid, w, games) => act(`s${mid}`, () => adminTeams.result(id, mid, w, games), 'Result saved.')}
             onClear={(mid) => act(`c${mid}`, () => adminTeams.clearResult(id, mid), 'Result cleared. Enter it again.')} />
@@ -233,12 +241,12 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TeamList({ list, empty, render }: { list: DeskTeam[]; empty: string; render: (t: DeskTeam) => React.ReactNode }) {
+function TeamList({ list, empty, render, editor }: { list: DeskTeam[]; empty: string; render: (t: DeskTeam) => React.ReactNode; editor?: (t: DeskTeam) => React.ReactNode }) {
   if (!list.length) return <p className="text-body-sm text-text-secondary">{empty}</p>;
   return (
     <ul className="flex flex-col gap-3">
       {list.map((t) => (
-        <li key={t.id} className="rounded-2xl border border-border bg-card p-4">
+        <li key={t.id} className="min-w-0 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-body font-bold text-text-primary">
@@ -256,6 +264,7 @@ function TeamList({ list, empty, render }: { list: DeskTeam[]; empty: string; re
           <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
             {t.members.map((m) => <MemberLine key={m.id} m={m} />)}
           </ul>
+          {editor?.(t)}
         </li>
       ))}
     </ul>
@@ -265,7 +274,7 @@ function TeamList({ list, empty, render }: { list: DeskTeam[]; empty: string; re
 function MemberLine({ m }: { m: Member }) {
   const out = m.status !== 'active' && m.status !== 'waitlist';
   return (
-    <li className={`rounded-xl bg-surface px-3 py-2 text-body-sm ${out ? 'opacity-50 line-through' : ''}`}>
+    <li className={`min-w-0 break-words rounded-xl bg-surface px-3 py-2 text-body-sm ${out ? 'opacity-50 line-through' : ''}`}>
       <span className="font-semibold text-text-primary">{m.fullName}</span>
       <span className="ml-1.5 text-caption text-text-secondary">{m.role}{m.checkedIn ? ' · ✓ in' : ''}</span>
       <span className="block text-caption text-text-secondary">
@@ -506,7 +515,7 @@ function fromLocalInput(v: string): string | null {
 function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClear }: {
   desk: TeamDesk; bracket: Bracket | null; busy: string | null;
   onWin: (m: BracketMatch, side: 'a' | 'b') => Promise<string | null>;
-  onDraw: (redo: boolean, early: boolean, slots?: (string | null)[]) => Promise<string | null>;
+  onDraw: (redo: boolean, early: boolean, slots?: (string | null)[], opts?: { fairSeed?: number; notify?: boolean }) => Promise<string | null>;
   onTime: (mid: string, at: string | null, lobby: 'A' | 'B' | null) => Promise<string | null>;
   onResult: (mid: string, winner: 'a' | 'b', games: { a: number | null; b: number | null }[]) => Promise<string | null>;
   onClear: (mid: string) => Promise<string | null>;
@@ -527,6 +536,8 @@ function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClea
   };
   return (
     <div className="flex flex-col gap-5">
+      <FairDrawPanel id={desk.challenge.id} drawn={drawn} busy={busy === 'draw'}
+        onUse={(slots, seed, notify, redo) => onDraw(redo, false, slots, { fairSeed: seed, notify })} />
       <div className="rounded-2xl border border-border bg-card p-4">
         <p className="text-body font-bold text-text-primary">{drawn ? 'Bracket is drawn' : `Draw the bracket (${desk.stats.teamsWithTest} teams)`}</p>
         <p className="text-body-sm text-text-secondary">

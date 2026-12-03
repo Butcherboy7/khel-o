@@ -254,6 +254,14 @@ export interface ChallengeFunnel {
   devices: FunnelRow[];
 }
 
+export interface FairDraw {
+  seed: number;
+  slots: (string | null)[];
+  pairs: { a: { id: string; name: string; strength: number } | null; b: { id: string; name: string; strength: number } | null; favouriteChance: number | null; gap: number | null }[];
+  teams: { id: string; name: string; strength: number; titleChance: number; averageChance: number }[];
+  fairness: { score: number; avgFavouriteChance: number; maxLuckPoints: number };
+}
+
 export const adminTeams = {
   funnel: (id: string) => call<ChallengeFunnel>(() => apiClient.get(`/api/v1/admin/challenges/${id}/funnel`)),
   links: (id: string) => call<{ links: { link: string; opened: number; tapped: number; paid: number }[] }>(() => apiClient.get(`/api/v1/admin/challenges/${id}/links`)),
@@ -267,7 +275,12 @@ export const adminTeams = {
     call<TeamDesk>(() => apiClient.post(`${admin(id)}/payments/${paymentId}/resolve-refund`, { refundId, confirmed: true, note })),
   cancelAll: (id: string, reason: string) => call<TeamDesk & { cancelResult: { refunded: number; failed: number } }>(() => apiClient.post(`${admin(id)}/cancel-all`, { reason, confirm: 'CANCEL' })),
   checkin: (id: string, playerId: string, present: boolean) => call<TeamDesk>(() => apiClient.post(`${admin(id)}/players/${playerId}/checkin`, { present })),
-  draw: (id: string, redo = false, earlyOk = false, slots?: (string | null)[]) => call<{ teams: number }>(() => apiClient.post(`${admin(id)}/draw`, { redo, earlyOk, ...(slots ? { slots } : {}) })),
+  draw: (id: string, redo = false, earlyOk = false, slots?: (string | null)[], opts?: { fairSeed?: number; notify?: boolean }) =>
+    call<{ teams: number; notified?: boolean }>(() => apiClient.post(`${admin(id)}/draw`, { redo, earlyOk, ...(slots ? { slots } : {}), ...(opts?.fairSeed ? { fairSeed: opts.fairSeed } : {}), ...(opts?.notify === false ? { notify: false } : {}) })),
+  drawPreview: (id: string, seed?: number) => call<FairDraw>(() => apiClient.post(`${admin(id)}/draw-preview`, seed ? { seed } : {})),
+  renameTeam: (id: string, entryId: string, name: string) => call<TeamDesk>(() => apiClient.patch(`${admin(id)}/${entryId}`, { name })),
+  editPlayer: (id: string, playerId: string, body: { fullName?: string; riotId?: string; rank?: string; phone?: string; college?: string; makeCaptain?: boolean }) =>
+    call<TeamDesk>(() => apiClient.patch(`${admin(id)}/players/${playerId}`, body)),
   clearResult: (id: string, matchId: string) => call<void>(() => apiClient.post(`${admin(id)}/matches/${matchId}/clear`)),
   matchTime: (id: string, matchId: string, startsAt: string | null, lobby: 'A' | 'B' | null) => call<void>(() => apiClient.post(`${admin(id)}/matches/${matchId}/time`, { startsAt, lobby })),
   result: (id: string, matchId: string, winner: 'a' | 'b', games: { a: number | null; b: number | null }[]) =>

@@ -320,10 +320,19 @@ async def test_draw_guards_numbers_late_payments_names_and_clear(async_client, d
     r3 = (await async_client.post(f"{base}/solo-team", json={"playerIds": [b]}, headers=H)).json()["data"]
     names = [t["name"] for t in r3["teams"] if t["kind"] == "solo_group"]
     assert len(names) == len(set(names)) == 2
-    # Drawing while sign-ups are open needs a confirm.
-    res = await async_client.post(f"{base}/draw", json={}, headers=H)
-    assert res.status_code == 409 and res.json()["error"]["code"] == "SIGNUPS_OPEN"
-    assert (await async_client.post(f"{base}/draw", json={"earlyOk": True}, headers=H)).status_code == 200
+    # Drawing while the waitlist is open is allowed. The fair preview saves nothing; "use it" makes the draw.
+    pv = await async_client.post(f"{base}/draw-preview", json={"seed": 5}, headers=H)
+    assert pv.status_code == 200, pv.text
+    prev = pv.json()["data"]
+    assert 0 <= prev["fairness"]["score"] <= 100 and len(prev["pairs"]) == len(prev["slots"]) // 2
+    again = (await async_client.post(f"{base}/draw-preview", json={"seed": 5}, headers=H)).json()["data"]
+    assert again["slots"] == prev["slots"]  # same seed, same suggestion
+    assert (await async_client.get(f"/api/v1/challenges/{slug}/bracket")).json()["data"]["drawn"] is False
+    res = await async_client.post(f"{base}/draw", json={"slots": prev["slots"], "fairSeed": 5, "notify": False}, headers=H)
+    assert res.status_code == 200, res.text
+    pub = (await async_client.get(f"/api/v1/challenges/{slug}")).json()["data"]["team"]
+    assert pub["signupsOpen"] is True and pub["spotsLeft"] == 0  # waitlist stays open, no new paid team after the draw
+    assert (await async_client.post(f"{base}/draw", json={"redo": True}, headers=H)).status_code == 200
     bk = (await async_client.get(f"/api/v1/challenges/{slug}/bracket")).json()["data"]
     nums = {s["number"] for r in bk["rounds"] for m in r["matches"] for s in (m["a"], m["b"]) if s}
     assert nums == set(range(1, 12))

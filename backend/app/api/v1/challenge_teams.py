@@ -874,21 +874,72 @@ async def admin_checkin(challenge_id: UUID, player_id: UUID, body: AdminCheckinI
 
 class DrawIn(_Camel):
     redo: bool = False
-    early_ok: bool = False  # "Draw anyway" while sign-ups are still open
+    early_ok: bool = False  # kept for older screens; drawing while the waitlist is open is always allowed now
     slots: Optional[list[Optional[UUID]]] = None  # the admin's own arrangement (see teams.draw)
+    fair_seed: Optional[int] = Field(None, ge=1, le=2**32)  # set when the arrangement came from "Suggest a fair draw"
+    notify: bool = True  # email each team its first match
+
+
+class DrawPreviewIn(_Camel):
+    seed: Optional[int] = Field(None, ge=1, le=2**32)
 
 
 @admin_router.post("/{challenge_id}/teams/draw")
 async def admin_draw(challenge_id: UUID, body: DrawIn, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
     ch = await _admin_challenge(db, challenge_id)
     try:
-        n = await teams.draw(db, ch, redo=body.redo, early_ok=body.early_ok, slots=body.slots)
+        n = await teams.draw(db, ch, redo=body.redo, early_ok=body.early_ok, slots=body.slots, fair_seed=body.fair_seed)
     except teams.TeamError as e:
         await db.rollback()
         raise _err(e)
     logger.info("challenge_team_draw", challenge=str(challenge_id), teams=n)
-    await _safe(team_mail.notify_draw(db, ch))
-    return {"success": True, "data": {"teams": n}}
+    if body.notify:
+        await _safe(team_mail.notify_draw(db, ch))
+    return {"success": True, "data": {"teams": n, "notified": body.notify}}
+
+
+@admin_router.post("/{challenge_id}/teams/draw-preview")
+async def admin_draw_preview(challenge_id: UUID, body: DrawPreviewIn, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """A fair arrangement of the paid teams, with the numbers that show it is fair. Saves nothing and emails nobody."""
+    import secrets as _secrets
+    from app.services import challenge_bracket as bracket_plan
+    from app.services import challenge_draw_fair as fair
+    ch = await _admin_challenge(db, challenge_id)
+    entries = [e for e in await teams.team_entries(db, ch.id) if e.status == "confirmed"]
+    if len(entries) < 2:
+        raise AppException(message="At least 2 paid teams are needed for a draw.", error_code="TOO_FEW", status_code=400)
+    ppl = await teams.players(db, ch.id)
+    size = bracket_plan.plan(len(entries)).size
+    data = [
+        {"id": str(e.id), "name": e.name,
+         "ranks": [p.rank for p in ppl if p.entry_id == e.id and p.status == "active" and p.role != "sub"]}
+        for e in entries
+    ]
+    out = fair.suggest(data, size, body.seed or (_secrets.randbits(31) + 1))
+    return {"success": True, "data": out}
+
+
+@admin_router.patch("/{challenge_id}/teams/players/{player_id}")
+async def admin_edit_player(challenge_id: UUID, player_id: UUID, body: dict, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    ch = await _admin_challenge(db, challenge_id)
+    raw = {k: body.get(k) for k in ("fullName", "riotId", "rank", "phone", "college", "instagram") if k in body}
+    try:
+        await teams.edit_player(db, ch, player_id, raw, make_captain=bool(body.get("makeCaptain")))
+    except teams.TeamError as e:
+        await db.rollback()
+        raise _err(e)
+    return {"success": True, "data": await _desk(db, ch)}
+
+
+@admin_router.patch("/{challenge_id}/teams/{entry_id}")
+async def admin_rename_team(challenge_id: UUID, entry_id: UUID, body: dict, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    ch = await _admin_challenge(db, challenge_id)
+    try:
+        await teams.rename_team(db, ch, entry_id, str(body.get("name") or ""))
+    except teams.TeamError as e:
+        await db.rollback()
+        raise _err(e)
+    return {"success": True, "data": await _desk(db, ch)}
 
 
 @admin_router.post("/{challenge_id}/teams/matches/{match_id}/clear")
