@@ -18,6 +18,7 @@ import { Labelled, RIOT_RE, cleanRiot, phoneDigits } from './PlayerFields';
 import { sfx } from '@/lib/vxSound';
 import { StoryCardButton } from './StoryCard';
 import { DayPlan } from './DayPlan';
+import { TeamGroupHint } from './TeamGroupHint';
 import { TapButton, TeamShell, field, instaUrl, istDay, istTime, rupees } from './ui';
 
 /** "My entry": am I in, my QR for the door, my team, my match times. */
@@ -143,6 +144,10 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
                 </button>
               )}
             </section>
+
+            {team?.kind === 'solo_group' && !onWaitlist && (
+              <TeamGroupHint teamId={team.id} teamName={team.name} members={team.members} meId={p.id} />
+            )}
 
             {/* The captain's link: right under the status, while the team isn't full. */}
             {team?.inviteUrl && team.players < team.size && (

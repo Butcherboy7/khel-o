@@ -67,7 +67,7 @@ async def _admin_challenge(db: AsyncSession, challenge_id: UUID) -> Challenge:
     return ch
 
 
-def _player_out(p: ChallengePlayer, *, private: bool) -> dict:
+def _player_out(p: ChallengePlayer, *, private: bool, show_phone: bool = False) -> dict:
     out = {
         "id": str(p.id),
         "role": p.role,
@@ -78,6 +78,8 @@ def _player_out(p: ChallengePlayer, *, private: bool) -> dict:
         "joined": p.user_id is not None or p.added_by in ("captain", "admin"),
         "checkedIn": p.checked_in_at is not None,
     }
+    if show_phone and not private:
+        out["phone"] = p.phone  # teammates who were put together by KHEL-O need each other's WhatsApp to plan
     if private:
         out.update({
             "phone": p.phone,
@@ -430,7 +432,9 @@ async def _me(db: AsyncSession, ch: Challenge, user: User) -> dict:
             "subs": subs,
             "maxSubs": cfg["maxSubs"],
             "inviteUrl": f"{base}/challenge/{ch.slug}/invite/{entry.invite_code}" if me.role == "captain" and entry.invite_code else None,
-            "members": [_player_out(p, private=(me.role == "captain" or p.user_id == user.id)) for p in mates],
+            "members": [_player_out(p, private=(me.role == "captain" or p.user_id == user.id),
+                                    show_phone=(entry.kind == "solo_group" and me.status == "active" and p.status == "active"))
+                        for p in mates],
             "present": entry.present,
         }
         rows = await day.matches(db, ch.id)

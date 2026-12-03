@@ -12,10 +12,21 @@ export function SoloTeams({ desk }: { desk: TeamDesk }) {
   const link = `https://khel-o.com/challenge/${desk.challenge.slug}/me`;
   const text = (t: DeskTeam, first: string) => {
     const mates = t.members.filter((x) => x.status === 'active' && x.role !== 'sub');
-    const list = mates.map((x) => `${x.fullName} (${x.riotId}, ${x.rank ?? 'Unrated'})`).join(', ');
-    return `Hi ${first}, this is KHEL-O. You are in ${t.name} for the Valorant 5v5 on Sat 5 Dec at XQZ. Your team: ${list}. ` +
-      `I will create a WhatsApp group named ${t.name} for all of you. Please name your team and decide who the captain is, then let me know. ` +
-      `You can also see your team on My entry: ${link}. If you want any change, tell me.`;
+    const list = mates.map((x, i) => `${i + 1}. ${x.fullName}: ${x.riotId}, ${x.rank ?? 'Unrated'}`).join('\n');
+    return [
+      `Hi ${first}, this is Abdullah from KHEL-O. I am organising the Valorant 5v5 at XQZ, Gachibowli, on Sat 5 Dec, where you signed up as a solo player.`,
+      '',
+      `You are in *${t.name}* with these players:`,
+      list,
+      '',
+      'What I need from you:',
+      '1. Pick a team name.',
+      '2. Decide who your captain is.',
+      '3. Reply here with both. If you want a change, tell me too.',
+      '',
+      `I am making a WhatsApp group named ${t.name} for all of you.`,
+      `Your team and everyone's number: ${link}`,
+    ].join('\n');
   };
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
