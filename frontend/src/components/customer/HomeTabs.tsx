@@ -13,7 +13,7 @@ import { getChallenge, type Challenge } from '@/lib/api/challenges';
 import { recordJoin } from '@/lib/communityJoin';
 import { getThisWeek } from '@/lib/api/community';
 import { trackAction } from '@/lib/api/analyticsEvents';
-import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengeDay, isUpcoming, openToAll, challengePoster, teamPrices, teamSpots } from '@/lib/challenge';
+import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengeDay, challengeStage, isUpcoming, openToAll, challengePoster, stageLine, teamPrices, teamSpots } from '@/lib/challenge';
 import { useAuthStore } from '@/store/authStore';
 import { useHomeBadges, type BadgeTab } from '@/lib/homeBadges';
 import { RedBadge } from '@/components/customer/RedBadge';
@@ -169,12 +169,16 @@ function ChallengeCard({ c }: { c: Challenge }) {
         <span className="absolute inset-x-3 bottom-3 text-white">
           <span className="block font-heading text-h3 font-bold leading-tight">{c.title}</span>
           <span className="block text-caption text-white/80">
-            {c.cafe.name} · {challengeDay(c.startsAt)} · {upcoming ? (teamSpots(c) ? `${teamSpots(c)!.left} of ${teamSpots(c)!.max} team spots left` : teamPrices(c) ? '₹5,000 in rewards' : openToAll(c.capacity) ? 'Free to play' : `${c.spotsLeft} of ${c.capacity} spots left`) : `${c.confirmed} players`}
+            {c.cafe.name} · {challengeDay(c.startsAt)} · {upcoming ? (stageLine(c) ? stageLine(c) : teamSpots(c) ? `${teamSpots(c)!.left} of ${teamSpots(c)!.max} team spots left` : teamPrices(c) ? '₹5,000 in rewards' : openToAll(c.capacity) ? 'Free to play' : `${c.spotsLeft} of ${c.capacity} spots left`) : `${c.confirmed} players`}
           </span>
         </span>
       </Link>
       <div className="flex flex-wrap gap-2 p-3">
-        {upcoming ? (
+        {upcoming && challengeStage(c) !== 'open' ? (
+          <Link href={`/challenge/${c.slug}`} onClick={() => trackAction('challenge_teaser_click', { challenge: c.slug, where: 'home_tab' })} className="btn-depth inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-primary px-5 text-caption font-bold text-white">
+            {challengeStage(c) === 'live' ? 'Follow the live bracket' : 'See the bracket and join the waitlist'} <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        ) : upcoming ? (
           <Link
             href={teamPrices(c) ? `/challenge/${c.slug}/join?kind=team` : `/challenge/${c.slug}?join=1`}
             onClick={() => trackAction('challenge_teaser_click', { challenge: c.slug, where: 'home_tab' })}

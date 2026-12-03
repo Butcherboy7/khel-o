@@ -16,7 +16,7 @@ import { getBracket, getChallenge } from '@/lib/api/challenges';
 import { QuickSignIn } from '@/components/auth/QuickSignIn';
 import { useAuthStore } from '@/store/authStore';
 import { DEFAULT_SETTINGS, getThisWeek, leaveContact, removeVote, sendContribution, voteInPoll, type CommunityPost } from '@/lib/api/community';
-import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, isUpcoming, openToAll, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
+import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, challengeStage, isUpcoming, openToAll, stageLine, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
 import {
   SEEN_POST_KEY,
   joinedHere,
@@ -218,7 +218,7 @@ export function CommunityPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {nextChallenge && (
             <Link
-              href={`/challenge/${nextChallenge.slug}?join=1`}
+              href={challengeStage(nextChallenge) === 'open' ? `/challenge/${nextChallenge.slug}?join=1` : `/challenge/${nextChallenge.slug}`}
               onClick={() => trackAction('community_challenge_hero_tap', { challenge: nextChallenge.slug })}
               className="group relative isolate block overflow-hidden rounded-2xl bg-[#0b0708] shadow-card md:col-span-2"
             >
@@ -226,11 +226,15 @@ export function CommunityPage() {
               <img src={challengePoster(nextChallenge)} alt="Valorant 5v5 Challenge, Sat 5 Dec, in person at XQZ Gaming Cafe, Hyderabad" className="aspect-[8/5] w-full object-cover md:aspect-[16/6]" />
               <div className="flex items-center justify-between gap-3 bg-[#14110F] p-3.5 text-white">
                 <div className="min-w-0">
-                  <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C]">Next challenge · {challengeDay(nextChallenge.startsAt)}</p>
+                  <p className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C]">
+                    {challengeStage(nextChallenge) !== 'open' && <span className="vx-live-dot h-1.5 w-1.5 rounded-full bg-[#FF4A4A]" aria-hidden />}
+                    {challengeStage(nextChallenge) === 'live' ? 'Live now' : 'Next challenge'} · {challengeDay(nextChallenge.startsAt)}
+                  </p>
+                  {stageLine(nextChallenge) && <p className="truncate text-caption font-semibold text-white/85">{stageLine(nextChallenge)}</p>}
                   <p className="truncate font-heading text-body-emphasis font-bold leading-tight">{nextChallenge.title}</p>
                 </div>
                 <span className="inline-flex min-h-[44px] flex-none items-center gap-1 rounded-full bg-[#D0463C] px-4 text-caption font-extrabold text-white">
-                  Sign up <ArrowRight className="h-4 w-4" aria-hidden />
+                  {challengeStage(nextChallenge) === 'live' ? 'Follow' : challengeStage(nextChallenge) === 'done' ? 'Bracket' : 'Sign up'} <ArrowRight className="h-4 w-4" aria-hidden />
                 </span>
               </div>
             </Link>
@@ -245,7 +249,7 @@ export function CommunityPage() {
                 <Row href={`/drops/${liveDrop.slug}`} title={`${liveDrop.game} at ${liveDrop.cafe.name}`} line={liveDrop.seatsPerSlot ? `${liveDrop.seatsPerSlot} seats a night` : `${liveDrop.seatsLeft} of ${liveDrop.seatsTotal} seats left`} cta="Reserve" />
               )}
               {nextChallenge && (
-                <Row href={`/challenge/${nextChallenge.slug}?join=1`} title={nextChallenge.title} line={`${challengeDay(nextChallenge.startsAt)} · ${teamPrices(nextChallenge) ? '₹5,000 in rewards' : openToAll(nextChallenge.capacity) ? 'Free to play' : `${nextChallenge.spotsLeft} of ${nextChallenge.capacity} spots left`}`} cta="Sign up" />
+                <Row href={challengeStage(nextChallenge) === 'open' ? `/challenge/${nextChallenge.slug}?join=1` : `/challenge/${nextChallenge.slug}`} title={nextChallenge.title} line={`${challengeDay(nextChallenge.startsAt)} · ${stageLine(nextChallenge) ?? (teamPrices(nextChallenge) ? '₹5,000 in rewards' : openToAll(nextChallenge.capacity) ? 'Free to play' : `${nextChallenge.spotsLeft} of ${nextChallenge.capacity} spots left`)}`} cta={challengeStage(nextChallenge) === 'live' ? 'Follow' : challengeStage(nextChallenge) === 'done' ? 'Bracket' : 'Sign up'} />
               )}
               {challenge && !nextChallenge && <Row href={`/challenge/${challenge.slug}`} title={challenge.title} line="Finished. See the photos and results." cta="See" />}
               {!liveDrop && !challenge && <p className="py-2 text-body text-text-secondary">Nothing live right now. The next one lands in the group first.</p>}
@@ -261,10 +265,10 @@ export function CommunityPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {liveDrop ? <DropCard d={liveDrop} /> : <div className={card}><p className={label}>Drops</p><p className="mt-1 text-body text-text-secondary">No drop open. The next one goes to the group first.</p></div>}
           {challenge ? (
-            <Link href={`/challenge/${challenge.slug}${nextChallenge ? '?join=1' : ''}`} className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50')}>
+            <Link href={`/challenge/${challenge.slug}${nextChallenge && challengeStage(challenge) === 'open' ? '?join=1' : ''}`} className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50')}>
               <p className={label}>{nextChallenge ? 'Next challenge' : 'Last challenge'}</p>
               <p className="font-heading text-body-emphasis font-bold text-text-primary">{challenge.title}</p>
-              <p className="text-caption text-text-secondary">{nextChallenge ? `${challengeDay(challenge.startsAt)} · ${teamPrices(challenge) ? '₹5,000 in rewards' : openToAll(challenge.capacity) ? 'Free to play' : `${challenge.spotsLeft} spots left`}` : 'See the photos and who won.'}</p>
+              <p className="text-caption text-text-secondary">{nextChallenge ? `${challengeDay(challenge.startsAt)} · ${stageLine(challenge) ?? (teamPrices(challenge) ? '₹5,000 in rewards' : openToAll(challenge.capacity) ? 'Free to play' : `${challenge.spotsLeft} spots left`)}` : 'See the photos and who won.'}</p>
               <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">{nextChallenge ? 'Sign up to play' : 'See the recap'} <ArrowRight className="h-4 w-4" aria-hidden /></span>
             </Link>
           ) : null}

@@ -127,7 +127,7 @@ export function BracketClient({ slug, projector }: { slug: string; projector: bo
         {!data.drawn ? (
           <p className="mt-10 rounded-2xl border border-dashed border-[#3A3E4A] p-6 text-center text-[#A3A6B1]">
             {isTeam
-              ? 'We draw the bracket live on Instagram on Friday, 4 Dec at 7 PM. Your match time shows here after that.'
+              ? 'The bracket drops on Friday, 4 Dec at 4 PM. It shows here as soon as it is drawn, with your match time.'
               : 'We make the matches at the café when check-in closes. You will see them here.'}
           </p>
         ) : (

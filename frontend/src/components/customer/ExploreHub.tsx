@@ -16,7 +16,7 @@ import { listBookings } from '@/lib/api/bookings';
 import { listActivities, listGameCafes, cafePath } from '@/lib/api/cafes';
 import { matchGames } from '@/lib/gameSearch';
 import { GameResults } from '@/components/customer/GameResults';
-import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG, challengePoster, isUpcoming, teamPrices } from '@/lib/challenge';
+import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG, challengePoster, challengeStage, isUpcoming, stageLine, teamPrices } from '@/lib/challenge';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { useAuthStore } from '@/store/authStore';
 import type { CafeListItem } from '@/types';
@@ -181,13 +181,13 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">
                 {challengeUpcoming ? <Swords className="h-3 w-3" aria-hidden /> : <Trophy className="h-3 w-3" aria-hidden />}
-                {challengeUpcoming ? 'Next challenge' : 'Last challenge'}
+                {challengeUpcoming ? (challengeStage(challenge) === 'live' ? 'Live now' : 'Next challenge') : 'Last challenge'}
               </span>
               <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
                 <p className="font-heading text-h3 font-bold leading-tight">{challenge?.title ?? 'Valorant 5v5 Challenge'}</p>
-                <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ₹5,000 rewards` : 'Free to enter') : 'See the photos and who won'}</p>
+                <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (challenge && stageLine(challenge) ? stageLine(challenge) : teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ₹5,000 rewards` : 'Free to enter') : 'See the photos and who won'}</p>
                 <span className="mt-2.5 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">
-                  {challengeUpcoming ? 'Sign up' : 'See recap'}
+                  {!challengeUpcoming ? 'See recap' : challengeStage(challenge) === 'live' ? 'Follow the bracket' : challengeStage(challenge) === 'done' ? 'See the bracket' : 'Sign up'}
                 </span>
               </div>
             </Link>

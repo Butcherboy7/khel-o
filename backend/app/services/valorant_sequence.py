@@ -35,7 +35,7 @@ from app.services import community_mailer as cm
 
 logger = structlog.get_logger()
 IST = timezone(timedelta(hours=5, minutes=30))
-KINDS = ("format", "friend", "unfinished")
+KINDS = ("format", "friend", "unfinished", "done")
 _GAP = 0.08
 _NO_EMAIL = ("example.com", "example", "test", "invalid")
 
@@ -43,6 +43,7 @@ SUBJECTS = {
     "format": "Your Valorant 5v5 on 5 Dec: how the day works",
     "friend": "Bring a friend to XQZ on 5 Dec",
     "unfinished": "Did something go wrong with your sign-up?",
+    "done": "Registrations are done: your bracket drops Friday at 4 PM",
 }
 
 
@@ -101,6 +102,18 @@ def _lines(kind: str, t: Target, ch_slug: str = "valorant-5v5-xqz") -> list[str]
             "Two things to do now:", *extra,
             f"Everything is also on your entry page: {me}",
             "Any question, reply to this email or message me on WhatsApp at +91 81421 28389. See you at XQZ.",
+            *sign, stop,
+        ]
+    if kind == "done":
+        return [
+            f"Hi {name},",
+            "Registrations for the KHEL-O Valorant 5v5 Challenge at XQZ Gaming Cafe are done. Every team spot is taken, so you are in.",
+            f"The bracket drops on Friday, 4 Dec at 4 PM. It goes live on the challenge page, and your own match time shows on My entry: {me}",
+            "The day is Saturday 5 Dec at XQZ Gachibowli. Be there by 11:00 AM and show your check-in QR at the desk. Check-in closes at 11:45 AM.",
+            *([f"If one of your five can't make it, add a substitute on My entry so you are never a player short: {me}"] if t.captain and not t.has_sub else []),
+            f"Follow the bracket and every update here: {page}",
+            "Join the KHEL-O community on WhatsApp to stay updated and get special discounts: https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps",
+            "Any question, reply to this email or message me on WhatsApp at +91 81421 28389.",
             *sign, stop,
         ]
     if kind == "friend":
@@ -174,7 +187,7 @@ async def audience(db: AsyncSession, ch: Challenge, kind: str) -> list[Target]:
     """Who would get this letter now. Skips anyone who already got it."""
     done = await _already(db, kind)
     out: list[Target] = []
-    if kind in ("format", "friend"):
+    if kind in ("format", "friend", "done"):
         entries = {e.id: e for e in await teams.team_entries(db, ch.id) if e.status == "confirmed"}
         everyone = await teams.players(db, ch.id)
         subs_in = {p.entry_id for p in everyone if p.role == "sub" and p.status == "active"}
@@ -234,7 +247,8 @@ async def send_all(db: AsyncSession, ch: Challenge, kind: str, *, limit: Optiona
             async with db.begin_nested():  # recorded first: a second run can never send it twice
                 db.add(Notification(
                     user_id=t.user_id, title=SUBJECTS[kind][:200],
-                    message=("Your Valorant 5v5 entry: how the day works." if kind == "format" else
+                    message=("Registrations are done. Your bracket drops Friday, 4 Dec at 4 PM." if kind == "done" else
+                             "Your Valorant 5v5 entry: how the day works." if kind == "format" else
                              "Bring a friend to XQZ on 5 Dec." if kind == "friend" else "Need help finishing your sign-up?"),
                     notification_type=NotificationType.SYSTEM, link=f"/challenge/{ch.slug}/me" if kind != "unfinished" else f"/challenge/{ch.slug}",
                     dedupe_key=f"valorant-seq:{kind}:{t.user_id}"))

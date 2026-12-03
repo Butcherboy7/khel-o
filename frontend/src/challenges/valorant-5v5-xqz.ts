@@ -50,7 +50,7 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
 
   dates: {
     registrationCloses: '2026-12-04T22:00:00+05:30',
-    bracketDraw: '2026-12-04T19:00:00+05:30',
+    bracketDraw: '2026-12-04T16:00:00+05:30',
     reportingTime: '2026-12-05T11:00:00+05:30',
     checkInCloses: '2026-12-05T11:45:00+05:30',
     firstMatch: '2026-12-05T12:00:00+05:30',

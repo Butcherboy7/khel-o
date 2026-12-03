@@ -1,3 +1,4 @@
+import { teamChallengeConfig } from '@/challenges';
 /** Small helpers shared by the challenge pages (public, player and admin). */
 
 const IST = 'Asia/Kolkata';
@@ -188,6 +189,36 @@ export function teamPrices(c: unknown): { team: number; solo: number } | null {
 export function teamFull(c: unknown): boolean {
   const t = (c as { team?: { signupsOpen?: boolean; spotsLeft?: number | null } | null } | null)?.team;
   return !!t && t.signupsOpen === true && typeof t.spotsLeft === 'number' && t.spotsLeft <= 0;
+}
+
+/** Where a team challenge is right now, for the Explore, Home and Community cards. */
+export type ChallengeStage = 'open' | 'done' | 'live' | 'finished';
+export function challengeStage(c: { status: string; drawnAt?: string | null; team?: unknown } | null | undefined): ChallengeStage {
+  if (!c) return 'open';
+  if (c.status === 'finished') return 'finished';
+  if (c.drawnAt) return 'live';
+  const t = (c as { team?: { signupsOpen?: boolean; spotsLeft?: number | null } | null }).team;
+  if (t && (t.signupsOpen === false || (typeof t.spotsLeft === 'number' && t.spotsLeft <= 0))) return 'done';
+  return 'open';
+}
+
+/** "Fri 4 Dec, 4 PM" from an ISO time. */
+export function dropLabel(iso: string): string {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).replace(',', '');
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).toUpperCase().replace(':00', '');
+  return `${day}, ${time}`;
+}
+
+/** The one line the cards show for a team challenge by stage (null = use the normal sign-up line). */
+export function stageLine(c: { slug: string; status: string; drawnAt?: string | null; team?: unknown }): string | null {
+  const stage = challengeStage(c);
+  if (stage === 'done') {
+    const drop = teamChallengeConfig(c.slug)?.dates.bracketDraw;
+    return `Registrations are done${drop ? ` · bracket drops ${dropLabel(drop)}` : ''}`;
+  }
+  if (stage === 'live') return 'The bracket is live · follow every match';
+  return null;
 }
 
 /** KHEL-O's WhatsApp community invite (Announcements, Lobby, Challengers). */
