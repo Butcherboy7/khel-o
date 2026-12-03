@@ -12,6 +12,7 @@ import { FunnelPanel } from './FunnelPanel';
 import { FollowUps } from './FollowUpQueue';
 import { RefundNeeded } from './RefundNeeded';
 import { Arranger } from './Arranger';
+import { WaitlistMessages } from './WaitlistMessages';
 
 type Tab = 'teams' | 'solos' | 'waitlist' | 'checkin' | 'draw' | 'rewards' | 'removed';
 
@@ -163,6 +164,7 @@ export default function TeamDeskPage() {
         {tab === 'rewards' && <RewardsDesk desk={desk} slug={c.slug} />}
         {tab === 'waitlist' && (
           <>
+            <WaitlistMessages desk={desk} slug={c.slug} community={teamChallengeConfig(c.slug)?.links.communityInvite ?? 'https://khel-o.com/community'} />
             <TeamList list={desk.waitlist} empty="No teams on the waitlist." render={(t) => (
               <button type="button" className={t.offered ? btn : btnPrimary} disabled={busy === `o${t.id}` || (!t.offered && (stats.spotsLeft ?? 1) <= 0)}
                 onClick={() => act(`o${t.id}`, () => adminTeams.offer(id, t.id, !t.offered), t.offered ? 'Offer taken back.' : `Offered a slot to ${t.name}. Message the captain to pay on “My entry”.`)}>

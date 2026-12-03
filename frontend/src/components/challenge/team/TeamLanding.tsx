@@ -211,7 +211,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               />
             </dl>
 
-            <div className="vx-rise mt-2.5 [animation-delay:.62s]">
+            <div className="vx-rise mt-2.5 [animation-delay:.62s] [@media(max-height:700px)]:hidden">
               <ProvidedCard cfg={cfg} hero />
             </div>
 
@@ -772,8 +772,8 @@ function StatusPanel({ open, full, max, joined, solos, players, closesAt }: { op
       {everyone > 0 && (
         <p className="mt-1 text-[13px] text-white/80">
           <b className="text-white">{everyone} {everyone === 1 ? 'player is' : 'players are'} in</b>
-          {players > 0 && solos > 0 ? ` · ${players} in teams, ${solos} solo` : solos > 0 && players === 0 ? ' · all solo, looking for a team' : ' · in teams'}
-          {full ? '. We may open more spots: join the free waitlist.' : few ? '. Teams are filling fast.' : ''}
+          {players > 0 && solos > 0 ? ` · ${players} in teams, ${solos} solo` : solos > 0 && players === 0 ? ' · all solo, looking for a team' : full ? '' : ' · in teams'}
+          {full ? '. All teams are full for now. Join the free waitlist.' : few ? '. Teams are filling fast.' : ''}
         </p>
       )}
     </div>

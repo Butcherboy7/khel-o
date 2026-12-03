@@ -7,7 +7,7 @@ import { CalendarDays, MapPin, MessageCircle, Users, X } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { recordJoin } from '@/lib/communityJoin';
-import { COMMUNITY_URL, challengeDay, challengeTimeRange, openToAll, startsInWords, teamPrices } from '@/lib/challenge';
+import { COMMUNITY_URL, challengeDay, challengeTimeRange, openToAll, startsInWords, teamFull, teamPrices } from '@/lib/challenge';
 import { markChallengeSeen, useChallengeNudge, writeNudge } from '@/lib/challengeNudge';
 
 const SHOW_AFTER_MS = 2500;
@@ -117,6 +117,7 @@ export function ChallengePopup() {
 
   if (!open || !ch) return null;
   const prices = teamPrices(ch);
+  const waitlist = !!prices && teamFull(ch);
   const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`;
   const spots =
     ch.status !== 'open'
@@ -188,7 +189,11 @@ export function ChallengePopup() {
           <>
             <p className="mt-3 font-heading text-[2.2rem] font-bold leading-none text-[#F2C94C]">₹5,000 in rewards</p>
             <p className="mt-1 text-sm text-[#DADCE3]">Exciting rewards worth ₹5,000 for the top teams. Semi-finalists get Khelo coupons.</p>
-            <p className="mt-2 text-base font-bold text-white">Team of 5 · {rupee(prices.team)} <span className="font-medium text-[#A3A6B1]">({rupee(Math.round(prices.team / 3))} each)</span></p>
+            {waitlist ? (
+              <p className="mt-2 text-base font-bold text-white">All teams are full for now. <span className="font-medium text-[#DADCE3]">The waitlist is free and open till Fri 4 Dec, 10 PM.</span></p>
+            ) : (
+              <p className="mt-2 text-base font-bold text-white">Team of 5 · {rupee(prices.team)} <span className="font-medium text-[#A3A6B1]">({rupee(Math.round(prices.team / 5))} each)</span></p>
+            )}
           </>
         ) : (
           <>
@@ -205,16 +210,16 @@ export function ChallengePopup() {
 
         <div className="mt-auto flex flex-col gap-2 pt-5">
           <Link
-            href={prices ? `/challenge/${ch.slug}/join?kind=team` : `/challenge/${ch.slug}?join=1`}
+            href={waitlist ? `/challenge/${ch.slug}/join?waitlist=1` : prices ? `/challenge/${ch.slug}/join?kind=team` : `/challenge/${ch.slug}?join=1`}
             onClick={() => {
               trackAction('challenge_teaser_click', { challenge: ch.slug, where: 'popup', kind: prices ? 'team' : '' });
               markChallengeSeen(ch.slug);
             }}
             className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#D0463C] text-lg font-bold text-white hover:bg-[#E8675D]"
           >
-            {prices ? `Sign up your team · ${rupee(prices.team)}` : 'Lock my spot'}
+            {waitlist ? 'Join the free waitlist' : prices ? `Sign up your team · ${rupee(prices.team)}` : 'Lock my spot'}
           </Link>
-          {prices && (
+          {prices && !waitlist && (
             <Link
               href={`/challenge/${ch.slug}/join?kind=solo`}
               onClick={() => {

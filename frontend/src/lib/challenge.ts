@@ -184,6 +184,12 @@ export function teamPrices(c: unknown): { team: number; solo: number } | null {
   return t && typeof t.priceTeam === 'number' && typeof t.priceSolo === 'number' ? { team: t.priceTeam, solo: t.priceSolo } : null;
 }
 
+/** A team challenge whose sign-ups are open but every team spot is taken: the free waitlist is the way in. */
+export function teamFull(c: unknown): boolean {
+  const t = (c as { team?: { signupsOpen?: boolean; spotsLeft?: number | null } | null } | null)?.team;
+  return !!t && t.signupsOpen === true && typeof t.spotsLeft === 'number' && t.spotsLeft <= 0;
+}
+
 /** KHEL-O's WhatsApp community invite (Announcements, Lobby, Challengers). */
 export const COMMUNITY_URL = 'https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps';
 

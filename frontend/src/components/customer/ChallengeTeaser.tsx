@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
 import { trackAction } from '@/lib/api/analyticsEvents';
-import { challengeDay, challengeTimeRange, teamPrices } from '@/lib/challenge';
+import { challengeDay, challengeTimeRange, teamFull, teamPrices } from '@/lib/challenge';
 import { useChallengeToNudge } from '@/lib/challengeNudge';
 
 /** Home screen: the upcoming challenge, for everyone who hasn't signed up yet.
@@ -16,6 +16,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
 
   const prices = teamPrices(ch);
   const full = ch.spotsLeft === 0;
+  const waitlist = teamFull(ch);
   const spots = ch.status !== 'open'
     ? 'Player sign-ups closed'
     : full
@@ -39,10 +40,10 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
             {challengeDay(ch.startsAt)}, {challengeTimeRange(ch.startsAt, ch.endsAt)} · {ch.cafe.name}
           </span>
           <span className="block text-caption font-semibold text-[#F2C94C]">
-            {prices ? `Team of 5 · ₹${prices.team.toLocaleString('en-IN')} · ₹5,000 in rewards` : spots}
+            {prices ? (waitlist ? 'All teams are full for now · join the waitlist' : `Team of 5 · ₹${prices.team.toLocaleString('en-IN')} · ₹5,000 in rewards`) : spots}
           </span>
           <span className="block text-caption text-[#DADCE3]">
-            {prices ? `No team? Join solo for ₹${prices.solo}. Tap to sign up.` : `Anyone can come to watch${ch.visitorOffer ? ` · ${ch.visitorOffer}` : ''}`}
+            {prices ? (waitlist ? 'The waitlist is free. Tap to join.' : `No team? Join solo for ₹${prices.solo}. Tap to sign up.`) : `Anyone can come to watch${ch.visitorOffer ? ` · ${ch.visitorOffer}` : ''}`}
           </span>
         </span>
         <ChevronRight className="h-5 w-5 flex-shrink-0 text-[#A3A6B1] transition-transform group-hover:translate-x-0.5" aria-hidden />
