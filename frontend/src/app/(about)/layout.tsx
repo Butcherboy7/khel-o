@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { SocialLinks } from '@/components/layout/SocialLinks';
 import { CommunityButton } from '@/components/customer/CommunityInvite';
 
@@ -24,11 +25,13 @@ export default function AboutLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-nav w-full border-b border-border bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-content items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-heading font-bold text-white shadow-card">
-              k
-            </div>
-            <span className="font-heading text-h2 font-bold lowercase tracking-tight text-text-primary">khel-o</span>
+            <Image src="/brand/khelo-logo-64.png" alt="" width={36} height={36} className="h-9 w-9 rounded-xl shadow-card" priority />
+            <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
           </Link>
+          <nav className="flex items-center gap-1 text-caption font-semibold" aria-label="Page navigation">
+            <Link href="/careers" className="rounded-full px-3 py-2 text-text-secondary hover:bg-surface hover:text-text-primary">Careers</Link>
+            <Link href="/" className="rounded-full bg-primary px-4 py-2 text-white shadow-card hover:opacity-90">Open KHEL-O</Link>
+          </nav>
         </div>
       </header>
 
