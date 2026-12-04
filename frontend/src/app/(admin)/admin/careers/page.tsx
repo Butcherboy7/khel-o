@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, FileText, Mail, MessageCircle, Phone } from 'lucide-react';
-import { getApplications, openResume, updateApplication, type ApplicationRow, type ApplicationStatus } from '@/lib/api/careers';
+import { getApplications, getVisitors, openResume, updateApplication, type ApplicationRow, type ApplicationStatus, type VisitorRow } from '@/lib/api/careers';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
 const STATUS: { value: ApplicationStatus; label: string }[] = [
@@ -13,6 +13,72 @@ const STATUS: { value: ApplicationStatus; label: string }[] = [
   { value: 'hired', label: 'Hired' },
   { value: 'rejected', label: 'Rejected' },
 ];
+function FitBadge({ score, label }: { score: number | null; label: string | null }) {
+  if (score === null) return null;
+  const tone = score >= 70 ? 'bg-success/15 text-success' : score >= 50 ? 'bg-primary/10 text-primary' : score >= 30 ? 'bg-warning/15 text-text-primary' : 'bg-surface text-text-secondary';
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-caption font-bold ${tone}`}>{score}/100 · {label}</span>;
+}
+
+const STAGE: Record<VisitorRow['stage'], string> = { opened: 'Opened only', started: 'Started the form', left: 'Left half-way', applied: 'Applied' };
+
+function ago(iso: string): string {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+}
+
+function Visitors() {
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'careers', 'visitors'], queryFn: getVisitors, staleTime: 20_000, refetchInterval: 60_000 });
+  const [only, setOnly] = useState<'all' | 'known'>('all');
+  if (isLoading) return <PageSpinner label="Loading visitors" />;
+  if (isError || !data) return <ErrorState title="Couldn't load visitors" message={(error as Error)?.message || 'Failed to fetch.'} onRetry={() => refetch()} />;
+  const bySource = data.items.reduce<Record<string, number>>((m, v) => ({ ...m, [v.source]: (m[v.source] ?? 0) + 1 }), {});
+  const rows = data.items.filter((v) => only === 'all' || v.name || v.email || v.phone);
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-body text-text-secondary">
+        {data.total} people opened a role. A visitor only has a name, email or phone if they typed it into the form; everyone else is a browser we can describe but not name.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+          <span key={k} className="rounded-full border border-border px-3 py-1 text-caption font-semibold text-text-secondary">{k}: {n}</span>
+        ))}
+        <button onClick={() => setOnly(only === 'all' ? 'known' : 'all')} className="rounded-full border border-primary bg-primary/10 px-3 py-1 text-caption font-semibold text-primary">
+          {only === 'all' ? 'Show only people who gave details' : 'Show everyone'}
+        </button>
+      </div>
+      {rows.length === 0 ? <EmptyState title="Nobody yet" description="No visitors in this view." /> : (
+        <ul className="flex flex-col gap-2">
+          {rows.map((v) => (
+            <li key={v.id}>
+              <Card><CardContent className="flex flex-col gap-1.5 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-text-primary">{v.name || (v.email ? v.email : 'Unknown visitor')}</p>
+                  <span className={`rounded-full px-2.5 py-1 text-caption font-bold ${v.stage === 'applied' ? 'bg-success/15 text-success' : v.stage === 'left' ? 'bg-warning/15 text-text-primary' : 'bg-surface text-text-secondary'}`}>{STAGE[v.stage]}</span>
+                </div>
+                <p className="text-caption text-text-secondary">
+                  From {v.source}{v.referrer ? ` (${v.referrer})` : ''}{v.campaign ? ` · campaign ${v.campaign}` : ''} · {v.device === 'mobile' ? 'phone' : v.device === 'desktop' ? 'computer' : 'device unknown'}
+                  {v.tz ? ` · ${v.tz}` : ''}{v.lang ? ` · ${v.lang}` : ''}
+                </p>
+                <p className="text-caption text-text-secondary">
+                  Opened {v.opens} time{v.opens === 1 ? '' : 's'} · first {ago(v.firstSeen)} · last {ago(v.lastSeen)}
+                  {v.filled.length ? ` · filled: ${v.filled.join(', ')}` : ''}
+                </p>
+                {(v.phone || v.email) && (
+                  <div className="flex flex-wrap gap-2 pt-1 text-body">
+                    {v.phone && <a href={`tel:${v.phone}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><Phone className="h-4 w-4" aria-hidden /> {v.phone}</a>}
+                    {v.phone && <a href={`https://wa.me/${v.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</a>}
+                    {v.email && <a href={`mailto:${v.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><Mail className="h-4 w-4" aria-hidden /> {v.email}</a>}
+                  </div>
+                )}
+              </CardContent></Card>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 const LEVEL = { native: 'Native', fluent: 'Fluent', basic: 'Basic' } as const;
 
 function Application({ r }: { r: ApplicationRow }) {
@@ -31,7 +97,7 @@ function Application({ r }: { r: ApplicationRow }) {
       <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-semibold text-text-primary">{r.name}</p>
+            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} <FitBadge score={r.fitScore} label={r.fitLabel} /></p>
             <p className="text-caption text-text-secondary">
               {r.roleTitle} · {r.city} · {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               {r.source ? ` · ${r.source}` : ''}
@@ -50,6 +116,11 @@ function Application({ r }: { r: ApplicationRow }) {
         <p className="text-caption font-semibold text-text-primary">
           English: {LEVEL[r.englishLevel]} · Hindi: {LEVEL[r.hindiLevel]} · Telugu: {r.knowsTelugu ? 'Yes' : 'No'}
         </p>
+        {r.fitNotes.length > 0 && (
+          <ul className="list-disc pl-5 text-caption text-text-secondary">
+            {r.fitNotes.map((n) => <li key={n}>{n}</li>)}
+          </ul>
+        )}
         <p className="whitespace-pre-wrap text-body text-text-secondary">{r.why}</p>
 
         <div className="flex flex-wrap gap-2 text-body">
@@ -85,13 +156,14 @@ function Application({ r }: { r: ApplicationRow }) {
 }
 
 export default function AdminCareersPage() {
+  const [tab, setTab] = useState<'applications' | 'visitors'>('applications');
   const [filter, setFilter] = useState<ApplicationStatus | 'all'>('new');
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'careers'], queryFn: getApplications, staleTime: 30_000 });
 
   if (isLoading) return <PageSpinner label="Loading applications" />;
   if (isError || !data) return <ErrorState title="Couldn't load applications" message={(error as Error)?.message || 'Failed to fetch.'} onRetry={() => refetch()} />;
 
-  const rows = data.items.filter((r) => filter === 'all' || r.status === filter);
+  const rows = data.items.filter((r) => filter === 'all' || r.status === filter).sort((a, b) => (b.fitScore ?? -1) - (a.fitScore ?? -1));
   const count = (s: ApplicationStatus) => data.items.filter((r) => r.status === s).length;
 
   return (
@@ -100,6 +172,13 @@ export default function AdminCareersPage() {
         <h1 className="font-heading text-h2 text-text-primary lg:text-h1">Careers</h1>
         <p className="mt-0.5 text-body text-text-secondary">Applications from the Careers page, with résumés. {data.total} in total.</p>
       </div>
+      <div className="flex gap-2">
+        {([['applications', `Applications (${data.total})`], ['visitors', 'Visitors']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} className={`h-10 rounded-lg border px-4 font-semibold ${tab === k ? 'border-primary bg-primary text-white' : 'border-border text-text-secondary'}`}>{l}</button>
+        ))}
+      </div>
+      {tab === 'visitors' ? <Visitors /> : (<>
+      <p className="-mt-3 text-caption text-text-secondary">Sorted by fit to the job description. The score is a keyword check of the résumé and form, not a verdict: it tells you whom to call first.</p>
       <div className="flex flex-wrap gap-2">
         {[{ value: 'all' as const, label: `All (${data.total})` }, ...STATUS.map((s) => ({ value: s.value, label: `${s.label} (${count(s.value)})` }))].map((c) => (
           <button
@@ -116,6 +195,7 @@ export default function AdminCareersPage() {
       ) : (
         <ul className="flex flex-col gap-3">{rows.map((r) => <li key={r.id}><Application r={r} /></li>)}</ul>
       )}
+      </>)}
     </div>
   );
 }

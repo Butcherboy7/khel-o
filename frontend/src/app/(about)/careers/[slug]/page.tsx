@@ -82,6 +82,7 @@ export default async function RolePage({ params }: { params: Promise<{ slug: str
         <h2 className="font-heading text-h3 font-bold text-text-primary">About the role</h2>
         <p className="mt-3 text-body text-text-secondary">{role.about}</p>
       </section>
+      <List title="How the work goes" items={role.flow} />
       <List title="What you will do" items={role.does} />
       <List title="What we are looking for" items={role.needs} />
       <List title="What you get" items={role.gets} />

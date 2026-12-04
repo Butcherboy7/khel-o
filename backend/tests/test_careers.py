@@ -121,3 +121,37 @@ async def test_activity_is_capped_and_checks_input(async_client, db_session):
     assert bad.status_code == 422
     unknown = await async_client.post(ACT, json={"roleSlug": "nope", "visitor": "visitor-1234", "stage": "opened"})
     assert unknown.status_code == 200
+
+
+ACT = "/api/v1/careers/activity"
+
+
+async def test_visits_are_stored_once_per_browser_and_linked_to_the_application(async_client, db_session):
+    from app.api.v1 import careers as careers_api
+    from app.models.career_visit import CareerVisit
+    careers_api._HITS.clear()
+    base = {"roleSlug": "gaming-cafe-outreach-intern", "visitor": "abc-123-xyz", "ref": "linkedin.com", "device": "mobile", "tz": "Asia/Kolkata", "lang": "en-IN"}
+    assert (await async_client.post(ACT, json={**base, "stage": "opened"})).status_code == 200
+    assert (await async_client.post(ACT, json={**base, "stage": "opened"})).status_code == 200
+    await async_client.post(ACT, json={**base, "stage": "details", "name": "Asha Rao", "email": "Asha@Example.com", "phone": "98765 43210"})
+    rows = (await db_session.execute(select(CareerVisit).where(CareerVisit.visitor == "abc-123-xyz"))).scalars().all()
+    assert len(rows) == 1 and rows[0].opens == 2 and rows[0].name == "Asha Rao" and rows[0].email == "asha@example.com"
+    ok = await async_client.post(URL, json=body(visitor="abc-123-xyz", email="asha.visit@example.com"))
+    assert ok.status_code == 201, ok.text
+    await db_session.refresh(rows[0])
+    assert rows[0].stage == "applied"
+    admin = await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    h = auth_headers(admin, True)
+    v = (await async_client.get(f"{ADM}/visitors", headers=h)).json()["data"]
+    mine = [i for i in v["items"] if i["name"] == "Asha Rao"][0]
+    assert mine["source"] == "LinkedIn" and mine["stage"] == "applied"
+    a = [i for i in (await async_client.get(ADM, headers=h)).json()["data"]["items"] if i["email"] == "asha.visit@example.com"][0]
+    assert isinstance(a["fitScore"], int) and a["fitLabel"] and a["fitNotes"]
+
+
+def test_fit_score_rewards_cold_calling_and_languages():
+    from app.services.resume_fit import score_application
+    strong, notes = score_application(text="Telecaller, cold calling, outbound sales intern. Excel. Valorant gamer.", english="native", hindi="fluent", telugu=True, why="x" * 300, linkedin=True)
+    weak, _ = score_application(text="Painter", english="basic", hindi="basic", telugu=False, why="hi", linkedin=False)
+    assert strong >= 70 and weak < 30 and any("cold" in n.lower() for n in notes)

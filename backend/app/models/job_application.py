@@ -31,6 +31,9 @@ class JobApplication(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="new", server_default="new", index=True)
     admin_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     source: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    fit_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    fit_notes: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON list of plain-language reasons
+    visitor: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )

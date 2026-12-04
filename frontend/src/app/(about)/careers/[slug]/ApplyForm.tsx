@@ -66,7 +66,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   // Founder alerts: opened the role, started typing, or left half-way (see reportApplyActivity).
   const live = useRef({ f, file: null as File | null, started: false, sent: false, left: false, picking: false });
   live.current.f = f; live.current.file = file; live.current.sent = state === 'sent';
-  const base = useRef<{ visitor: string; ref?: string; device: 'mobile' | 'desktop'; internal: boolean } | null>(null);
+  const base = useRef<{ visitor: string; ref?: string; device: 'mobile' | 'desktop'; internal: boolean; referrer?: string; campaign?: string; tz?: string; lang?: string } | null>(null);
   useEffect(() => {
     const r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
     const src = new URLSearchParams(window.location.search).get('utm_source') || new URLSearchParams(window.location.search).get('src');
@@ -75,6 +75,10 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
       ref: firstRef((src || (r && r !== window.location.hostname ? r : 'direct')).slice(0, 80)),
       device: window.matchMedia('(max-width: 768px)').matches ? 'mobile' : 'desktop',
       internal: !!useAnalyticsStore.getState().internal,
+      referrer: document.referrer ? document.referrer.replace(/^https?:\/\/(www\.)?/, '').slice(0, 200) : undefined,
+      campaign: new URLSearchParams(window.location.search).get('utm_campaign')?.slice(0, 80) || undefined,
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone?.slice(0, 60),
+      lang: navigator.language?.slice(0, 20),
     };
     reportApplyActivity({ roleSlug, stage: 'opened', ...base.current });
     const leave = () => {
@@ -97,6 +101,18 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
     if (l.started || !base.current) return;
     l.started = true;
     reportApplyActivity({ roleSlug, stage: 'started', ...base.current });
+  };
+  // Once a valid email or phone is typed, remember who this is, so the founder sees a name and not "someone".
+  const sentId = useRef('');
+  const onDetails = () => {
+    const b = base.current; if (!b) return;
+    const { f: v } = live.current;
+    const email = /\S+@\S+\.\S+/.test(v.email) ? v.email.trim() : undefined;
+    const phone = v.phone.replace(/\D/g, '').length >= 10 ? v.phone.trim() : undefined;
+    const key = `${v.name.trim()}|${email}|${phone}`;
+    if ((!email && !phone) || key === sentId.current) return;
+    sentId.current = key;
+    reportApplyActivity({ roleSlug, stage: 'details', ...b, name: v.name.trim() || undefined, email, phone });
   };
   // Coming back to the tab means they did not leave after all: a later leave may report again.
   useEffect(() => { const back = () => { if (document.visibilityState === 'visible') { live.current.left = false; live.current.picking = false; } }; document.addEventListener('visibilitychange', back); return () => document.removeEventListener('visibilitychange', back); }, []);
@@ -139,6 +155,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
         resumeName: file.name,
         resumeBase64: await toBase64(file),
         source: new URLSearchParams(window.location.search).get('src') ?? undefined,
+        visitor: base.current?.visitor,
         ...(await guardFields()),
       });
       setState('sent');
@@ -161,7 +178,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   }
 
   return (
-    <form onSubmit={submit} onInput={onStart} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <form onSubmit={submit} onInput={onStart} onBlur={onDetails} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       {trap}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input label="Full name" required value={f.name} onChange={set('name')} maxLength={120} autoComplete="name" />

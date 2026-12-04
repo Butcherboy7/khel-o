@@ -19,6 +19,7 @@ export interface ApplyBody {
   resumeName: string;
   resumeBase64: string;
   source?: string;
+  visitor?: string;
   formTicket?: string;
   website?: string;
 }
@@ -38,6 +39,9 @@ export interface ApplicationRow {
   why: string;
   resumeName: string;
   resumeSize: number;
+  fitScore: number | null;
+  fitLabel: string | null;
+  fitNotes: string[];
   status: ApplicationStatus;
   adminNote: string | null;
   source: string | null;
@@ -50,6 +54,16 @@ export async function applyForRole(body: ApplyBody): Promise<{ received: boolean
 
 export async function getApplications(): Promise<{ total: number; items: ApplicationRow[] }> {
   return call(() => apiClient.get('/api/v1/admin/careers'));
+}
+
+export interface VisitorRow {
+  id: string; firstSeen: string; lastSeen: string; opens: number; stage: 'opened' | 'started' | 'left' | 'applied';
+  source: string; ref: string | null; referrer: string | null; campaign: string | null; device: string | null;
+  tz: string | null; lang: string | null; name: string | null; email: string | null; phone: string | null; filled: string[];
+}
+
+export async function getVisitors(): Promise<{ total: number; items: VisitorRow[] }> {
+  return call(() => apiClient.get('/api/v1/admin/careers/visitors'));
 }
 
 export async function updateApplication(
@@ -67,10 +81,11 @@ export async function openResume(id: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export type ApplyStage = 'opened' | 'started' | 'left';
+export type ApplyStage = 'opened' | 'started' | 'left' | 'details';
 export interface ActivityBody {
   roleSlug: string; stage: ApplyStage; visitor: string; ref?: string; device?: 'mobile' | 'desktop';
   name?: string; email?: string; phone?: string; filled?: string[]; internal?: boolean;
+  referrer?: string; campaign?: string; tz?: string; lang?: string;
 }
 
 /**

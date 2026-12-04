@@ -3,6 +3,7 @@ Same invisible bot checks as the launch list. The résumé is stored privately i
 application row; admins read it through an authenticated download, never a public link."""
 import base64
 import binascii
+import json
 import time
 import uuid
 from collections import defaultdict, deque
@@ -23,7 +24,9 @@ from app.config import settings
 from app.core import bot_guard
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.database import get_db
+from app.models.career_visit import CareerVisit
 from app.models.job_application import JobApplication
+from app.services import resume_fit
 from app.services.admin_alerts import alert_admins
 from app.services.notification_service import NotificationService
 
@@ -54,6 +57,7 @@ class ApplyRequest(BaseModel):
     resume_name: str = Field(..., min_length=1, max_length=200)
     resume_base64: str = Field(..., min_length=20, max_length=5_000_000)
     source: Optional[str] = Field(None, max_length=80)
+    visitor: Optional[str] = Field(None, max_length=40, pattern=r"^[A-Za-z0-9-]+$")
     form_ticket: Optional[str] = None
     website: Optional[str] = None
 
@@ -131,10 +135,20 @@ async def apply(payload: ApplyRequest, request: Request, db: AsyncSession = Depe
         city=payload.city, english_level=payload.english_level, hindi_level=payload.hindi_level,
         knows_telugu=payload.knows_telugu, linkedin_url=payload.linkedin_url, why=payload.why.strip(),
         resume_name=payload.resume_name[:200], resume_size=len(data), resume_data=data, source=payload.source,
+        visitor=payload.visitor,
     )
+    row.fit_score, row.fit_notes = resume_fit.fit_for(
+        data, english=payload.english_level, hindi=payload.hindi_level, telugu=payload.knows_telugu,
+        why=payload.why, linkedin_url=payload.linkedin_url)
     db.add(row)
+    if payload.visitor:
+        v = (await db.execute(select(CareerVisit).where(CareerVisit.role_slug == payload.role_slug,
+                                                        CareerVisit.visitor == payload.visitor))).scalar_one_or_none()
+        if v:
+            v.stage, v.name, v.email, v.phone, v.last_seen = "applied", payload.name, email, payload.phone, datetime.now(timezone.utc)
     await db.commit()
-    await alert_admins(db, f"New application: {title}", f"{payload.name}, {payload.city}", "/admin/careers")
+    await alert_admins(db, f"New application: {title} · {resume_fit.label(row.fit_score)} ({row.fit_score}/100)",
+                       f"{payload.name}, {payload.city}", "/admin/careers")
     await NotificationService().send_career_application(
         FOUNDER_EMAIL, title, payload.name, email, payload.phone,
         f"{settings.FRONTEND_URL.rstrip('/')}/admin/careers",
@@ -146,10 +160,14 @@ class ActivityRequest(BaseModel):
     """What the application page reports while someone is on it. Only `left` carries contact details,
     and only what the person typed into the form themselves."""
     role_slug: str = Field(..., max_length=80)
-    stage: Literal["opened", "started", "left"]
+    stage: Literal["opened", "started", "left", "details"]
     visitor: str = Field(..., min_length=6, max_length=40, pattern=r"^[A-Za-z0-9-]+$")
     ref: Optional[str] = Field(None, max_length=80)
     device: Optional[Literal["mobile", "desktop"]] = None
+    referrer: Optional[str] = Field(None, max_length=200)
+    campaign: Optional[str] = Field(None, max_length=80)
+    tz: Optional[str] = Field(None, max_length=60)
+    lang: Optional[str] = Field(None, max_length=20)
     name: Optional[str] = Field(None, max_length=120)
     email: Optional[str] = Field(None, max_length=200)
     phone: Optional[str] = Field(None, max_length=20)
@@ -182,9 +200,47 @@ FIELD_WORDS = {"name": "name", "email": "email", "phone": "phone", "city": "city
 
 def _where(ref: Optional[str], device: Optional[str]) -> str:
     r = (ref or "").lower()
-    src = ("LinkedIn" if "linkedin" in r else "WhatsApp" if "whatsapp" in r else "Instagram" if "instagram" in r
+    src = ("LinkedIn" if ("linkedin" in r or "lnkd.in" in r) else "WhatsApp" if "whatsapp" in r else "Instagram" if "instagram" in r
            else "a direct link" if r in ("", "direct") else ref)
     return f"From {src}" + (f" · on a {'phone' if device == 'mobile' else 'computer'}" if device else "")
+
+
+_RANK = {"opened": 0, "started": 1, "details": 1, "left": 2, "applied": 3}
+
+
+async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
+    """Keep one row per browser: how often they came back, where from, how far they got, and whatever
+    they typed. Never raises: the alert must still go out."""
+    try:
+        now = datetime.now(timezone.utc)
+        v = (await db.execute(select(CareerVisit).where(CareerVisit.role_slug == p.role_slug,
+                                                        CareerVisit.visitor == p.visitor))).scalar_one_or_none()
+        if v is None:
+            v = CareerVisit(role_slug=p.role_slug, visitor=p.visitor, first_seen=now, last_seen=now, opens=0, stage="opened",
+                            ref=(p.ref or None), referrer=p.referrer, campaign=p.campaign, device=p.device, tz=p.tz, lang=p.lang)
+            db.add(v)
+        v.last_seen = now
+        if p.stage == "opened":
+            v.opens = (v.opens or 0) + 1
+        if _RANK[p.stage] > _RANK.get(v.stage, 0):
+            v.stage = p.stage
+        for f in ("device", "tz", "lang"):
+            if getattr(p, f) and not getattr(v, f):
+                setattr(v, f, getattr(p, f))
+        name = " ".join((p.name or "").split())[:120]
+        if name:
+            v.name = name
+        if p.email and "@" in p.email:
+            v.email = p.email.strip().lower()[:200]
+        if p.phone and len(p.phone.strip()) >= 10:
+            v.phone = p.phone.strip()[:20]
+        if p.filled:
+            v.filled = ",".join(f for f in p.filled if f in FIELD_WORDS)
+        await db.commit()
+        return v
+    except Exception:  # noqa: BLE001
+        await db.rollback()
+        return None
 
 
 @public_router.post("/activity")
@@ -195,13 +251,20 @@ async def activity(payload: ActivityRequest, request: Request, db: AsyncSession 
     ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
     if not title or (payload.internal and payload.stage == "opened") or not _allow(ip):
         return {"success": True, "data": {"ok": True}}
+    visit = await _record(db, payload)
+    if payload.stage == "details":
+        return {"success": True, "data": {"ok": True}}
     short = title.replace("Gaming Café ", "")
     where = _where(payload.ref, payload.device)
+    if visit and visit.opens and visit.opens > 1 and payload.stage == "opened":
+        where += f" · visit #{visit.opens}"
+
     day = datetime.now(timezone.utc).strftime("%Y%m%d")
     dedupe = f"careers:{payload.stage}:{payload.visitor}:{day}"
     url = "/admin/careers"
     if payload.stage == "opened":
-        await alert_admins(db, f"Someone opened the {short} job", where, url, dedupe=dedupe)
+        who = visit.name if visit and visit.name else "Someone"
+        await alert_admins(db, f"{who} opened the {short} job", where, url, dedupe=dedupe)
     elif payload.stage == "started":
         await alert_admins(db, f"Someone is filling the {short} application", where, url, dedupe=dedupe)
     else:
@@ -225,7 +288,8 @@ def _row(r: JobApplication) -> dict:
         "id": str(r.id), "roleSlug": r.role_slug, "roleTitle": r.role_title, "name": r.name, "email": r.email,
         "phone": r.phone, "city": r.city, "englishLevel": r.english_level, "hindiLevel": r.hindi_level,
         "knowsTelugu": r.knows_telugu, "linkedinUrl": r.linkedin_url, "why": r.why, "resumeName": r.resume_name,
-        "resumeSize": r.resume_size, "status": r.status, "adminNote": r.admin_note, "source": r.source,
+        "resumeSize": r.resume_size, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
+        "fitNotes": json.loads(r.fit_notes) if r.fit_notes else [], "status": r.status, "adminNote": r.admin_note, "source": r.source,
         "createdAt": r.created_at.isoformat(),
     }
 
@@ -243,6 +307,11 @@ async def _get(db: AsyncSession, application_id: str) -> JobApplication:
 
 @admin_router.get("")
 async def admin_list(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    # Older applications get their score the first time the inbox is opened.
+    for r in (await db.execute(select(JobApplication).where(JobApplication.fit_score.is_(None)))).scalars().all():
+        r.fit_score, r.fit_notes = resume_fit.fit_for(r.resume_data, english=r.english_level, hindi=r.hindi_level,
+                                                      telugu=r.knows_telugu, why=r.why, linkedin_url=r.linkedin_url)
+    await db.commit()
     # Not loading resume_data for the list: it is the big column.
     rows = (await db.execute(
         select(JobApplication).options(defer(JobApplication.resume_data)).order_by(JobApplication.created_at.desc())
@@ -273,3 +342,17 @@ async def admin_update(application_id: str, payload: AdminUpdate, db: AsyncSessi
         row.admin_note = payload.admin_note.strip() or None
     await db.commit()
     return {"success": True, "data": _row(row)}
+
+
+@admin_router.get("/visitors")
+async def admin_visitors(limit: int = 200, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """Everyone who opened a role, newest first, with where from and how far they got."""
+    rows = (await db.execute(select(CareerVisit).order_by(CareerVisit.last_seen.desc()).limit(min(max(limit, 1), 500)))).scalars().all()
+    total = (await db.execute(select(func.count()).select_from(CareerVisit))).scalar_one()
+    items = [{
+        "id": str(v.id), "firstSeen": v.first_seen.isoformat(), "lastSeen": v.last_seen.isoformat(), "opens": v.opens,
+        "stage": v.stage, "source": _where(v.ref, None).replace("From ", ""), "ref": v.ref, "referrer": v.referrer,
+        "campaign": v.campaign, "device": v.device, "tz": v.tz, "lang": v.lang, "name": v.name, "email": v.email,
+        "phone": v.phone, "filled": [x for x in (v.filled or "").split(",") if x],
+    } for v in rows]
+    return {"success": True, "data": {"total": total, "items": items}}
