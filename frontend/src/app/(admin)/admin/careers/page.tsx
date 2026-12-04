@@ -27,9 +27,9 @@ function ago(iso: string): string {
 }
 
 function downloadCsv(rows: VisitorRow[]) {
-  const head = ['First seen', 'Last seen', 'Opens', 'Stage', 'Source', 'Referrer', 'Campaign', 'Device', 'Time zone', 'Language', 'Name', 'Email', 'Phone', 'City', 'LinkedIn', 'Prior internship', 'English', 'Hindi', 'Telugu', 'Early score'];
+  const head = ['First seen', 'Last seen', 'Opens', 'Stage', 'Source', 'Referrer', 'Campaign', 'Device', 'Time zone', 'Language', 'Name', 'Email', 'Phone', 'City', 'Rough location', 'Google-verified', 'LinkedIn', 'Prior internship', 'English', 'Hindi', 'Telugu', 'Early score'];
   const q = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
-  const body = rows.map((v) => [v.firstSeen, v.lastSeen, v.opens, STAGE[v.stage], v.source, v.referrer, v.campaign, v.device, v.tz, v.lang, v.name, v.email, v.phone, v.city, v.linkedin,
+  const body = rows.map((v) => [v.firstSeen, v.lastSeen, v.opens, STAGE[v.stage], v.source, v.referrer, v.campaign, v.device, v.tz, v.lang, v.name, v.email, v.phone, v.city, v.geo, v.googleVerified ? 'Yes' : '', v.linkedin,
     v.priorExperience === null ? '' : v.priorExperience ? 'Yes' : 'No', v.english, v.hindi, v.telugu === null ? '' : v.telugu ? 'Yes' : 'No', v.earlyScore].map(q).join(','));
   const blob = new Blob(['﻿' + [head.map(q).join(','), ...body].join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
@@ -69,6 +69,7 @@ function Visitors() {
               <Card><CardContent className="flex flex-col gap-1.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{v.name || (v.email ? v.email : 'Unknown visitor')}
+                    {v.googleVerified && <span className="rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Google-verified email</span>}
                     {v.earlyScore !== null && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-caption font-bold text-primary">Early score {v.earlyScore}/100</span>}
                   </p>
                   <span className={`rounded-full px-2.5 py-1 text-caption font-bold ${v.stage === 'applied' ? 'bg-success/15 text-success' : v.stage === 'left' ? 'bg-warning/15 text-text-primary' : 'bg-surface text-text-secondary'}`}>{STAGE[v.stage]}</span>
@@ -81,9 +82,9 @@ function Visitors() {
                   Opened {v.opens} time{v.opens === 1 ? '' : 's'} · first {ago(v.firstSeen)} · last {ago(v.lastSeen)}
                   {v.filled.length ? ` · filled: ${v.filled.join(', ')}` : ''}
                 </p>
-                {(v.city || v.english || v.priorExperience !== null) && (
+                {(v.city || v.geo || v.english || v.priorExperience !== null) && (
                   <p className="text-caption text-text-secondary">
-                    {v.city ? `${v.city} · ` : ''}{v.english ? `English ${v.english}, Hindi ${v.hindi}${v.telugu ? ', Telugu' : ''} · ` : ''}
+                    {v.city ? `${v.city} (typed) · ` : ''}{v.geo ? `${v.geo} (rough, from connection) · ` : ''}{v.english ? `English ${v.english}, Hindi ${v.hindi}${v.telugu ? ', Telugu' : ''} · ` : ''}
                     {v.priorExperience === null ? '' : v.priorExperience ? 'Has done a similar internship' : 'No similar internship before'}
                   </p>
                 )}
@@ -122,9 +123,9 @@ function Application({ r }: { r: ApplicationRow }) {
       <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} <FitBadge score={r.fitScore} label={r.fitLabel} /></p>
+            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} {r.emailVerified && <span className="rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Google-verified email</span>} <FitBadge score={r.fitScore} label={r.fitLabel} /></p>
             <p className="text-caption text-text-secondary">
-              {r.roleTitle} · {r.city} · {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+              {r.roleTitle} · {r.city}{r.geo ? ` (connection: ${r.geo})` : ''} · {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               {r.source ? ` · ${r.source}` : ''}
             </p>
           </div>

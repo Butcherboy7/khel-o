@@ -41,6 +41,8 @@ export interface ApplicationRow {
   resumeName: string;
   resumeSize: number;
   priorExperience: boolean | null;
+  geo: string | null;
+  emailVerified: boolean | null;
   fitScore: number | null;
   fitLabel: string | null;
   fitNotes: string[];
@@ -54,6 +56,11 @@ export async function applyForRole(body: ApplyBody): Promise<{ received: boolean
   return call(() => apiClient.post('/api/v1/careers/apply', body, { timeout: 60_000 }));
 }
 
+/** Optional "Continue with Google" on the form: Google confirms the name and email. It does not log anyone in. */
+export async function googleDetails(body: { idToken: string; roleSlug: string; visitor: string }): Promise<{ name: string; email: string }> {
+  return call(() => apiClient.post('/api/v1/careers/google', body));
+}
+
 export async function getApplications(): Promise<{ total: number; items: ApplicationRow[] }> {
   return call(() => apiClient.get('/api/v1/admin/careers'));
 }
@@ -62,7 +69,7 @@ export interface VisitorRow {
   id: string; firstSeen: string; lastSeen: string; opens: number; stage: 'opened' | 'started' | 'lead' | 'left' | 'applied';
   source: string; ref: string | null; referrer: string | null; campaign: string | null; device: string | null;
   tz: string | null; lang: string | null; name: string | null; email: string | null; phone: string | null; filled: string[];
-  city: string | null; linkedin: string | null; priorExperience: boolean | null; english: Level | null; hindi: Level | null; telugu: boolean | null; earlyScore: number | null;
+  city: string | null; geo: string | null; googleVerified: boolean | null; linkedin: string | null; priorExperience: boolean | null; english: Level | null; hindi: Level | null; telugu: boolean | null; earlyScore: number | null;
 }
 
 export async function getVisitors(): Promise<{ total: number; items: VisitorRow[] }> {

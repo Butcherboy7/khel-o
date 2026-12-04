@@ -2,7 +2,9 @@
 Same invisible bot checks as the launch list. The résumé is stored privately in the
 application row; admins read it through an authenticated download, never a public link."""
 import base64
+import asyncio
 import binascii
+import ipaddress
 import json
 import time
 import uuid
@@ -11,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Literal, Optional
 from urllib.parse import urlparse
 
+import httpx
 from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -28,6 +31,7 @@ from app.models.career_visit import CareerVisit
 from app.models.job_application import JobApplication
 from app.services import resume_fit
 from app.services.admin_alerts import alert_admins
+from app.services.auth_service import AuthService
 from app.services.notification_service import NotificationService
 
 public_router = APIRouter(prefix="/careers", tags=["Careers"])
@@ -146,6 +150,8 @@ async def apply(payload: ApplyRequest, request: Request, db: AsyncSession = Depe
         v = (await db.execute(select(CareerVisit).where(CareerVisit.role_slug == payload.role_slug,
                                                         CareerVisit.visitor == payload.visitor))).scalar_one_or_none()
         if v:
+            row.geo = v.geo
+            row.email_verified = bool(v.google_verified and (v.email or "") == email)
             v.stage, v.name, v.email, v.phone, v.last_seen = "applied", payload.name, email, payload.phone, datetime.now(timezone.utc)
     await db.commit()
     await alert_admins(db, f"New application: {title} · {resume_fit.label(row.fit_score)} ({row.fit_score}/100)",
@@ -183,6 +189,28 @@ class ActivityRequest(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
+def client_ip(request: Request) -> str:
+    return (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+
+
+async def lookup_geo(ip: str) -> Optional[str]:
+    """A rough place ("Hyderabad, Telangana, IN") from the visitor's IP, through a free web lookup (ipwho.is).
+    Mobile networks are often a city or two off, so treat it as a hint. Never raises, never waits long."""
+    try:
+        if not ipaddress.ip_address(ip).is_global:
+            return None
+    except ValueError:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=2.0) as client:
+            d = (await client.get(f"https://ipwho.is/{ip}", params={"fields": "success,city,region,country_code"})).json()
+        if not d.get("success"):
+            return None
+        return ", ".join(x for x in (d.get("city"), d.get("region"), d.get("country_code")) if x)[:160] or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 # A public endpoint that pings phones must not become a spam cannon: per-IP and overall caps.
 _HITS: dict[str, deque] = defaultdict(deque)
 IP_CAP, ALL_CAP, WINDOW = 12, 80, 3600.0
@@ -215,7 +243,7 @@ def _where(ref: Optional[str], device: Optional[str]) -> str:
 _RANK = {"opened": 0, "started": 1, "details": 1, "left": 2, "lead": 3, "applied": 4}
 
 
-async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
+async def _record(db: AsyncSession, p: "ActivityRequest", ip: str = "") -> CareerVisit | None:
     """Keep one row per browser: how often they came back, where from, how far they got, and whatever
     they typed. Never raises: the alert must still go out."""
     try:
@@ -241,6 +269,8 @@ async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
             v.email = p.email.strip().lower()[:200]
         if p.phone and len(p.phone.strip()) >= 10:
             v.phone = p.phone.strip()[:20]
+        if not v.geo and ip:
+            v.geo = await lookup_geo(ip)
         if p.city:
             v.city = " ".join(p.city.split())[:80]
         if p.linkedin:
@@ -257,15 +287,43 @@ async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
         return None
 
 
+class GoogleBody(BaseModel):
+    id_token: str = Field(..., min_length=20, max_length=4096)
+    role_slug: str = Field(..., max_length=80)
+    visitor: str = Field(..., min_length=6, max_length=40, pattern=r"^[A-Za-z0-9-]+$")
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+@public_router.post("/google")
+async def google_details(payload: GoogleBody, request: Request, db: AsyncSession = Depends(get_db)):
+    """Optional "Continue with Google" on the application form: confirms the person's name and email with Google
+    so the form can fill itself in. It does not create a KHEL-O account or log anyone in."""
+    if payload.role_slug not in ROLES or not _allow(client_ip(request)):
+        raise BadRequestException("Please try again in a little while.")
+    info = await AuthService(None).verify_google_id_token(payload.id_token)
+    email = (info.get("email") or "").strip().lower()
+    if not email or str(info.get("email_verified")).lower() != "true":
+        raise BadRequestException("Google did not share a verified email. Please type your details instead.")
+    name = " ".join((info.get("name") or "").split())[:120]
+    v = (await db.execute(select(CareerVisit).where(CareerVisit.role_slug == payload.role_slug,
+                                                    CareerVisit.visitor == payload.visitor))).scalar_one_or_none()
+    if v:
+        v.email, v.google_verified = email[:200], True
+        if name:
+            v.name = name
+        await db.commit()
+    return {"success": True, "data": {"name": name, "email": email}}
+
+
 @public_router.post("/activity")
 async def activity(payload: ActivityRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """Pings the founder when someone opens a role, starts the form, or leaves it half-filled.
     Each happens at most once per visitor per day; a finished application has its own alert."""
     title = ROLES.get(payload.role_slug)
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+    ip = client_ip(request)
     if not title or (payload.internal and payload.stage == "opened") or not _allow(ip):
         return {"success": True, "data": {"ok": True}}
-    visit = await _record(db, payload)
+    visit = await _record(db, payload, ip)
     if payload.stage == "details":
         return {"success": True, "data": {"ok": True}}
     short = title.replace("Gaming Café ", "")
@@ -310,7 +368,7 @@ def _row(r: JobApplication) -> dict:
         "id": str(r.id), "roleSlug": r.role_slug, "roleTitle": r.role_title, "name": r.name, "email": r.email,
         "phone": r.phone, "city": r.city, "englishLevel": r.english_level, "hindiLevel": r.hindi_level,
         "knowsTelugu": r.knows_telugu, "linkedinUrl": r.linkedin_url, "why": r.why, "resumeName": r.resume_name,
-        "resumeSize": r.resume_size, "priorExperience": r.prior_experience, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
+        "resumeSize": r.resume_size, "priorExperience": r.prior_experience, "geo": r.geo, "emailVerified": r.email_verified, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
         "fitNotes": json.loads(r.fit_notes) if r.fit_notes else [], "status": r.status, "adminNote": r.admin_note, "source": r.source,
         "createdAt": r.created_at.isoformat(),
     }
@@ -376,7 +434,7 @@ async def admin_visitors(limit: int = 200, db: AsyncSession = Depends(get_db), _
         "stage": v.stage, "source": _where(v.ref, None).replace("From ", ""), "ref": v.ref, "referrer": v.referrer,
         "campaign": v.campaign, "device": v.device, "tz": v.tz, "lang": v.lang, "name": v.name, "email": v.email,
         "phone": v.phone, "filled": [x for x in (v.filled or "").split(",") if x],
-        "city": v.city, "linkedin": v.linkedin, "priorExperience": v.prior_experience, "english": v.english, "hindi": v.hindi,
+        "city": v.city, "geo": v.geo, "googleVerified": v.google_verified, "linkedin": v.linkedin, "priorExperience": v.prior_experience, "english": v.english, "hindi": v.hindi,
         "telugu": v.telugu,
         "earlyScore": resume_fit.early_score(english=v.english, hindi=v.hindi, telugu=v.telugu, prior=v.prior_experience, linkedin=bool(v.linkedin))
         if v.english or v.hindi else None,

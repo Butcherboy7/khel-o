@@ -37,3 +37,5 @@ class CareerVisit(Base):
     english: Mapped[str | None] = mapped_column(String(16), nullable=True)
     hindi: Mapped[str | None] = mapped_column(String(16), nullable=True)
     telugu: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    geo: Mapped[str | None] = mapped_column(String(160), nullable=True)  # rough place from the connection, e.g. "Hyderabad, Telangana, IN"
+    google_verified: Mapped[bool | None] = mapped_column(Boolean, nullable=True)

@@ -34,6 +34,8 @@ class JobApplication(Base):
     fit_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fit_notes: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON list of plain-language reasons
     prior_experience: Mapped[bool | None] = mapped_column(nullable=True)  # done a similar internship before (their word)
+    geo: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    email_verified: Mapped[bool | None] = mapped_column(nullable=True)  # email confirmed through Google sign-in
     visitor: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False

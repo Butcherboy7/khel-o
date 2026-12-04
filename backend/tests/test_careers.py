@@ -171,3 +171,28 @@ async def test_lead_step_saves_contact_details_and_scores_early(async_client, db
     await db_session.commit()
     item = [i for i in (await async_client.get(f"{ADM}/visitors", headers=auth_headers(admin, True))).json()["data"]["items"] if i["name"] == "Ravi K"][0]
     assert item["earlyScore"] == 96 and item["linkedin"] and item["priorExperience"] is True
+
+
+async def test_google_details_fill_and_verify_the_email_and_geo_is_stored(async_client, db_session, monkeypatch):
+    from app.api.v1 import careers as careers_api
+    from app.models.career_visit import CareerVisit
+    from app.services.auth_service import AuthService
+    careers_api._HITS.clear()
+
+    async def fake_verify(self, token):
+        return {"sub": "1", "email": "Gina@Example.com", "email_verified": "true", "name": "Gina Rao"}
+
+    async def fake_geo(ip):
+        return "Hyderabad, Telangana, IN"
+    monkeypatch.setattr(AuthService, "verify_google_id_token", fake_verify)
+    monkeypatch.setattr(careers_api, "lookup_geo", fake_geo)
+    h = {"x-forwarded-for": "49.37.1.2"}
+    await async_client.post(ACT, json={"roleSlug": "gaming-cafe-outreach-intern", "visitor": "gina-visit-01", "stage": "opened"}, headers=h)
+    g = await async_client.post("/api/v1/careers/google", json={"idToken": "x" * 30, "roleSlug": "gaming-cafe-outreach-intern", "visitor": "gina-visit-01"})
+    assert g.status_code == 200 and g.json()["data"] == {"name": "Gina Rao", "email": "gina@example.com"}
+    v = (await db_session.execute(select(CareerVisit).where(CareerVisit.visitor == "gina-visit-01"))).scalar_one()
+    assert v.google_verified is True and v.geo == "Hyderabad, Telangana, IN"
+    ok = await async_client.post(URL, json=body(email="gina@example.com", visitor="gina-visit-01"))
+    assert ok.status_code == 201, ok.text
+    row = (await db_session.execute(select(JobApplication).where(JobApplication.email == "gina@example.com"))).scalar_one()
+    assert row.email_verified is True and row.geo == "Hyderabad, Telangana, IN"

@@ -5,7 +5,8 @@ import { CheckCircle2, FileText, Send } from 'lucide-react';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useBotGuard } from '@/components/auth/BotGuard';
-import { applyForRole, reportApplyActivity, type Level } from '@/lib/api/careers';
+import { applyForRole, googleDetails, reportApplyActivity, type Level } from '@/lib/api/careers';
+import { GoogleReauthButton } from '@/components/auth/GoogleReauthButton';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { CAREERS_EMAIL } from '@/lib/careers';
 
@@ -61,6 +62,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   const [telugu, setTelugu] = useState(false);
   const [prior, setPrior] = useState<'' | 'yes' | 'no'>('');
   const [step, setStep] = useState<'details' | 'resume'>('details');
+  const [google, setGoogle] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
@@ -137,6 +139,17 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
     setFile(picked);
   }
 
+  async function onGoogle(idToken: string) {
+    setError('');
+    try {
+      const g = await googleDetails({ idToken, roleSlug, visitor: base.current?.visitor ?? 'unknown-visitor' });
+      setF((p) => ({ ...p, name: g.name || p.name, email: g.email }));
+      setGoogle(true);
+    } catch (err) {
+      setError((err as Error)?.message || 'Google sign-in did not work. Please type your details instead.');
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (step === 'details') {
@@ -197,9 +210,21 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
     <form onSubmit={submit} onInput={onStart} onBlur={onDetails} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       {trap}
       {step === 'details' && (<>
+      <div className="flex flex-col gap-2">
+        {google ? (
+          <p role="status" className="rounded-xl bg-success/10 px-4 py-3 text-body font-semibold text-success">Verified with Google: {f.email}</p>
+        ) : (
+          <>
+            <GoogleReauthButton onToken={onGoogle} />
+            <p className="text-center text-caption text-text-secondary">
+              Optional. We use your Google email only so we can reach you if you are shortlisted. Or just type your details below.
+            </p>
+          </>
+        )}
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input label="Full name" required value={f.name} onChange={set('name')} maxLength={120} autoComplete="name" />
-        <Input label="Email" type="email" required value={f.email} onChange={set('email')} autoComplete="email" />
+        <Input label="Email" type="email" required value={f.email} onChange={set('email')} autoComplete="email" readOnly={google} />
         <Input label="Phone (WhatsApp)" type="tel" inputMode="tel" required value={f.phone} onChange={set('phone')} maxLength={20} autoComplete="tel" />
         <Input label="City" required value={f.city} onChange={set('city')} maxLength={80} autoComplete="address-level2" />
       </div>
