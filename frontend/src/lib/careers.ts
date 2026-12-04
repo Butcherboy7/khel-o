@@ -27,14 +27,19 @@ export const ROLES: Role[] = [
     about:
       'KHEL-O is a platform where gamers find and book gaming cafés: PC and console gaming lounges with their setups, prices, photos and timings in one place. We are adding hundreds of gaming cafés and need people who can pick up the phone and bring them on board. You will be the first voice of KHEL-O to gaming café owners.',
     does: [
-      'Cold call gaming café owners, introduce KHEL-O and explain how it brings them more gamers.',
+      'Week 1: cold call gaming café owners, introduce KHEL-O and explain how it brings them more gamers.',
+      'Week 2: go back to the cafés that showed interest and onboard them, step by step, until they are live.',
       'Get them to agree to join, and collect their details: setups and consoles, games, prices, timings, offers and photos.',
       'Fill every detail into your own intern portal so each café listing is complete and ready to publish.',
       'Handle enquiries for gaming cafés that are listed but not fully onboarded: when a gamer asks about one, call the café, confirm, and get the gamer booked and paid through KHEL-O.',
       'Log every call, outcome and follow-up in the portal, every day.',
+      'As the work grows, your role grows with it: you may move between outreach, onboarding and the link between gamers and cafés. You will work directly with the founding team.',
     ],
     needs: [
       'Fluent, natural, native-level conversational English and Hindi. This is a must: you will be on calls all day.',
+      'Conviction: you believe in what you are pitching, and it shows in your voice.',
+      'Discipline: you show up every day, follow the process and keep your logs honest.',
+      'Determination: a "no" is a reason to call back better, not to stop.',
       'Telugu is a big plus.',
       'Confident on phone calls, and comfortable hearing "no" and calling again.',
       'Careful with details such as prices, timings and phone numbers.',
@@ -42,7 +47,8 @@ export const ROLES: Role[] = [
       'A phone, a laptop and a reliable internet connection.',
     ],
     gets: [
-      'A paid internship at an early-stage startup, working directly with the founders.',
+      'A paid internship at an early-stage startup, working directly with the founders every day.',
+      'A lot to learn: sales, onboarding and how a startup runs, with mentoring from the founders and our advisors, including IIT Bombay alumni.',
       'Real sales, onboarding and customer-handling experience.',
       'Your own intern portal and a full playbook, call script and objection guide.',
       'A certificate and a letter of recommendation on good completion.',
