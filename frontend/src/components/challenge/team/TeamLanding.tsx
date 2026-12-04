@@ -98,7 +98,14 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   const inIt = !!mine?.player && (mine.player.status === 'active' || mine.player.status === 'waitlist');
   const joinHref = `/challenge/${cfg.slug}/join`;
 
-  const cta = inIt
+  // Once the bracket is drawn, the main button is the bracket for everyone; entry or waitlist becomes the small second link.
+  const drawn = !!ch?.drawnAt && ch?.status !== 'finished';
+  const second = drawn
+    ? inIt ? { href: `/challenge/${cfg.slug}/me`, label: 'Open my entry' } : open && full ? { href: `${joinHref}?waitlist=1`, label: 'Join the free waitlist' } : null
+    : null;
+  const cta = drawn
+    ? { href: `/challenge/${cfg.slug}/bracket`, label: 'See the live bracket' }
+    : inIt
     ? { href: `/challenge/${cfg.slug}/me`, label: 'Open my entry' }
     : !open
       ? { href: `/challenge/${cfg.slug}/bracket`, label: ch?.status === 'finished' ? 'See the results' : ch?.drawnAt ? 'See the live bracket' : 'See the bracket' }
@@ -229,6 +236,11 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
 
             <div className="vx-rise mt-2.5 [animation-delay:.75s]">
               <SignUpCta cta={cta} choice={choice} where="hero" slug={cfg.slug} heroRef={heroCta} />
+              {second && (
+                <Link href={second.href} className="mt-2 flex min-h-[44px] items-center justify-center rounded-xl border border-white/25 text-[15px] font-semibold text-white hover:bg-white/10">
+                  {second.label}
+                </Link>
+              )}
               {!open && !inIt && (
                 <Link href={`/challenge/${cfg.slug}/next`} onClick={() => trackAction('challenge_next_open', { challenge: cfg.slug, where: 'hero' })}
                   className="mt-2 flex min-h-[44px] items-center justify-center rounded-xl border border-[#D0463C]/60 px-3 text-[14px] font-bold text-white hover:bg-[#D0463C]/15">

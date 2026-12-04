@@ -29,6 +29,8 @@ async def main() -> None:
         skip = frozenset(x.strip().lower() for x in os.environ.get("SKIP", "").split(",") if x.strip())
         aud = [t for t in await vs.audience(db, ch, kind) if t.email not in skip]
         print(f"{kind}: {len(aud)} people would get it")
+        if mode == "dry" and os.environ.get("QUIET"):
+            return
         if mode == "dry":
             for t in aud:
                 print("  ", t.first, "(captain)" if t.captain else "", t.stage if kind == "unfinished" else "")
