@@ -222,7 +222,7 @@ async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
         v.last_seen = now
         if p.stage == "opened":
             v.opens = (v.opens or 0) + 1
-        if _RANK[p.stage] > _RANK.get(v.stage, 0):
+        if p.stage != "details" and _RANK[p.stage] > _RANK.get(v.stage, 0):
             v.stage = p.stage
         for f in ("device", "tz", "lang"):
             if getattr(p, f) and not getattr(v, f):
