@@ -816,6 +816,8 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           <div className="flex flex-col gap-1">
             <span className="mb-1 text-overline font-bold uppercase tracking-wider text-text-tertiary">KHEL-O</span>
             <Link href="/about" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">About us</Link>
+            <Link href="/careers" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Careers</Link>
+            <Link href="/internships" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Internships</Link>
             <Link href="/contact" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Contact us</Link>
             <Link href="/browse" className="flex min-h-[40px] items-center text-text-secondary hover:text-primary transition-colors">Browse all cafés</Link>
           </div>

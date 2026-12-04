@@ -1,0 +1,95 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft, MapPin, Clock, Wallet } from 'lucide-react';
+import { ROLES, getRole } from '@/lib/careers';
+import { ApplyForm } from './ApplyForm';
+
+export function generateStaticParams() {
+  return ROLES.map((r) => ({ slug: r.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const role = getRole((await params).slug);
+  if (!role) return { title: 'Careers' };
+  return {
+    alternates: { canonical: `/careers/${role.slug}` },
+    title: `${role.title}, ${role.type}`,
+    description: `${role.summary} ${role.stipend}. ${role.location}. Apply online.`,
+  };
+}
+
+function List({ title, items }: { title: string; items: string[] }) {
+  return (
+    <section>
+      <h2 className="font-heading text-h3 font-bold text-text-primary">{title}</h2>
+      <ul className="mt-3 flex flex-col gap-2.5">
+        {items.map((t) => (
+          <li key={t} className="flex gap-3 text-body text-text-secondary">
+            <span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-primary" aria-hidden />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default async function RolePage({ params }: { params: Promise<{ slug: string }> }) {
+  const role = getRole((await params).slug);
+  if (!role) notFound();
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'JobPosting',
+    title: role.title,
+    description: `${role.about} ${role.does.join(' ')}`,
+    employmentType: 'INTERN',
+    jobLocationType: 'TELECOMMUTE',
+    applicantLocationRequirements: { '@type': 'Country', name: 'India' },
+    hiringOrganization: { '@type': 'Organization', name: 'KHEL-O', sameAs: 'https://khel-o.com' },
+    datePosted: '2026-12-04',
+  };
+
+  return (
+    <div className="flex flex-col gap-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <div>
+        <Link href="/careers" className="inline-flex items-center gap-1.5 text-caption font-semibold text-text-secondary hover:text-primary">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> All roles
+        </Link>
+        <p className="mt-6 text-overline font-bold uppercase tracking-wider text-primary">{role.type}</p>
+        <h1 className="mt-2 font-heading text-display font-bold tracking-tight text-text-primary">{role.title}</h1>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[
+            { icon: Wallet, text: role.stipend },
+            { icon: Clock, text: role.duration },
+            { icon: MapPin, text: role.location },
+          ].map(({ icon: Icon, text }) => (
+            <span key={text} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary">
+              <Icon className="h-4 w-4 text-primary" aria-hidden /> {text}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <section>
+        <h2 className="font-heading text-h3 font-bold text-text-primary">About the role</h2>
+        <p className="mt-3 text-body text-text-secondary">{role.about}</p>
+      </section>
+      <List title="What you will do" items={role.does} />
+      <List title="What we are looking for" items={role.needs} />
+      <List title="What you get" items={role.gets} />
+
+      <section id="apply" className="scroll-mt-24">
+        <h2 className="font-heading text-h2 font-bold text-text-primary">Apply for this role</h2>
+        <p className="mt-2 text-body text-text-secondary">
+          Fill in the form and upload your résumé as a PDF. We read every application.
+        </p>
+        <div className="mt-5">
+          <ApplyForm roleSlug={role.slug} roleTitle={role.title} />
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -30,6 +30,8 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/valorant/hyderabad`, changeFrequency: 'daily', priority: 0.8 },
   { url: `${SITE_URL}/challenge/valorant-5v5-xqz/rules`, changeFrequency: 'weekly', priority: 0.4 },
   { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.3 },
+  { url: `${SITE_URL}/careers`, changeFrequency: 'weekly', priority: 0.4 },
+  { url: `${SITE_URL}/careers/gaming-cafe-outreach-intern`, changeFrequency: 'weekly', priority: 0.4 },
   { url: `${SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.2 },
   { url: `${SITE_URL}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
   { url: `${SITE_URL}/refund-policy`, changeFrequency: 'yearly', priority: 0.2 },

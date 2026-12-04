@@ -407,6 +407,20 @@ class NotificationService:
             logger.error("send_contact_message_error", error=str(e), from_email=from_email)
             return False
 
+    async def send_career_application(self, to_email: str, role: str, name: str, email: str, phone: str, admin_url: str) -> bool:
+        """Tell the founder a new job application arrived. The résumé is opened in the admin, never emailed."""
+        try:
+            html_body = _email_wrapper(f"""
+                <h2 style="margin-top: 0; color: {_BRAND_TEXT_PRIMARY};">New application: {html.escape(role)}</h2>
+                <p><strong>{html.escape(name)}</strong></p>
+                <p>{html.escape(email)} &middot; {html.escape(phone)}</p>
+                <p style="margin-top: 16px;"><a href="{html.escape(admin_url)}">Open the application and résumé in the admin</a></p>
+            """)
+            return await self._send_resend_email(to_email, f"New application: {role} ({name})", html_body, "CAREERS")
+        except Exception as e:
+            logger.error("send_career_application_error", error=str(e))
+            return False
+
     async def send_support_ticket(self, to_email: str, rows: list[tuple[str, str]], admin_url: str) -> bool:
         """Tell the support inbox a new ticket was raised. `rows` are (label, value) pairs."""
         try:

@@ -1,0 +1,176 @@
+'use client';
+
+import { useRef, useState, type FormEvent } from 'react';
+import { CheckCircle2, FileText, Send } from 'lucide-react';
+import { Input, Textarea } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { useBotGuard } from '@/components/auth/BotGuard';
+import { applyForRole, type Level } from '@/lib/api/careers';
+import { CAREERS_EMAIL } from '@/lib/careers';
+
+const MAX_BYTES = 3 * 1024 * 1024;
+
+const LEVELS: { value: Level; label: string }[] = [
+  { value: 'native', label: 'Native / mother tongue' },
+  { value: 'fluent', label: 'Fluent, fully conversational' },
+  { value: 'basic', label: 'Basic' },
+];
+
+const selectCls =
+  'w-full rounded-xl border border-border bg-card font-body text-body text-text-primary h-input px-4 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary';
+
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '');
+    reader.onerror = () => reject(new Error('Could not read the file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle: string }) {
+  const { guardFields, trap } = useBotGuard();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [f, setF] = useState({ name: '', email: '', phone: '', city: '', linkedin: '', why: '' });
+  const [english, setEnglish] = useState<Level>('fluent');
+  const [hindi, setHindi] = useState<Level>('fluent');
+  const [telugu, setTelugu] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState('');
+
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
+
+  function pick(picked: File | null) {
+    setError('');
+    if (!picked) return setFile(null);
+    if (picked.type !== 'application/pdf' && !picked.name.toLowerCase().endsWith('.pdf')) {
+      setFile(null);
+      if (fileRef.current) fileRef.current.value = '';
+      return setError('Please upload your résumé as a PDF.');
+    }
+    if (picked.size > MAX_BYTES) {
+      setFile(null);
+      if (fileRef.current) fileRef.current.value = '';
+      return setError('That PDF is larger than 3 MB. Please upload a smaller file.');
+    }
+    setFile(picked);
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!file) return setError('Please attach your résumé as a PDF.');
+    setError('');
+    setState('sending');
+    try {
+      await applyForRole({
+        roleSlug,
+        name: f.name,
+        email: f.email,
+        phone: f.phone,
+        city: f.city,
+        englishLevel: english,
+        hindiLevel: hindi,
+        knowsTelugu: telugu,
+        linkedinUrl: f.linkedin || undefined,
+        why: f.why,
+        resumeName: file.name,
+        resumeBase64: await toBase64(file),
+        source: new URLSearchParams(window.location.search).get('src') ?? undefined,
+        ...(await guardFields()),
+      });
+      setState('sent');
+    } catch (err) {
+      setState('idle');
+      setError((err as Error)?.message || 'Something went wrong. Please try again.');
+    }
+  }
+
+  if (state === 'sent') {
+    return (
+      <div role="status" className="rounded-2xl border border-border bg-card p-6 text-center">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-success" aria-hidden />
+        <p className="mt-3 font-heading text-h3 font-bold text-text-primary">Application received</p>
+        <p className="mt-1 text-body text-text-secondary">
+          Thanks for applying for {roleTitle}. We will reach out on your email or phone if it is a fit.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+      {trap}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Input label="Full name" required value={f.name} onChange={set('name')} maxLength={120} autoComplete="name" />
+        <Input label="Email" type="email" required value={f.email} onChange={set('email')} autoComplete="email" />
+        <Input label="Phone (WhatsApp)" type="tel" inputMode="tel" required value={f.phone} onChange={set('phone')} maxLength={20} autoComplete="tel" />
+        <Input label="City" required value={f.city} onChange={set('city')} maxLength={80} autoComplete="address-level2" />
+      </div>
+
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-h4 text-text-primary">Your languages</legend>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="lvl-en" className="text-caption font-semibold text-text-secondary">English</label>
+          <select id="lvl-en" className={selectCls} value={english} onChange={(e) => setEnglish(e.target.value as Level)}>
+            {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="lvl-hi" className="text-caption font-semibold text-text-secondary">Hindi</label>
+          <select id="lvl-hi" className={selectCls} value={hindi} onChange={(e) => setHindi(e.target.value as Level)}>
+            {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+          </select>
+        </div>
+        <label className="flex min-h-[44px] items-center gap-3 text-body text-text-primary sm:col-span-2">
+          <input type="checkbox" className="h-5 w-5 accent-primary" checked={telugu} onChange={(e) => setTelugu(e.target.checked)} />
+          I also speak Telugu (a plus)
+        </label>
+        <p className="text-caption text-text-secondary sm:col-span-2">
+          English and Hindi both need to be natural and conversational. Be honest: we will check on a call.
+        </p>
+      </fieldset>
+
+      <Input label="LinkedIn profile (optional)" value={f.linkedin} onChange={set('linkedin')} maxLength={300} placeholder="linkedin.com/in/your-name" />
+
+      <Textarea
+        label="Why are you a good fit?"
+        required
+        minLength={20}
+        maxLength={2000}
+        value={f.why}
+        onChange={set('why')}
+        rows={5}
+        placeholder="Tell us about any calling, sales or customer-facing experience, and why gaming cafés interest you."
+      />
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="resume" className="text-h4 text-text-primary">Résumé (PDF, up to 3 MB)</label>
+        <input
+          id="resume"
+          ref={fileRef}
+          type="file"
+          accept="application/pdf,.pdf"
+          required
+          onChange={(e) => pick(e.target.files?.[0] ?? null)}
+          className="block w-full rounded-xl border border-dashed border-border bg-surface p-3 text-body file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-white"
+        />
+        {file && (
+          <p className="inline-flex items-center gap-1.5 text-caption text-text-secondary">
+            <FileText className="h-4 w-4" aria-hidden /> {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
+          </p>
+        )}
+      </div>
+
+      {error && <p role="alert" className="rounded-xl bg-error/10 px-4 py-3 text-body font-semibold text-error">{error}</p>}
+
+      <Button type="submit" size="lg" disabled={state === 'sending'} className="gap-2">
+        <Send className="h-4 w-4" aria-hidden /> {state === 'sending' ? 'Sending...' : 'Submit application'}
+      </Button>
+      <p className="text-caption text-text-secondary">
+        Having trouble uploading? Email your résumé to{' '}
+        <a href={`mailto:${CAREERS_EMAIL}?subject=${encodeURIComponent(roleTitle)}`} className="font-semibold text-primary hover:underline">{CAREERS_EMAIL}</a>.
+      </p>
+    </form>
+  );
+}

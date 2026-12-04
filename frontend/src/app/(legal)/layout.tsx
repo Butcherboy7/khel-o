@@ -11,6 +11,8 @@ const LEGAL_LINKS = [
   { href: '/cookie-policy', label: 'Cookie Policy' },
   { href: '/refund-policy', label: 'Cancellation & Refunds' },
   { href: '/shipping-policy', label: 'Service Delivery' },
+  { href: '/careers', label: 'Careers' },
+  { href: '/internships', label: 'Internships' },
   { href: '/contact', label: 'Contact Us' },
   { href: '/delete-account', label: 'Delete Account' },
 ];

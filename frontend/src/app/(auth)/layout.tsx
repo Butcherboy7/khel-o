@@ -17,6 +17,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <Link href="/privacy" className="hit-area hover:text-primary transition-colors">Privacy</Link>
         <Link href="/refund-policy" className="hit-area hover:text-primary transition-colors">Refunds</Link>
         <Link href="/shipping-policy" className="hit-area hover:text-primary transition-colors">Service Delivery</Link>
+        <Link href="/careers" className="hit-area hover:text-primary transition-colors">Careers</Link>
+        <Link href="/internships" className="hit-area hover:text-primary transition-colors">Internships</Link>
         <Link href="/contact" className="hit-area hover:text-primary transition-colors">Contact</Link>
       </div>
     </div>

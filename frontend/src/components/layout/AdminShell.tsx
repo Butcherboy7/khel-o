@@ -40,6 +40,7 @@ import {
   Inbox,
   Phone,
   UserPlus,
+  Briefcase,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { enablePush, resolvePushState, resyncPushSubscription, type PushState } from '@/lib/alerts/subscribe';
@@ -107,6 +108,7 @@ const adminNavGroups: NavGroup[] = [
       { label: 'GTA 6 list', href: '/admin/launch-list', icon: Rocket },
       { label: 'GTA 6 requests', href: '/admin/gta6-requests', icon: Rocket },
       { label: 'Café suggestions', href: '/admin/cafe-suggestions', icon: Store },
+      { label: 'Careers', href: '/admin/careers', icon: Briefcase },
       { label: 'Community', href: '/admin/community', icon: Users },
       { label: 'Emails', href: '/admin/community-email', icon: Megaphone },
       { label: 'Instagram', href: '/admin/instagram', icon: Clapperboard },

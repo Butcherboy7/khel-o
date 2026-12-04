@@ -91,3 +91,5 @@ __all__ = [
 ]
 
 from app.models.acquisition import AcquisitionRecord, AcquisitionTask  # noqa: E402,F401
+
+from app.models.job_application import JobApplication  # noqa: E402,F401

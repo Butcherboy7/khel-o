@@ -25,6 +25,7 @@ from app.api.v1.analytics import router as analytics_router
 from app.api.v1.contact import router as contact_router
 from app.api.v1.locations import router as locations_router
 from app.api.v1.owner_intros import router as owner_intros_router
+from app.api.v1.careers import public_router as careers_router, admin_router as admin_careers_router
 from app.api.v1.cafe_suggestions import public_router as cafe_suggestions_router, admin_router as admin_cafe_suggestions_router
 from app.api.v1.gta6_requests import router as gta6_requests_router, admin_router as admin_gta6_requests_router
 from app.api.v1.lead_requests import router as lead_requests_router, admin_router as admin_lead_desk_router
@@ -72,6 +73,8 @@ api_router.include_router(admin_gta6_requests_router)
 api_router.include_router(lead_requests_router)
 api_router.include_router(admin_lead_desk_router)
 api_router.include_router(acquisition_router)
+api_router.include_router(careers_router)
+api_router.include_router(admin_careers_router)
 api_router.include_router(admin_acquisition_router)
 api_router.include_router(admin_inbox_router)
 api_router.include_router(admin_launch_list_router)
