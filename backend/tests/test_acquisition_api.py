@@ -271,8 +271,13 @@ async def test_today_next_and_tasks(db_session, async_client):
     await async_client.post(f"{A}/cafes/{first}/calls", json={"kind": "no_answer"}, headers=H(intern))
     t = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]
     assert t["stats"]["calls"] == 1 and t["stats"]["spoke"] == 0
-    mk = await async_client.post(f"{A}/tasks", json={"cafeId": first, "kind": "callback", "dueAt": "2020-01-01"}, headers=H(intern))
+    soon = (datetime.now(IST) + timedelta(hours=2)).isoformat()
+    mk = await async_client.post(f"{A}/tasks", json={"cafeId": first, "kind": "callback", "dueAt": soon}, headers=H(intern))
     assert mk.status_code == 201
+    from app.models.acquisition import AcquisitionTask          # a follow-up that went overdue
+    task = await db_session.get(AcquisitionTask, uuid.UUID(mk.json()["data"]["id"]))
+    task.due_at = datetime(2020, 1, 1, tzinfo=IST)
+    await db_session.commit()
     tl = (await async_client.get(f"{A}/tasks", headers=H(intern))).json()["data"]
     assert tl["overdueCount"] == 1 and tl["groups"]["overdue"][0]["cafeName"]
     done = await async_client.patch(f"{A}/tasks/{mk.json()['data']['id']}", json={"status": "done"}, headers=H(intern))
@@ -399,3 +404,85 @@ async def test_assign_rejects_bad_ids_and_inactive_interns(async_client, db_sess
     await async_client.patch(f"{ADM}/interns/{intern.id}", json={"isActive": False}, headers=H(admin))
     off = await async_client.post(f"{ADM}/assign", json={"cafeIds": [str(cafes[0].id)], "internId": str(intern.id)}, headers=H(admin))
     assert off.status_code == 422
+
+
+# ---- intern role-play pass (2026-12-04) ----------------------------------------------------------------------
+def test_indian_numbers_in_every_shape():
+    from app.schemas.acquisition import india_phone
+    for raw in ("98765 43210", "098765 43210", "+91 98765-43210", "0091 9876543210", "919876543210"):
+        assert india_phone(raw) == "+919876543210", raw
+    assert india_phone("040 2345 6789") == "+914023456789"          # Hyderabad landline with STD code
+    assert india_phone("0000000000") is None                        # the "no number yet" placeholder
+    for bad in ("call owner", "12345", "98765"):
+        try:
+            india_phone(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+
+
+def test_instagram_links_become_handles_and_bad_links_are_refused():
+    from app.schemas.acquisition import clean_url, ig_handle
+    assert ig_handle("https://www.instagram.com/Level7.Gaming/?igsh=xyz") == "level7.gaming"
+    assert ig_handle(" @Level7.Gaming ") == "level7.gaming"
+    assert clean_url("level7.in") == "https://level7.in"
+    for bad in ("level7", "not a link"):
+        try:
+            clean_url(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+
+
+async def test_add_cafe_takes_a_zero_prefixed_number_and_an_instagram_link(async_client, db_session):
+    _a, intern, _o, _c = await _setup(db_session, async_client)
+    r = await async_client.post(f"{A}/cafes", json={"name": "Respawn Lounge", "area": "Ameerpet", "city": "Hyderabad", "phone": "098480 11223",
+                                                   "instagram": "https://instagram.com/respawn.hyd/?igsh=1"}, headers=H(intern))
+    assert r.status_code == 201, r.text
+
+
+async def test_maps_box_only_takes_google_maps_and_owner_email_is_checked(async_client, db_session):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    ver = (await _ws(async_client, c, intern))["record"]["draftVersion"]
+    r = await _save(async_client, c, intern, ver, {"profile": {"googleMapsUrl": "https://youtube.com/watch?v=1"}})
+    assert r.status_code == 422 and "Google Maps" in r.json()["error"]["message"]
+    r = await async_client.patch(f"{A}/cafes/{c.id}/internal", json={"research": {"onboarding": {"ownerEmail": "ravi.gmail"}}}, headers=H(intern))
+    assert r.status_code == 422
+
+
+async def test_a_new_number_after_wrong_number_clears_the_flag(async_client, db_session):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "wrong_number"}, headers=H(intern))
+    ver = (await _ws(async_client, c, intern))["record"]["draftVersion"]
+    r = await _save(async_client, c, intern, ver, {"profile": {"phone": "90000 11111"}})
+    assert r.status_code == 200
+    phone = next(x for x in r.json()["data"]["readiness"]["levels"]["basic"]["checks"] if x["key"] == "phone")
+    assert phone["ok"]
+
+
+async def test_renamed_cafe_shows_and_searches_by_its_new_name(async_client, db_session):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    ver = (await _ws(async_client, c, intern))["record"]["draftVersion"]
+    await _save(async_client, c, intern, ver, {"profile": {"name": "Respawn Esports"}})
+    items = (await async_client.get(f"{A}/cafes?q=respawn", headers=H(intern))).json()["data"]["items"]
+    assert [i["name"] for i in items] == ["Respawn Esports"]
+
+
+async def test_follow_up_cannot_move_into_the_past(async_client, db_session):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    soon = (datetime.now(IST) + timedelta(days=1)).isoformat()
+    t = (await async_client.post(f"{A}/tasks", json={"cafeId": str(c.id), "kind": "callback", "dueAt": soon}, headers=H(intern))).json()["data"]
+    past = (datetime.now(IST) - timedelta(days=2)).isoformat()
+    r = await async_client.patch(f"{A}/tasks/{t['id']}", json={"dueAt": past}, headers=H(intern))
+    assert r.status_code == 422
+
+
+async def test_today_lists_what_the_founder_sent_back(async_client, db_session):
+    admin, intern, _o, (c,) = await _setup(db_session, async_client)
+    await _ready_cafe(db_session, async_client, intern, c)
+    assert (await async_client.post(f"{A}/cafes/{c.id}/submit", headers=H(intern))).status_code == 200
+    r = await async_client.post(f"{ADM}/cafes/{c.id}/request-changes", json={"notes": [{"field": "pricing", "message": "Add the weekend price"}]}, headers=H(admin, True))
+    assert r.status_code == 200
+    today = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]
+    assert today["changesRequested"][0]["id"] == str(c.id)
+    assert today["changesRequested"][0]["notes"] == ["Add the weekend price"]

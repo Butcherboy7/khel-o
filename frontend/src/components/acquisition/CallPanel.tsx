@@ -10,7 +10,7 @@ import { CallScript } from './CallScript';
 import type { CallBody } from '@/lib/api/acquisition';
 
 interface P {
-  phone: string | null | undefined; lastContactedAt: string | null; ownerName: string | null; disabled?: boolean;
+  phone: string | null | undefined; whatsapp?: string | null; lastContactedAt: string | null; ownerName: string | null; disabled?: boolean;
   onLog: (b: CallBody, message: string) => Promise<boolean>; busy: boolean;
   script?: { cafe: string; city: string; me: string; votes: number; open: boolean };
 }
@@ -27,7 +27,7 @@ export function waNumber(phone: string): string {
 }
 const local = (d: Date) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, busy, script }: P) {
+export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disabled, onLog, busy, script }: P) {
   const [mode, setMode] = useState<null | 'callback' | 'owner' | 'staff' | 'note' | 'no' | 'maybe'>(null);
   const [when, setWhen] = useState(local(evening()));
   const [note, setNote] = useState('');
@@ -43,7 +43,9 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
   const quick = (kind: string, label: string, tone = '') => (
     <button type="button" key={kind} disabled={disabled || busy} onClick={() => fire({ kind }, label)} className={cn(btnSoft, 'h-12 justify-start', tone)}>{label}</button>
   );
-  const wa = phone ? `https://wa.me/${waNumber(phone)}` : null;
+  // The café's WhatsApp number if they gave one, else the phone (landlines can't take WhatsApp, but it costs nothing to try).
+  const waTo = whatsapp || phone;
+  const wa = waTo ? `https://wa.me/${waNumber(waTo)}` : null;
 
   return (
     <section className="rounded-2xl border-2 border-primary/30 bg-card p-4" aria-label="Call this café" id="sec-call">

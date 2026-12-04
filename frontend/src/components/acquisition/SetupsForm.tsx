@@ -19,7 +19,7 @@ function Num({ value, onChange, min = 0, max = 100000, label, disabled, placehol
   return <input aria-label={label} inputMode="numeric" className={cn(inputCls, pad && 'pl-7')} disabled={disabled} placeholder={placeholder}
     value={text ?? (value ? String(value) : value === 0 && min === 0 ? '0' : '')}
     onChange={(e) => {
-      const t = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+      const t = e.target.value.split('.')[0].replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, ''); // whole rupees: 80.50 -> 80
       const n = t === '' ? null : Math.min(max, Number(t));
       setText(n === null ? '' : String(n));
       if (n !== null && n >= min) onChange(n);
@@ -46,12 +46,20 @@ const PACKAGE_MINUTES = Array.from({ length: 22 }, (_, i) => 90 + i * 30);
 const hrs = (m: number) => `${m / 60} hr`;
 
 function PriceRow({ price, units, onChange, disabled }: { price: Price; units: PriceUnit[]; onChange: (p: Price) => void; disabled?: boolean }) {
+  // Keep exactly what is typed ("80.5") while typing; save whole rupees (80). On leaving the box it shows the saved number.
+  const [text, setText] = useState<string | null>(null);
   return (
     <div className="space-y-2" data-tour="price">
       <div className="grid grid-cols-[110px_1fr] gap-2">
         <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span>
-          <input aria-label="Price" data-check={price.amount ? undefined : 'prices'} inputMode="numeric" className={cn(inputCls, 'pl-7')} disabled={disabled} value={price.amount ?? ''} placeholder="80"
-            onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); onChange({ ...price, amount: t === '' ? null : Math.min(100000, Number(t)) }); }} /></div>
+          <input aria-label="Price" data-check={price.amount ? undefined : 'prices'} inputMode="decimal" className={cn(inputCls, 'pl-7')} disabled={disabled} value={text ?? (price.amount ?? '')} placeholder="80"
+            onBlur={() => setText(null)}
+            onChange={(e) => {
+              const raw = e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+              setText(raw);
+              const whole = raw.split('.')[0].replace(/^0+(?=\d)/, '');
+              onChange({ ...price, amount: whole === '' ? null : Math.min(100000, Number(whole)) });
+            }} /></div>
         <select aria-label="Price unit" className={inputCls} disabled={disabled} value={price.unit ?? ''} onChange={(e) => onChange({ ...price, unit: (e.target.value || null) as PriceUnit | null })}>
           <option value="">Per what?</option>
           {units.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}

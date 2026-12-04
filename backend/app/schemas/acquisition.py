@@ -25,6 +25,48 @@ class Camel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
 
 
+PHONE_HELP = "Type the full number, like 98765 43210 or 040 2345 6789."
+
+
+def india_phone(raw: Optional[str]) -> Optional[str]:
+    """Any way an Indian number gets written -> +91XXXXXXXXXX. Mobiles and landlines (with STD code) both work."""
+    if raw is None or not str(raw).strip():
+        return None
+    v = str(raw).strip()
+    if re.search(r"[A-Za-z]", v):
+        raise ValueError(PHONE_HELP)
+    d = re.sub(r"\D", "", v)
+    if not d.strip("0"):
+        return None             # the "0000000000" placeholder means "no number yet"
+    if d.startswith("00"):
+        d = d[2:]
+    if len(d) == 13 and d.startswith("091"):
+        d = d[1:]
+    if len(d) == 12 and d.startswith("91") and d[2] != "0":
+        return "+" + d
+    if len(d) == 11 and d.startswith("0") and d[1] != "0":
+        return "+91" + d[1:]
+    if len(d) == 10 and d[0] != "0":
+        return "+91" + d
+    if v.startswith("+") and 10 <= len(d) <= 15 and not d.startswith("91"):
+        return "+" + d          # a foreign number, kept as typed
+    raise ValueError(PHONE_HELP)
+
+
+def ig_handle(v: Optional[str]) -> Optional[str]:
+    """'@Abc.Gaming', 'instagram.com/abc.gaming/?igsh=..' or a full link -> 'abc.gaming'."""
+    if v is None:
+        return None
+    v = v.strip()
+    m = re.search(r"instagram\.com/([A-Za-z0-9._]+)", v, re.I)
+    if m:
+        v = m.group(1)
+    v = v.lstrip("@").strip().rstrip("/").lower()
+    if v and not _IG_RE.match(v):
+        raise ValueError("That Instagram handle doesn't look right. Type only the name after @, like abc.gaming.")
+    return v or None
+
+
 def clean_url(v: Optional[str]) -> Optional[str]:
     if v is None:
         return None
@@ -33,6 +75,9 @@ def clean_url(v: Optional[str]) -> Optional[str]:
         return None
     if not re.match(r"^https?://", v, re.I):
         v = "https://" + v
+    host = re.sub(r"^https?://", "", v, flags=re.I).split("/")[0]
+    if "." not in host or " " in host:
+        raise ValueError("That link doesn't look right. Copy it from the address bar.")
     return v[:500]
 
 
@@ -121,18 +166,30 @@ class ProfileDraft(Camel):
     def _url(cls, v):
         return clean_url(v)
 
+    @field_validator("google_maps_url")
+    @classmethod
+    def _maps(cls, v):
+        if v and not any(h in v.lower() for h in _MAPS_HOSTS):
+            raise ValueError("That isn't a Google Maps link. On Google Maps: open the café, tap Share, then Copy link.")
+        return v
+
+    @field_validator("phone", "alt_phone", "whatsapp")
+    @classmethod
+    def _phones(cls, v):
+        return india_phone(v)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v):
+        v = (v or "").strip()
+        if v and not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", v):
+            raise ValueError("That email doesn't look right.")
+        return v or None
+
     @field_validator("instagram")
     @classmethod
     def _ig(cls, v):
-        if v is None:
-            return None
-        v = v.strip().lstrip("@")
-        m = re.search(r"instagram\.com/([A-Za-z0-9._]+)", v)
-        if m:
-            v = m.group(1)
-        if v and not _IG_RE.match(v):
-            raise ValueError("That Instagram handle doesn't look right")
-        return v or None
+        return ig_handle(v)
 
 
 class OwnerConfirmed(Camel):

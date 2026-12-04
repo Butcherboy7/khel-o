@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Phone } from 'lucide-react';
+import { ArrowRight, MessageSquareWarning, Phone } from 'lucide-react';
 import { getToday } from '@/lib/api/acquisition';
 import { Skeleton, StageBadge, btnPrimary, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
@@ -23,6 +23,8 @@ export default function InternToday() {
   const t = q.data;
   const first = (user?.fullName ?? '').split(' ')[0];
   useFirstVisitGuide('welcome', !!t);
+  const fixes = t?.changesRequested ?? [];
+  const cont = (t?.continue ?? []).filter((c) => !fixes.some((f) => f.id === c.id));
 
   if (q.isError) return <p className="rounded-2xl border border-error/30 bg-error/5 p-4 text-body text-error">We couldn’t load your day. <button className="underline" onClick={() => q.refetch()}>Try again</button></p>;
   if (!t) return <div className="space-y-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-40" /><Skeleton className="h-24" /></div>;
@@ -37,13 +39,41 @@ export default function InternToday() {
         <HelpTip id="welcome" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <div className="space-y-6">
+      {fixes.length > 0 && (
+        <section aria-label="Your founder asked for changes" className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <MessageSquareWarning className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-700" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-h3 text-text-primary">{fixes.length === 1 ? 'Your founder asked for a change' : `Your founder asked for changes on ${fixes.length} cafés`}</h2>
+              <p className="text-body text-text-secondary">Do these first. Open the café, fix each point, then tap “Resubmit for review”.</p>
+            </div>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {fixes.map((c) => (
+              <li key={c.id}>
+                <Link href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-200 bg-card p-3 hover:bg-surface">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body font-semibold text-text-primary">{c.name}</p>
+                    {c.notes.map((n, k) => <p key={k} className="line-clamp-2 text-caption text-text-secondary">“{n}”</p>)}
+                    {c.noteCount > c.notes.length && <p className="text-caption text-text-secondary">and {c.noteCount - c.notes.length} more</p>}
+                  </div>
+                  <span className="flex-shrink-0 text-caption font-semibold text-primary">Fix</span>
+                  <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* grid-cols-1 + min-w-0: a long café name must truncate, never widen the page on a phone. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6">
           <section className="rounded-2xl border-2 border-primary/40 bg-primary/5 p-5" aria-label="Next café to call" data-tour="next">
             {t.next ? (
               <>
-                <h2 className="text-h2 text-text-primary">Call {t.next.name}</h2>
-                <p className="text-body text-text-secondary">{[t.next.area, t.next.city].filter(Boolean).join(', ')}</p>
+                <h2 className="break-words text-h2 text-text-primary">Call {t.next.name}</h2>
+                <p className="truncate text-body text-text-secondary">{[t.next.area, t.next.city].filter(Boolean).join(', ')}</p>
                 <p className="mt-2 text-body text-text-primary">{t.next.why}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Link href={`/intern/cafes/${t.next.id}`} className={`${btnPrimary} w-full sm:w-auto`} data-testid="next-cafe"><Phone className="h-4 w-4" /> Open and call</Link>
@@ -70,15 +100,15 @@ export default function InternToday() {
             </section>
           )}
 
-          {t.continue.length > 0 && (
+          {cont.length > 0 && (
             <section aria-label="Continue where you left off">
               <h2 className="mb-2 text-h3 text-text-primary">Continue where you left off</h2>
               <div className="space-y-2">
-                {t.continue.map((c) => (
-                  <Link key={c.id} href={`/intern/cafes/${c.id}`} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:bg-surface">
+                {cont.map((c) => (
+                  <Link key={c.id} href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 hover:bg-surface">
                     <div className="min-w-0 flex-1"><p className="truncate text-body font-semibold text-text-primary">{c.name}</p><p className="truncate text-caption text-text-secondary">{c.area}</p></div>
                     <StageBadge stage={c.stage} label={c.stageLabel} />
-                    <ArrowRight className="h-4 w-4 text-text-secondary" aria-hidden />
+                    <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
                   </Link>
                 ))}
               </div>
@@ -86,7 +116,7 @@ export default function InternToday() {
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section aria-label="Today so far" data-tour="stats">
             <h2 className="mb-2 text-h3 text-text-primary">Today so far</h2>
             <div className="grid grid-cols-2 gap-3">

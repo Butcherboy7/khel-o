@@ -367,6 +367,12 @@ def _plain_error(err: dict) -> str:
     return f"{where}: {msg}" if where else msg
 
 
+def display(cafe: Cafe, rec: Optional[AcquisitionRecord]) -> tuple[str, Optional[str]]:
+    """Name and area as the intern last typed them (the draft), falling back to what is live."""
+    prof = ((rec.draft if rec else None) or {}).get("profile") or {}
+    return (prof.get("name") or cafe.name), (prof.get("area") or cafe.address_line2)
+
+
 def merge_draft(current: dict, patch: dict) -> dict:
     """Section-level merge: `profile` merges key by key; every other section is replaced whole."""
     out = copy.deepcopy(current or {})
@@ -434,8 +440,13 @@ async def save_draft(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user:
         raise ForbiddenException(message=why or "This café can't be edited.", error_code="READ_ONLY")
     if version != rec.draft_version:
         raise DraftConflict(rec.draft or {}, rec.draft_version)
+    old_phone = ((rec.draft or {}).get("profile") or {}).get("phone") or cafe.phone_number
     new_draft = merge_draft(rec.draft or {}, patch)
     _check_photo_urls(cafe, new_draft)
+    # A new number after "Wrong number": it isn't known to be wrong any more.
+    new_phone = (new_draft.get("profile") or {}).get("phone")
+    if new_phone and new_phone != old_phone and (rec.research or {}).get("phoneVerified") is False:
+        rec.research = {**(rec.research or {}), "phoneVerified": None}
     _log_media(rec, cafe, new_draft, user)
     rec.draft = new_draft
     rec.draft_version += 1
