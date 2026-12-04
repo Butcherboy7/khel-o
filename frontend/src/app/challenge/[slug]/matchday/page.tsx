@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Clock, MapPin, Smartphone, TriangleAlert } from 'lucide-react';
+import { Clock, MapPin, ShieldAlert, Smartphone, TriangleAlert } from 'lucide-react';
 import { teamChallengeConfig } from '@/challenges';
 import { fightFont } from '@/components/challenge/ChallengeHero';
 
@@ -26,6 +26,7 @@ export default async function MatchDayPage({ params }: PageProps) {
   if (!cfg) notFound();
   const format = cfg.rules.find((g) => g.group === 'Match format')?.items ?? [];
   const during = cfg.rules.find((g) => g.group === 'During the game')?.items ?? [];
+  const conduct = cfg.rules.find((g) => g.group === 'Conduct at the cafe')?.items ?? [];
   const card = 'rounded-2xl border border-[#2A2530] bg-[#141017] p-4';
   return (
     <div className="min-h-screen bg-[#0A0809] text-[#F4F1EC]">
@@ -44,6 +45,13 @@ export default async function MatchDayPage({ params }: PageProps) {
           </p>
         </section>
 
+        <section className="rounded-2xl border border-[#D0463C]/60 bg-[#2A1214] p-4" aria-label="House rules">
+          <p className="flex items-center gap-2 text-[18px] font-bold text-[#FFB4AC]"><ShieldAlert className="h-5 w-5" aria-hidden /> House rules: break them and you are out</p>
+          <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15.5px] leading-snug text-[#F4D9D5]">
+            {conduct.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+        </section>
+
         <section className={card} aria-label="Venue">
           <p className="flex items-center gap-2 text-[18px] font-bold"><MapPin className="h-5 w-5 text-[#E8675D]" aria-hidden /> Where</p>
           <p className="mt-2 text-[17px] font-semibold">{cfg.venue.name}</p>
@@ -60,6 +68,7 @@ export default async function MatchDayPage({ params }: PageProps) {
           <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15.5px] leading-snug text-[#DCD7E0]">
             <li>Your phone, charged. Show your check-in QR from <b>My entry</b> at the desk.</li>
             <li>Your own Riot account (Riot ID and password). Riot may send a login code to your email, so keep your phone with you.</li>
+            <li>Be at the cafe ready to play. You get a wristband at check-in. Wear it all day.</li>
             <li>Nothing else. We provide the gaming PCs, mouse, keyboard and headset. Do not bring a PC or laptop.</li>
           </ul>
           <Link href={`/challenge/${cfg.slug}/me`} className="mt-3 flex min-h-[48px] items-center justify-center rounded-xl border border-white/25 text-[15px] font-semibold hover:bg-white/10">Open My entry (QR and match time)</Link>
