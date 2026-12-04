@@ -35,7 +35,7 @@ from app.services import community_mailer as cm
 
 logger = structlog.get_logger()
 IST = timezone(timedelta(hours=5, minutes=30))
-KINDS = ("format", "friend", "unfinished", "done")
+KINDS = ("format", "friend", "unfinished", "done", "bracket")
 _GAP = 0.08
 _NO_EMAIL = ("example.com", "example", "test", "invalid")
 
@@ -44,6 +44,7 @@ SUBJECTS = {
     "friend": "Bring a friend to XQZ on 5 Dec",
     "unfinished": "Did something go wrong with your sign-up?",
     "done": "Registrations are done: your bracket drops Friday at 4 PM",
+    "bracket": "The bracket is live: your match time for Saturday at XQZ",
 }
 
 
@@ -55,6 +56,9 @@ class Target:
     captain: bool = False
     has_sub: bool = True
     stage: str = "tap"  # unfinished only: pay | details | tap
+    team: Optional[str] = None  # bracket only: the player's team
+    mine: Optional[str] = None  # bracket only: the player's own match line
+    schedule: Optional[list] = None  # bracket only: every match, in playing order
 
 
 def _base() -> str:
@@ -102,6 +106,22 @@ def _lines(kind: str, t: Target, ch_slug: str = "valorant-5v5-xqz") -> list[str]
             "Two things to do now:", *extra,
             f"Everything is also on your entry page: {me}",
             "Any question, reply to this email or message me on WhatsApp at +91 81421 28389. See you at XQZ.",
+            *sign, stop,
+        ]
+    if kind == "bracket":
+        bracket = _utm(f"/challenge/{ch_slug}/bracket", kind)
+        return [
+            f"Hi {name},",
+            "The bracket for the KHEL-O Valorant 5v5 Challenge at XQZ Gaming Cafe is live. Here it is, with every match time.",
+            *([f"Your team: {t.team}."] if t.team else []),
+            *([t.mine] if t.mine else []),
+            "All matches (Saturday 5 Dec):",
+            *[f"- {x}" for x in (t.schedule or [])],
+            f"Open the live bracket on your phone (turn it sideways or zoom in to see the whole thing): {bracket}",
+            f"Your own page, with your check-in QR: {me}",
+            "Be at XQZ Gachibowli by 11:00 AM and show your QR at the desk. A team that is not seated 5 minutes after its match time loses the match. Times can move a little on the day, and the bracket page always shows the latest.",
+            "Join the KHEL-O community on WhatsApp for live updates and special discounts: https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps",
+            "Any question, reply to this email or message me on WhatsApp at +91 81421 28389.",
             *sign, stop,
         ]
     if kind == "done":
@@ -183,11 +203,63 @@ async def _already(db: AsyncSession, kind: str) -> set:
         Notification.dedupe_key.like(f"valorant-seq:{kind}:%")))).scalars().all())
 
 
+def _clock(dt: Optional[datetime]) -> str:
+    if dt is None:
+        return "time to be announced"
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(IST).strftime("%I:%M %p").lstrip("0")
+
+
+async def _bracket_info(db: AsyncSession, ch: Challenge):
+    """Every match as a line, plus each team's own line ("Your first match is M3 ..."). Numbers follow playing order, byes get none."""
+    from app.services import challenge_day as day
+    rows = [m for m in await day.matches(db, ch.id) if not m.is_third_place]
+    total = teams.rounds_of(rows)
+    names = {e.id: e.name for e in await teams.team_entries(db, ch.id)}
+    rows.sort(key=lambda m: (m.round, m.position))
+    no, n = {}, 0
+    for m in rows:
+        if not m.bye:
+            n += 1
+            no[(m.round, m.position)] = n
+    rname = lambda r: "Final" if r == total - 1 else "Semi-final" if r == total - 2 else "Quarter-final" if r == total - 3 else f"Round {r + 1}"
+
+    def side(m, which):
+        eid = m.entry_a_id if which == "a" else m.entry_b_id
+        if eid is not None:
+            return names.get(eid, "TBD")
+        return f"winner of M{no[(m.round - 1, m.position * 2 + (0 if which == 'a' else 1))]}" if m.round > 0 and (m.round - 1, m.position * 2 + (0 if which == "a" else 1)) in no else "TBD"
+
+    sched, first = [], {}
+    for m in rows:
+        if m.bye:
+            continue
+        sched.append(f"M{no[(m.round, m.position)]} · {_clock(m.starts_at)}{' · Lobby ' + m.lobby if m.lobby else ''} · {rname(m.round)}: {side(m, 'a')} vs {side(m, 'b')}")
+        for eid in (m.entry_a_id, m.entry_b_id):
+            if eid is not None and eid not in first:
+                first[eid] = m
+    mine = {}
+    for eid, m in first.items():
+        k = no[(m.round, m.position)]
+        opp = side(m, "b") if m.entry_a_id == eid else side(m, "a")
+        if m.round == 0:
+            mine[eid] = f"Your first match is M{k} at {_clock(m.starts_at)}{', Lobby ' + m.lobby if m.lobby else ''}, against {opp}."
+        else:
+            mine[eid] = f"You have a bye in the first round. Your first match is M{k} at {_clock(m.starts_at)}{', Lobby ' + m.lobby if m.lobby else ''}, against {opp}."
+    return sched, mine, names
+
+
 async def audience(db: AsyncSession, ch: Challenge, kind: str) -> list[Target]:
     """Who would get this letter now. Skips anyone who already got it."""
     done = await _already(db, kind)
     out: list[Target] = []
-    if kind in ("format", "friend", "done"):
+    sched: list = []
+    mine_by: dict = {}
+    names: dict = {}
+    if kind == "bracket":
+        sched, mine_by, names = await _bracket_info(db, ch)
+    if kind in ("format", "friend", "done", "bracket"):
         entries = {e.id: e for e in await teams.team_entries(db, ch.id) if e.status == "confirmed"}
         everyone = await teams.players(db, ch.id)
         subs_in = {p.entry_id for p in everyone if p.role == "sub" and p.status == "active"}
@@ -200,7 +272,8 @@ async def audience(db: AsyncSession, ch: Challenge, kind: str) -> list[Target]:
                 continue
             seen.add(p.user_id)
             out.append(Target(u.id, (u.email or "").strip().lower(), (u.full_name or "").split()[0] if u.full_name else None,
-                              captain=(p.role == "captain"), has_sub=(p.entry_id in subs_in)))
+                              captain=(p.role == "captain"), has_sub=(p.entry_id in subs_in),
+                              team=names.get(p.entry_id), mine=mine_by.get(p.entry_id), schedule=sched))
         # Solo players not yet on a team still get the format letter: they are registered.
         for p in everyone:
             if p.status == "active" and p.user_id is not None and p.entry_id is None and p.user_id not in done and p.user_id not in seen:
@@ -247,7 +320,8 @@ async def send_all(db: AsyncSession, ch: Challenge, kind: str, *, limit: Optiona
             async with db.begin_nested():  # recorded first: a second run can never send it twice
                 db.add(Notification(
                     user_id=t.user_id, title=SUBJECTS[kind][:200],
-                    message=("Registrations are done. Your bracket drops Friday, 4 Dec at 4 PM." if kind == "done" else
+                    message=("The bracket is live. Open it to see your match time." if kind == "bracket" else
+                             "Registrations are done. Your bracket drops Friday, 4 Dec at 4 PM." if kind == "done" else
                              "Your Valorant 5v5 entry: how the day works." if kind == "format" else
                              "Bring a friend to XQZ on 5 Dec." if kind == "friend" else "Need help finishing your sign-up?"),
                     notification_type=NotificationType.SYSTEM, link=f"/challenge/{ch.slug}/me" if kind != "unfinished" else f"/challenge/{ch.slug}",

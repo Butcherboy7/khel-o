@@ -37,6 +37,10 @@ async def main() -> None:
             to = os.environ.get("TO")
             if not to:
                 raise SystemExit("TO=<address> is required")
+            if kind == "bracket" and aud:  # a real player's version (team, own match time), sent to TO only
+                import dataclasses
+                print("test sent:", await vs._send(dataclasses.replace(aud[0], email=to), kind, test=True))
+                return
             print("test sent:", await vs.send_test(kind, to))
             return
         if mode == "approve":
