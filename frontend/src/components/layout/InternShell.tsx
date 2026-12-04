@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { getToday } from '@/lib/api/acquisition';
-import { InternTour } from '@/components/acquisition/InternTour';
+import { GuideHost } from '@/components/acquisition/Guide';
 
 const NAV: { label: string; href: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
   { label: 'Today', href: '/intern', icon: Home, match: (p) => p === '/intern' },
@@ -31,7 +31,7 @@ export function InternShell({ children }: { children: ReactNode }) {
           <p className="font-heading text-h2">KHEL-O</p>
           <p className="text-caption text-text-secondary">Intern desk</p>
         </div>
-        <nav className="flex-1 space-y-1 px-3" aria-label="Intern sections">
+        <nav className="flex-1 space-y-1 px-3" aria-label="Intern sections" data-tour="nav">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-current={n.match(pathname) ? 'page' : undefined}
               className={cn('flex h-11 items-center gap-3 rounded-xl px-3 text-body font-semibold', n.match(pathname) ? 'bg-primary/10 text-primary' : 'text-text-secondary hover:bg-surface')}>
@@ -59,7 +59,7 @@ export function InternShell({ children }: { children: ReactNode }) {
         <main id="intern-main" className="mx-auto w-full max-w-[1320px] px-4 py-5 lg:px-8 lg:py-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Intern sections">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Intern sections" data-tour="nav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} aria-current={n.match(pathname) ? 'page' : undefined}
             className={cn('relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', n.match(pathname) ? 'text-primary' : 'text-text-secondary')}>
@@ -69,7 +69,7 @@ export function InternShell({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-      <InternTour />
+      <GuideHost />
     </div>
   );
 }

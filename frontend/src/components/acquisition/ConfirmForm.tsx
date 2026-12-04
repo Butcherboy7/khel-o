@@ -15,7 +15,7 @@ export function ConfirmForm({ eff, canEdit, update, status }: P) {
     <Field label={label}><input className={inputCls} disabled={!canEdit} value={(x[k] as string) ?? ''} placeholder={ph} onChange={(e) => set({ [k]: e.target.value })} /></Field>
   );
   return (
-    <Section id="sec-confirm" title="D · Extra pricing and owner confirmation" hint="Anything else about prices, and what the owner has confirmed" status={status} defaultOpen={false}>
+    <Section id="sec-confirm" title="Special prices and owner OK" hint="Optional: weekend prices, memberships, what the owner confirmed" status={status} defaultOpen={false} help="confirm">
       <div className="grid gap-4 sm:grid-cols-2">
         {T('weekend', 'Weekend pricing', 'e.g. ₹20 more on Sat–Sun')}
         {T('peak', 'Peak hours', 'e.g. 6–10 pm')}

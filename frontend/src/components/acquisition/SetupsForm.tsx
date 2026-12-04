@@ -47,7 +47,7 @@ const hrs = (m: number) => `${m / 60} hr`;
 
 function PriceRow({ price, units, onChange, disabled }: { price: Price; units: PriceUnit[]; onChange: (p: Price) => void; disabled?: boolean }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-tour="price">
       <div className="grid grid-cols-[110px_1fr] gap-2">
         <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span>
           <input aria-label="Price" data-check={price.amount ? undefined : 'prices'} inputMode="numeric" className={cn(inputCls, 'pl-7')} disabled={disabled} value={price.amount ?? ''} placeholder="80"
@@ -64,7 +64,7 @@ function PriceRow({ price, units, onChange, disabled }: { price: Price; units: P
 
 function Packages({ items, onChange, disabled }: { items: Package[]; onChange: (p: Package[]) => void; disabled?: boolean }) {
   return (
-    <div>
+    <div data-tour="packages">
       <p className="mb-1 text-caption font-semibold text-text-primary">Longer-session prices (optional)</p>
       {items.map((p, i) => (
         <div key={i} className="mb-2 grid grid-cols-[1fr_1fr_40px] gap-2">
@@ -179,7 +179,7 @@ export function SetupsForm({ eff, canEdit, update, status }: P) {
   const activities = (tax?.activities ?? []).filter((a) => a.key !== 'pc-gaming' && a.key !== 'console' && a.category !== 'gaming');
 
   return (
-    <Section id="sec-setups" title="B · What they have, and prices" hint="Every kind of setup or activity, how many, and what it costs" status={status}>
+    <Section id="sec-setups" title="What they have, and prices" hint="PCs, consoles, pool… how many, and the price" status={status} help="setups">
       <p className="mb-3 text-caption font-semibold text-text-primary">Gaming setups</p>
       <div className="space-y-3">
         {eff.setups.map((s, i) => <SetupCard key={s.key} s={s} disabled={!canEdit} onChange={(n) => setSetups(eff.setups.map((x, j) => (j === i ? n : x)))} onRemove={() => setSetups(eff.setups.filter((_, j) => j !== i))} />)}

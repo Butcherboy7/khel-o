@@ -22,6 +22,7 @@ import { ConfirmForm } from './ConfirmForm';
 import { InternalForm } from './InternalForm';
 import { Checklist, History, PreviewCard } from './SidePanel';
 import { NextStep } from './NextStep';
+import { HelpTip, useFirstVisitGuide } from './Guide';
 
 const SAVE_TEXT = { idle: 'Saves by itself as you type', dirty: 'Unsaved…', saving: 'Saving…', saved: 'All changes saved', offline: 'Offline: saved on this phone, will sync', conflict: 'Merging changes…', error: 'Couldn’t save. Retrying' } as const;
 
@@ -105,6 +106,14 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
   }, []);
   const undoLog = (l: { id: string }) => { void undoCall(l.id).then(() => { refresh(); void refreshHistory(); toast('Undone'); }).catch((e: ApiError) => toast(e.message, 'bad')); };
 
+  // A walkthrough step on a phone may need the Checklist or History tab.
+  useEffect(() => {
+    const on = (e: Event) => setTab((e as CustomEvent<'work' | 'card' | 'history'>).detail);
+    window.addEventListener('acq-tab', on);
+    return () => window.removeEventListener('acq-tab', on);
+  }, []);
+  useFirstVisitGuide('cafe', true);
+
   const [error, setError] = useState('');
   useEffect(() => { if (error) { toast(error, 'bad'); setError(''); } }, [error, toast]);
 
@@ -120,14 +129,16 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
 
   return (
     <div className="space-y-4 pb-24 lg:pb-0">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/intern/cafes" aria-label="Back to my cafés" className="rounded-lg p-2 hover:bg-surface"><ArrowLeft className="h-5 w-5" /></Link>
+      <div className="flex items-start gap-2 sm:gap-3">
+        <Link href="/intern/cafes" aria-label="Back to my cafés" className="-ml-2 mt-0.5 rounded-lg p-2 hover:bg-surface"><ArrowLeft className="h-5 w-5" /></Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-h1 text-text-primary">{eff.profile.name || ws.cafe.name}</h1>
-          <p className="truncate text-body text-text-secondary">{[eff.profile.area, eff.profile.city].filter(Boolean).join(', ')}</p>
+          <h1 className="truncate text-h2 text-text-primary sm:text-h1">{eff.profile.name || ws.cafe.name}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <StageBadge stage={meta.stage} label={meta.stageLabel} />
+            <span className="truncate text-caption text-text-secondary">{[eff.profile.area, eff.profile.city].filter(Boolean).join(', ')}</span>
+          </div>
         </div>
-        <StageBadge stage={meta.stage} label={meta.stageLabel} />
-        <button type="button" onClick={nextCafe} disabled={finding} className={btnSoft}>{finding ? 'Finding…' : 'Next café'} <ArrowRight className="h-4 w-4" /></button>
+        <button type="button" onClick={nextCafe} disabled={finding} aria-label="Next café" className={cn(btnSoft, 'px-3 sm:px-4')}><span className="hidden sm:inline">{finding ? 'Finding…' : 'Next café'}</span><ArrowRight className="h-4 w-4" /></button>
       </div>
 
       {!canEdit && ws.permissions.readOnlyReason && <p className="rounded-xl bg-warning/10 p-3 text-body text-text-primary" role="status">{ws.permissions.readOnlyReason}</p>}
@@ -140,8 +151,8 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
       )}
       {ws.record.rejectionReason && <p className="rounded-xl bg-error/5 p-3 text-body text-text-primary">Not published: {ws.record.rejectionReason}</p>}
 
-      <div className="flex gap-1 rounded-xl bg-surface p-1 lg:hidden" role="tablist" aria-label="View">
-        {([['work', 'Fill in'], ['card', missingCount ? `Checklist (${missingCount} left)` : 'Checklist ✓'], ['history', 'History']] as const).map(([k, l]) => (
+      <div className="sticky top-14 z-20 -mx-4 flex gap-1 border-b border-border bg-surface/95 px-4 py-2 backdrop-blur lg:hidden" role="tablist" aria-label="View">
+        {([['work', 'Fill in'], ['card', missingCount ? `Missing (${missingCount})` : 'Checklist'], ['history', 'History']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-10 flex-1 rounded-lg text-caption font-semibold', tab === k ? 'bg-card text-text-primary shadow-sm' : 'text-text-secondary')}>{l}</button>
         ))}
       </div>
@@ -176,8 +187,9 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
             </div>
             <div className="mt-1 flex items-center gap-2"><span className="text-caption font-semibold">{waiting ? 'Sent for review' : missingCount ? `${missingCount} thing${missingCount === 1 ? '' : 's'} left before you can send` : 'Ready to send'}</span><div className="hidden w-24 sm:block"><Bar pct={r.levels.basic.pct} label="Basic" /></div></div>
           </div>
-          <button type="button" className={btnPrimary} disabled={!ready || submit.isPending || d.state === 'saving'} onClick={() => submit.mutate()} title={ready ? '' : 'Reach Basic 100% to send'} data-testid="submit-review">
-            <Send className="h-4 w-4" /> {submit.isPending ? 'Sending…' : meta.reviewState === 'changes_requested' ? 'Resubmit for review' : 'Send for review'}
+          <HelpTip id="send" />
+          <button type="button" className={btnPrimary} disabled={!ready || submit.isPending || d.state === 'saving'} onClick={() => submit.mutate()} data-testid="submit-review">
+            <Send className="h-4 w-4" /> {submit.isPending ? 'Sending…' : meta.reviewState === 'changes_requested' ? 'Resend' : 'Send'}<span className="hidden sm:inline">&nbsp;for review</span>
           </button>
         </div>
       </div>

@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import type { GuideId } from '@/lib/acquisition/guides';
+import { HelpTip } from './Guide';
 import { cn } from '@/lib/cn';
 import { STAGE_TONE } from '@/lib/acquisition/words';
 import type { Stage } from '@/lib/api/acquisition';
 
 export function StageBadge({ stage, label }: { stage: Stage | string; label: string }) {
-  return <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-semibold', STAGE_TONE[stage] ?? 'bg-surface text-text-secondary')}>{label}</span>;
+  return <span className={cn('inline-flex max-w-full items-center truncate whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption font-semibold', STAGE_TONE[stage] ?? 'bg-surface text-text-secondary')}>{label}</span>;
 }
 
 export function Bar({ pct, label, tone = 'primary' }: { pct: number; label?: string; tone?: 'primary' | 'success' }) {
@@ -19,7 +22,7 @@ export function Bar({ pct, label, tone = 'primary' }: { pct: number; label?: str
   );
 }
 
-export function Section({ id, title, hint, status, children, defaultOpen = true }: { id?: string; title: string; hint?: string; status?: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
+export function Section({ id, title, hint, status, children, defaultOpen = true, help }: { id?: string; title: string; hint?: string; status?: ReactNode; children: ReactNode; defaultOpen?: boolean; help?: GuideId }) {
   const [open, setOpen] = useState(defaultOpen);
   const ref = useRef<HTMLElement>(null);
   // A "what's missing" jump opens a folded section.
@@ -31,14 +34,17 @@ export function Section({ id, title, hint, status, children, defaultOpen = true 
   }, []);
   return (
     <section ref={ref} id={id} className="scroll-mt-20 rounded-2xl border border-border bg-card">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-h3 text-text-primary">{title}</h2>
-          {hint && <p className="mt-0.5 text-caption text-text-secondary">{hint}</p>}
-        </div>
-        {status}
-        <span aria-hidden className={cn('text-text-secondary transition-transform', open && 'rotate-180')}>⌄</span>
-      </button>
+      <div className="flex items-center gap-1 pr-2">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 pr-1 text-left">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-h3 text-text-primary">{title}</h2>
+            {hint && <p className="mt-0.5 text-caption text-text-secondary">{hint}</p>}
+          </div>
+          {status}
+          <ChevronDown aria-hidden className={cn('h-5 w-5 flex-shrink-0 text-text-secondary transition-transform', open && 'rotate-180')} />
+        </button>
+        {help && <HelpTip id={help} />}
+      </div>
       {open && <div className="border-t border-border px-4 pb-4 pt-4">{children}</div>}
     </section>
   );

@@ -50,7 +50,7 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
   const missingSource = photos.filter((p) => !p.source).length;
 
   return (
-    <Section id="sec-photos" title="C · Photos" hint="Only photos the owner allows us to use. Up to 10." status={status}>
+    <Section id="sec-photos" title="Photos" hint="Only photos the owner allows us to use" status={status} help="photos">
       <div className="mb-4 rounded-xl bg-surface p-3 text-caption text-text-secondary">
         Ask the owner to send photos on WhatsApp, then add them here. For every photo, say where it came from. Photos marked <b>Permission pending</b> are saved but not shown to gamers.
       </div>

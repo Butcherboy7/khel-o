@@ -17,8 +17,8 @@ export function ProfileForm({ eff, canEdit, update, status }: P) {
     <Field label={label}><input type="time" data-check={key === 'openingTime' ? 'hours' : undefined} className={inputCls} disabled={!canEdit || !!p.open24h} value={p[key] ?? ''} onChange={(e) => set({ [key]: e.target.value } as Partial<ProfileDraft>)} /></Field>
   );
   return (
-    <Section id="sec-profile" title="A · The café" hint="Name, where it is, how to reach it, when it is open" status={status}>
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3">
+    <Section id="sec-profile" title="The café" hint="Name, address, phone, opening hours" status={status} help="profile">
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3" data-tour="lookup">
         <p className="w-full text-caption text-text-secondary sm:w-auto sm:flex-1">Don’t know something? Look it up first. Most of this is on their Google page.</p>
         <a className={btnSmall} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(look)}`}><MapPin className="h-3.5 w-3.5" /> Find on Google Maps</a>
         <a className={btnSmall} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`${look} instagram`)}`}><Search className="h-3.5 w-3.5" /> Find their Instagram</a>

@@ -35,7 +35,7 @@ export function CallScript({ cafe, city, me, votes, defaultOpen }: P) {
   ];
 
   return (
-    <div className="mt-4 rounded-xl border border-border bg-surface">
+    <div className="mt-4 rounded-xl border border-border bg-surface" data-tour="call-script">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2 p-3 text-left">
         <MessageSquareText className="h-4 w-4 text-primary" aria-hidden />
         <span className="flex-1 text-body font-semibold text-text-primary">What to say on the call</span>

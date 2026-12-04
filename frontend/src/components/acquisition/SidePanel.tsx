@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, Circle } from 'lucide-react';
 import { CafeCard } from '@/components/customer/CafeCard';
 import { Bar } from './bits';
+import { HelpTip } from './Guide';
 import { cn } from '@/lib/cn';
 import { KIND_TEXT, fmtWhen } from '@/lib/acquisition/words';
 import { buildPreviewCafe } from '@/lib/acquisition/preview';
@@ -18,8 +19,8 @@ export function jump(key: string) { window.dispatchEvent(new CustomEvent('acq-ju
 
 export function PreviewCard({ ws, eff }: { ws: Workspace; eff: Listing }) {
   return (
-    <div aria-label="How the café card will look">
-      <p className="mb-2 text-caption font-semibold text-text-secondary">LIVE PREVIEW · what gamers will see</p>
+    <div aria-label="How the café card will look" data-tour="preview">
+      <h3 className="mb-2 text-h3 text-text-primary">How gamers will see it</h3>
       <div className="pointer-events-none select-none" aria-hidden={false}><CafeCard cafe={buildPreviewCafe(ws, eff)} /></div>
       <p className="mt-2 text-caption text-text-secondary">Updates as you type. Photos with “permission pending” are left out.</p>
     </div>
@@ -30,7 +31,8 @@ export function Checklist({ readiness }: { readiness: Readiness }) {
   const [lvl, setLvl] = useState<'basic' | 'verified' | 'full'>('basic');
   const L = readiness.levels[lvl];
   return (
-    <div className="rounded-2xl border border-border bg-card p-4" aria-label="Readiness">
+    <div className="rounded-2xl border border-border bg-card p-4" aria-label="Readiness" data-tour="checklist">
+      <div className="mb-3 flex items-center"><h3 className="flex-1 text-h3 text-text-primary">What’s missing</h3><HelpTip id="checklist" className="-my-2" /></div>
       <div className="grid grid-cols-3 gap-2" role="tablist">
         {(Object.keys(LVL) as (keyof typeof LVL)[]).map((k) => (
           <button key={k} role="tab" aria-selected={lvl === k} onClick={() => setLvl(k)} className={cn('rounded-xl border p-2 text-left', lvl === k ? 'border-primary bg-primary/5' : 'border-border')}>
@@ -61,7 +63,7 @@ export function Checklist({ readiness }: { readiness: Readiness }) {
 
 export function History({ items, onUndo, meId, onMore, hasMore }: { items: LogEntry[]; onUndo: (l: LogEntry) => void; meId?: string; onMore?: () => void; hasMore?: boolean }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-4" aria-label="History">
+    <div className="rounded-2xl border border-border bg-card p-4" aria-label="History" data-tour="history">
       <h3 className="mb-2 text-h3 text-text-primary">History</h3>
       {items.length === 0 && <p className="text-body text-text-secondary">Nothing yet. Your first call will show up here.</p>}
       <ol className="space-y-3">

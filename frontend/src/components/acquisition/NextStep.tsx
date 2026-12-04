@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import type { Readiness } from '@/lib/api/acquisition';
 import { btnPrimary, btnSoft } from './bits';
 import { jump } from './SidePanel';
+import { HelpTip } from './Guide';
 
 interface P {
   readiness: Readiness; phone: string | null | undefined; interest: string | null; reviewState: string;
@@ -39,7 +40,7 @@ export function NextStep(p: P) {
     body = 'They are listed just below. Fix each one, then tap “Resubmit for review” at the bottom.';
   } else if (p.reviewState === 'published' && !missing.length) {
     tone = 'done'; icon = <CheckCircle2 className="h-5 w-5" />;
-    title = 'This café is live on KHEL-O 🎉';
+    title = 'This café is live on KHEL-O';
     body = 'If the owner tells you something new (a price, a new PS5), change it here and send it again.';
     action = next;
   } else if (p.interest === 'not_interested') {
@@ -71,18 +72,20 @@ export function NextStep(p: P) {
   }
 
   return (
-    <section aria-label="What to do next" data-testid="next-step"
+    <section aria-label="What to do next" data-testid="next-step" data-tour="next-step"
       className={cn('flex flex-col gap-3 rounded-2xl border-2 p-4 sm:flex-row sm:items-center',
         tone === 'go' && 'border-primary/40 bg-primary/5', tone === 'wait' && 'border-border bg-card', tone === 'done' && 'border-emerald-300 bg-emerald-50')}>
       <div className="flex min-w-0 flex-1 gap-3">
         <span className={cn('mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full', tone === 'done' ? 'bg-emerald-600 text-white' : tone === 'wait' ? 'bg-surface text-text-secondary' : 'bg-primary text-white')}>{icon}</span>
-        <div className="min-w-0">
-          <p className="text-overline uppercase text-text-secondary">Do this next</p>
+        <div className="min-w-0 flex-1">
           <p className="text-h3 text-text-primary">{title}</p>
           <p className="text-body text-text-secondary">{body}</p>
         </div>
       </div>
-      {action && <div className="flex-shrink-0">{action}</div>}
+      <div className="flex flex-shrink-0 items-center gap-1">
+        {action && <div className="flex-1 sm:flex-none [&>*]:w-full sm:[&>*]:w-auto">{action}</div>}
+        <HelpTip id="cafe" className={action ? '' : 'ml-auto'} />
+      </div>
     </section>
   );
 }

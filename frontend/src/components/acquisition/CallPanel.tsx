@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, MessageCircle, Phone } from 'lucide-react';
+import { ChevronDown, Copy, MessageCircle, Phone } from 'lucide-react';
+import { HelpTip } from './Guide';
 import { cn } from '@/lib/cn';
 import { btnPrimary, btnSmall, btnSoft, Field, inputCls } from './bits';
 import { ago } from '@/lib/acquisition/words';
@@ -34,6 +35,7 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
   const [reason, setReason] = useState('');
   const [retry, setRetry] = useState('');
   const [copied, setCopied] = useState(false);
+  const [more, setMore] = useState(false);
   const done = () => { setMode(null); setNote(''); setReason(''); setRetry(''); };
   // Keep what was typed if saving fails, so nothing has to be typed twice.
   const fire = async (b: CallBody, msg: string) => { if (await onLog(b, msg)) done(); };
@@ -47,23 +49,24 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
     <section className="rounded-2xl border-2 border-primary/30 bg-card p-4" aria-label="Call this café" id="sec-call">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-          <p className="text-caption text-text-secondary">Last contact {ago(lastContactedAt)}</p>
+          <p className="flex items-center text-caption text-text-secondary"><span className="flex-1">Last contact {ago(lastContactedAt)}</span><HelpTip id="call" className="-my-2 sm:hidden" /></p>
           <p className="font-data text-h2 text-text-primary">{phone || 'No phone yet'}</p>
           {!phone && <p className="text-caption text-text-secondary">Find it on Google Maps, then type it in “Phone gamers can call” below.</p>}
         </div>
         {phone && (
-          <div className="flex gap-2">
-            <a href={`tel:${phone}`} className={btnPrimary}><Phone className="h-4 w-4" /> Call</a>
+          <div className="flex flex-1 gap-2 sm:flex-none" data-tour="call-buttons">
+            <a href={`tel:${phone}`} className={cn(btnPrimary, 'flex-1 sm:flex-none')}><Phone className="h-4 w-4" /> Call</a>
             <button type="button" className={btnSmall} onClick={async () => { try { await navigator.clipboard.writeText(phone); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* no clipboard */ } }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
             {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnSmall}><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
           </div>
         )}
+        <HelpTip id="call" className="hidden sm:inline-flex" />
       </div>
 
       {script && <CallScript cafe={script.cafe} city={script.city} me={script.me} votes={script.votes} defaultOpen={script.open} />}
 
       <p className="mb-2 mt-4 text-caption font-semibold text-text-primary">After the call: what happened? Tap one.</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-tour="call-outcomes">
         {quick('no_answer', 'No answer')}
         {quick('busy', 'Line busy')}
         <button type="button" disabled={disabled || busy} onClick={() => setMode('callback')} className={cn(btnSoft, 'h-12 justify-start')}>Call back later</button>
@@ -71,11 +74,18 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
         <button type="button" disabled={disabled || busy} onClick={() => setMode('staff')} className={cn(btnSoft, 'h-12 justify-start')}>Spoke to staff</button>
         <button type="button" disabled={disabled || busy} onClick={() => setMode('owner')} className={cn(btnPrimary, 'h-12 justify-start')} data-testid="spoke-owner">Spoke to owner</button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'whatsapp_sent' }, 'WhatsApp message noted')}>WhatsApp sent</button>
-        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'ig_dm_sent' }, 'Instagram message noted')}>Instagram DM sent</button>
-        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'wa_requested' }, 'Noted: owner wants it on WhatsApp')}>Owner wants it on WhatsApp</button>
-        <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => setMode('note')}>Add a note</button>
+      <div className="mt-2" data-tour="call-more">
+        <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="inline-flex h-10 items-center gap-1 rounded-lg px-1 text-caption font-semibold text-text-secondary hover:text-text-primary">
+          Something else happened <ChevronDown className={cn('h-4 w-4 transition-transform', more && 'rotate-180')} aria-hidden />
+        </button>
+        {more && (
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'whatsapp_sent' }, 'WhatsApp message noted')}>I sent a WhatsApp</button>
+            <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'ig_dm_sent' }, 'Instagram message noted')}>I sent an Instagram message</button>
+            <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => fire({ kind: 'wa_requested' }, 'Noted: owner wants it on WhatsApp')}>Owner wants details on WhatsApp</button>
+            <button type="button" disabled={disabled || busy} className={btnSmall} onClick={() => setMode('note')}>Write a note</button>
+          </div>
+        )}
       </div>
 
       {mode === 'callback' && (

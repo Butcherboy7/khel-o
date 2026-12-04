@@ -9,6 +9,7 @@ import { addCafe, getCafes, STAGES } from '@/lib/api/acquisition';
 import { ApiError } from '@/lib/api/errors';
 import { Bar, Empty, Field, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { ago, fmtWhen } from '@/lib/acquisition/words';
+import { HelpTip } from '@/components/acquisition/Guide';
 import { cn } from '@/lib/cn';
 
 function AddCafe({ onClose }: { onClose: () => void }) {
@@ -78,18 +79,19 @@ function List() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="flex-1 text-h1 text-text-primary">My cafés</h1>
-        <button className={btnPrimary} onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add café</button>
+        <HelpTip id="cafes" />
+        <button className={btnPrimary} onClick={() => setAdding(true)} data-tour="add-cafe"><Plus className="h-4 w-4" /> Add café</button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative min-w-[200px] flex-1" data-tour="search">
           <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-text-secondary" aria-hidden />
           <input aria-label="Search cafés" className={cn(inputCls, 'pl-9')} placeholder="Search name, area or phone" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <select aria-label="Sort" className={cn(inputCls, 'w-auto')} value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select aria-label="Sort" className={cn(inputCls, 'w-full sm:w-auto')} value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="priority">Most important first</option><option value="recent">Recently updated</option><option value="oldest_contact">Longest since contact</option><option value="name">Name A–Z</option>
         </select>
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Filter by stage">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Filter by stage" data-tour="stages">
         <button role="tab" aria-selected={!stage} onClick={() => setStage('')} className={cn('whitespace-nowrap rounded-full border px-3 py-1.5 text-caption font-semibold', !stage ? 'border-primary bg-primary text-white' : 'border-border bg-card')}>All {d ? `(${d.allCount})` : ''}</button>
         {STAGES.map((s) => (
           <button key={s.value} role="tab" aria-selected={stage === s.value} onClick={() => setStage(s.value)} className={cn('whitespace-nowrap rounded-full border px-3 py-1.5 text-caption font-semibold', stage === s.value ? 'border-primary bg-primary text-white' : 'border-border bg-card')}>
@@ -102,9 +104,9 @@ function List() {
         : !d ? <div className="space-y-2"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
         : d.items.length === 0 ? <Empty title={q || stage ? 'No cafés match' : 'No cafés yet'} body={q || stage ? 'Try a different search or filter.' : 'Your founder will assign cafés to you. You can also add one yourself.'} />
         : (
-          <ul className="grid gap-3 lg:grid-cols-2" data-testid="cafe-list">
-            {d.items.map((c) => (
-              <li key={c.id}>
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" data-testid="cafe-list">
+            {d.items.map((c, idx) => (
+              <li key={c.id} data-tour={idx === 0 ? 'cafe-card' : undefined}>
                 <Link href={`/intern/cafes/${c.id}`} className="block rounded-2xl border border-border bg-card p-4 hover:bg-surface">
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">

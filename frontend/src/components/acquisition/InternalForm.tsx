@@ -27,7 +27,7 @@ export function InternalForm({ ws, canEdit, save, status }: P) {
   const ob = r.onboarding ?? {};
   const setR = (p: Record<string, unknown>) => save({ research: p });
   return (
-    <Section id="sec-internal" title="E · Contact and notes (only we see this)" hint="Who you spoke to, what you learned, what they struggle with" status={status} defaultOpen={false}>
+    <Section id="sec-internal" title="Private notes" hint="Only you and your founder see this" status={status} defaultOpen={false} help="internal">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Owner / manager name"><input className={inputCls} disabled={!canEdit} value={f.ownerName} onChange={(e) => setF({ ...f, ownerName: e.target.value })} /></Field>
         <Field label="Owner’s phone"><input className={inputCls} inputMode="tel" disabled={!canEdit} value={f.ownerPhone} onChange={(e) => setF({ ...f, ownerPhone: e.target.value })} /></Field>
