@@ -7,6 +7,12 @@ export const metadata: Metadata = {
   alternates: { canonical: '/careers' },
   title: 'Careers and Internships at KHEL-O',
   description: 'Join KHEL-O, the platform for finding and booking gaming cafés. See open roles and internships and apply online.',
+  openGraph: {
+    type: 'website', siteName: 'KHEL-O', locale: 'en_IN', url: '/careers',
+    title: "We're hiring: internships at KHEL-O",
+    description: 'Paid, remote internships. Call gaming café owners and bring them onto KHEL-O. Apply online in a couple of minutes.',
+  },
+  twitter: { card: 'summary_large_image', title: "We're hiring: internships at KHEL-O", description: 'Paid, remote internships at KHEL-O. Apply online.' },
 };
 
 export default function CareersPage() {

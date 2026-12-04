@@ -12,10 +12,15 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const role = getRole((await params).slug);
   if (!role) return { title: 'Careers' };
+  const title = `${role.title}, ${role.type}`;
+  const description = `${role.summary} ${role.stipend}. ${role.location}. Apply online.`;
+  // Own share card, so a WhatsApp or LinkedIn link shows the job, not the Hyderabad café banner.
   return {
     alternates: { canonical: `/careers/${role.slug}` },
-    title: `${role.title}, ${role.type}`,
-    description: `${role.summary} ${role.stipend}. ${role.location}. Apply online.`,
+    title,
+    description,
+    openGraph: { type: 'website', siteName: 'KHEL-O', locale: 'en_IN', url: `/careers/${role.slug}`, title: `We're hiring: ${role.title}`, description },
+    twitter: { card: 'summary_large_image', title: `We're hiring: ${role.title}`, description },
   };
 }
 
