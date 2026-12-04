@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, FileText, Mail, MessageCircle, Phone } from 'lucide-react';
 import { getApplications, getVisitors, openResume, updateApplication, type ApplicationRow, type ApplicationStatus, type VisitorRow } from '@/lib/api/careers';
+import { openLinkedIn } from '@/lib/linkedinLink';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
 const STATUS: { value: ApplicationStatus; label: string }[] = [
@@ -92,7 +93,7 @@ function Visitors() {
                   <div className="flex flex-wrap gap-2 pt-1 text-body">
                     {v.phone && <a href={`tel:${v.phone}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><Phone className="h-4 w-4" aria-hidden /> {v.phone}</a>}
                     {v.phone && <a href={`https://wa.me/${v.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</a>}
-                    {v.linkedin && <a href={v.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><ExternalLink className="h-4 w-4" aria-hidden /> LinkedIn</a>}
+                    {v.linkedin && <a href={v.linkedin} onClick={(e) => openLinkedIn(v.linkedin!, e)} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><ExternalLink className="h-4 w-4" aria-hidden /> LinkedIn</a>}
                     {v.email && <a href={`mailto:${v.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><Mail className="h-4 w-4" aria-hidden /> {v.email}</a>}
                   </div>
                 )}
@@ -159,7 +160,7 @@ function Application({ r }: { r: ApplicationRow }) {
           </a>
           <a href={`mailto:${r.email}`} className={chip}><Mail className="h-4 w-4" aria-hidden /> {r.email}</a>
           {r.linkedinUrl && (
-            <a href={r.linkedinUrl} target="_blank" rel="noopener noreferrer" className={chip}><ExternalLink className="h-4 w-4" aria-hidden /> LinkedIn</a>
+            <a href={r.linkedinUrl} onClick={(e) => openLinkedIn(r.linkedinUrl!, e)} target="_blank" rel="noopener noreferrer" className={chip}><ExternalLink className="h-4 w-4" aria-hidden /> LinkedIn</a>
           )}
         </div>
 
