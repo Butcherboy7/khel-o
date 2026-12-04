@@ -113,7 +113,7 @@ export interface Readiness {
 }
 
 export interface LogEntry { id: string; kind: string; note: string | null; meta: Record<string, unknown> | null; by: string; byId: string | null; createdAt: string }
-export interface Task { id: string; cafeId: string; cafeName?: string | null; kind: string; dueAt: string; status: string; note: string | null; escalated: boolean }
+export interface Task { id: string; cafeId: string; cafeName?: string | null; phone?: string | null; kind: string; dueAt: string; status: string; note: string | null; escalated: boolean }
 export interface ReviewNote { id: string; field: string; message: string; by: string; at: string; resolved: boolean }
 export interface Research {
   mapsChecked?: boolean; instagramChecked?: boolean; phoneVerified?: boolean | null; hoursFound?: boolean; photosSeen?: boolean; notes?: string;

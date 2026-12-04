@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Check, CloudOff, Loader2, Send } from 'lucide-re
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import {
-  addCall, getHistory, getNext, getWorkspace, patchInternal, submitCafe, undoCall, withdrawCafe,
+  addCall, createTask, getHistory, getNext, getWorkspace, patchInternal, submitCafe, undoCall, withdrawCafe,
   type CallBody, type Workspace,
 } from '@/lib/api/acquisition';
 import { ApiError } from '@/lib/api/errors';
@@ -20,7 +20,8 @@ import { SetupsForm } from './SetupsForm';
 import { PhotosForm } from './PhotosForm';
 import { ConfirmForm } from './ConfirmForm';
 import { InternalForm } from './InternalForm';
-import { Checklist, History, PreviewCard } from './SidePanel';
+import { Checklist, History, PreviewCard, jump } from './SidePanel';
+import { fmtWhen } from '@/lib/acquisition/words';
 import { NextStep } from './NextStep';
 import { HelpTip, useFirstVisitGuide } from './Guide';
 
@@ -54,9 +55,25 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
       toast(v.msg, 'ok', () => { void undoCall(r.logId).then(() => { refresh(); void refreshHistory(); }).catch((e: ApiError) => toast(e.message, 'bad')); });
       void refreshHistory();
       qc.invalidateQueries({ queryKey: ['acq'] });
+      // They said yes: take the intern straight to the first thing still to fill in.
+      if (v.body.kind === 'interested') {
+        const first = r.readiness.levels.basic.checks.find((c) => !c.ok && c.key !== 'spoke');
+        if (first) setTimeout(() => jump(first.key), 400);
+      }
     },
     onError: (e: ApiError) => toast(e.message, 'bad'),
   });
+  const remind = async (when: Date) => {
+    try {
+      const t = await createTask({ cafeId: ws.cafe.id, kind: 'callback', dueAt: when.toISOString(), note: 'Try calling again' });
+      setMeta((m) => ({ ...m, tasks: [...m.tasks, t] }));
+      qc.invalidateQueries({ queryKey: ['acq'] });
+      toast(`Reminder set: ${fmtWhen(t.dueAt)}`);
+    } catch (e) { toast((e as Error).message, 'bad'); }
+  };
+  const CALL_KINDS = ['no_answer', 'busy', 'switched_off', 'wrong_number', 'call_back', 'spoke_staff', 'spoke_owner', 'interested', 'not_interested', 'whatsapp_sent', 'ig_dm_sent', 'wa_requested', 'info_collected'];
+  const lastCall = hist.find((h) => CALL_KINDS.includes(h.kind)) ?? null;
+  const reminder = meta.tasks.filter((t) => t.status === 'open' && (t.kind === 'callback' || t.kind === 'other')).sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0] ?? null;
   const internal = useCallback(async (body: Record<string, unknown>) => {
     try {
       const r = await patchInternal(ws.cafe.id, body);
@@ -160,7 +177,8 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(340px,1fr)]">
         <div className={cn('space-y-4', tab !== 'work' && 'hidden lg:block')}>
           <NextStep readiness={r} phone={eff.profile.phone} interest={meta.interest} reviewState={meta.reviewState} canEdit={ready} unresolved={unresolved.length}
-            sending={submit.isPending} onSend={() => submit.mutate()} onNext={nextCafe} finding={finding} />
+            sending={submit.isPending} onSend={() => submit.mutate()} onNext={nextCafe} finding={finding}
+            last={lastCall ? { kind: lastCall.kind, at: lastCall.createdAt } : null} reminder={reminder} onRemind={remind} whatsapp={eff.profile.whatsapp} />
           <CallPanel script={{ cafe: eff.profile.name || ws.cafe.name, city: eff.profile.city || ws.cafe.city || '', me: (me?.fullName ?? '').split(' ')[0], votes: ws.demand.votes, open: r.levels.basic.checks.some((c) => c.key === 'spoke' && !c.ok) }} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
           <ProfileForm eff={eff} canEdit={canEdit} update={d.update} status={statusFor(r.levels.basic.pct)} />
           <SetupsForm eff={eff} canEdit={canEdit} update={d.update} />

@@ -24,11 +24,14 @@ export const GUIDES: Record<GuideId, Guide> = {
       { target: '[data-tour="followups-link"]', title: 'Follow-ups', body: 'When someone says “call me later”, it comes back here at the right time. A red number means something is due.' },
       { target: '[data-tour="practice"]', title: 'Practice Café', body: 'A pretend café only you can see. Try every button here first. Nothing goes live.' },
       { target: '[data-tour="nav"]', title: 'Moving around', body: 'Today, My cafés, Follow-ups and Help are always here. Stuck? Tap Help.' },
+      { target: '[data-tour="find-m"], [data-tour="find"]', title: 'Find any café', body: 'Tap the magnifying glass and type a name, area or phone number. A café calling you back? Type their number to see who it is.' },
     ],
     doubts: [
       { q: 'Where do I start?', a: 'Tap “Open and call” on the big card. The café page then tells you each step.' },
       { q: 'Nothing to call?', a: 'Check Follow-ups, or ask your founder for more cafés.' },
       { q: 'Can I break something?', a: 'No. Nothing goes live until your founder checks it. Try anything on the Practice Café.' },
+      { q: 'How do I find a café quickly?', a: 'Tap the magnifying glass at the top (on a computer, press Ctrl+K). Type the name, the area, or their phone number.' },
+      { q: 'A number is calling me. Which café is it?', a: 'Tap the magnifying glass and type the number. We show the café it belongs to.' },
     ],
   },
   cafe: {
@@ -72,12 +75,14 @@ export const GUIDES: Record<GuideId, Guide> = {
     title: 'The café details',
     tip: 'Name, address, phone and opening hours. Most of it is on their Google Maps page.',
     steps: [
+      { target: '[data-tour="smart-paste"]', title: 'Paste, don’t type', body: 'Copy the owner’s WhatsApp message or a Maps or Instagram link, then tap here. We fill the phone, timings, links and more for you.' },
       { target: '[data-tour="lookup"]', title: 'Look it up first', body: 'Opens Google Maps or Instagram with the café already searched.' },
       { target: '[data-check="phone"]', title: 'Phone number', body: 'The number gamers will call. Copy it from Google Maps.' },
       { target: '[data-check="maps"]', title: 'Google Maps link', body: 'On Google Maps: open the café → Share → Copy link. Paste it here.' },
-      { target: '[data-check="hours"]', title: 'Opening hours', body: 'When they open and close. Open all day and night? Tick “Open 24 hours”.' },
+      { target: '[data-check="hours"]', title: 'Opening hours', body: 'Tap the usual hours, like 11 am – 11 pm, or pick them here. Open all day and night? Tap “24 hours”.' },
     ],
     doubts: [
+      { q: 'The owner sent everything on WhatsApp.', a: 'Copy their message, then tap “Paste what the owner sent” at the top of The café. Tick what is right and tap Fill in.' },
       { q: 'How do I get the Google Maps link?', a: 'Tap “Find on Google Maps”, open the café, tap Share, then Copy link. Come back and paste it.' },
       { q: 'They close after midnight.', a: 'Just pick the time, like 2:00 AM. We understand it closes after midnight.' },
       { q: 'I don’t know the pincode.', a: 'Leave it empty. It’s optional.' },
@@ -105,11 +110,12 @@ export const GUIDES: Record<GuideId, Guide> = {
     title: 'Photos',
     tip: 'Ask the owner to WhatsApp you 3–4 photos: the place, and the PCs or consoles.',
     steps: [
-      { target: '[data-check="photos"]', title: 'Add photos', body: 'Pick photos from your phone. For each one, say where it came from.' },
+      { target: '[data-check="photos"]', title: 'Add photos', body: 'Pick several photos at once from your gallery. On a computer you can drag them in, or copy one and press Ctrl+V.' },
     ],
     doubts: [
       { q: 'Can I use photos from Google or Instagram?', a: 'Only if the owner says yes. Then pick “Owner said we may use their Instagram/Google photo”.' },
-      { q: 'Which is the cover photo?', a: 'Tap “Make cover” on the best photo of the place. That’s the first one gamers see.' },
+      { q: 'Which is the cover photo?', a: 'The first photo is the cover. To change it, tap the star on the best photo of the place.' },
+      { q: 'Do I set “where it came from” on every photo?', a: 'No. After adding, tap one answer in the yellow box and it is set for all of them.' },
       { q: 'The owner hasn’t sent photos yet.', a: 'You can still send the café for review. We remind you to ask again.' },
     ],
   },

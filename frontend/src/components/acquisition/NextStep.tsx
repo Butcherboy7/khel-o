@@ -1,17 +1,29 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, Phone, Send, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, BellRing, CheckCircle2, MessageCircle, Phone, PhoneMissed, Send, Search, Sparkles } from 'lucide-react';
+import { fmtWhen } from '@/lib/acquisition/words';
+import { waNumber } from './CallPanel';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { Readiness } from '@/lib/api/acquisition';
-import { btnPrimary, btnSoft } from './bits';
+import { btnPrimary, btnSmall, btnSoft } from './bits';
 import { jump } from './SidePanel';
 import { HelpTip } from './Guide';
 
 interface P {
   readiness: Readiness; phone: string | null | undefined; interest: string | null; reviewState: string;
   canEdit: boolean; unresolved: number; sending: boolean; onSend: () => void; onNext: () => void; finding: boolean;
+  /** The latest call outcome, so the card can say what to do after it. */
+  last?: { kind: string; at: string } | null;
+  /** The next open reminder on this café, if any. */
+  reminder?: { dueAt: string } | null;
+  onRemind?: (when: Date) => void;
+  whatsapp?: string | null;
 }
+
+const NO_PICKUP = ['no_answer', 'busy', 'switched_off'];
+const inHours = (h: number) => new Date(Date.now() + h * 3_600_000);
+const tomorrowAt = (h: number) => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, 0, 0, 0); return d; };
 
 /**
  * One sentence, one button: what the intern should do right now on this café.
@@ -48,6 +60,37 @@ export function NextStep(p: P) {
     title = 'They said no for now. That’s okay.';
     body = 'We’ll remind you if you set a “try again” date. Move on to the next café.';
     action = next;
+  } else if (notSpoken && p.last && Date.now() - new Date(p.last.at).getTime() < 12 * 3_600_000 && [...NO_PICKUP, 'wrong_number', 'call_back', 'whatsapp_sent', 'ig_dm_sent'].includes(p.last.kind)) {
+    const k = p.last.kind;
+    const wa = p.whatsapp || p.phone;
+    if (k === 'wrong_number') {
+      icon = <Search className="h-5 w-5" />;
+      title = 'That number was wrong';
+      body = 'Find the right one on their Google Maps page or Instagram, then type it in the phone box. Then call again.';
+      action = <button type="button" className={btnPrimary} onClick={() => jump('phone')}>Change the number <ArrowRight className="h-4 w-4" /></button>;
+    } else if (k === 'call_back' || p.reminder) {
+      tone = 'wait'; icon = <BellRing className="h-5 w-5" />;
+      title = p.reminder ? `We’ll remind you: ${fmtWhen(p.reminder.dueAt)}` : 'Call back is set';
+      body = 'It is in your Follow-ups. Nothing more to do here for now.';
+      action = next;
+    } else if (NO_PICKUP.includes(k)) {
+      icon = <PhoneMissed className="h-5 w-5" />;
+      title = k === 'busy' ? 'Line was busy' : 'No answer this time';
+      body = 'That’s normal. Many cafés pick up in the evening. Set a reminder, or send a WhatsApp, then move on.';
+      action = (
+        <div className="flex flex-wrap gap-2">
+          {p.onRemind && <button type="button" className={btnSmall} onClick={() => p.onRemind!(inHours(2))}><BellRing className="h-3.5 w-3.5" /> In 2 hours</button>}
+          {p.onRemind && <button type="button" className={btnSmall} onClick={() => p.onRemind!(tomorrowAt(18))}>Tomorrow evening</button>}
+          {wa && <a className={btnSmall} href={`https://wa.me/${waNumber(wa)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
+          <button type="button" className={btnPrimary} onClick={p.onNext} disabled={p.finding}>{p.finding ? 'Finding…' : 'Next café'} <ArrowRight className="h-4 w-4" /></button>
+        </div>
+      );
+    } else {
+      tone = 'wait'; icon = <MessageCircle className="h-5 w-5" />;
+      title = 'Message sent. Waiting for a reply';
+      body = 'When they reply, open this café and fill in what they said. Meanwhile, call the next one.';
+      action = next;
+    }
   } else if (!p.phone) {
     icon = <Search className="h-5 w-5" />;
     title = 'Step 1: find their phone number';

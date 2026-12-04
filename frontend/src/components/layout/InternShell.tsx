@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, HelpCircle, Home, ListChecks, LogOut, type LucideIcon } from 'lucide-react';
+import { CalendarClock, HelpCircle, Home, ListChecks, LogOut, Search, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { getToday } from '@/lib/api/acquisition';
 import { GuideHost } from '@/components/acquisition/Guide';
+import { QuickFind, openQuickFind } from '@/components/acquisition/QuickFind';
 
 const NAV: { label: string; href: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
   { label: 'Today', href: '/intern', icon: Home, match: (p) => p === '/intern' },
@@ -30,6 +31,11 @@ export function InternShell({ children }: { children: ReactNode }) {
         <div className="px-5 py-5">
           <p className="font-heading text-h2">KHEL-O</p>
           <p className="text-caption text-text-secondary">Intern desk</p>
+        </div>
+        <div className="px-3 pb-3">
+          <button type="button" onClick={openQuickFind} data-tour="find" className="flex h-11 w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 text-body text-text-secondary hover:border-primary">
+            <Search className="h-4 w-4" aria-hidden /><span className="flex-1 text-left">Find a café</span><kbd className="rounded border border-border bg-card px-1.5 text-[11px] font-semibold">Ctrl K</kbd>
+          </button>
         </div>
         <nav className="flex-1 space-y-1 px-3" aria-label="Intern sections" data-tour="nav">
           {NAV.map((n) => (
@@ -53,6 +59,7 @@ export function InternShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1 pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur lg:hidden">
           <p className="flex-1 font-heading text-h3">KHEL-O <span className="text-text-secondary">· Intern</span></p>
+          <button type="button" onClick={openQuickFind} aria-label="Find a café" data-tour="find-m" className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-surface"><Search className="h-5 w-5" /></button>
           <RoleSwitcher />
           <button type="button" onClick={() => logout()} aria-label="Log out" className="rounded-lg p-2"><LogOut className="h-5 w-5" /></button>
         </header>
@@ -70,6 +77,7 @@ export function InternShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <GuideHost />
+      <QuickFind />
     </div>
   );
 }

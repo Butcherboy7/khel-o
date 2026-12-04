@@ -9,18 +9,46 @@ import { addCafe, getCafes, STAGES } from '@/lib/api/acquisition';
 import { ApiError } from '@/lib/api/errors';
 import { Bar, Empty, Field, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { ago, fmtWhen } from '@/lib/acquisition/words';
+import { parsePaste } from '@/lib/acquisition/smartPaste';
 import { HelpTip } from '@/components/acquisition/Guide';
 import { cn } from '@/lib/cn';
 
-function AddCafe({ onClose }: { onClose: () => void }) {
+const LAST_CITY = 'acq-last-city';
+const isPhoneish = (s: string) => s.replace(/\D/g, '').length >= 6 && /^[\d\s+()-]+$/.test(s.trim());
+
+function AddCafe({ onClose, start = '' }: { onClose: () => void; start?: string }) {
   const router = useRouter();
   const qc = useQueryClient();
-  const [f, setF] = useState({ name: '', area: '', city: 'Hyderabad', phone: '', mapsUrl: '', instagram: '' });
+  const [f, setF] = useState(() => {
+    let city = 'Hyderabad';
+    try { city = localStorage.getItem(LAST_CITY) || city; } catch { /* private mode */ }
+    const base = { name: '', area: '', city, phone: '', mapsUrl: '', instagram: '' };
+    if (!start) return base;
+    if (isPhoneish(start)) return { ...base, phone: start };
+    const got = Object.fromEntries(parsePaste(start).map((x) => [x.key, x.value]));
+    return { ...base, name: (got.name as string) || (/https?:|@/.test(start) ? '' : start), mapsUrl: (got.googleMapsUrl as string) || '', instagram: (got.instagram as string) || '' };
+  });
+  /** Pasting a Maps or Instagram link or a number into any box puts each part in its own box. */
+  const onPaste = (e: React.ClipboardEvent) => {
+    const t = e.clipboardData.getData('text');
+    const got = Object.fromEntries(parsePaste(t).map((x) => [x.key, x.value]));
+    // A plain number pastes normally into whichever box it was pasted in; links and whole messages get sorted.
+    if (!(got.googleMapsUrl || got.instagram || (t.length >= 40 && Object.keys(got).length))) return;
+    e.preventDefault();
+    setF((o) => ({
+      ...o,
+      name: o.name || (got.name as string) || '',
+      phone: o.phone || (got.phone as string) || '',
+      mapsUrl: (got.googleMapsUrl as string) || o.mapsUrl,
+      instagram: (got.instagram as string) || o.instagram,
+      area: o.area,
+    }));
+  };
   const [dups, setDups] = useState<{ id: string; name: string; area?: string; why?: string; assignedToName?: string; mine?: boolean; live?: boolean }[] | null>(null);
   const [err, setErr] = useState('');
   const m = useMutation({
     mutationFn: (force: boolean) => addCafe({ name: f.name, area: f.area, city: f.city, phone: f.phone || undefined, mapsUrl: f.mapsUrl || undefined, instagram: f.instagram || undefined, force }),
-    onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['acq'] }); router.push(`/intern/cafes/${r.id}`); },
+    onSuccess: (r) => { try { localStorage.setItem(LAST_CITY, f.city.trim()); } catch { /* private mode */ } qc.invalidateQueries({ queryKey: ['acq'] }); router.push(`/intern/cafes/${r.id}`); },
     onError: (e: ApiError) => {
       if (e.status === 409 && Array.isArray(e.details)) setDups(e.details as never);
       else setErr(e.message);
@@ -43,22 +71,31 @@ function AddCafe({ onClose }: { onClose: () => void }) {
             <div className="flex gap-2"><button className={btnSoft} onClick={() => setDups(null)}>Go back</button><button className={cn(btnPrimary, 'flex-1')} onClick={() => m.mutate(true)} disabled={m.isPending}>It’s a different café, add it</button></div>
           </div>
         ) : (
-          <div className="mt-4 space-y-3">
-            <Field label="Café name"><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus /></Field>
+          <form className="mt-4 space-y-3" onPaste={onPaste} onSubmit={(e) => { e.preventDefault(); if (ok && !m.isPending) { setErr(''); m.mutate(false); } }}>
+            <p className="rounded-lg bg-surface px-3 py-2 text-caption text-text-secondary">Tip: paste a Google Maps or Instagram link into any box. We sort it out.</p>
+            <Field label="Café name"><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus={!f.name} enterKeyHint="next" /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Area"><input className={inputCls} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="Kompally" /></Field>
+              <Field label="Area"><input className={inputCls} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="Kompally" autoFocus={!!f.name && !f.area} list="acq-areas" /></Field>
               <Field label="City"><input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></Field>
             </div>
             <Field label="Phone (optional)"><input className={inputCls} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98765 43210" /></Field>
             <Field label="Google Maps link (optional)"><input className={inputCls} value={f.mapsUrl} onChange={(e) => setF({ ...f, mapsUrl: e.target.value })} /></Field>
             <Field label="Instagram (optional)"><input className={inputCls} value={f.instagram} onChange={(e) => setF({ ...f, instagram: e.target.value })} placeholder="@handle" /></Field>
             {err && <p className="text-caption text-error" role="alert">{err}</p>}
-            <div className="flex gap-2"><button className={btnSoft} onClick={onClose}>Cancel</button><button className={cn(btnPrimary, 'flex-1')} disabled={!ok || m.isPending} onClick={() => { setErr(''); m.mutate(false); }}>{m.isPending ? 'Adding…' : 'Add café'}</button></div>
-          </div>
+            <div className="flex gap-2"><button type="button" className={btnSoft} onClick={onClose}>Cancel</button><button type="submit" className={cn(btnPrimary, 'flex-1')} disabled={!ok || m.isPending}>{m.isPending ? 'Adding…' : 'Add café'}</button></div>
+            <AreaList />
+          </form>
         )}
       </div>
     </div>
   );
+}
+
+/** Areas from the intern's own cafés, offered while typing so the same area is spelt the same way. */
+function AreaList() {
+  const q = useQuery({ queryKey: ['acq', 'cafes', '', '', 'name'], queryFn: () => getCafes({ sort: 'name' }), staleTime: 60_000 });
+  const areas = Array.from(new Set((q.data?.items ?? []).map((c) => c.area?.trim()).filter(Boolean) as string[])).sort();
+  return <datalist id="acq-areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>;
 }
 
 function List() {
@@ -67,7 +104,10 @@ function List() {
   const stage = sp.get('stage') ?? '';
   const [q, setQ] = useState(sp.get('q') ?? '');
   const [sort, setSort] = useState('priority');
-  const [adding, setAdding] = useState(false);
+  const addParam = sp.get('add');
+  const [adding, setAdding] = useState(addParam !== null);
+  useEffect(() => { if (addParam !== null) setAdding(true); }, [addParam]);
+  const closeAdd = () => { setAdding(false); if (addParam !== null) router.replace(stage ? `/intern/cafes?stage=${stage}` : '/intern/cafes', { scroll: false }); };
   const { node } = useToast();
   const [term, setTerm] = useState(q);
   useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 300); return () => clearTimeout(t); }, [q]);
@@ -127,7 +167,7 @@ function List() {
             ))}
           </ul>
         )}
-      {adding && <AddCafe onClose={() => setAdding(false)} />}
+      {adding && <AddCafe onClose={closeAdd} start={addParam ?? ''} />}
       {node}
     </div>
   );

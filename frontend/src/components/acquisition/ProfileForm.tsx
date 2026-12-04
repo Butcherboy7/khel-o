@@ -5,8 +5,15 @@ import { Field, Section, btnSmall, inputCls } from './bits';
 import { AMENITY_OPTIONS } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import type { Draft, Listing, ProfileDraft } from '@/lib/api/acquisition';
+import { show12 } from '@/lib/acquisition/smartPaste';
+import { SmartPaste } from './SmartPaste';
 
 interface P { eff: Listing; canEdit: boolean; update: (d: Draft) => void; status?: React.ReactNode }
+
+/** The hours most gaming cafés keep; one tap fills both boxes. */
+const HOURS: [string, string][] = [['10:00', '22:00'], ['11:00', '23:00'], ['12:00', '00:00'], ['10:00', '00:00'], ['11:00', '02:00']];
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const chip = (on: boolean) => cn('rounded-full border px-3 py-1.5 text-caption font-semibold disabled:opacity-60', on ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-text-secondary hover:bg-surface');
 
 export function ProfileForm({ eff, canEdit, update, status }: P) {
   const p = eff.profile;
@@ -18,6 +25,7 @@ export function ProfileForm({ eff, canEdit, update, status }: P) {
   );
   return (
     <Section id="sec-profile" title="The café" hint="Name, address, phone, opening hours" status={status} help="profile">
+      <div className="mb-3"><SmartPaste profile={p} disabled={!canEdit} onFill={set} /></div>
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3" data-tour="lookup">
         <p className="w-full text-caption text-text-secondary sm:w-auto sm:flex-1">Don’t know something? Look it up first. Most of this is on their Google page.</p>
         <a className={btnSmall} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(look)}`}><MapPin className="h-3.5 w-3.5" /> Find on Google Maps</a>
@@ -36,10 +44,32 @@ export function ProfileForm({ eff, canEdit, update, status }: P) {
         <Field label="Website (optional)"><input className={inputCls} disabled={!canEdit} value={p.website ?? ''} onChange={(e) => set({ website: e.target.value })} /></Field>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+      {canEdit && (
+        <div className="mt-5" role="group" aria-label="Common opening hours">
+          <p className="mb-1.5 text-caption font-semibold text-text-primary">Opening hours: tap one, or set them below</p>
+          <div className="flex flex-wrap gap-2">
+            {HOURS.map(([o, c]) => {
+              const on = !p.open24h && p.openingTime === o && p.closingTime === c;
+              return <button key={o + c} type="button" aria-pressed={on} onClick={() => set({ openingTime: o, closingTime: c, open24h: false })} className={chip(on)}>{show12(o)} – {show12(c)}</button>;
+            })}
+            <button type="button" aria-pressed={!!p.open24h} onClick={() => set({ open24h: !p.open24h })} className={chip(!!p.open24h)}>24 hours</button>
+          </div>
+        </div>
+      )}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {time('openingTime', 'Opens at')}
         {time('closingTime', 'Closes at')}
-        <Field label="Weekly off (optional)"><input className={inputCls} disabled={!canEdit} value={p.weeklyOff ?? ''} onChange={(e) => set({ weeklyOff: e.target.value })} placeholder="e.g. Monday" /></Field>
+      </div>
+      <div className="mt-4">
+        <p className="mb-1.5 text-caption font-semibold text-text-primary">Weekly off (optional)</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Weekly off">
+          {DAYS.map((d) => {
+            const on = (p.weeklyOff ?? '').toLowerCase() === d.toLowerCase();
+            return <button key={d} type="button" disabled={!canEdit} aria-pressed={on} onClick={() => set({ weeklyOff: on ? '' : d })} className={chip(on)}>{d.slice(0, 3)}</button>;
+          })}
+          {p.weeklyOff && !DAYS.some((d) => d.toLowerCase() === (p.weeklyOff ?? '').toLowerCase()) && <span className={chip(true)}>{p.weeklyOff}</span>}
+        </div>
+        <p className="mt-1 text-caption text-text-secondary">Leave empty if they are open every day.</p>
       </div>
       <label className="mt-3 flex items-center gap-2 text-body text-text-primary">
         <input type="checkbox" className="h-5 w-5" disabled={!canEdit} checked={!!p.open24h} onChange={(e) => set({ open24h: e.target.checked })} /> Open 24 hours

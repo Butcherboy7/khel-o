@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
+import { Check, Phone } from 'lucide-react';
 import { getTasks, patchTask, type Task } from '@/lib/api/acquisition';
-import { Empty, Skeleton, btnSmall, useToast } from '@/components/acquisition/bits';
+import { Empty, Skeleton, btnPrimary, btnSmall, useToast } from '@/components/acquisition/bits';
+import { cn } from '@/lib/cn';
 import { fmtWhen } from '@/lib/acquisition/words';
 import { HelpTip } from '@/components/acquisition/Guide';
 
@@ -13,6 +15,7 @@ const KIND: Record<string, string> = { callback: 'Call back', promised_info: 'Ow
 
 export default function FollowUps() {
   const qc = useQueryClient();
+  const router = useRouter();
   const { toast, node } = useToast();
   const q = useQuery({ queryKey: ['acq', 'tasks'], queryFn: () => getTasks('mine') });
   const act = useMutation({
@@ -40,6 +43,7 @@ export default function FollowUps() {
                   <p className="text-caption text-text-secondary">{KIND[t.kind] ?? t.kind} · {fmtWhen(t.dueAt)}{t.note ? ` · ${t.note}` : ''}</p>
                 </div>
                 <div className="flex w-full gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none" data-tour="task-done">
+                  {t.phone && k !== 'waitingFounder' && <a href={`tel:${t.phone}`} onClick={() => router.push(`/intern/cafes/${t.cafeId}`)} className={cn(btnPrimary, 'h-9 px-3 text-caption')} aria-label={`Call ${t.cafeName ?? 'the café'}`}><Phone className="h-3.5 w-3.5" /> Call</a>}
                   <Link href={`/intern/cafes/${t.cafeId}`} className={btnSmall}>Open</Link>
                   {k !== 'waitingFounder' && <button className={btnSmall} disabled={act.isPending && act.variables?.t.id === t.id} onClick={() => snooze(t, 1)}>Tomorrow</button>}
                   {k !== 'waitingFounder' && <button className={btnSmall} disabled={act.isPending && act.variables?.t.id === t.id} onClick={() => act.mutate({ t, body: { status: 'done' }, msg: 'Marked done' })}><Check className="h-3.5 w-3.5" /> Done</button>}

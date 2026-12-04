@@ -274,15 +274,21 @@ async def list_tasks(db: AsyncSession, user: User, is_admin: bool, scope: str = 
         stmt = stmt.where(AcquisitionTask.assigned_to == user.id)
     rows = list((await db.execute(stmt.order_by(AcquisitionTask.due_at))).scalars().all())
     names: dict = {}
+    phones: dict = {}
     if rows:
         for r, c in (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
                                       .where(Cafe.id.in_({t.cafe_id for t in rows})))).all():
             names[c.id] = svc.display(c, r)[0]
+            prof = ((r.draft or {}).get("profile") or {})
+            # The number the intern last typed, else the live one; placeholder zeros mean "no phone".
+            ph = prof.get("phone") or c.phone_number
+            phones[c.id] = ph if ph and ph.strip("0+ ") else None
     start, end = svc.ist_day_bounds()
     now = svc.utcnow()
     groups = {"overdue": [], "today": [], "tomorrow": [], "week": [], "later": [], "waitingOwner": [], "waitingFounder": []}
     for t in rows:
         o = svc.task_out(t, names)
+        o["phone"] = phones.get(t.cafe_id)
         due = svc.aware(t.due_at)
         if t.kind in ("awaiting_review",) or t.escalated:
             groups["waitingFounder"].append(o)
@@ -385,7 +391,11 @@ async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Opt
     for rec, _cafe in rows:
         counts[rec.stage] = counts.get(rec.stage, 0) + 1
     needle = (q or "").strip().lower()
+    words = [w.lstrip("@") for w in needle.split() if w.lstrip("@")]
     digits = re.sub(r"\D", "", needle)
+    # "+91 98480 12345" or "098480 12345" should find "98480 12345": compare the last 10 digits.
+    if len(digits) > 10:
+        digits = digits[-10:]
 
     def match(rec, cafe) -> bool:
         if stage and rec.stage != stage:
@@ -395,10 +405,13 @@ async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Opt
         prof = (rec.draft or {}).get("profile") or {}
         hay = " ".join([cafe.name or "", prof.get("name") or "", cafe.address_line2 or "", prof.get("area") or "", cafe.city or "",
                         cafe.lead_instagram or "", prof.get("instagram") or ""]).lower()
-        if needle in hay:
+        # Every word must appear somewhere: "respawn kompally" finds Respawn in Kompally.
+        if words and all(w in hay for w in words):
             return True
-        phones = f"{cafe.phone_number or ''}{cafe.lead_owner_phone or ''}{prof.get('phone') or ''}{prof.get('whatsapp') or ''}"
-        return bool(digits) and len(digits) >= 4 and digits in re.sub(r"\D", "", phones)
+        if not digits or len(digits) < 4:
+            return False
+        phones = [cafe.phone_number, cafe.lead_owner_phone, prof.get("phone"), prof.get("whatsapp")]
+        return any(digits in re.sub(r"\D", "", p) for p in phones if p)
 
     sel = [(r, c) for r, c in rows if match(r, c)]
     demand = await svc.demand_for(db, [c.id for _, c in sel])

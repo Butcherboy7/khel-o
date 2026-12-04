@@ -486,3 +486,25 @@ async def test_today_lists_what_the_founder_sent_back(async_client, db_session):
     today = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]
     assert today["changesRequested"][0]["id"] == str(c.id)
     assert today["changesRequested"][0]["notes"] == ["Add the weekend price"]
+
+
+async def test_search_by_two_words_and_by_number_with_country_code(async_client, db_session):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    ver = (await _ws(async_client, c, intern))["record"]["draftVersion"]
+    await _save(async_client, c, intern, ver, {"profile": {"name": "Respawn Esports", "area": "Kompally", "phone": "98480 12345"}})
+    for q in ("respawn kompally", "@respawn", "+91 98480 12345", "098480-12345", "12345"):
+        items = (await async_client.get(f"{A}/cafes", params={"q": q}, headers=H(intern))).json()["data"]["items"]
+        assert [i["name"] for i in items] == ["Respawn Esports"], q
+    items = (await async_client.get(f"{A}/cafes", params={"q": "respawn gachibowli"}, headers=H(intern))).json()["data"]["items"]
+    assert items == []
+
+
+async def test_follow_ups_carry_the_cafe_phone(async_client, db_session):
+    _a, intern, _o, (c,) = await _setup(db_session, async_client)
+    ver = (await _ws(async_client, c, intern))["record"]["draftVersion"]
+    await _save(async_client, c, intern, ver, {"profile": {"phone": "98480 12345"}})
+    soon = (datetime.now(IST) + timedelta(hours=3)).isoformat()
+    assert (await async_client.post(f"{A}/tasks", json={"cafeId": str(c.id), "kind": "callback", "dueAt": soon}, headers=H(intern))).status_code in (200, 201)
+    groups = (await async_client.get(f"{A}/tasks", headers=H(intern))).json()["data"]["groups"]
+    tasks = [t for g in groups.values() for t in g]
+    assert tasks and tasks[0]["phone"].replace(" ", "").endswith("9848012345")
