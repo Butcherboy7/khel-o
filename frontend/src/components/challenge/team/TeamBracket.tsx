@@ -325,6 +325,58 @@ function FitToScreen({ children, min = 0.5, max = 1.6 }: { children: ReactNode; 
   );
 }
 
+/** Phone: by round (big cards), or the whole tree that you can zoom and that fills the width when the phone is turned sideways. */
+function PhoneBracket({ b, tone, admin }: { b: Bracket; tone: Tone; admin?: AdminActions }) {
+  const t = TONES[tone];
+  const [whole, setWhole] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0.5);
+  const [landscape, setLandscape] = useState(false);
+  useLayoutEffect(() => {
+    if (!whole) return;
+    const measure = () => {
+      if (!box.current || !inner.current) return;
+      setFit(Math.min(1, box.current.clientWidth / inner.current.offsetWidth));
+      setLandscape(window.innerWidth > window.innerHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (box.current) ro.observe(box.current);
+    window.addEventListener('orientationchange', measure);
+    return () => { ro.disconnect(); window.removeEventListener('orientationchange', measure); };
+  }, [whole, b]);
+  const k = fit * zoom;
+  const tab = (on: boolean) => `min-h-[44px] flex-1 rounded-xl border px-3 text-[14px] font-bold ${on ? t.tabOn : t.tab}`;
+  return (
+    <div>
+      <div className="mb-3 flex gap-2" role="tablist" aria-label="How to view the bracket">
+        <button type="button" role="tab" aria-selected={!whole} onClick={() => setWhole(false)} className={tab(!whole)}>By round</button>
+        <button type="button" role="tab" aria-selected={whole} onClick={() => setWhole(true)} className={tab(whole)}>Whole bracket</button>
+      </div>
+      {!whole ? <Rounds b={b} tone={tone} admin={admin} /> : (
+        <div>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className={`text-[12.5px] ${t.muted}`}>{landscape ? 'Pinch or use + to zoom. Drag to move.' : 'Turn your phone sideways for a bigger view, or use + to zoom.'}</p>
+            <span className="flex shrink-0 gap-1.5">
+              <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} className={`h-11 w-11 rounded-xl border text-[20px] font-bold ${t.tab}`}>−</button>
+              <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(3, +(z + 0.5).toFixed(1)))} className={`h-11 w-11 rounded-xl border text-[20px] font-bold ${t.tab}`}>+</button>
+            </span>
+          </div>
+          <div ref={box} className="overflow-auto rounded-xl [touch-action:pan-x_pan-y_pinch-zoom]" style={{ maxHeight: '80vh' }}>
+            <div style={{ width: inner.current ? inner.current.offsetWidth * k : undefined, height: inner.current ? inner.current.offsetHeight * k : undefined }}>
+              <div ref={inner} style={{ transform: `scale(${k})`, transformOrigin: 'top left', width: 'max-content' }}>
+                <Tree b={b} tone={tone} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TeamBracket({ b, tone = 'dark', mode = 'page', admin }: {
   b: Bracket; tone?: Tone; mode?: 'page' | 'projector'; admin?: AdminActions;
 }) {
@@ -337,7 +389,7 @@ export function TeamBracket({ b, tone = 'dark', mode = 'page', admin }: {
   }
   return (
     <>
-      <div className="md:hidden"><Rounds b={b} tone={tone} admin={admin} /></div>
+      <div className="md:hidden"><PhoneBracket b={b} tone={tone} admin={admin} /></div>
       <div className="hidden overflow-x-auto pb-3 md:block"><Tree b={b} tone={tone} admin={admin} /></div>
     </>
   );

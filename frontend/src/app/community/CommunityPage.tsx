@@ -16,6 +16,7 @@ import { getBracket, getChallenge } from '@/lib/api/challenges';
 import { QuickSignIn } from '@/components/auth/QuickSignIn';
 import { useAuthStore } from '@/store/authStore';
 import { DEFAULT_SETTINGS, getThisWeek, leaveContact, removeVote, sendContribution, voteInPoll, type CommunityPost } from '@/lib/api/community';
+import { TeamBracket } from '@/components/challenge/team/TeamBracket';
 import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, challengeStage, isUpcoming, openToAll, stageLine, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
 import {
   SEEN_POST_KEY,
@@ -239,6 +240,7 @@ export function CommunityPage() {
               </div>
             </Link>
           )}
+          {nextChallenge && challengeStage(nextChallenge) === 'live' && <LiveBracketCard slug={nextChallenge.slug} />}
           {data?.post ? <WeekPost post={data.post} /> : st.showRecap ? <RecapCard recap={recap ?? null} /> : <QuietCard />}
           {st.showMembersCode && <MembersCode code={data?.poll?.code ?? null} hasCode={Boolean(data?.poll?.hasCode)} note={data?.poll?.codeNote ?? null} member={member} />}
           {(data?.earlierPosts?.length ?? 0) > 0 && <EarlierPosts posts={data!.earlierPosts!} />}
@@ -821,6 +823,21 @@ function LeadForm({ onDone }: { onDone: () => void }) {
         <button type="button" onClick={save} disabled={busy} className="min-h-[44px] flex-1 rounded-xl bg-secondary font-bold text-white disabled:opacity-60">{busy ? 'Saving…' : 'Save'}</button>
         <button type="button" onClick={() => { markLeadLeft(); onDone(); }} className="min-h-[44px] rounded-xl border border-border px-4 font-bold text-text-secondary">Skip</button>
       </div>
+    </div>
+  );
+}
+
+
+/** The real bracket, with every match time, right in the community. Refreshes on its own. */
+function LiveBracketCard({ slug }: { slug: string }) {
+  const { data } = useQuery({ queryKey: ['challenge', slug, 'bracket'], queryFn: () => getBracket(slug), refetchInterval: 15_000, retry: 1 });
+  if (!data?.drawn) return null;
+  return (
+    <div className={cn(card, 'md:col-span-2')}>
+      <p className={label}>The bracket is live</p>
+      <p className="mt-1 text-body text-text-primary">Every match and its time. Tap “Whole bracket” on a phone to see all of it.</p>
+      <div className="mt-3"><TeamBracket b={data} tone="light" /></div>
+      <Link href={`/challenge/${slug}/bracket`} className="mt-3 inline-flex min-h-[44px] items-center text-body font-semibold text-primary underline underline-offset-4">Open the full bracket page</Link>
     </div>
   );
 }
