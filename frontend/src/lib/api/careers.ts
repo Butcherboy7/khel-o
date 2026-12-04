@@ -1,4 +1,4 @@
-import { apiClient, call } from './client';
+import { apiClient, call, getApiUrl } from './client';
 
 /** Careers: public applications with a PDF résumé, and the admin inbox. See backend app/api/v1/careers.py. */
 
@@ -65,4 +65,22 @@ export async function openResume(id: string): Promise<void> {
   const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
   window.open(url, '_blank', 'noopener');
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export type ApplyStage = 'opened' | 'started' | 'left';
+export interface ActivityBody {
+  roleSlug: string; stage: ApplyStage; visitor: string; ref?: string; device?: 'mobile' | 'desktop';
+  name?: string; email?: string; phone?: string; filled?: string[]; internal?: boolean;
+}
+
+/**
+ * Tells the founder someone opened the role, started the form, or left half-way.
+ * `keepalive` lets the last one finish while the tab closes. Never throws: it must not get in the way.
+ */
+export function reportApplyActivity(body: ActivityBody): void {
+  try {
+    void fetch(`${getApiUrl()}/api/v1/careers/activity`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true,
+    }).catch(() => undefined);
+  } catch { /* old browser */ }
 }

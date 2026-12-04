@@ -3,7 +3,10 @@ Same invisible bot checks as the launch list. The résumé is stored privately i
 application row; admins read it through an authenticated download, never a public link."""
 import base64
 import binascii
+import time
 import uuid
+from collections import defaultdict, deque
+from datetime import datetime, timezone
 from typing import Literal, Optional
 from urllib.parse import urlparse
 
@@ -137,6 +140,84 @@ async def apply(payload: ApplyRequest, request: Request, db: AsyncSession = Depe
         f"{settings.FRONTEND_URL.rstrip('/')}/admin/careers",
     )
     return {"success": True, "data": {"received": True}}
+
+
+class ActivityRequest(BaseModel):
+    """What the application page reports while someone is on it. Only `left` carries contact details,
+    and only what the person typed into the form themselves."""
+    role_slug: str = Field(..., max_length=80)
+    stage: Literal["opened", "started", "left"]
+    visitor: str = Field(..., min_length=6, max_length=40, pattern=r"^[A-Za-z0-9-]+$")
+    ref: Optional[str] = Field(None, max_length=80)
+    device: Optional[Literal["mobile", "desktop"]] = None
+    name: Optional[str] = Field(None, max_length=120)
+    email: Optional[str] = Field(None, max_length=200)
+    phone: Optional[str] = Field(None, max_length=20)
+    filled: list[str] = Field(default_factory=list, max_length=12)
+    internal: bool = False
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+# A public endpoint that pings phones must not become a spam cannon: per-IP and overall caps.
+_HITS: dict[str, deque] = defaultdict(deque)
+IP_CAP, ALL_CAP, WINDOW = 12, 80, 3600.0
+
+
+def _allow(ip: str) -> bool:
+    now = time.monotonic()
+    for key, cap in ((ip, IP_CAP), ("*", ALL_CAP)):
+        q = _HITS[key]
+        while q and now - q[0] > WINDOW:
+            q.popleft()
+        if len(q) >= cap:
+            return False
+    _HITS[ip].append(now)
+    _HITS["*"].append(now)
+    return True
+
+
+FIELD_WORDS = {"name": "name", "email": "email", "phone": "phone", "city": "city", "linkedin": "LinkedIn",
+               "why": "why they fit", "resume": "résumé"}
+
+
+def _where(ref: Optional[str], device: Optional[str]) -> str:
+    r = (ref or "").lower()
+    src = ("LinkedIn" if "linkedin" in r else "WhatsApp" if "whatsapp" in r else "Instagram" if "instagram" in r
+           else "a direct link" if r in ("", "direct") else ref)
+    return f"From {src}" + (f" · on a {'phone' if device == 'mobile' else 'computer'}" if device else "")
+
+
+@public_router.post("/activity")
+async def activity(payload: ActivityRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    """Pings the founder when someone opens a role, starts the form, or leaves it half-filled.
+    Each happens at most once per visitor per day; a finished application has its own alert."""
+    title = ROLES.get(payload.role_slug)
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+    if not title or (payload.internal and payload.stage == "opened") or not _allow(ip):
+        return {"success": True, "data": {"ok": True}}
+    short = title.replace("Gaming Café ", "")
+    where = _where(payload.ref, payload.device)
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    dedupe = f"careers:{payload.stage}:{payload.visitor}:{day}"
+    url = "/admin/careers"
+    if payload.stage == "opened":
+        await alert_admins(db, f"Someone opened the {short} job", where, url, dedupe=dedupe)
+    elif payload.stage == "started":
+        await alert_admins(db, f"Someone is filling the {short} application", where, url, dedupe=dedupe)
+    else:
+        email = (payload.email or "").strip().lower()
+        if email and (await db.execute(select(func.count()).select_from(JobApplication)
+                                       .where(func.lower(JobApplication.email) == email))).scalar_one():
+            return {"success": True, "data": {"ok": True}}  # they applied after all
+        name = " ".join((payload.name or "").split())[:120]
+        contact = " · ".join(x for x in (payload.phone and payload.phone.strip(), email) if x)
+        done = ", ".join(FIELD_WORDS[f] for f in payload.filled if f in FIELD_WORDS) or "nothing yet"
+        who = name or "Someone"
+        await alert_admins(db, f"{who} didn't finish the {short} application",
+                           f"{contact + ' · ' if contact else ''}Filled: {done}. {where}", url, dedupe=dedupe)
+        if contact:
+            await NotificationService().send_career_dropoff(FOUNDER_EMAIL, title, who, payload.phone or "", email, done, where)
+    return {"success": True, "data": {"ok": True}}
 
 
 def _row(r: JobApplication) -> dict:

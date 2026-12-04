@@ -1,11 +1,12 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, FileText, Send } from 'lucide-react';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useBotGuard } from '@/components/auth/BotGuard';
-import { applyForRole, type Level } from '@/lib/api/careers';
+import { applyForRole, reportApplyActivity, type Level } from '@/lib/api/careers';
+import { useAnalyticsStore } from '@/store/analyticsStore';
 import { CAREERS_EMAIL } from '@/lib/careers';
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -28,6 +29,29 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
+/** One id per browser, so the founder gets one ping per person per day, not one per page load. */
+function visitorId(): string {
+  try {
+    const k = 'khelo-apply-visitor';
+    const v = localStorage.getItem(k);
+    if (v) return v;
+    const n = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).slice(0, 36);
+    localStorage.setItem(k, n);
+    return n;
+  } catch { return `t-${Date.now()}`; }
+}
+
+/** Where they first came from this visit: a reload or a hop to /careers and back must not turn LinkedIn into "direct". */
+function firstRef(now: string): string {
+  try {
+    const k = 'khelo-apply-ref';
+    const was = sessionStorage.getItem(k);
+    if (was && now === 'direct') return was;
+    if (now !== 'direct') sessionStorage.setItem(k, now);
+  } catch { /* private mode */ }
+  return now;
+}
+
 export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle: string }) {
   const { guardFields, trap } = useBotGuard();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -38,6 +62,44 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
+
+  // Founder alerts: opened the role, started typing, or left half-way (see reportApplyActivity).
+  const live = useRef({ f, file: null as File | null, started: false, sent: false, left: false, picking: false });
+  live.current.f = f; live.current.file = file; live.current.sent = state === 'sent';
+  const base = useRef<{ visitor: string; ref?: string; device: 'mobile' | 'desktop'; internal: boolean } | null>(null);
+  useEffect(() => {
+    const r = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
+    const src = new URLSearchParams(window.location.search).get('utm_source') || new URLSearchParams(window.location.search).get('src');
+    base.current = {
+      visitor: visitorId(),
+      ref: firstRef((src || (r && r !== window.location.hostname ? r : 'direct')).slice(0, 80)),
+      device: window.matchMedia('(max-width: 768px)').matches ? 'mobile' : 'desktop',
+      internal: !!useAnalyticsStore.getState().internal,
+    };
+    reportApplyActivity({ roleSlug, stage: 'opened', ...base.current });
+    const leave = () => {
+      const l = live.current;
+      if (!l.started || l.sent || l.left || l.picking || !base.current) return;
+      const filled = [...Object.entries(l.f).filter(([, v]) => v.trim()).map(([k]) => k), ...(l.file ? ['resume'] : [])];
+      if (!filled.length) return;
+      l.left = true;
+      const email = /\S+@\S+\.\S+/.test(l.f.email) ? l.f.email.trim() : undefined;
+      const phone = l.f.phone.replace(/\D/g, '').length >= 10 ? l.f.phone.trim() : undefined;
+      reportApplyActivity({ roleSlug, stage: 'left', ...base.current, name: l.f.name.trim() || undefined, email, phone, filled });
+    };
+    const onHide = () => { if (document.visibilityState === 'hidden') leave(); };
+    window.addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', onHide);
+    return () => { window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', onHide); };
+  }, [roleSlug]);
+  const onStart = () => {
+    const l = live.current;
+    if (l.started || !base.current) return;
+    l.started = true;
+    reportApplyActivity({ roleSlug, stage: 'started', ...base.current });
+  };
+  // Coming back to the tab means they did not leave after all: a later leave may report again.
+  useEffect(() => { const back = () => { if (document.visibilityState === 'visible') { live.current.left = false; live.current.picking = false; } }; document.addEventListener('visibilitychange', back); return () => document.removeEventListener('visibilitychange', back); }, []);
 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -99,7 +161,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   }
 
   return (
-    <form onSubmit={submit} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <form onSubmit={submit} onInput={onStart} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       {trap}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input label="Full name" required value={f.name} onChange={set('name')} maxLength={120} autoComplete="name" />
@@ -152,7 +214,8 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
           type="file"
           accept="application/pdf,.pdf"
           required
-          onChange={(e) => pick(e.target.files?.[0] ?? null)}
+          onClick={() => { live.current.picking = true; onStart(); }}
+          onChange={(e) => { live.current.picking = false; pick(e.target.files?.[0] ?? null); }}
           className="block w-full rounded-xl border border-dashed border-border bg-surface p-3 text-body file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-white"
         />
         {file && (
@@ -168,7 +231,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
         <Send className="h-4 w-4" aria-hidden /> {state === 'sending' ? 'Sending...' : 'Submit application'}
       </Button>
       <p className="text-caption text-text-secondary">
-        Having trouble uploading? Email your résumé to{' '}
+        If you stop half-way, we may message you on the number or email you typed to help you finish. Having trouble uploading? Email your résumé to{' '}
         <a href={`mailto:${CAREERS_EMAIL}?subject=${encodeURIComponent(roleTitle)}`} className="font-semibold text-primary hover:underline">{CAREERS_EMAIL}</a>.
       </p>
     </form>

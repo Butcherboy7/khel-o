@@ -421,6 +421,21 @@ class NotificationService:
             logger.error("send_career_application_error", error=str(e))
             return False
 
+    async def send_career_dropoff(self, to_email: str, role: str, name: str, phone: str, email: str, filled: str, where: str) -> bool:
+        """Someone started the application, typed how to reach them, and left without sending it."""
+        try:
+            html_body = _email_wrapper(f"""
+                <h2 style="margin-top: 0; color: {_BRAND_TEXT_PRIMARY};">{html.escape(name)} started applying but didn't finish</h2>
+                <p>{html.escape(role)}</p>
+                <p>{html.escape(phone)}{' &middot; ' if phone and email else ''}{html.escape(email)}</p>
+                <p>Filled in: {html.escape(filled)}<br>{html.escape(where)}</p>
+                <p style="margin-top: 16px;">A quick message often gets them to finish.</p>
+            """)
+            return await self._send_resend_email(to_email, f"Didn't finish applying: {name} ({role})", html_body, "CAREERS")
+        except Exception as e:
+            logger.error("send_career_dropoff_error", error=str(e))
+            return False
+
     async def send_support_ticket(self, to_email: str, rows: list[tuple[str, str]], admin_url: str) -> bool:
         """Tell the support inbox a new ticket was raised. `rows` are (label, value) pairs."""
         try:
