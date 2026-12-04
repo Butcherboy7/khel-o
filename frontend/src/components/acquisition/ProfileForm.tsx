@@ -37,6 +37,8 @@ export function ProfileForm({ eff, canEdit, update, status }: P) {
       <label className="mt-3 flex items-center gap-2 text-body text-text-primary">
         <input type="checkbox" className="h-5 w-5" disabled={!canEdit} checked={!!p.open24h} onChange={(e) => set({ open24h: e.target.checked })} /> Open 24 hours
       </label>
+      {!p.open24h && !!p.openingTime && p.openingTime === p.closingTime && <p className="mt-2 text-caption text-error" role="alert">Opening and closing time are the same. If it never closes, tick Open 24 hours.</p>}
+      {!p.open24h && !!p.openingTime && !!p.closingTime && p.closingTime < p.openingTime && <p className="mt-2 text-caption text-text-secondary">Closes after midnight, got it.</p>}
 
       <div className="mt-5">
         <Field label="One-line description (optional)"><textarea className={cn(inputCls, 'h-24 py-2')} maxLength={400} disabled={!canEdit} value={p.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></Field>

@@ -64,13 +64,40 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
   }, [ws.cafe.id, toast]);
 
   const submit = useMutation({
-    mutationFn: async () => { await d.saveNow(); return submitCafe(ws.cafe.id); },
+    mutationFn: async () => {
+      if (!(await d.saveNow())) throw new Error(d.errorText || 'Your latest changes haven’t saved yet. Check your connection and try again.');
+      return submitCafe(ws.cafe.id);
+    },
     onSuccess: () => { toast('Sent to your founder for review'); refresh(); qc.invalidateQueries({ queryKey: ['acq'] }); void refreshHistory(); },
     onError: (e: ApiError) => toast(e.message, 'bad'),
   });
   const withdraw = useMutation({ mutationFn: () => withdrawCafe(ws.cafe.id), onSuccess: () => { toast('Pulled back. You can edit again.'); refresh(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
-  const nextCafe = async () => { const r = await getNext(ws.cafe.id); if (r.cafe) router.push(`/intern/cafes/${r.cafe.id}`); else toast('That was the last one for now.'); };
+  const [finding, setFinding] = useState(false);
+  const nextCafe = async () => {
+    setFinding(true);
+    try {
+      await d.saveNow();
+      const r = await getNext(ws.cafe.id);
+      if (r.cafe) router.push(`/intern/cafes/${r.cafe.id}`);
+      else toast('Nothing else to call right now. Check Follow-ups.');
+    } catch (e) { toast((e as Error).message, 'bad'); } finally { setFinding(false); }
+  };
+
+  // "What's missing" items jump to the right form. On a phone the forms sit in the Work tab, so switch to it first.
+  useEffect(() => {
+    const go = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      setTab('work');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        el?.dispatchEvent(new CustomEvent('acq-open'));
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    };
+    window.addEventListener('acq-jump', go);
+    return () => window.removeEventListener('acq-jump', go);
+  }, []);
   const undoLog = (l: { id: string }) => { void undoCall(l.id).then(() => { refresh(); void refreshHistory(); toast('Undone'); }).catch((e: ApiError) => toast(e.message, 'bad')); };
 
   const [error, setError] = useState('');
@@ -94,7 +121,7 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
           <p className="truncate text-body text-text-secondary">{[eff.profile.area, eff.profile.city].filter(Boolean).join(', ')}</p>
         </div>
         <StageBadge stage={meta.stage} label={meta.stageLabel} />
-        <button type="button" onClick={nextCafe} className={btnSoft}>Next café <ArrowRight className="h-4 w-4" /></button>
+        <button type="button" onClick={nextCafe} disabled={finding} className={btnSoft}>{finding ? 'Finding…' : 'Next café'} <ArrowRight className="h-4 w-4" /></button>
       </div>
 
       {!canEdit && ws.permissions.readOnlyReason && <p className="rounded-xl bg-warning/10 p-3 text-body text-text-primary" role="status">{ws.permissions.readOnlyReason}</p>}
@@ -115,7 +142,7 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(340px,1fr)]">
         <div className={cn('space-y-4', tab !== 'work' && 'hidden lg:block')}>
-          <CallPanel phone={eff.profile.phone} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { await call.mutateAsync({ body, msg }).catch(() => undefined); }} />
+          <CallPanel phone={eff.profile.phone} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
           <ProfileForm eff={eff} canEdit={canEdit} update={d.update} status={statusFor(r.levels.basic.pct)} />
           <SetupsForm eff={eff} canEdit={canEdit} update={d.update} />
           <PhotosForm cafeId={ws.cafe.id} eff={eff} canEdit={canEdit} update={d.update} onError={(m) => toast(m, 'bad')} />
@@ -137,7 +164,7 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-caption text-text-secondary" aria-live="polite">
               {d.state === 'saving' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : d.state === 'offline' ? <CloudOff className="h-3.5 w-3.5" /> : d.state === 'saved' ? <Check className="h-3.5 w-3.5 text-success" /> : null}
-              <span data-testid="save-state">{saveLabel}</span>
+              <span data-testid="save-state" className={cn(d.state === 'error' && 'font-semibold text-error')}>{d.state === 'error' && d.errorText ? d.errorText : saveLabel}</span>
             </div>
             <div className="mt-1 flex items-center gap-2"><span className="text-caption font-semibold">Basic {r.levels.basic.pct}%</span><div className="w-24"><Bar pct={r.levels.basic.pct} label="Basic" /></div></div>
           </div>

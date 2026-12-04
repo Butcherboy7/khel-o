@@ -15,12 +15,13 @@ export default function FollowUps() {
   const { toast, node } = useToast();
   const q = useQuery({ queryKey: ['acq', 'tasks'], queryFn: () => getTasks('mine') });
   const act = useMutation({
-    mutationFn: (v: { t: Task; body: Parameters<typeof patchTask>[1] }) => patchTask(v.t.id, v.body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['acq'] }); },
+    mutationFn: (v: { t: Task; body: Parameters<typeof patchTask>[1]; msg: string }) => patchTask(v.t.id, v.body),
+    onSuccess: (_r, v) => { qc.invalidateQueries({ queryKey: ['acq'] }); toast(v.msg); },
     onError: (e: Error) => toast(e.message, 'bad'),
   });
-  const snooze = (t: Task, days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(11, 0, 0, 0); act.mutate({ t, body: { dueAt: d.toISOString() } }); toast(days === 1 ? 'Moved to tomorrow' : `Moved ${days} days`); };
+  const snooze = (t: Task, days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(11, 0, 0, 0); act.mutate({ t, body: { dueAt: d.toISOString() }, msg: days === 1 ? 'Moved to tomorrow' : `Moved ${days} days` }); };
 
+  if (q.isError) return <p className="rounded-2xl border border-error/30 bg-error/5 p-4 text-body text-error">We couldn’t load your follow-ups. <button className="underline" onClick={() => q.refetch()}>Try again</button></p>;
   if (!q.data) return <div className="space-y-3"><Skeleton className="h-10 w-48" /><Skeleton /><Skeleton /></div>;
   const groups = Object.entries(q.data.groups).filter(([, v]) => v.length);
   return (
@@ -39,8 +40,8 @@ export default function FollowUps() {
                 </div>
                 <div className="flex gap-2">
                   <Link href={`/intern/cafes/${t.cafeId}`} className={btnSmall}>Open</Link>
-                  {k !== 'waitingFounder' && <button className={btnSmall} onClick={() => snooze(t, 1)}>Tomorrow</button>}
-                  {k !== 'waitingFounder' && <button className={btnSmall} onClick={() => { act.mutate({ t, body: { status: 'done' } }); toast('Marked done'); }}><Check className="h-3.5 w-3.5" /> Done</button>}
+                  {k !== 'waitingFounder' && <button className={btnSmall} disabled={act.isPending && act.variables?.t.id === t.id} onClick={() => snooze(t, 1)}>Tomorrow</button>}
+                  {k !== 'waitingFounder' && <button className={btnSmall} disabled={act.isPending && act.variables?.t.id === t.id} onClick={() => act.mutate({ t, body: { status: 'done' }, msg: 'Marked done' })}><Check className="h-3.5 w-3.5" /> Done</button>}
                 </div>
               </li>
             ))}

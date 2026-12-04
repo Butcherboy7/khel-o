@@ -15,16 +15,24 @@ const K = (id: string) => `acq-draft-${id}`;
 export function useDraft(cafeId: string, initial: { draft: Draft; version: number }, onSaved: (r: { readiness: Readiness; stage: Stage; stageLabel: string; reviewState: string }) => void, enabled: boolean) {
   const [draft, setDraft] = useState<Draft>(initial.draft);
   const [state, setState] = useState<SaveState>('idle');
+  const [errorText, setErrorText] = useState('');
   const [lastSavedAt, setLast] = useState<number | null>(null);
   const version = useRef(initial.version);
   const pending = useRef<Draft>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inflight = useRef(false);
+  const backoff = useRef(0);
   const cb = useRef(onSaved);
   cb.current = onSaved;
 
-  const flush = useCallback(async () => {
-    if (inflight.current || !Object.keys(pending.current).length) return;
+  const schedule = (ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flushRef.current(), ms);
+  };
+
+  const flush = useCallback(async (): Promise<boolean> => {
+    if (inflight.current) return false;
+    if (!Object.keys(pending.current).length) return true;
     const patch = pending.current;
     pending.current = {};
     inflight.current = true;
@@ -32,11 +40,17 @@ export function useDraft(cafeId: string, initial: { draft: Draft; version: numbe
     try {
       const r = await patchDraft(cafeId, version.current, patch);
       version.current = r.draftVersion;
+      backoff.current = 0;
+      setErrorText('');
       cb.current(r);
-      setState(Object.keys(pending.current).length ? 'dirty' : 'saved');
       setLast(Date.now());
-      if (!Object.keys(pending.current).length) { try { localStorage.removeItem(K(cafeId)); } catch { /* private mode */ } }
+      inflight.current = false;
+      if (Object.keys(pending.current).length) { setState('dirty'); schedule(300); return false; }
+      setState('saved');
+      try { localStorage.removeItem(K(cafeId)); } catch { /* private mode */ }
+      return true;
     } catch (e) {
+      inflight.current = false;
       pending.current = { ...patch, ...pending.current };
       const err = e as ApiError;
       if (err?.status === 409) {
@@ -45,18 +59,27 @@ export function useDraft(cafeId: string, initial: { draft: Draft; version: numbe
           version.current = detail.draftVersion;
           if (detail.draft) setDraft({ ...detail.draft, ...pending.current });
           setState('conflict');
-          inflight.current = false;
-          void flush();
-          return;
+          return flush();
         }
       }
-      setState(!navigator.onLine || err?.status === undefined || err?.status === 0 ? 'offline' : 'error');
-    } finally {
-      inflight.current = false;
+      const status = err?.status ?? 0;
+      if (status >= 400 && status < 500) {
+        // The server refused what was typed (e.g. a bad Instagram handle). Retrying won't help: say what's wrong
+        // and wait for the next edit, which re-sends everything still pending.
+        setErrorText(err.message || 'Something in this form needs fixing.');
+        setState('error');
+        return false;
+      }
+      // Network or server trouble: keep the edits on this phone and retry, slower each time (max 30s).
+      backoff.current = Math.min(30_000, backoff.current ? backoff.current * 2 : 2_000);
+      setState(!navigator.onLine || !status ? 'offline' : 'error');
+      setErrorText(!navigator.onLine || !status ? '' : 'Couldn’t save. Retrying…');
+      schedule(backoff.current);
+      return false;
     }
-    if (Object.keys(pending.current).length && state !== 'offline') timer.current = setTimeout(() => void flush(), 400);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cafeId]);
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
 
   const update = useCallback((patch: Draft) => {
     if (!enabled) return;
@@ -64,9 +87,10 @@ export function useDraft(cafeId: string, initial: { draft: Draft; version: numbe
     pending.current = { ...pending.current, ...patch };
     try { localStorage.setItem(K(cafeId), JSON.stringify({ pending: pending.current, at: Date.now() })); } catch { /* private mode */ }
     setState('dirty');
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), 800);
-  }, [cafeId, enabled, flush]);
+    backoff.current = 0;
+    schedule(800);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cafeId, enabled]);
 
   // Recover edits that never reached the server.
   useEffect(() => {
@@ -74,23 +98,33 @@ export function useDraft(cafeId: string, initial: { draft: Draft; version: numbe
       const raw = localStorage.getItem(K(cafeId));
       if (!raw || !enabled) return;
       const { pending: p } = JSON.parse(raw) as { pending: Draft };
-      if (p && Object.keys(p).length) { setDraft((d) => ({ ...d, ...p })); pending.current = p; setState('dirty'); timer.current = setTimeout(() => void flush(), 500); }
+      if (p && Object.keys(p).length) { setDraft((d) => ({ ...d, ...p })); pending.current = p; setState('dirty'); schedule(500); }
     } catch { /* ignore */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cafeId]);
 
-  // Retry when the connection comes back; warn if leaving with unsaved work.
+  // Retry when the connection comes back; warn if leaving with unsaved work; stop timers on leave.
   useEffect(() => {
-    const online = () => { if (Object.keys(pending.current).length) void flush(); };
+    const online = () => { if (Object.keys(pending.current).length) { backoff.current = 0; void flushRef.current(); } };
     const leave = (e: BeforeUnloadEvent) => { if (Object.keys(pending.current).length) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('online', online);
     window.addEventListener('beforeunload', leave);
     return () => { window.removeEventListener('online', online); window.removeEventListener('beforeunload', leave); };
-  }, [flush]);
+  }, []);
+  useEffect(() => () => {
+    // Leaving the café inside the app: send what is pending now rather than dropping the timer.
+    if (timer.current) clearTimeout(timer.current);
+    if (Object.keys(pending.current).length) void flushRef.current();
+  }, []);
 
-  const saveNow = useCallback(async () => { if (timer.current) clearTimeout(timer.current); await flush(); }, [flush]);
+  /** Save now. Resolves true only when everything typed so far is on the server. */
+  const saveNow = useCallback(async (): Promise<boolean> => {
+    if (timer.current) clearTimeout(timer.current);
+    for (let i = 0; i < 20 && inflight.current; i++) await new Promise((r) => setTimeout(r, 150));
+    return flush();
+  }, [flush]);
   const reset = useCallback((d: Draft, v: number) => { setDraft(d); version.current = v; pending.current = {}; setState('idle'); }, []);
-  return { draft, update, state, lastSavedAt, saveNow, reset, version };
+  return { draft, update, state, errorText, lastSavedAt, saveNow, reset, version };
 }
 
 export function mergeListing(live: Omit<Listing, 'pricingExtras' | 'ownerConfirmed'>, d: Draft): Listing {

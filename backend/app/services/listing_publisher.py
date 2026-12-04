@@ -48,6 +48,12 @@ def _packages(pkgs: list) -> dict[str, float]:
     return {str(int(p["minutes"])): float(p["amount"]) for p in sorted(pkgs or [], key=lambda x: int(x["minutes"]))}
 
 
+def _longest(lengths: dict[str, float]) -> Optional[int]:
+    """A package longer than the default longest booking (8 h) raises the setup's longest booking to match it."""
+    top = max((int(k) for k in lengths), default=0)
+    return top if top > 480 else None
+
+
 def gaming_fields(s: dict) -> dict:
     """Draft setup -> HardwareTier column values (also used by the diff and tests)."""
     kind = s["kind"]
@@ -64,6 +70,7 @@ def gaming_fields(s: dict) -> dict:
                          "coop_enabled": coop, "coop_max_players": players if coop else 2, "coop_extra_player_price": extra,
                          "is_room": bool(s.get("isRoom")) and kind == "pc", "length_prices": _packages(s.get("packages")),
                          "refresh_rate_hz": s.get("refreshRateHz") if kind == "pc" else None}
+    f["max_booking_minutes"] = _longest(f["length_prices"])
     if kind == "pc":
         specs = {k: str(v) for k, v in (s.get("specs") or {}).items() if k in _PC_SPEC_KEYS and v}
         f.update(platform=PlatformType.PC, model=None, specs=specs, name=(s.get("name") or "").strip() or ((specs.get("gpu") or "Gaming") + " PCs"))
@@ -101,7 +108,7 @@ def activity_fields(a: dict) -> dict:
             "reserved_walkin_seats": 0, "price_per_hour": amount, "tier_type": "activity", "activity_kind": label[:50],
             "taxonomy_key": tkey, "attributes": attrs, "platform": None, "model": None, "specs": {}, "coop_enabled": False,
             "coop_max_players": 2, "coop_extra_player_price": 0.0, "is_room": False, "refresh_rate_hz": None,
-            "length_prices": _packages(a.get("packages"))}
+            "length_prices": _packages(a.get("packages")), "max_booking_minutes": _longest(_packages(a.get("packages")))}
 
 
 def validate_with_schema(f: dict) -> None:
@@ -113,7 +120,7 @@ def validate_with_schema(f: dict) -> None:
             activity_kind=f["activity_kind"], taxonomy_key=f["taxonomy_key"], attributes=f["attributes"], coop_enabled=f["coop_enabled"],
             coop_max_players=f["coop_max_players"], coop_extra_player_price=f["coop_extra_player_price"], is_room=f["is_room"],
             refresh_rate_hz=f["refresh_rate_hz"], is_custom_model=False,
-            length_prices={int(k): v for k, v in f["length_prices"].items()})
+            length_prices={int(k): v for k, v in f["length_prices"].items()}, max_booking_minutes=f.get("max_booking_minutes"))
     except ValidationError as e:
         err = e.errors()[0]
         _fail(f"'{f['name']}': {err.get('msg', 'something looks wrong')}".replace("Value error, ", ""))
@@ -121,6 +128,14 @@ def validate_with_schema(f: dict) -> None:
 
 def _apply(t: HardwareTier, f: dict) -> None:
     for k, v in f.items():
+        if k == "max_booking_minutes" and v is None:
+            # keep the setup's own longest booking, unless a package is now longer than it
+            top = max((int(m) for m in (f.get("length_prices") or {})), default=0)
+            if t.max_booking_minutes and top > t.max_booking_minutes:
+                t.max_booking_minutes = top
+            continue
+        if k == "max_booking_minutes" and t.max_booking_minutes and t.max_booking_minutes > v:
+            continue  # never shorten a longest booking the café already allows
         setattr(t, k, v)
     t.is_active = True
 
@@ -230,7 +245,7 @@ async def publish(db: AsyncSession, cafe: Cafe, rec, admin, exclude_photo_urls: 
     published_photos = 0
     if draft.get("photos") is not None:
         existing = {svc.photo_url(x): x for x in (cafe.photos if isinstance(cafe.photos, list) else []) if svc.photo_url(x)}
-        ordered = sorted([x for x in draft["photos"] if x.get("source") != "permission_pending" and x["url"] not in exclude],
+        ordered = sorted([x for x in draft["photos"] if x.get("source") and x.get("source") != "permission_pending" and x["url"] not in exclude],
                          key=lambda x: (not x.get("cover"), x.get("order", 0)))
         photos = []
         for x in ordered:
@@ -313,9 +328,9 @@ def build_diff(cafe: Cafe, tiers: list[HardwareTier], draft: dict) -> list[dict]
             if t.tier_type == "activity" and str(t.id) not in seen:
                 out.append({"section": "inventory", "kind": "remove", "text": f"Will be switched off: '{t.name}'"})
     if draft.get("photos") is not None:
-        ok = [p for p in draft["photos"] if p.get("source") != "permission_pending"]
+        ok = [p for p in draft["photos"] if p.get("source") and p.get("source") != "permission_pending"]
         pend = len(draft["photos"]) - len(ok)
-        out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed)" if pend else "")})
+        out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed or source not chosen)" if pend else "")})
     extras = draft.get("pricingExtras") or {}
     if any(extras.values()):
         out.append({"section": "pricing", "kind": "note", "text": "Other price details are saved for the founder and not shown to players."})

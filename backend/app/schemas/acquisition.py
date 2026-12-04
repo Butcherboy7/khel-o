@@ -44,7 +44,7 @@ class Price(Camel):
 
 
 class Package(Camel):
-    minutes: int = Field(..., ge=60, le=720)
+    minutes: int = Field(..., ge=90, le=720, multiple_of=30)
     amount: float = Field(..., gt=0, le=1_000_000)
 
 

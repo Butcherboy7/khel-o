@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
@@ -15,7 +15,7 @@ function AddCafe({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [f, setF] = useState({ name: '', area: '', city: 'Hyderabad', phone: '', mapsUrl: '', instagram: '' });
-  const [dups, setDups] = useState<{ id: string; name: string; area?: string; why?: string; assignedToName?: string }[] | null>(null);
+  const [dups, setDups] = useState<{ id: string; name: string; area?: string; why?: string; assignedToName?: string; mine?: boolean; live?: boolean }[] | null>(null);
   const [err, setErr] = useState('');
   const m = useMutation({
     mutationFn: (force: boolean) => addCafe({ name: f.name, area: f.area, city: f.city, phone: f.phone || undefined, mapsUrl: f.mapsUrl || undefined, instagram: f.instagram || undefined, force }),
@@ -36,7 +36,7 @@ function AddCafe({ onClose }: { onClose: () => void }) {
             <p className="rounded-xl bg-warning/10 p-3 text-body text-text-primary">This looks like a café we already have:</p>
             {dups.map((d) => (
               <Link key={d.id} href={`/intern/cafes/${d.id}`} className="block rounded-xl border border-border p-3 hover:bg-surface">
-                <p className="text-body font-semibold">{d.name}</p><p className="text-caption text-text-secondary">{d.area} {d.why ? `· ${d.why}` : ''} {d.assignedToName ? `· with ${d.assignedToName}` : ''}</p>
+                <p className="text-body font-semibold">{d.name}</p><p className="text-caption text-text-secondary">{[d.area, d.why, d.mine ? 'already yours' : d.assignedToName ? `with ${d.assignedToName}` : '', d.live ? 'already live on KHEL-O' : ''].filter(Boolean).join(' · ')}</p>
               </Link>
             ))}
             <div className="flex gap-2"><button className={btnSoft} onClick={() => setDups(null)}>Go back</button><button className={cn(btnPrimary, 'flex-1')} onClick={() => m.mutate(true)} disabled={m.isPending}>It’s a different café, add it</button></div>
@@ -68,9 +68,11 @@ function List() {
   const [sort, setSort] = useState('priority');
   const [adding, setAdding] = useState(false);
   const { node } = useToast();
-  const res = useQuery({ queryKey: ['acq', 'cafes', stage, q, sort], queryFn: () => getCafes({ stage: stage || undefined, q: q || undefined, sort }), placeholderData: (p) => p });
+  const [term, setTerm] = useState(q);
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 300); return () => clearTimeout(t); }, [q]);
+  const res = useQuery({ queryKey: ['acq', 'cafes', stage, term, sort], queryFn: () => getCafes({ stage: stage || undefined, q: term || undefined, sort }), placeholderData: (p) => p });
   const d = res.data;
-  const setStage = (s: string) => router.replace(s ? `/intern/cafes?stage=${s}` : '/intern/cafes');
+  const setStage = (s: string) => router.replace(s ? `/intern/cafes?stage=${s}` : '/intern/cafes', { scroll: false });
 
   return (
     <div className="space-y-4">
@@ -96,7 +98,8 @@ function List() {
         ))}
       </div>
 
-      {!d ? <div className="space-y-2"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
+      {res.isError && !d ? <p className="rounded-2xl border border-error/30 bg-error/5 p-4 text-body text-error">We couldn’t load your cafés. <button className="underline" onClick={() => res.refetch()}>Try again</button></p>
+        : !d ? <div className="space-y-2"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
         : d.items.length === 0 ? <Empty title={q || stage ? 'No cafés match' : 'No cafés yet'} body={q || stage ? 'Try a different search or filter.' : 'Your founder will assign cafés to you. You can also add one yourself.'} />
         : (
           <ul className="grid gap-3 lg:grid-cols-2" data-testid="cafe-list">

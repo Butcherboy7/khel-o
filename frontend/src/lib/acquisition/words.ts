@@ -47,11 +47,12 @@ export const SPEC_FIELDS_PC = [
   { key: 'peripherals', label: 'Keyboard / mouse / headset', placeholder: 'Mechanical keyboard, mouse, headset', options: [] },
 ] as const;
 
+// Light theme: tinted pill with dark text of the same hue, so every stage passes contrast on cream and white.
 export const STAGE_TONE: Record<string, string> = {
-  not_contacted: 'bg-white/10 text-text-secondary', research_done: 'bg-sky-500/15 text-sky-300', no_answer: 'bg-warning/15 text-warning',
-  call_back: 'bg-warning/15 text-warning', contacted: 'bg-sky-500/15 text-sky-300', info_pending: 'bg-primary/15 text-primary',
-  info_collected: 'bg-primary/15 text-primary', awaiting_photos: 'bg-warning/15 text-warning', ready_for_review: 'bg-violet-500/15 text-violet-300',
-  changes_requested: 'bg-error/15 text-error', published: 'bg-success/15 text-success', not_interested: 'bg-white/10 text-text-secondary',
+  not_contacted: 'bg-border text-text-primary', research_done: 'bg-sky-100 text-sky-800', no_answer: 'bg-amber-100 text-amber-800',
+  call_back: 'bg-amber-100 text-amber-800', contacted: 'bg-sky-100 text-sky-800', info_pending: 'bg-primary/10 text-primary-dark',
+  info_collected: 'bg-primary/10 text-primary-dark', awaiting_photos: 'bg-amber-100 text-amber-800', ready_for_review: 'bg-violet-100 text-violet-800',
+  changes_requested: 'bg-red-100 text-red-800', published: 'bg-emerald-100 text-emerald-800', not_interested: 'bg-border text-text-secondary',
 };
 
 export const KIND_TEXT: Record<string, string> = {

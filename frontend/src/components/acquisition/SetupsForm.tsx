@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Field, Section, btnSmall, inputCls } from './bits';
 import { cn } from '@/lib/cn';
@@ -12,10 +12,38 @@ import type { TaxonomyAttribute } from '@/types/taxonomy';
 interface P { eff: Listing; canEdit: boolean; update: (d: Draft) => void; status?: React.ReactNode }
 const GAME_SUGGEST = ['GTA 6', 'GTA 5', 'FC 26', 'Valorant', 'CS2', 'Tekken 8', 'God of War', 'Spider-Man 2', 'Call of Duty', 'Fortnite', 'Forza', 'Mortal Kombat', 'Marvel Rivals', 'NBA 2K'];
 
+/** Whole-number box. Caps the top while typing, but only lifts a too-small number on leaving the box,
+ *  so "144" can be typed into a field whose minimum is 24. */
 function Num({ value, onChange, min = 0, max = 100000, label, disabled, placeholder, pad }: { pad?: boolean; value: number | null | undefined; onChange: (n: number | null) => void; min?: number; max?: number; label: string; disabled?: boolean; placeholder?: string }) {
-  return <input aria-label={label} inputMode="numeric" className={cn(inputCls, pad && 'pl-7')} disabled={disabled} placeholder={placeholder} value={value ?? ''}
-    onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); onChange(t === '' ? null : Math.min(max, Math.max(min, Number(t)))); }} />;
+  const [text, setText] = useState<string | null>(null);
+  return <input aria-label={label} inputMode="numeric" className={cn(inputCls, pad && 'pl-7')} disabled={disabled} placeholder={placeholder}
+    value={text ?? (value ? String(value) : value === 0 && min === 0 ? '0' : '')}
+    onChange={(e) => {
+      const t = e.target.value.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
+      const n = t === '' ? null : Math.min(max, Number(t));
+      setText(n === null ? '' : String(n));
+      if (n !== null && n >= min) onChange(n);
+    }}
+    onBlur={() => {
+      if (text === null) return;
+      const n = text === '' ? null : Number(text);
+      if (n === null) onChange(null); else if (n < min) onChange(min);
+      setText(null);
+    }} />;
 }
+
+/** Bin button that asks once before removing. */
+function RemoveButton({ label, onRemove, disabled }: { label: string; onRemove: () => void; disabled?: boolean }) {
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
+  return sure
+    ? <button type="button" disabled={disabled} onClick={onRemove} className="mt-6 rounded-lg bg-error px-2.5 py-2 text-caption font-bold text-white">Remove?</button>
+    : <button type="button" aria-label={label} disabled={disabled} onClick={() => setSure(true)} className="mt-6 rounded-lg p-2 text-text-secondary hover:bg-card"><Trash2 className="h-4 w-4" /></button>;
+}
+
+/** Lengths the booking system can sell: 1.5 hr to 12 hr in half-hours. */
+const PACKAGE_MINUTES = Array.from({ length: 22 }, (_, i) => 90 + i * 30);
+const hrs = (m: number) => `${m / 60} hr`;
 
 function PriceRow({ price, units, onChange, disabled }: { price: Price; units: PriceUnit[]; onChange: (p: Price) => void; disabled?: boolean }) {
   return (
@@ -23,7 +51,7 @@ function PriceRow({ price, units, onChange, disabled }: { price: Price; units: P
       <div className="grid grid-cols-[110px_1fr] gap-2">
         <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span>
           <input aria-label="Price" inputMode="numeric" className={cn(inputCls, 'pl-7')} disabled={disabled} value={price.amount ?? ''} placeholder="80"
-            onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); onChange({ ...price, amount: t === '' ? null : Number(t) }); }} /></div>
+            onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); onChange({ ...price, amount: t === '' ? null : Math.min(100000, Number(t)) }); }} /></div>
         <select aria-label="Price unit" className={inputCls} disabled={disabled} value={price.unit ?? ''} onChange={(e) => onChange({ ...price, unit: (e.target.value || null) as PriceUnit | null })}>
           <option value="">Per what?</option>
           {units.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
@@ -41,13 +69,15 @@ function Packages({ items, onChange, disabled }: { items: Package[]; onChange: (
       {items.map((p, i) => (
         <div key={i} className="mb-2 grid grid-cols-[1fr_1fr_40px] gap-2">
           <select aria-label="Session length" className={inputCls} disabled={disabled} value={p.minutes} onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, minutes: Number(e.target.value) } : x)))}>
-            {[60, 90, 120, 180, 240, 300, 360, 480, 600].map((m) => <option key={m} value={m}>{m >= 60 ? `${m / 60} hr` : `${m} min`}</option>)}
+            {PACKAGE_MINUTES.filter((m) => m === p.minutes || !items.some((x) => x.minutes === m)).map((m) => <option key={m} value={m}>{hrs(m)}</option>)}
           </select>
-          <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span><Num pad label="Total price" disabled={disabled} value={p.amount} onChange={(n) => onChange(items.map((x, j) => (j === i ? { ...x, amount: n ?? 0 } : x)))} /></div>
+          <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span><Num pad label="Total price" min={1} disabled={disabled} value={p.amount} onChange={(n) => onChange(items.map((x, j) => (j === i ? { ...x, amount: n ?? 0 } : x)))} /></div>
           <button type="button" aria-label="Remove" disabled={disabled} onClick={() => onChange(items.filter((_, j) => j !== i))} className="rounded-lg text-text-secondary hover:bg-surface"><Trash2 className="mx-auto h-4 w-4" /></button>
         </div>
       ))}
-      <button type="button" disabled={disabled || items.length >= 10} className={btnSmall} onClick={() => onChange([...items, { minutes: 180, amount: 0 }])}><Plus className="h-3.5 w-3.5" /> Add a longer session price</button>
+      {items.some((p) => !p.amount) && <p className="mb-2 text-caption text-text-secondary">A length with no price yet isn’t saved.</p>}
+      <button type="button" disabled={disabled || items.length >= 10} className={btnSmall}
+        onClick={() => { const free = [180, 120, 240, 300, 360, 90, ...PACKAGE_MINUTES].find((m) => !items.some((x) => x.minutes === m)); if (free) onChange([...items, { minutes: free, amount: 0 }]); }}><Plus className="h-3.5 w-3.5" /> Add a longer session price</button>
     </div>
   );
 }
@@ -61,9 +91,9 @@ function SetupCard({ s, onChange, onRemove, disabled }: { s: SetupDraft; onChang
       <div className="flex items-start gap-3">
         <div className="grid flex-1 gap-3 sm:grid-cols-[1fr_120px]">
           <Field label="Name gamers see"><input className={inputCls} disabled={disabled} value={s.name} onChange={(e) => onChange({ ...s, name: e.target.value })} placeholder={KIND_LABEL[s.kind]} /></Field>
-          <Field label="How many"><Num label="How many" min={1} max={200} disabled={disabled} value={s.quantity} onChange={(n) => onChange({ ...s, quantity: n ?? 1 })} /></Field>
+          <Field label="How many"><Num label="How many" min={1} max={200} disabled={disabled} value={s.quantity} onChange={(n) => n !== null && onChange({ ...s, quantity: n })} /></Field>
         </div>
-        <button type="button" aria-label={`Remove ${s.name || KIND_LABEL[s.kind]}`} disabled={disabled} onClick={onRemove} className="mt-6 rounded-lg p-2 text-text-secondary hover:bg-card"><Trash2 className="h-4 w-4" /></button>
+        <RemoveButton label={`Remove ${s.name || KIND_LABEL[s.kind]}`} disabled={disabled} onRemove={onRemove} />
       </div>
 
       {pc ? (
@@ -125,9 +155,9 @@ function ActivityCard({ a, onChange, onRemove, disabled }: { a: ActivityDraft; o
       <div className="flex items-start gap-3">
         <div className="grid flex-1 gap-3 sm:grid-cols-[1fr_120px]">
           <Field label="Activity"><input className={inputCls} disabled value={act?.label ?? a.customName ?? a.taxonomyKey} readOnly /></Field>
-          <Field label={act?.key === 'pool' || act?.key === 'snooker' ? 'How many tables' : 'How many'}><Num label="How many" min={1} max={200} disabled={disabled} value={a.quantity} onChange={(n) => onChange({ ...a, quantity: n ?? 1 })} /></Field>
+          <Field label={act?.key === 'pool' || act?.key === 'snooker' ? 'How many tables' : 'How many'}><Num label="How many" min={1} max={200} disabled={disabled} value={a.quantity} onChange={(n) => n !== null && onChange({ ...a, quantity: n })} /></Field>
         </div>
-        <button type="button" aria-label={`Remove ${act?.label ?? 'activity'}`} disabled={disabled} onClick={onRemove} className="mt-6 rounded-lg p-2 text-text-secondary hover:bg-card"><Trash2 className="h-4 w-4" /></button>
+        <RemoveButton label={`Remove ${act?.label ?? 'activity'}`} disabled={disabled} onRemove={onRemove} />
       </div>
       {attrs.length > 0 && <div className="mt-3 grid gap-3 sm:grid-cols-2">{attrs.map((x) => <AttrInput key={x.key} a={x} disabled={disabled} value={a.attributes[x.key]} onChange={(v) => { const at = { ...a.attributes }; if (v === undefined || v === null || v === '') delete at[x.key]; else at[x.key] = v; onChange({ ...a, attributes: at }); }} />)}</div>}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

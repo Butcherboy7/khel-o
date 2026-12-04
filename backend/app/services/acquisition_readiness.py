@@ -29,7 +29,8 @@ def _item_name(it: dict) -> str:
 
 
 def photo_ok(p: dict) -> bool:
-    return p.get("source") != "permission_pending"
+    """Only photos we know we may use: a source is chosen and it isn't 'permission pending'."""
+    return bool(p.get("source")) and p.get("source") != "permission_pending"
 
 
 def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
@@ -45,7 +46,8 @@ def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
 
     phone = _digits(prof.get("phone"))
     phone_ok = bool(phone) and phone[-10:] != PLACEHOLDER_PHONE and research.get("phoneVerified") is not False
-    hours_ok = bool(prof.get("open24h")) or (bool(prof.get("openingTime")) and bool(prof.get("closingTime")))
+    hours_ok = bool(prof.get("open24h")) or (bool(prof.get("openingTime")) and bool(prof.get("closingTime"))
+                                              and prof.get("openingTime") != prof.get("closingTime"))
     unpriced = [_item_name(i) for i in items if not _priced(i)]
     incomplete_acts = []
     for a in acts:
@@ -62,7 +64,7 @@ def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
         ("maps", "Google Maps link", bool(_s(prof.get("googleMapsUrl"))), "contact", "Paste the café's Google Maps link"),
         ("phone", "Working phone number", phone_ok, "contact",
          "The café phone is missing or marked wrong. Add a number that works"),
-        ("hours", "Opening hours", hours_ok, "contact", "Add opening and closing time (or tick open 24 hours)"),
+        ("hours", "Opening hours", hours_ok, "contact", "Add opening and closing time (different times), or tick open 24 hours"),
         ("inventory", "At least one setup or activity, with its details", any(int(i.get("quantity") or 0) >= 1 for i in items) and not incomplete_acts,
          "inventory", ("Fill in: " + "; ".join(incomplete_acts[:3])) if incomplete_acts else "Add what the café has (PCs, PlayStations, pool…)"),
         ("prices", "A price with a unit for everything", bool(items) and not unpriced, "prices",

@@ -16,7 +16,7 @@ export default function Interns() {
   const { toast, node } = useToast();
   const [range, setRange] = useState<Range>('week');
   const [add, setAdd] = useState({ fullName: '', email: '' });
-  const [created, setCreated] = useState<{ email: string; temporaryPassword: string } | null>(null);
+  const [created, setCreated] = useState<{ email: string; temporaryPassword: string | null; existingAccount?: boolean } | null>(null);
   const [pick, setPick] = useState<string[]>([]);
   const [target, setTarget] = useState('');
   const [csv, setCsv] = useState('');
@@ -68,8 +68,14 @@ export default function Interns() {
           <button className={btnPrimary} disabled={add.fullName.trim().length < 2 || !add.email.includes('@') || mk.isPending} onClick={() => mk.mutate()}>Create account</button>
           {created && (
             <div className="rounded-xl bg-warning/10 p-3 text-body" role="status">
-              <p>Account created. Share this once, it isn’t shown again:</p>
-              <p className="mt-1 font-data">{created.email}<br />{created.temporaryPassword}</p>
+              {created.temporaryPassword ? (
+                <>
+                  <p>Account created. Share this once, it isn’t shown again:</p>
+                  <p className="mt-1 font-data">{created.email}<br />{created.temporaryPassword}</p>
+                </>
+              ) : (
+                <p>{created.email} already had a KHEL-O account. It is now an intern account too. They sign in with their existing password (or “Forgot password”).</p>
+              )}
               <p className="mt-1 text-caption text-text-secondary">They sign in at khel-o.com/login and land on their desk. A Practice Café is already set up for them.</p>
             </div>
           )}

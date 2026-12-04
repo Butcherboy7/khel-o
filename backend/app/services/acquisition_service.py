@@ -272,7 +272,8 @@ async def user_names(db: AsyncSession, ids: Iterable) -> dict:
 
 
 def log_out(l: LeadCallLog, names: dict) -> dict:
-    return {"id": str(l.id), "kind": l.kind, "note": l.note, "meta": l.meta or None, "by": names.get(l.admin_id, ""),
+    meta = {k: v for k, v in (l.meta or {}).items() if k != "_undo"} if isinstance(l.meta, dict) else None
+    return {"id": str(l.id), "kind": l.kind, "note": l.note, "meta": meta or None, "by": names.get(l.admin_id, ""),
             "byId": str(l.admin_id) if l.admin_id else None, "createdAt": aware(l.created_at).isoformat()}
 
 
@@ -325,9 +326,53 @@ async def workspace(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: 
 
 
 # ------------------------------------------------------------------ saving the draft
+def _tidy_packages(items: Any) -> Any:
+    """A longer-session price still being typed (no amount yet), or a length the platform can't sell, is left out
+    instead of failing the whole save. Same length twice: the last one wins."""
+    if not isinstance(items, list):
+        return items
+    out = []
+    for it in items:
+        if isinstance(it, dict) and isinstance(it.get("packages"), list):
+            by_len: dict = {}
+            for pk in it["packages"]:
+                try:
+                    m, a = int(pk.get("minutes") or 0), float(pk.get("amount") or 0)
+                except (TypeError, ValueError, AttributeError):
+                    continue
+                if 90 <= m <= 720 and m % 30 == 0 and a > 0:
+                    by_len[m] = {"minutes": m, "amount": a}
+            it = {**it, "packages": [by_len[k] for k in sorted(by_len)]}
+        out.append(it)
+    return out
+
+
+_FIELD_WORDS = {
+    "instagram": "Instagram", "website": "Website", "mapsUrl": "Google Maps link", "phone": "Phone", "whatsapp": "WhatsApp",
+    "pincode": "Pincode", "openingTime": "Opening time", "closingTime": "Closing time", "name": "Name", "area": "Area",
+    "city": "City", "addressLine1": "Street address", "description": "Description", "quantity": "How many",
+    "amount": "Price", "minutes": "Session length", "refreshRateHz": "Refresh rate", "games": "Games", "url": "Photo",
+}
+
+
+def _plain_error(err: dict) -> str:
+    """Turn a pydantic error into a sentence an intern can act on: 'Instagram: that handle doesn't look right'."""
+    loc = [x for x in err.get("loc", ()) if isinstance(x, str)]
+    field = next((_FIELD_WORDS[x] for x in reversed(loc) if x in _FIELD_WORDS), None)
+    msg = str(err.get("msg") or "something looks wrong")
+    for pre in ("Value error, ", "Assertion failed, "):
+        msg = msg.removeprefix(pre)
+    sec = {"setups": "Setups", "activities": "Activities", "photos": "Photos", "extras": "Extra pricing"}.get(loc[0] if loc else "", "")
+    where = " · ".join(x for x in (sec, field) if x)
+    return f"{where}: {msg}" if where else msg
+
+
 def merge_draft(current: dict, patch: dict) -> dict:
     """Section-level merge: `profile` merges key by key; every other section is replaced whole."""
     out = copy.deepcopy(current or {})
+    for sec in ("setups", "activities"):
+        if sec in out:
+            out[sec] = _tidy_packages(out[sec])
     for k, v in (patch or {}).items():
         if k not in DRAFT_SECTIONS:
             raise ValidationException(message=f"Unknown section: {k}", error_code="DRAFT_SECTION_UNKNOWN")
@@ -336,14 +381,13 @@ def merge_draft(current: dict, patch: dict) -> dict:
             base.update(v)
             out["profile"] = base
         else:
-            out[k] = v
+            out[k] = _tidy_packages(v) if k in ("setups", "activities") else v
     try:
         parsed = Draft.model_validate(out)
     except Exception as e:  # pydantic ValidationError -> plain words
         msgs = getattr(e, "errors", lambda: [])()
         first = msgs[0] if msgs else {}
-        loc = ".".join(str(x) for x in first.get("loc", ()))
-        raise ValidationException(message=f"Please check {loc or 'the form'}: {first.get('msg', 'something looks wrong')}", error_code="DRAFT_INVALID")
+        raise ValidationException(message=_plain_error(first), error_code="DRAFT_INVALID")
     clean = parsed.model_dump(by_alias=True, exclude_none=False)
     # keep only sections that were set (None = untouched), and drop None keys inside profile
     result: dict = {}

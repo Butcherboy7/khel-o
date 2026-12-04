@@ -12,7 +12,7 @@ import type { Listing, LogEntry, Readiness, Workspace } from '@/lib/api/acquisit
 const LVL = { basic: 'Basic', verified: 'Verified', full: 'Full' } as const;
 const SECTION_OF: Record<string, string> = { name: 'sec-profile', area: 'sec-profile', address: 'sec-profile', maps: 'sec-profile', phone: 'sec-profile', hours: 'sec-profile', inventory: 'sec-setups', prices: 'sec-setups', gpu: 'sec-setups', games: 'sec-setups', photos: 'sec-photos', confirmed: 'sec-confirm', owner_confirmed: 'sec-confirm', founder_call: 'sec-internal', onboarding: 'sec-internal', owner_spoke: 'sec-call', spoke: 'sec-call', console_model: 'sec-setups', cover: 'sec-photos', exterior: 'sec-photos', pc: 'sec-photos', pincode: 'sec-profile', owner_email: 'sec-internal', ops_contact: 'sec-internal', wants_bookings: 'sec-internal', price: 'sec-setups', what: 'sec-confirm' };
 
-function jump(key: string) { document.getElementById(SECTION_OF[key] ?? 'sec-profile')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function jump(key: string) { window.dispatchEvent(new CustomEvent('acq-jump', { detail: SECTION_OF[key] ?? 'sec-profile' })); }
 
 export function PreviewCard({ ws, eff }: { ws: Workspace; eff: Listing }) {
   return (

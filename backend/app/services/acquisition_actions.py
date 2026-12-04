@@ -27,14 +27,28 @@ from app.services.acquisition_stage import STAGE_LABELS
 PLACEHOLDER_PHONE = "0000000000"
 RESEARCH_KEYS = ("mapsChecked", "instagramChecked", "phoneVerified", "hoursFound", "photosSeen", "notes")
 ONBOARDING_KEYS = ("wantsBookings", "ownerEmail", "opsName", "opsPhone", "founderSpoke")
-_LONG_DIGITS = re.compile(r"(?:\d[ -]?){12,}")
+_LONG_DIGITS = re.compile(r"\+?(?:\d[ -]?){12,}")
+_PHONE = re.compile(r"(?:91|0)?[6-9]\d{9}")
 
 
 def no_secrets(*texts: Optional[str]) -> None:
-    """Interns must not type card numbers into notes. Block long digit runs; the UI warns on softer patterns."""
+    """Interns must not type card or bank numbers into notes. Long digit runs are refused, except an Indian phone
+    number written with +91 / 0 in front (12 digits), which interns note all the time."""
     for t in texts:
-        if t and _LONG_DIGITS.search(t):
-            raise ValidationException(message="Please don't write card, bank or payment numbers here.", error_code="NO_PAYMENT_DETAILS")
+        for m in _LONG_DIGITS.finditer(t or ""):
+            if not _PHONE.fullmatch(re.sub(r"\D", "", m.group(0))):
+                raise ValidationException(message="Please don't write card, bank or payment numbers here.", error_code="NO_PAYMENT_DETAILS")
+
+
+def _future(raw: str) -> datetime:
+    """A call-back time: not in the past (a few minutes of slack), not more than 6 months away."""
+    due = svc.parse_due(raw)
+    now = svc.utcnow()
+    if due < now - timedelta(minutes=10):
+        raise ValidationException(message="That time has already passed. Pick a time later today or another day.", error_code="DATE_PAST")
+    if due > now + timedelta(days=183):
+        raise ValidationException(message="Pick a time within the next 6 months.", error_code="DATE_FAR")
+    return due
 
 
 def _phone(raw: Optional[str]) -> Optional[str]:
@@ -57,13 +71,21 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
         meta["reason"] = p.reason
     owner_for = rec.assigned_to or user.id
     kind = p.kind
+    # Everything this entry changes, so Undo can put it back exactly (not just delete the log line).
+    snap = {"interest": rec.interest, "research": dict(rec.research or {}),
+            "lastContactedAt": cafe.lead_last_contacted_at.isoformat() if cafe.lead_last_contacted_at else None,
+            "ownerName": cafe.lead_owner_name, "ownerPhone": cafe.lead_owner_phone, "createdTasks": [], "closedTasks": []}
+    created: list[AcquisitionTask] = []
+
+    def task(k: str, due: datetime, note: str) -> None:
+        created.append(svc.add_task(db, cafe.id, owner_for, k, due, note, user.id))
 
     if kind == "call_back":
         if not p.callback_at:
             raise ValidationException(message="Pick when to call back.", error_code="CALLBACK_TIME_REQUIRED")
-        due = svc.parse_due(p.callback_at)
+        due = _future(p.callback_at)
         meta["callbackAt"] = due.isoformat()
-        svc.add_task(db, cafe.id, owner_for, "callback", due, p.note or "Call back", user.id)
+        task("callback", due, p.note or "Call back")
     entry = LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind=kind, note=(p.note or "").strip() or None, meta=meta or None)
     db.add(entry)
     if kind not in svc.NO_CONTACT_UPDATE:
@@ -72,26 +94,26 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
 
     if kind == "wrong_number":
         research["phoneVerified"] = False
-        svc.add_task(db, cafe.id, owner_for, "other", now, "Find the right phone number", user.id)
+        task("other", now, "Find the right phone number")
     elif kind in ("spoke_staff", "spoke_owner", "interested"):
         if p.owner_name and p.owner_name.strip():
             cafe.lead_owner_name = p.owner_name.strip()[:120]
         if p.owner_phone:
             cafe.lead_owner_phone = _phone(p.owner_phone)
-        research["phoneVerified"] = True if research.get("phoneVerified") is not False else True
+        research["phoneVerified"] = True
         if p.callback_at:
-            svc.add_task(db, cafe.id, owner_for, "callback", svc.parse_due(p.callback_at), p.note or "Call back the owner", user.id)
+            task("callback", _future(p.callback_at), p.note or "Call back the owner")
     if kind == "interested":
         rec.interest = "interested"
     elif kind == "not_interested":
         rec.interest = "not_interested"
         if p.retry_in_days:
-            svc.add_task(db, cafe.id, owner_for, "other", now + timedelta(days=p.retry_in_days), "Try again (said not interested)", user.id)
+            task("other", now + timedelta(days=p.retry_in_days), "Try again (said not interested)")
     elif kind in ("spoke_owner", "spoke_staff") and p.interest:
         rec.interest = p.interest
     elif kind == "wa_requested":
         tomorrow = (datetime.now(IST) + timedelta(days=1)).replace(hour=11, minute=0, second=0, microsecond=0)
-        svc.add_task(db, cafe.id, owner_for, "promised_info", tomorrow.astimezone(timezone.utc), "Owner asked for details on WhatsApp", user.id)
+        task("promised_info", tomorrow.astimezone(timezone.utc), "Owner asked for details on WhatsApp")
     elif kind == "no_answer":
         await db.flush()
         rows = (await db.execute(select(LeadCallLog.kind).where(LeadCallLog.cafe_id == cafe.id).order_by(LeadCallLog.created_at.desc()).limit(40))).scalars().all()
@@ -102,33 +124,56 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
             elif k in CONNECTED_KINDS:
                 break
         if streak >= 3 and not any(t.note == "Try once more next week" for t in await svc.open_tasks(db, cafe.id)):
-            svc.add_task(db, cafe.id, owner_for, "other", now + timedelta(days=7), "Try once more next week", user.id)
+            task("other", now + timedelta(days=7), "Try once more next week")
 
     if kind in CONNECTED_KINDS and kind != "call_back":
+        fresh = {id(t) for t in created}
         for t in await svc.open_tasks(db, cafe.id):
-            if t.kind in ("callback", "promised_info") and not (kind == "wa_requested"):
+            if id(t) not in fresh and t.kind in ("callback", "promised_info"):
                 t.status, t.completed_at = "done", now
+                snap["closedTasks"].append(str(t.id))
     rec.research = research
     rec.updated_by = user.id
     await db.flush()
     ready = await svc.recompute(db, cafe, rec)
     if rec.interest == "interested" and not ready["hasUsablePhotos"] and not any(t.kind == "awaiting_photos" for t in await svc.open_tasks(db, cafe.id)):
-        svc.add_task(db, cafe.id, owner_for, "awaiting_photos", now + timedelta(days=2), "Ask the owner for photos", user.id)
+        task("awaiting_photos", now + timedelta(days=2), "Ask the owner for photos")
         await db.flush()
         await svc.sync_next_follow_up(db, cafe)
+    await db.flush()
+    snap["createdTasks"] = [str(t.id) for t in created]
+    entry.meta = {**meta, "_undo": snap}
     await db.commit()
     return {"stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "readiness": ready, "logId": str(entry.id),
             "tasks": [svc.task_out(t) for t in await svc.open_tasks(db, cafe.id)], "interest": rec.interest}
 
 
 async def delete_call(db: AsyncSession, log_id: UUID, user: User) -> dict:
+    """Undo, within a minute: remove the entry and put back everything it changed (interest, research, owner details,
+    last contact, the follow-ups it created or closed)."""
     log = await db.get(LeadCallLog, log_id)
-    if log is None or log.admin_id != user.id:
+    if log is None or log.admin_id != user.id or log.kind in ("submitted", "review", "stage_change"):
         raise NotFoundException(message="We couldn't find that entry.", error_code="LOG_NOT_FOUND")
-    if (svc.utcnow() - svc.aware(log.created_at)).total_seconds() > 60:
+    if (svc.utcnow() - svc.aware(log.created_at)).total_seconds() > 75:
         raise ForbiddenException(message="You can only undo within a minute.", error_code="UNDO_EXPIRED")
     cafe = await db.get(Cafe, log.cafe_id)
     rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == log.cafe_id))).scalars().first()
+    snap = (log.meta or {}).get("_undo") if isinstance(log.meta, dict) else None
+    if snap and rec and cafe:
+        rec.interest = snap.get("interest")
+        rec.research = snap.get("research") or {}
+        last = snap.get("lastContactedAt")
+        cafe.lead_last_contacted_at = datetime.fromisoformat(last) if last else None
+        cafe.lead_owner_name = snap.get("ownerName")
+        cafe.lead_owner_phone = snap.get("ownerPhone")
+        for tid in snap.get("createdTasks") or []:
+            t = await db.get(AcquisitionTask, UUID(tid))
+            if t is not None:
+                await db.delete(t)
+        for tid in snap.get("closedTasks") or []:
+            t = await db.get(AcquisitionTask, UUID(tid))
+            if t is not None and t.status == "done":
+                t.status, t.completed_at = "open", None
     await db.delete(log)
     await db.flush()
     if rec and cafe:
@@ -278,8 +323,13 @@ async def add_new_cafe(db: AsyncSession, user: User, p: NewCafeIn, assign_to: Op
     maps = clean_url(p.maps_url)
     dups = await find_duplicates(db, p.name, p.city, phone, ig, maps)
     if dups and not p.force:
+        recs = {r.cafe_id: r for r in (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id.in_([d.id for d in dups])))).scalars().all()}
+        names = await svc.user_names(db, [r.assigned_to for r in recs.values()])
         err = ConflictException(message=f"This looks like {dups[0].name} ({dups[0].city}). Open that one instead?", error_code="DUPLICATE")
-        err.details = [{"id": str(d.id), "name": d.name, "city": d.city, "area": d.address_line2} for d in dups]
+        err.details = [{"id": str(d.id), "name": d.name, "city": d.city, "area": d.address_line2,
+                        "mine": bool(recs.get(d.id) and recs[d.id].assigned_to == user.id),
+                        "assignedToName": names.get(recs[d.id].assigned_to, "") if recs.get(d.id) else "",
+                        "live": not d.is_lead_listing} for d in dups]
         raise err
     name, city, area = p.name.strip(), p.city.strip(), p.area.strip()
     email = f"{_slugify(name)}.{_slugify(city)}@khel-o.com"
@@ -305,7 +355,7 @@ async def add_new_cafe(db: AsyncSession, user: User, p: NewCafeIn, assign_to: Op
 
 
 # ------------------------------------------------------------------ lists
-SORTS = ("priority", "area", "last_contacted", "follow_up", "info")
+SORTS = ("priority", "area", "last_contacted", "oldest_contact", "follow_up", "info", "recent", "name")
 
 
 async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Optional[str], q: Optional[str], sort: str,
@@ -316,7 +366,10 @@ async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Opt
     elif assigned == "none":
         base = base.where(AcquisitionRecord.assigned_to.is_(None))
     elif assigned:
-        base = base.where(AcquisitionRecord.assigned_to == UUID(assigned))
+        try:
+            base = base.where(AcquisitionRecord.assigned_to == UUID(assigned))
+        except ValueError:
+            raise ValidationException(message="Unknown intern.", error_code="INTERN_INVALID")
     if not include_practice or is_admin:
         base = base.where(AcquisitionRecord.is_practice == False)  # noqa: E712
     rows = (await db.execute(base)).all()
@@ -366,17 +419,23 @@ async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Opt
             "assignedTo": str(rec.assigned_to) if rec.assigned_to else None, "assignedToName": names.get(rec.assigned_to, ""),
             "reviewState": rec.review_state, "demand": d.get("score", 0), "votes": d.get("votes", 0), "requests30": d.get("requests30", 0),
             "followers": cafe.lead_ig_followers or 0, "instagram": cafe.lead_instagram, "isPractice": rec.is_practice,
-            "interest": rec.interest,
+            "interest": rec.interest, "updatedAt": svc.aware(rec.updated_at).isoformat() if rec.updated_at else "",
         })
     far = datetime(9999, 1, 1, tzinfo=timezone.utc).isoformat()
     keyf = {
         "priority": lambda i: (i["priority"], -i["demand"], -i["followers"], i["name"]),
         "area": lambda i: ((i["area"] or "zzz").lower(), i["name"]),
         "last_contacted": lambda i: (i["lastContactedAt"] or "", i["name"]),
+        # never-contacted first, then the longest since contact
+        "oldest_contact": lambda i: (i["lastContactedAt"] is not None, i["lastContactedAt"] or "", i["name"].lower()),
+        "name": lambda i: (i["name"].lower(),),
         "follow_up": lambda i: (i["nextFollowUp"] or far, i["name"]),
         "info": lambda i: (i["basicPct"], i["name"]),
     }[sort if sort in SORTS else "priority"]
-    items.sort(key=keyf)
+    if sort == "recent":
+        items.sort(key=lambda i: i["updatedAt"], reverse=True)
+    else:
+        items.sort(key=keyf)
     total = len(items)
     page_items = items[(page - 1) * page_size: page * page_size]
     return {"items": page_items, "total": total, "page": page, "pageSize": page_size, "stageCounts": counts, "allCount": len(rows)}

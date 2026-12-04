@@ -232,7 +232,7 @@ export const requestChanges = (id: string, notes: { field: string; message: stri
 export const rejectCafe = (id: string, reason: string, notInterested: boolean) => call<{ reviewState: string }>(() => apiClient.post(`${AA}/cafes/${id}/reject`, { reason, notInterested }));
 export const assignCafes = (body: { cafeIds: string[]; internId: string | null; priority?: number }) => call<{ updated: number }>(() => apiClient.post(`${AA}/assign`, body));
 export const getInterns = (range: Range) => call<{ items: InternRow[] }>(() => apiClient.get(`${AA}/interns`, { params: { range } }));
-export const createIntern = (body: { fullName: string; email: string; password?: string }) => call<{ id: string; email: string; temporaryPassword: string }>(() => apiClient.post(`${AA}/interns`, body));
+export const createIntern = (body: { fullName: string; email: string; password?: string }) => call<{ id: string; email: string; temporaryPassword: string | null; existingAccount?: boolean }>(() => apiClient.post(`${AA}/interns`, body));
 export const setInternActive = (id: string, isActive: boolean) => call<{ id: string; isActive: boolean }>(() => apiClient.patch(`${AA}/interns/${id}`, { isActive }));
 export const importCsv = (csv: string, apply: boolean, internId?: string) => call<ImportResult>(() => apiClient.post(`${AA}/import`, { csv, apply, internId }));
 export const exportUrl = `${AA}/export.csv`;

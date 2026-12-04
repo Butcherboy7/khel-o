@@ -9,27 +9,37 @@ import type { CallBody } from '@/lib/api/acquisition';
 
 interface P {
   phone: string | null | undefined; lastContactedAt: string | null; ownerName: string | null; disabled?: boolean;
-  onLog: (b: CallBody, message: string) => Promise<void>; busy: boolean;
+  onLog: (b: CallBody, message: string) => Promise<boolean>; busy: boolean;
 }
 
 function inHours(h: number) { return new Date(Date.now() + h * 3_600_000); }
 function atTime(dayOffset: number, hour: number) { const d = new Date(); d.setDate(d.getDate() + dayOffset); d.setHours(hour, 0, 0, 0); return d; }
+/** "This evening" after 6 pm means tomorrow evening. */
+const evening = () => (atTime(0, 18) > new Date() ? atTime(0, 18) : atTime(1, 18));
+function daysFromNow(n: number) { return atTime(n, 11); }
+/** wa.me wants 91XXXXXXXXXX: drop spaces, +, and a leading 0. */
+export function waNumber(phone: string): string {
+  const d = phone.replace(/\D/g, '').replace(/^0+/, '');
+  return d.length === 10 ? `91${d}` : d;
+}
 const local = (d: Date) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, busy }: P) {
   const [mode, setMode] = useState<null | 'callback' | 'owner' | 'staff' | 'note' | 'no' | 'maybe'>(null);
-  const [when, setWhen] = useState(local(atTime(0, 18) > new Date() ? atTime(0, 18) : atTime(1, 11)));
+  const [when, setWhen] = useState(local(evening()));
   const [note, setNote] = useState('');
   const [name, setName] = useState(ownerName ?? '');
   const [reason, setReason] = useState('');
   const [retry, setRetry] = useState('');
   const [copied, setCopied] = useState(false);
   const done = () => { setMode(null); setNote(''); setReason(''); setRetry(''); };
-  const fire = async (b: CallBody, msg: string) => { await onLog(b, msg); done(); };
+  // Keep what was typed if saving fails, so nothing has to be typed twice.
+  const fire = async (b: CallBody, msg: string) => { if (await onLog(b, msg)) done(); };
+  const past = !!when && new Date(when).getTime() < Date.now() - 60_000;
   const quick = (kind: string, label: string, tone = '') => (
     <button type="button" key={kind} disabled={disabled || busy} onClick={() => fire({ kind }, label)} className={cn(btnSoft, 'h-12 justify-start', tone)}>{label}</button>
   );
-  const wa = phone ? `https://wa.me/${phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}` : null;
+  const wa = phone ? `https://wa.me/${waNumber(phone)}` : null;
 
   return (
     <section className="rounded-2xl border-2 border-primary/30 bg-card p-4" aria-label="Call this café" id="sec-call">
@@ -68,13 +78,14 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
           <p className="text-caption font-semibold">When should we call back?</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnSmall} onClick={() => setWhen(local(inHours(1)))}>In 1 hour</button>
-            <button type="button" className={btnSmall} onClick={() => setWhen(local(atTime(0, 18)))}>This evening</button>
+            <button type="button" className={btnSmall} onClick={() => setWhen(local(evening()))}>{atTime(0, 18) > new Date() ? 'This evening' : 'Tomorrow evening'}</button>
             <button type="button" className={btnSmall} onClick={() => setWhen(local(atTime(1, 11)))}>Tomorrow 11 am</button>
             <button type="button" className={btnSmall} onClick={() => setWhen(local(atTime(2, 11)))}>In 2 days</button>
           </div>
-          <input type="datetime-local" aria-label="Call back at" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <input type="datetime-local" aria-label="Call back at" className={cn(inputCls, past && 'border-error')} min={local(new Date())} value={when} onChange={(e) => setWhen(e.target.value)} />
+          {past && <p className="text-caption text-error" role="alert">That time has already passed.</p>}
           <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note, e.g. owner is in a meeting" />
-          <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button><button className={cn(btnPrimary, 'flex-1')} disabled={!when || busy} onClick={() => fire({ kind: 'call_back', callbackAt: new Date(when).toISOString(), note: note || undefined }, 'Call back scheduled')}>Schedule call back</button></div>
+          <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button><button className={cn(btnPrimary, 'flex-1')} disabled={!when || past || busy} onClick={() => fire({ kind: 'call_back', callbackAt: new Date(when).toISOString(), note: note || undefined }, 'Call back scheduled')}>Schedule call back</button></div>
         </div>
       )}
 
@@ -107,10 +118,14 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
               <option value="">Choose…</option><option>Already uses another platform</option><option>Doesn’t want to share prices</option><option>Too busy right now</option><option>Not interested in online bookings</option><option>Wants to talk to the owner</option><option>Other</option>
             </select>
           </Field>
-          <Field label="Try again in…"><select className={inputCls} value={retry} onChange={(e) => setRetry(e.target.value)}><option value="">Don’t schedule</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></Field>
+          <Field label={mode === 'no' ? 'Try again in…' : 'Call them again in…'}><select className={inputCls} value={retry} onChange={(e) => setRetry(e.target.value)}><option value="">Don’t schedule</option>{mode === 'maybe' && <option value="2">2 days</option>}<option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></Field>
+          <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" />
           <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button>
             <button className={cn(btnPrimary, 'flex-1')} disabled={busy}
-              onClick={() => fire(mode === 'no' ? { kind: 'not_interested', interest: 'not_interested', reason: reason || undefined, retryInDays: retry ? Number(retry) : undefined, ownerName: name || undefined } : { kind: 'spoke_owner', interest: 'maybe', reason: reason || undefined, ownerName: name || undefined, note: note || undefined }, 'Saved')}>Save</button></div>
+              onClick={() => fire(mode === 'no'
+                ? { kind: 'not_interested', interest: 'not_interested', reason: reason || undefined, retryInDays: retry ? Number(retry) : undefined, ownerName: name || undefined, note: note || undefined }
+                : { kind: 'spoke_owner', interest: 'maybe', reason: reason || undefined, ownerName: name || undefined, note: note || undefined, callbackAt: retry ? daysFromNow(Number(retry)).toISOString() : undefined },
+              mode === 'no' ? 'Saved: not interested' : retry ? 'Saved: maybe later, follow-up added' : 'Saved: maybe later')}>Save</button></div>
         </div>
       )}
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { STAGE_TONE } from '@/lib/acquisition/words';
 import type { Stage } from '@/lib/api/acquisition';
@@ -21,8 +21,16 @@ export function Bar({ pct, label, tone = 'primary' }: { pct: number; label?: str
 
 export function Section({ id, title, hint, status, children, defaultOpen = true }: { id?: string; title: string; hint?: string; status?: ReactNode; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
+  const ref = useRef<HTMLElement>(null);
+  // A "what's missing" jump opens a folded section.
+  useEffect(() => {
+    const el = ref.current;
+    const onOpen = () => setOpen(true);
+    el?.addEventListener('acq-open', onOpen);
+    return () => el?.removeEventListener('acq-open', onOpen);
+  }, []);
   return (
-    <section id={id} className="rounded-2xl border border-border bg-card">
+    <section ref={ref} id={id} className="scroll-mt-20 rounded-2xl border border-border bg-card">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
         <div className="min-w-0 flex-1">
           <h2 className="text-h3 text-text-primary">{title}</h2>
@@ -60,7 +68,7 @@ export function useToast() {
     return () => clearTimeout(t);
   }, [msg]);
   const node = msg ? (
-    <div role="status" className={cn('fixed inset-x-4 bottom-24 z-[70] mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-body font-semibold shadow-lg lg:bottom-6', msg.tone === 'ok' ? 'bg-text-primary text-surface' : 'bg-error text-white')}>
+    <div role="status" className={cn('fixed inset-x-4 bottom-36 z-[70] mx-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-body font-semibold shadow-lg lg:bottom-6', msg.tone === 'ok' ? 'bg-text-primary text-surface' : 'bg-error text-white')}>
       <span className="flex-1">{msg.text}</span>
       {msg.undo && <button type="button" onClick={() => { msg.undo?.(); setMsg(null); }} className="rounded-lg bg-white/20 px-3 py-1 text-caption">Undo</button>}
     </div>

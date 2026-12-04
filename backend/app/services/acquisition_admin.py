@@ -132,15 +132,29 @@ async def diff_for(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord) -> dict
 
 
 # ------------------------------------------------------------------ assignment
+def _uuid(v: str, what: str) -> UUID:
+    try:
+        return UUID(str(v))
+    except ValueError:
+        raise ValidationException(message=f"That {what} id doesn't look right.", error_code="ID_INVALID")
+
+
+async def _intern(db: AsyncSession, intern_id: Optional[str]) -> Optional[User]:
+    if not intern_id:
+        return None
+    intern = await db.get(User, _uuid(intern_id, "intern"))
+    if intern is None or "intern" not in await svc.get_roles(db, intern.id):
+        raise ValidationException(message="That person isn't an intern.", error_code="NOT_INTERN")
+    if not intern.is_active:
+        raise ValidationException(message=f"{intern.full_name}'s account is switched off. Switch it on first.", error_code="INTERN_INACTIVE")
+    return intern
+
+
 async def assign(db: AsyncSession, admin: User, cafe_ids: list[str], intern_id: Optional[str], priority: Optional[int]) -> dict:
-    intern = None
-    if intern_id:
-        intern = await db.get(User, UUID(intern_id))
-        if intern is None or "intern" not in await svc.get_roles(db, intern.id):
-            raise ValidationException(message="That person isn't an intern.", error_code="NOT_INTERN")
+    intern = await _intern(db, intern_id)
     n = 0
     for cid in cafe_ids:
-        cafe = await db.get(Cafe, UUID(cid))
+        cafe = await db.get(Cafe, _uuid(cid, "café"))
         if cafe is None:
             continue
         rec = await svc.ensure_record(db, cafe)
@@ -212,8 +226,23 @@ async def create_intern(db: AsyncSession, admin: User, full_name: str, email: st
     email = email.strip().lower()
     if "@" not in email or " " in email or "." not in email.split("@")[-1]:
         raise ValidationException(message="That email doesn't look right.", error_code="INVALID_EMAIL")
-    if (await db.execute(select(User.id).where(User.email == email))).first():
-        raise ConflictException(message="Another account already uses that email.", error_code="EMAIL_TAKEN")
+    existing = (await db.execute(select(User).where(func.lower(User.email) == email))).scalars().first()
+    if existing is not None:
+        # They already have a KHEL-O account (often a gamer account): add the intern role, keep their password.
+        roles = await svc.get_roles(db, existing.id)
+        if "intern" in roles:
+            raise ConflictException(message="That person is already an intern.", error_code="ALREADY_INTERN")
+        if "admin" in roles or "cafe_owner" in roles:
+            raise ConflictException(message="That email belongs to an admin or café owner account. Use a different email.", error_code="EMAIL_TAKEN")
+        if not existing.is_active:
+            raise ConflictException(message="That account is switched off. Use a different email.", error_code="ACCOUNT_INACTIVE")
+        db.add(UserRoleMapping(id=uuid.uuid4(), user_id=existing.id, role=UserRole.INTERN, cafe_id=None))
+        await db.flush()
+        practice = await create_practice_cafe(db, existing)
+        from app.services.acquisition_review import audit
+        audit(db, admin, "acq.intern_created", practice, email)
+        await db.commit()
+        return {"id": str(existing.id), "email": email, "temporaryPassword": None, "existingAccount": True}
     pw = password or ("Khelo@" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(10)))
     u = User(id=uuid.uuid4(), email=email, full_name=full_name.strip(), role=UserRole.INTERN, is_active=True, password_hash=get_password_hash(pw))
     db.add(u)
@@ -256,7 +285,7 @@ async def import_csv(db: AsyncSession, user: User, text: str, apply: bool, inter
         raise ValidationException(message="The file has no rows.", error_code="CSV_EMPTY")
     if len(rows) > 1000:
         raise ValidationException(message="Please import at most 1000 cafés at a time.", error_code="CSV_TOO_LONG")
-    intern = await db.get(User, UUID(intern_id)) if intern_id else None
+    intern = await _intern(db, intern_id)
     out, counts = [], {"new": 0, "matched": 0, "skipped": 0}
     for i, r in enumerate(rows, start=2):
         name, city, area = _col(r, "name"), _col(r, "city"), _col(r, "area")
