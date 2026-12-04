@@ -32,6 +32,7 @@ from app.models.job_application import JobApplication
 from app.services import resume_fit
 from app.services.admin_alerts import alert_admins
 from app.services.auth_service import AuthService
+from app.services.linkedin import clean_linkedin
 from app.services.notification_service import NotificationService
 
 public_router = APIRouter(prefix="/careers", tags=["Careers"])
@@ -84,14 +85,8 @@ class ApplyRequest(BaseModel):
     @field_validator("linkedin_url")
     @classmethod
     def _linkedin(cls, v: Optional[str]) -> Optional[str]:
-        v = (v or "").strip()
-        if not v:
-            return None
-        if "://" not in v:
-            v = "https://" + v
-        if urlparse(v).scheme not in ("http", "https") or not urlparse(v).hostname:
-            raise ValueError("Paste a valid link")
-        return v[:300]
+        # Any way people write it (no https, share link, short link, "in/name") becomes one clean link.
+        return clean_linkedin(v)
 
     @field_validator("source")
     @classmethod
@@ -274,7 +269,7 @@ async def _record(db: AsyncSession, p: "ActivityRequest", ip: str = "") -> Caree
         if p.city:
             v.city = " ".join(p.city.split())[:80]
         if p.linkedin:
-            v.linkedin = p.linkedin.strip()[:300]
+            v.linkedin = clean_linkedin(p.linkedin)
         for f in ("prior_experience", "english", "hindi", "telugu"):
             if getattr(p, f) is not None:
                 setattr(v, f, getattr(p, f))
@@ -367,7 +362,7 @@ def _row(r: JobApplication) -> dict:
     return {
         "id": str(r.id), "roleSlug": r.role_slug, "roleTitle": r.role_title, "name": r.name, "email": r.email,
         "phone": r.phone, "city": r.city, "englishLevel": r.english_level, "hindiLevel": r.hindi_level,
-        "knowsTelugu": r.knows_telugu, "linkedinUrl": r.linkedin_url, "why": r.why, "resumeName": r.resume_name,
+        "knowsTelugu": r.knows_telugu, "linkedinUrl": clean_linkedin(r.linkedin_url), "why": r.why, "resumeName": r.resume_name,
         "resumeSize": r.resume_size, "priorExperience": r.prior_experience, "geo": r.geo, "emailVerified": r.email_verified, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
         "fitNotes": json.loads(r.fit_notes) if r.fit_notes else [], "status": r.status, "adminNote": r.admin_note, "source": r.source,
         "createdAt": r.created_at.isoformat(),
@@ -434,7 +429,7 @@ async def admin_visitors(limit: int = 200, db: AsyncSession = Depends(get_db), _
         "stage": v.stage, "source": _where(v.ref, None).replace("From ", ""), "ref": v.ref, "referrer": v.referrer,
         "campaign": v.campaign, "device": v.device, "tz": v.tz, "lang": v.lang, "name": v.name, "email": v.email,
         "phone": v.phone, "filled": [x for x in (v.filled or "").split(",") if x],
-        "city": v.city, "geo": v.geo, "googleVerified": v.google_verified, "linkedin": v.linkedin, "priorExperience": v.prior_experience, "english": v.english, "hindi": v.hindi,
+        "city": v.city, "geo": v.geo, "googleVerified": v.google_verified, "linkedin": clean_linkedin(v.linkedin), "priorExperience": v.prior_experience, "english": v.english, "hindi": v.hindi,
         "telugu": v.telugu,
         "earlyScore": resume_fit.early_score(english=v.english, hindi=v.hindi, telugu=v.telugu, prior=v.prior_experience, linkedin=bool(v.linkedin))
         if v.english or v.hindi else None,

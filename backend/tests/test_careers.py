@@ -196,3 +196,12 @@ async def test_google_details_fill_and_verify_the_email_and_geo_is_stored(async_
     assert ok.status_code == 201, ok.text
     row = (await db_session.execute(select(JobApplication).where(JobApplication.email == "gina@example.com"))).scalar_one()
     assert row.email_verified is True and row.geo == "Hyderabad, Telangana, IN"
+
+
+def test_linkedin_links_are_cleaned_whatever_people_paste():
+    from app.services.linkedin import clean_linkedin as c
+    good = "https://www.linkedin.com/in/asha"
+    for raw in ["linkedin.com/in/asha", "www.linkedin.com/in/asha/", "in/asha", "@asha", "https://in.linkedin.com/in/asha?trk=public_profile&originalSubdomain=in",
+                "https://www.linkedin.com/in/asha/?utm_source=share&utm_medium=member_android", "My LinkedIn: https://m.linkedin.com/in/asha. thanks"]:
+        assert c(raw) == good, raw
+    assert c("https://lnkd.in/dAbC12") == "https://lnkd.in/dAbC12" and c("  ") is None

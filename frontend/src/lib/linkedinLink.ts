@@ -7,7 +7,7 @@
 export function openLinkedIn(url: string, e: { preventDefault: () => void }): void {
   try {
     const u = new URL(url);
-    if (!/(^|\.)linkedin\.com$/.test(u.hostname)) return;
+    if (!/(^|\.)(linkedin\.com|lnkd\.in)$/.test(u.hostname)) return;
     const ua = navigator.userAgent;
     if (/Android/i.test(ua)) {
       e.preventDefault();
