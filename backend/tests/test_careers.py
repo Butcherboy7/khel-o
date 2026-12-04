@@ -152,6 +152,22 @@ async def test_visits_are_stored_once_per_browser_and_linked_to_the_application(
 
 def test_fit_score_rewards_cold_calling_and_languages():
     from app.services.resume_fit import score_application
-    strong, notes = score_application(text="Telecaller, cold calling, outbound sales intern. Excel. Valorant gamer.", english="native", hindi="fluent", telugu=True, why="x" * 300, linkedin=True)
+    strong, notes = score_application(text="Telecaller, cold calling, outbound sales intern. Excel. Valorant gamer.", english="native", hindi="fluent", telugu=True, why="x" * 300, linkedin=True, prior=True)
     weak, _ = score_application(text="Painter", english="basic", hindi="basic", telugu=False, why="hi", linkedin=False)
     assert strong >= 70 and weak < 30 and any("cold" in n.lower() for n in notes)
+
+
+async def test_lead_step_saves_contact_details_and_scores_early(async_client, db_session):
+    from app.api.v1 import careers as careers_api
+    from app.models.career_visit import CareerVisit
+    careers_api._HITS.clear()
+    base = {"roleSlug": "gaming-cafe-outreach-intern", "visitor": "lead-1234-abcd", "stage": "lead", "ref": "whatsapp", "device": "mobile",
+            "name": "Ravi K", "email": "Ravi@Example.com", "phone": "98480 12345", "city": "Hyderabad", "linkedin": "https://linkedin.com/in/ravi",
+            "priorExperience": True, "english": "fluent", "hindi": "native", "telugu": True}
+    assert (await async_client.post(ACT, json=base)).status_code == 200
+    v = (await db_session.execute(select(CareerVisit).where(CareerVisit.visitor == "lead-1234-abcd"))).scalar_one()
+    assert v.stage == "lead" and v.city == "Hyderabad" and v.prior_experience is True and v.email == "ravi@example.com"
+    admin = await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    item = [i for i in (await async_client.get(f"{ADM}/visitors", headers=auth_headers(admin, True))).json()["data"]["items"] if i["name"] == "Ravi K"][0]
+    assert item["earlyScore"] == 96 and item["linkedin"] and item["priorExperience"] is True

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, FileText, Mail, MessageCircle, Phone } from 'lucide-react';
+import { Download, ExternalLink, FileText, Mail, MessageCircle, Phone } from 'lucide-react';
 import { getApplications, getVisitors, openResume, updateApplication, type ApplicationRow, type ApplicationStatus, type VisitorRow } from '@/lib/api/careers';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
@@ -19,11 +19,24 @@ function FitBadge({ score, label }: { score: number | null; label: string | null
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-caption font-bold ${tone}`}>{score}/100 · {label}</span>;
 }
 
-const STAGE: Record<VisitorRow['stage'], string> = { opened: 'Opened only', started: 'Started the form', left: 'Left half-way', applied: 'Applied' };
+const STAGE: Record<VisitorRow['stage'], string> = { opened: 'Opened only', started: 'Started the form', lead: 'Gave contact details', left: 'Left half-way', applied: 'Applied' };
 
 function ago(iso: string): string {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+}
+
+function downloadCsv(rows: VisitorRow[]) {
+  const head = ['First seen', 'Last seen', 'Opens', 'Stage', 'Source', 'Referrer', 'Campaign', 'Device', 'Time zone', 'Language', 'Name', 'Email', 'Phone', 'City', 'LinkedIn', 'Prior internship', 'English', 'Hindi', 'Telugu', 'Early score'];
+  const q = (x: unknown) => `"${String(x ?? '').replace(/"/g, '""')}"`;
+  const body = rows.map((v) => [v.firstSeen, v.lastSeen, v.opens, STAGE[v.stage], v.source, v.referrer, v.campaign, v.device, v.tz, v.lang, v.name, v.email, v.phone, v.city, v.linkedin,
+    v.priorExperience === null ? '' : v.priorExperience ? 'Yes' : 'No', v.english, v.hindi, v.telugu === null ? '' : v.telugu ? 'Yes' : 'No', v.earlyScore].map(q).join(','));
+  const blob = new Blob(['﻿' + [head.map(q).join(','), ...body].join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `khelo-careers-visitors-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
 function Visitors() {
@@ -42,6 +55,9 @@ function Visitors() {
         {Object.entries(bySource).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
           <span key={k} className="rounded-full border border-border px-3 py-1 text-caption font-semibold text-text-secondary">{k}: {n}</span>
         ))}
+        <button onClick={() => downloadCsv(data.items)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-caption font-semibold text-text-primary">
+          <Download className="h-4 w-4" aria-hidden /> Download all (CSV)
+        </button>
         <button onClick={() => setOnly(only === 'all' ? 'known' : 'all')} className="rounded-full border border-primary bg-primary/10 px-3 py-1 text-caption font-semibold text-primary">
           {only === 'all' ? 'Show only people who gave details' : 'Show everyone'}
         </button>
@@ -52,7 +68,9 @@ function Visitors() {
             <li key={v.id}>
               <Card><CardContent className="flex flex-col gap-1.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-text-primary">{v.name || (v.email ? v.email : 'Unknown visitor')}</p>
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{v.name || (v.email ? v.email : 'Unknown visitor')}
+                    {v.earlyScore !== null && <span className="rounded-full bg-primary/10 px-2.5 py-1 text-caption font-bold text-primary">Early score {v.earlyScore}/100</span>}
+                  </p>
                   <span className={`rounded-full px-2.5 py-1 text-caption font-bold ${v.stage === 'applied' ? 'bg-success/15 text-success' : v.stage === 'left' ? 'bg-warning/15 text-text-primary' : 'bg-surface text-text-secondary'}`}>{STAGE[v.stage]}</span>
                 </div>
                 <p className="text-caption text-text-secondary">
@@ -63,10 +81,17 @@ function Visitors() {
                   Opened {v.opens} time{v.opens === 1 ? '' : 's'} · first {ago(v.firstSeen)} · last {ago(v.lastSeen)}
                   {v.filled.length ? ` · filled: ${v.filled.join(', ')}` : ''}
                 </p>
-                {(v.phone || v.email) && (
+                {(v.city || v.english || v.priorExperience !== null) && (
+                  <p className="text-caption text-text-secondary">
+                    {v.city ? `${v.city} · ` : ''}{v.english ? `English ${v.english}, Hindi ${v.hindi}${v.telugu ? ', Telugu' : ''} · ` : ''}
+                    {v.priorExperience === null ? '' : v.priorExperience ? 'Has done a similar internship' : 'No similar internship before'}
+                  </p>
+                )}
+                {(v.phone || v.email || v.linkedin) && (
                   <div className="flex flex-wrap gap-2 pt-1 text-body">
                     {v.phone && <a href={`tel:${v.phone}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><Phone className="h-4 w-4" aria-hidden /> {v.phone}</a>}
                     {v.phone && <a href={`https://wa.me/${v.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</a>}
+                    {v.linkedin && <a href={v.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><ExternalLink className="h-4 w-4" aria-hidden /> LinkedIn</a>}
                     {v.email && <a href={`mailto:${v.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 font-semibold"><Mail className="h-4 w-4" aria-hidden /> {v.email}</a>}
                   </div>
                 )}
@@ -114,7 +139,7 @@ function Application({ r }: { r: ApplicationRow }) {
         </div>
 
         <p className="text-caption font-semibold text-text-primary">
-          English: {LEVEL[r.englishLevel]} · Hindi: {LEVEL[r.hindiLevel]} · Telugu: {r.knowsTelugu ? 'Yes' : 'No'}
+          English: {LEVEL[r.englishLevel]} · Hindi: {LEVEL[r.hindiLevel]} · Telugu: {r.knowsTelugu ? 'Yes' : 'No'}{r.priorExperience === null ? '' : ` · Similar internship before: ${r.priorExperience ? 'Yes' : 'No'}`}
         </p>
         {r.fitNotes.length > 0 && (
           <ul className="list-disc pl-5 text-caption text-text-secondary">

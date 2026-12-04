@@ -49,14 +49,24 @@ def label(score: int) -> str:
     return "Strong fit" if score >= 70 else "Good fit" if score >= 50 else "Maybe" if score >= 30 else "Weak fit"
 
 
-def score_application(*, text: str, english: str, hindi: str, telugu: bool, why: str, linkedin: bool) -> tuple[int, list[str]]:
+LV = {"native": 10, "fluent": 8, "basic": 2}
+
+
+def early_score(*, english: str | None, hindi: str | None, telugu: bool | None, prior: bool | None, linkedin: bool) -> int:
+    """0-100 from what someone typed before uploading anything: languages (25), a similar internship before (15),
+    a LinkedIn profile (5). Scaled to 100 so it reads like the final score; it is only a first look."""
+    pts = LV.get(english or "", 0) + LV.get(hindi or "", 0) + (5 if telugu else 0) + (15 if prior else 0) + (5 if linkedin else 0)
+    return round(pts / 45 * 100)
+
+
+def score_application(*, text: str, english: str, hindi: str, telugu: bool, why: str, linkedin: bool, prior: bool | None = None) -> tuple[int, list[str]]:
     t = text.lower()
     notes: list[str] = []
     total = 0
 
-    # 1. Cold calling / outreach / sales experience: the one the role leans on most (35).
+    # 1. Cold calling / outreach / sales experience in the résumé (30).
     strong, medium = _hits(t, OUTREACH_STRONG), _hits(t, OUTREACH_MEDIUM)
-    pts = min(35, len(strong) * 14 + len(medium) * 4)
+    pts = min(30, len(strong) * 12 + len(medium) * 4)
     total += pts
     if strong:
         notes.append("Cold calling / outreach experience: " + ", ".join(strong[:4]))
@@ -66,7 +76,13 @@ def score_application(*, text: str, english: str, hindi: str, telugu: bool, why:
         notes.append("No cold calling, outreach or sales experience found in the résumé")
 
     # 2. Languages, from what they declared (25): English and Hindi are a must, Telugu a plus.
-    lv = {"native": 10, "fluent": 8, "basic": 2}
+    # Their own answer to "have you done a similar internship?" (12).
+    if prior:
+        total += 12
+        notes.append("Says they have done a similar internship before")
+    elif prior is False:
+        notes.append("No similar internship before")
+    lv = LV
     total += lv.get(english, 0) + lv.get(hindi, 0) + (5 if telugu else 0)
     notes.append(f"English {english}, Hindi {hindi}" + (", Telugu" if telugu else ""))
     if english == "basic" or hindi == "basic":
@@ -75,30 +91,30 @@ def score_application(*, text: str, english: str, hindi: str, telugu: bool, why:
     # 3. Gaming interest (10).
     g = _hits(t, GAMING) + _hits(why.lower(), GAMING)
     g = list(dict.fromkeys(g))
-    total += min(10, len(g) * 4)
+    total += min(8, len(g) * 4)
     if g:
         notes.append("Gaming interest: " + ", ".join(g[:4]))
 
     # 4. Tools and care with details (8).
     tl = _hits(t, TOOLS)
-    total += min(8, len(tl) * 4)
+    total += min(5, len(tl) * 3)
     if tl:
         notes.append("Tools / tracking: " + ", ".join(tl[:3]))
 
     # 5. Experience and drive (10).
     ex = _hits(t, EXPERIENCE)
-    total += min(10, len(ex) * 3)
+    total += min(6, len(ex) * 3)
     if ex:
         notes.append("Experience and drive: " + ", ".join(ex[:4]))
 
     # 6. Communication (4).
     cm = _hits(t, COMMS)
-    total += min(4, len(cm) * 2)
+    total += min(2, len(cm))
 
-    # 7. The application itself (8): a real answer to "why", and a LinkedIn link.
+    # 7. The application itself (12): a real answer to "why", and a LinkedIn link.
     w = len(why.strip())
-    total += 5 if w >= 300 else 3 if w >= 120 else 1
-    total += 3 if linkedin else 0
+    total += 7 if w >= 300 else 4 if w >= 120 else 1
+    total += 5 if linkedin else 0
     if w < 120:
         notes.append("Short answer for why they fit")
 
@@ -107,7 +123,7 @@ def score_application(*, text: str, english: str, hindi: str, telugu: bool, why:
     return max(0, min(100, total)), notes
 
 
-def fit_for(data: bytes, *, english: str, hindi: str, telugu: bool, why: str, linkedin_url: str | None) -> tuple[int, str]:
+def fit_for(data: bytes, *, english: str, hindi: str, telugu: bool, why: str, linkedin_url: str | None, prior: bool | None = None) -> tuple[int, str]:
     """(score, notes as JSON) for one application."""
-    score, notes = score_application(text=pdf_text(data), english=english, hindi=hindi, telugu=telugu, why=why, linkedin=bool(linkedin_url))
+    score, notes = score_application(text=pdf_text(data), english=english, hindi=hindi, telugu=telugu, why=why, linkedin=bool(linkedin_url), prior=prior)
     return score, json.dumps(notes, ensure_ascii=False)

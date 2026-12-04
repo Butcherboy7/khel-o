@@ -59,6 +59,8 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   const [english, setEnglish] = useState<Level>('fluent');
   const [hindi, setHindi] = useState<Level>('fluent');
   const [telugu, setTelugu] = useState(false);
+  const [prior, setPrior] = useState<'' | 'yes' | 'no'>('');
+  const [step, setStep] = useState<'details' | 'resume'>('details');
   const [file, setFile] = useState<File | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
@@ -137,6 +139,19 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (step === 'details') {
+      if (!prior) return setError('Please tell us whether you have done a similar internship before.');
+      setError('');
+      const b = base.current;
+      if (b) {
+        reportApplyActivity({
+          roleSlug, stage: 'lead', ...b, name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), city: f.city.trim(),
+          linkedin: f.linkedin.trim() || undefined, priorExperience: prior === 'yes', english, hindi, telugu,
+        });
+      }
+      setStep('resume');
+      return;
+    }
     if (!file) return setError('Please attach your résumé as a PDF.');
     setError('');
     setState('sending');
@@ -156,6 +171,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
         resumeBase64: await toBase64(file),
         source: new URLSearchParams(window.location.search).get('src') ?? undefined,
         visitor: base.current?.visitor,
+        priorExperience: prior === 'yes',
         ...(await guardFields()),
       });
       setState('sent');
@@ -180,6 +196,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
   return (
     <form onSubmit={submit} onInput={onStart} onBlur={onDetails} className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       {trap}
+      {step === 'details' && (<>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input label="Full name" required value={f.name} onChange={set('name')} maxLength={120} autoComplete="name" />
         <Input label="Email" type="email" required value={f.email} onChange={set('email')} autoComplete="email" />
@@ -210,8 +227,34 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
         </p>
       </fieldset>
 
-      <Input label="LinkedIn profile (optional)" value={f.linkedin} onChange={set('linkedin')} maxLength={300} placeholder="linkedin.com/in/your-name" />
+      </>)}
+      {step === 'details' ? (
+        <>
+      <Input label="LinkedIn profile (optional)" value={f.linkedin} onChange={set('linkedin')} maxLength={300} placeholder="linkedin.com/in/your-name" hint="Optional, but a LinkedIn profile helps us get to know you before we call." />
 
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-h4 text-text-primary">Have you done a similar internship before?</legend>
+        <p className="text-caption text-text-secondary">Calling, sales, outreach, lead generation or customer support. A quick yes or no is fine.</p>
+        <div className="flex gap-3">
+          {([['yes', 'Yes'], ['no', 'No']] as const).map(([v, l]) => (
+            <label key={v} className={`flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-xl border px-4 font-semibold ${prior === v ? 'border-primary bg-primary/10 text-primary' : 'border-border text-text-primary'}`}>
+              <input type="radio" name="prior" value={v} checked={prior === v} onChange={() => setPrior(v)} className="sr-only" />
+              {l}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+          {error && <p role="alert" className="rounded-xl bg-error/10 px-4 py-3 text-body font-semibold text-error">{error}</p>}
+          <Button type="submit" size="lg" className="gap-2">Continue</Button>
+          <p className="text-caption text-text-secondary">
+            Next: tell us why you fit and upload your résumé. We will use your email and phone to reach you if you are shortlisted, and for nothing else.
+          </p>
+        </>
+      ) : (<>
+      <p className="rounded-xl bg-surface px-4 py-3 text-body text-text-secondary">
+        Applying as <b className="text-text-primary">{f.name}</b> ({f.email}).{' '}
+        <button type="button" onClick={() => setStep('details')} className="font-semibold text-primary hover:underline">Change details</button>
+      </p>
       <Textarea
         label="Why are you a good fit?"
         required
@@ -251,6 +294,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
         If you stop half-way, we may message you on the number or email you typed to help you finish. Having trouble uploading? Email your résumé to{' '}
         <a href={`mailto:${CAREERS_EMAIL}?subject=${encodeURIComponent(roleTitle)}`} className="font-semibold text-primary hover:underline">{CAREERS_EMAIL}</a>.
       </p>
+      </>)}
     </form>
   );
 }

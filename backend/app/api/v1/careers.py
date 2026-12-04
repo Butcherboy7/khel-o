@@ -57,6 +57,7 @@ class ApplyRequest(BaseModel):
     resume_name: str = Field(..., min_length=1, max_length=200)
     resume_base64: str = Field(..., min_length=20, max_length=5_000_000)
     source: Optional[str] = Field(None, max_length=80)
+    prior_experience: Optional[bool] = None
     visitor: Optional[str] = Field(None, max_length=40, pattern=r"^[A-Za-z0-9-]+$")
     form_ticket: Optional[str] = None
     website: Optional[str] = None
@@ -135,11 +136,11 @@ async def apply(payload: ApplyRequest, request: Request, db: AsyncSession = Depe
         city=payload.city, english_level=payload.english_level, hindi_level=payload.hindi_level,
         knows_telugu=payload.knows_telugu, linkedin_url=payload.linkedin_url, why=payload.why.strip(),
         resume_name=payload.resume_name[:200], resume_size=len(data), resume_data=data, source=payload.source,
-        visitor=payload.visitor,
+        visitor=payload.visitor, prior_experience=payload.prior_experience,
     )
     row.fit_score, row.fit_notes = resume_fit.fit_for(
         data, english=payload.english_level, hindi=payload.hindi_level, telugu=payload.knows_telugu,
-        why=payload.why, linkedin_url=payload.linkedin_url)
+        why=payload.why, linkedin_url=payload.linkedin_url, prior=payload.prior_experience)
     db.add(row)
     if payload.visitor:
         v = (await db.execute(select(CareerVisit).where(CareerVisit.role_slug == payload.role_slug,
@@ -160,7 +161,7 @@ class ActivityRequest(BaseModel):
     """What the application page reports while someone is on it. Only `left` carries contact details,
     and only what the person typed into the form themselves."""
     role_slug: str = Field(..., max_length=80)
-    stage: Literal["opened", "started", "left", "details"]
+    stage: Literal["opened", "started", "left", "details", "lead"]
     visitor: str = Field(..., min_length=6, max_length=40, pattern=r"^[A-Za-z0-9-]+$")
     ref: Optional[str] = Field(None, max_length=80)
     device: Optional[Literal["mobile", "desktop"]] = None
@@ -168,6 +169,12 @@ class ActivityRequest(BaseModel):
     campaign: Optional[str] = Field(None, max_length=80)
     tz: Optional[str] = Field(None, max_length=60)
     lang: Optional[str] = Field(None, max_length=20)
+    city: Optional[str] = Field(None, max_length=80)
+    linkedin: Optional[str] = Field(None, max_length=300)
+    prior_experience: Optional[bool] = None
+    english: Optional[Level] = None
+    hindi: Optional[Level] = None
+    telugu: Optional[bool] = None
     name: Optional[str] = Field(None, max_length=120)
     email: Optional[str] = Field(None, max_length=200)
     phone: Optional[str] = Field(None, max_length=20)
@@ -205,7 +212,7 @@ def _where(ref: Optional[str], device: Optional[str]) -> str:
     return f"From {src}" + (f" · on a {'phone' if device == 'mobile' else 'computer'}" if device else "")
 
 
-_RANK = {"opened": 0, "started": 1, "details": 1, "left": 2, "applied": 3}
+_RANK = {"opened": 0, "started": 1, "details": 1, "left": 2, "lead": 3, "applied": 4}
 
 
 async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
@@ -234,6 +241,13 @@ async def _record(db: AsyncSession, p: "ActivityRequest") -> CareerVisit | None:
             v.email = p.email.strip().lower()[:200]
         if p.phone and len(p.phone.strip()) >= 10:
             v.phone = p.phone.strip()[:20]
+        if p.city:
+            v.city = " ".join(p.city.split())[:80]
+        if p.linkedin:
+            v.linkedin = p.linkedin.strip()[:300]
+        for f in ("prior_experience", "english", "hindi", "telugu"):
+            if getattr(p, f) is not None:
+                setattr(v, f, getattr(p, f))
         if p.filled:
             v.filled = ",".join(f for f in p.filled if f in FIELD_WORDS)
         await db.commit()
@@ -262,6 +276,15 @@ async def activity(payload: ActivityRequest, request: Request, db: AsyncSession 
     day = datetime.now(timezone.utc).strftime("%Y%m%d")
     dedupe = f"careers:{payload.stage}:{payload.visitor}:{day}"
     url = "/admin/careers"
+    if payload.stage == "lead":
+        early = resume_fit.early_score(english=payload.english, hindi=payload.hindi, telugu=payload.telugu,
+                                       prior=payload.prior_experience, linkedin=bool(payload.linkedin))
+        who = " ".join((payload.name or "").split())[:120] or "Someone"
+        bits = [x for x in (payload.phone and payload.phone.strip(), (payload.email or "").strip().lower(), payload.city) if x]
+        exp = "has done a similar internship" if payload.prior_experience else "no similar internship"
+        await alert_admins(db, f"{who} left their details for the {short} job",
+                           f"{' · '.join(bits)} · {exp} · early score {early}/100. {where}", url, dedupe=dedupe)
+        return {"success": True, "data": {"ok": True}}
     if payload.stage == "opened":
         who = visit.name if visit and visit.name else "Someone"
         await alert_admins(db, f"{who} opened the {short} job", where, url, dedupe=dedupe)
@@ -287,7 +310,7 @@ def _row(r: JobApplication) -> dict:
         "id": str(r.id), "roleSlug": r.role_slug, "roleTitle": r.role_title, "name": r.name, "email": r.email,
         "phone": r.phone, "city": r.city, "englishLevel": r.english_level, "hindiLevel": r.hindi_level,
         "knowsTelugu": r.knows_telugu, "linkedinUrl": r.linkedin_url, "why": r.why, "resumeName": r.resume_name,
-        "resumeSize": r.resume_size, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
+        "resumeSize": r.resume_size, "priorExperience": r.prior_experience, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
         "fitNotes": json.loads(r.fit_notes) if r.fit_notes else [], "status": r.status, "adminNote": r.admin_note, "source": r.source,
         "createdAt": r.created_at.isoformat(),
     }
@@ -309,7 +332,7 @@ async def admin_list(db: AsyncSession = Depends(get_db), _admin=Depends(require_
     # Older applications get their score the first time the inbox is opened.
     for r in (await db.execute(select(JobApplication).where(JobApplication.fit_score.is_(None)))).scalars().all():
         r.fit_score, r.fit_notes = resume_fit.fit_for(r.resume_data, english=r.english_level, hindi=r.hindi_level,
-                                                      telugu=r.knows_telugu, why=r.why, linkedin_url=r.linkedin_url)
+                                                      telugu=r.knows_telugu, why=r.why, linkedin_url=r.linkedin_url, prior=r.prior_experience)
     await db.commit()
     # Not loading resume_data for the list: it is the big column.
     rows = (await db.execute(
@@ -353,5 +376,9 @@ async def admin_visitors(limit: int = 200, db: AsyncSession = Depends(get_db), _
         "stage": v.stage, "source": _where(v.ref, None).replace("From ", ""), "ref": v.ref, "referrer": v.referrer,
         "campaign": v.campaign, "device": v.device, "tz": v.tz, "lang": v.lang, "name": v.name, "email": v.email,
         "phone": v.phone, "filled": [x for x in (v.filled or "").split(",") if x],
+        "city": v.city, "linkedin": v.linkedin, "priorExperience": v.prior_experience, "english": v.english, "hindi": v.hindi,
+        "telugu": v.telugu,
+        "earlyScore": resume_fit.early_score(english=v.english, hindi=v.hindi, telugu=v.telugu, prior=v.prior_experience, linkedin=bool(v.linkedin))
+        if v.english or v.hindi else None,
     } for v in rows]
     return {"success": True, "data": {"total": total, "items": items}}

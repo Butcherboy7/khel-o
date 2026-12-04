@@ -20,6 +20,7 @@ export interface ApplyBody {
   resumeBase64: string;
   source?: string;
   visitor?: string;
+  priorExperience?: boolean;
   formTicket?: string;
   website?: string;
 }
@@ -39,6 +40,7 @@ export interface ApplicationRow {
   why: string;
   resumeName: string;
   resumeSize: number;
+  priorExperience: boolean | null;
   fitScore: number | null;
   fitLabel: string | null;
   fitNotes: string[];
@@ -57,9 +59,10 @@ export async function getApplications(): Promise<{ total: number; items: Applica
 }
 
 export interface VisitorRow {
-  id: string; firstSeen: string; lastSeen: string; opens: number; stage: 'opened' | 'started' | 'left' | 'applied';
+  id: string; firstSeen: string; lastSeen: string; opens: number; stage: 'opened' | 'started' | 'lead' | 'left' | 'applied';
   source: string; ref: string | null; referrer: string | null; campaign: string | null; device: string | null;
   tz: string | null; lang: string | null; name: string | null; email: string | null; phone: string | null; filled: string[];
+  city: string | null; linkedin: string | null; priorExperience: boolean | null; english: Level | null; hindi: Level | null; telugu: boolean | null; earlyScore: number | null;
 }
 
 export async function getVisitors(): Promise<{ total: number; items: VisitorRow[] }> {
@@ -81,11 +84,12 @@ export async function openResume(id: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export type ApplyStage = 'opened' | 'started' | 'left' | 'details';
+export type ApplyStage = 'opened' | 'started' | 'left' | 'details' | 'lead';
 export interface ActivityBody {
   roleSlug: string; stage: ApplyStage; visitor: string; ref?: string; device?: 'mobile' | 'desktop';
   name?: string; email?: string; phone?: string; filled?: string[]; internal?: boolean;
   referrer?: string; campaign?: string; tz?: string; lang?: string;
+  city?: string; linkedin?: string; priorExperience?: boolean; english?: Level; hindi?: Level; telugu?: boolean;
 }
 
 /**
