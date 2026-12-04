@@ -85,7 +85,7 @@ async def test_opening_and_starting_the_form_ping_admins_once_per_visitor(async_
     assert (await _alerts(db_session, adm)).count("Someone opened the Outreach Intern job") == 1
 
 
-async def test_leaving_half_way_pings_with_what_they_typed_and_emails(async_client, db_session, monkeypatch):
+async def test_leaving_half_way_pings_with_what_they_typed_and_sends_no_email(async_client, db_session, monkeypatch):
     from app.api.v1 import careers
     careers._HITS.clear()
     sent = []
@@ -100,7 +100,7 @@ async def test_leaving_half_way_pings_with_what_they_typed_and_emails(async_clie
          "name": "Ravi", "phone": "98480 12345", "email": "ravi@example.com", "filled": ["name", "phone", "email"]}
     assert (await async_client.post(ACT, json=a)).status_code == 200
     assert (await _alerts(db_session, adm)) == ["Ravi didn't finish the Outreach Intern application"]
-    assert sent and sent[0][1] == "Gaming Café Outreach Intern" and sent[0][2] == "Ravi"
+    assert not sent  # no email until someone submits with a résumé
     # Someone who did apply is not reported as a drop-off.
     assert (await async_client.post(URL, json=body(email="asha2@example.com"))).status_code == 201
     await async_client.post(ACT, json={**a, "visitor": f"v-{__import__('uuid').uuid4().hex[:10]}", "email": "asha2@example.com", "name": "Asha"})

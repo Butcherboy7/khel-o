@@ -278,8 +278,7 @@ async def activity(payload: ActivityRequest, request: Request, db: AsyncSession 
         who = name or "Someone"
         await alert_admins(db, f"{who} didn't finish the {short} application",
                            f"{contact + ' · ' if contact else ''}Filled: {done}. {where}", url, dedupe=dedupe)
-        if contact:
-            await NotificationService().send_career_dropoff(FOUNDER_EMAIL, title, who, payload.phone or "", email, done, where)
+        # No email for a half-finished form: only a submitted application with a résumé emails the founder.
     return {"success": True, "data": {"ok": True}}
 
 
