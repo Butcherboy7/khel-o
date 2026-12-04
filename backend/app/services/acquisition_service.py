@@ -308,7 +308,7 @@ async def workspace(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: 
         "live": live, "draft": draft, "effective": eff,
         "internal": {"ownerName": cafe.lead_owner_name, "ownerPhone": cafe.lead_owner_phone, "instagram": cafe.lead_instagram,
                      "followers": cafe.lead_ig_followers, "website": cafe.lead_website, "notes": cafe.lead_notes,
-                     "lastContactedAt": cafe.lead_last_contacted_at.isoformat() if cafe.lead_last_contacted_at else None,
+                     "lastContactedAt": aware(cafe.lead_last_contacted_at).isoformat() if cafe.lead_last_contacted_at else None,
                      "nextFollowUp": cafe.lead_next_follow_up.isoformat() if cafe.lead_next_follow_up else None},
         "record": {"id": str(rec.id), "stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "interest": rec.interest,
                    "research": rec.research or {}, "reviewState": rec.review_state, "reviewNotes": rec.review_notes or [],

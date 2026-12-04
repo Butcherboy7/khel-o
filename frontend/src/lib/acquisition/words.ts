@@ -21,8 +21,8 @@ export const GAMING_KINDS: { value: GamingKind; label: string; group: 'PC' | 'Pl
 export const isPc = (k: GamingKind) => k === 'pc';
 
 export const UNIT_LABEL: Record<PriceUnit, string> = {
-  per_setup_hour: 'per setup, per hour', per_person_hour: 'per person, per hour', per_hour: 'per hour',
-  per_session: 'per session', per_game: 'per game', per_person_session: 'per person, per session',
+  per_setup_hour: 'per PC / console, per hour', per_person_hour: 'per player, per hour', per_hour: 'per hour',
+  per_session: 'per session', per_game: 'per game', per_person_session: 'per player, per session',
 };
 export const GAMING_UNITS: PriceUnit[] = ['per_setup_hour', 'per_person_hour', 'per_session'];
 export const ACTIVITY_UNITS: PriceUnit[] = ['per_hour', 'per_person_hour', 'per_game', 'per_session', 'per_person_session'];

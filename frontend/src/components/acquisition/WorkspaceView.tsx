@@ -21,8 +21,9 @@ import { PhotosForm } from './PhotosForm';
 import { ConfirmForm } from './ConfirmForm';
 import { InternalForm } from './InternalForm';
 import { Checklist, History, PreviewCard } from './SidePanel';
+import { NextStep } from './NextStep';
 
-const SAVE_TEXT = { idle: '', dirty: 'Unsaved…', saving: 'Saving…', saved: 'All changes saved', offline: 'Offline: saved on this phone, will sync', conflict: 'Merging changes…', error: 'Couldn’t save. Retrying' } as const;
+const SAVE_TEXT = { idle: 'Saves by itself as you type', dirty: 'Unsaved…', saving: 'Saving…', saved: 'All changes saved', offline: 'Offline: saved on this phone, will sync', conflict: 'Merging changes…', error: 'Couldn’t save. Retrying' } as const;
 
 function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
   const qc = useQueryClient();
@@ -87,12 +88,16 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
   // "What's missing" items jump to the right form. On a phone the forms sit in the Work tab, so switch to it first.
   useEffect(() => {
     const go = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
+      const { id, key } = (e as CustomEvent<{ id: string; key: string }>).detail;
       setTab('work');
       setTimeout(() => {
         const el = document.getElementById(id);
         el?.dispatchEvent(new CustomEvent('acq-open'));
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => {
+          const box = document.querySelector<HTMLElement>(`[data-check="${key}"]`);
+          if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.focus({ preventScroll: true }); }
+          else el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
       }, 60);
     };
     window.addEventListener('acq-jump', go);
@@ -109,6 +114,7 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
   const statusFor = (pct: number) => <span className={cn('rounded-full px-2 py-0.5 text-caption font-semibold', pct >= 100 ? 'bg-success/15 text-success' : 'bg-surface text-text-secondary')}>{pct >= 100 ? 'Done' : `${pct}%`}</span>;
   const unresolved = ws.record.reviewNotes.filter((n) => !n.resolved);
   const saveLabel = SAVE_TEXT[d.state];
+  const missingCount = r.levels.basic.checks.filter((c) => !c.ok).length;
 
   const formSaveInternal = async (b: Record<string, unknown>) => { await internal(b); };
 
@@ -135,14 +141,16 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
       {ws.record.rejectionReason && <p className="rounded-xl bg-error/5 p-3 text-body text-text-primary">Not published: {ws.record.rejectionReason}</p>}
 
       <div className="flex gap-1 rounded-xl bg-surface p-1 lg:hidden" role="tablist" aria-label="View">
-        {([['work', 'Work'], ['card', 'Card & checklist'], ['history', 'History']] as const).map(([k, l]) => (
+        {([['work', 'Fill in'], ['card', missingCount ? `Checklist (${missingCount} left)` : 'Checklist ✓'], ['history', 'History']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-10 flex-1 rounded-lg text-caption font-semibold', tab === k ? 'bg-card text-text-primary shadow-sm' : 'text-text-secondary')}>{l}</button>
         ))}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(340px,1fr)]">
         <div className={cn('space-y-4', tab !== 'work' && 'hidden lg:block')}>
-          <CallPanel phone={eff.profile.phone} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
+          <NextStep readiness={r} phone={eff.profile.phone} interest={meta.interest} reviewState={meta.reviewState} canEdit={ready} unresolved={unresolved.length}
+            sending={submit.isPending} onSend={() => submit.mutate()} onNext={nextCafe} finding={finding} />
+          <CallPanel script={{ cafe: eff.profile.name || ws.cafe.name, city: eff.profile.city || ws.cafe.city || '', me: (me?.fullName ?? '').split(' ')[0], votes: ws.demand.votes, open: r.levels.basic.checks.some((c) => c.key === 'spoke' && !c.ok) }} phone={eff.profile.phone} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
           <ProfileForm eff={eff} canEdit={canEdit} update={d.update} status={statusFor(r.levels.basic.pct)} />
           <SetupsForm eff={eff} canEdit={canEdit} update={d.update} />
           <PhotosForm cafeId={ws.cafe.id} eff={eff} canEdit={canEdit} update={d.update} onError={(m) => toast(m, 'bad')} />
@@ -166,7 +174,7 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
               {d.state === 'saving' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : d.state === 'offline' ? <CloudOff className="h-3.5 w-3.5" /> : d.state === 'saved' ? <Check className="h-3.5 w-3.5 text-success" /> : null}
               <span data-testid="save-state" className={cn(d.state === 'error' && 'font-semibold text-error')}>{d.state === 'error' && d.errorText ? d.errorText : saveLabel}</span>
             </div>
-            <div className="mt-1 flex items-center gap-2"><span className="text-caption font-semibold">Basic {r.levels.basic.pct}%</span><div className="w-24"><Bar pct={r.levels.basic.pct} label="Basic" /></div></div>
+            <div className="mt-1 flex items-center gap-2"><span className="text-caption font-semibold">{waiting ? 'Sent for review' : missingCount ? `${missingCount} thing${missingCount === 1 ? '' : 's'} left before you can send` : 'Ready to send'}</span><div className="hidden w-24 sm:block"><Bar pct={r.levels.basic.pct} label="Basic" /></div></div>
           </div>
           <button type="button" className={btnPrimary} disabled={!ready || submit.isPending || d.state === 'saving'} onClick={() => submit.mutate()} title={ready ? '' : 'Reach Basic 100% to send'} data-testid="submit-review">
             <Send className="h-4 w-4" /> {submit.isPending ? 'Sending…' : meta.reviewState === 'changes_requested' ? 'Resubmit for review' : 'Send for review'}

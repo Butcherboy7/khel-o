@@ -57,7 +57,7 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
       {canEdit && (
         <div className="mb-4">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" aria-label="Choose photos" onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />
-          <button type="button" className={btnSoft} disabled={photos.length >= MAX || busy > 0} onClick={() => input.current?.click()}><Camera className="h-4 w-4" /> {busy ? `Uploading ${busy}…` : 'Add photos'}</button>
+          <button type="button" data-check="photos" className={btnSoft} disabled={photos.length >= MAX || busy > 0} onClick={() => input.current?.click()}><Camera className="h-4 w-4" /> {busy ? `Uploading ${busy}…` : 'Add photos'}</button>
           <span className="ml-3 text-caption text-text-secondary">{photos.length}/{MAX}</span>
         </div>
       )}

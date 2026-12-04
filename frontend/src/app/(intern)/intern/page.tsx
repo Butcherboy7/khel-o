@@ -51,6 +51,19 @@ export default function InternToday() {
             )}
           </section>
 
+          {t.stats.calls === 0 && (
+            <section aria-label="How your day works" className="rounded-2xl border border-border bg-card p-4">
+              <h2 className="text-h3 text-text-primary">How your day works</h2>
+              <ol className="mt-2 space-y-2 text-body text-text-primary">
+                <li><b>1.</b> Tap <b>Open and call</b> above.</li>
+                <li><b>2.</b> Call the café. “What to say” is on the screen, in English or Hindi.</li>
+                <li><b>3.</b> After the call, tap what happened. If they’re interested, fill in what they tell you.</li>
+                <li><b>4.</b> Follow the red “Do this next” box until it says <b>Send for review</b>.</li>
+              </ol>
+              <p className="mt-2 text-caption text-text-secondary">Everything saves by itself. Nervous? Try the Practice Café first: nobody sees it.</p>
+            </section>
+          )}
+
           {t.continue.length > 0 && (
             <section aria-label="Continue where you left off">
               <h2 className="mb-2 text-h3 text-text-primary">Continue where you left off</h2>

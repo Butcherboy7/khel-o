@@ -73,7 +73,7 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
     kind = p.kind
     # Everything this entry changes, so Undo can put it back exactly (not just delete the log line).
     snap = {"interest": rec.interest, "research": dict(rec.research or {}),
-            "lastContactedAt": cafe.lead_last_contacted_at.isoformat() if cafe.lead_last_contacted_at else None,
+            "lastContactedAt": svc.aware(cafe.lead_last_contacted_at).isoformat() if cafe.lead_last_contacted_at else None,
             "ownerName": cafe.lead_owner_name, "ownerPhone": cafe.lead_owner_phone, "createdTasks": [], "closedTasks": []}
     created: list[AcquisitionTask] = []
 
@@ -414,7 +414,7 @@ async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Opt
             "phone": cafe.phone_number if cafe.phone_number and cafe.phone_number != PLACEHOLDER_PHONE else None,
             "stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "priority": rec.priority,
             "basicPct": r["levels"]["basic"]["pct"], "verifiedPct": r["levels"]["verified"]["pct"], "fullPct": r["levels"]["full"]["pct"],
-            "lastContactedAt": cafe.lead_last_contacted_at.isoformat() if cafe.lead_last_contacted_at else None,
+            "lastContactedAt": svc.aware(cafe.lead_last_contacted_at).isoformat() if cafe.lead_last_contacted_at else None,
             "nextFollowUp": cafe.lead_next_follow_up.isoformat() if cafe.lead_next_follow_up else None,
             "assignedTo": str(rec.assigned_to) if rec.assigned_to else None, "assignedToName": names.get(rec.assigned_to, ""),
             "reviewState": rec.review_state, "demand": d.get("score", 0), "votes": d.get("votes", 0), "requests30": d.get("requests30", 0),

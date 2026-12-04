@@ -50,7 +50,7 @@ function PriceRow({ price, units, onChange, disabled }: { price: Price; units: P
     <div className="space-y-2">
       <div className="grid grid-cols-[110px_1fr] gap-2">
         <div className="relative"><span className="pointer-events-none absolute left-3 top-3 text-body text-text-secondary">₹</span>
-          <input aria-label="Price" inputMode="numeric" className={cn(inputCls, 'pl-7')} disabled={disabled} value={price.amount ?? ''} placeholder="80"
+          <input aria-label="Price" data-check={price.amount ? undefined : 'prices'} inputMode="numeric" className={cn(inputCls, 'pl-7')} disabled={disabled} value={price.amount ?? ''} placeholder="80"
             onChange={(e) => { const t = e.target.value.replace(/[^0-9]/g, ''); onChange({ ...price, amount: t === '' ? null : Math.min(100000, Number(t)) }); }} /></div>
         <select aria-label="Price unit" className={inputCls} disabled={disabled} value={price.unit ?? ''} onChange={(e) => onChange({ ...price, unit: (e.target.value || null) as PriceUnit | null })}>
           <option value="">Per what?</option>
@@ -186,7 +186,8 @@ export function SetupsForm({ eff, canEdit, update, status }: P) {
         {eff.setups.length === 0 && <p className="rounded-xl border border-dashed border-border p-4 text-body text-text-secondary">No gaming setups added yet. Tap what the café has:</p>}
       </div>
       {canEdit && (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-2 rounded-xl outline-none focus:ring-2 focus:ring-primary/40" data-check="inventory" tabIndex={-1}>
+          <p className="text-caption text-text-secondary">Tap each kind they have. Example: 10 gaming PCs and 4 PS5s = tap “Gaming PCs” and “PlayStation 5”, then type how many.</p>
           {groups.map((g) => (
             <div key={g} className="flex flex-wrap items-center gap-2">
               <span className="w-20 text-caption text-text-secondary">{g}</span>

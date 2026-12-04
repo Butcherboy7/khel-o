@@ -5,11 +5,13 @@ import { Copy, MessageCircle, Phone } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { btnPrimary, btnSmall, btnSoft, Field, inputCls } from './bits';
 import { ago } from '@/lib/acquisition/words';
+import { CallScript } from './CallScript';
 import type { CallBody } from '@/lib/api/acquisition';
 
 interface P {
   phone: string | null | undefined; lastContactedAt: string | null; ownerName: string | null; disabled?: boolean;
   onLog: (b: CallBody, message: string) => Promise<boolean>; busy: boolean;
+  script?: { cafe: string; city: string; me: string; votes: number; open: boolean };
 }
 
 function inHours(h: number) { return new Date(Date.now() + h * 3_600_000); }
@@ -24,7 +26,7 @@ export function waNumber(phone: string): string {
 }
 const local = (d: Date) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, busy }: P) {
+export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, busy, script }: P) {
   const [mode, setMode] = useState<null | 'callback' | 'owner' | 'staff' | 'note' | 'no' | 'maybe'>(null);
   const [when, setWhen] = useState(local(evening()));
   const [note, setNote] = useState('');
@@ -47,6 +49,7 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="text-caption text-text-secondary">Last contact {ago(lastContactedAt)}</p>
           <p className="font-data text-h2 text-text-primary">{phone || 'No phone yet'}</p>
+          {!phone && <p className="text-caption text-text-secondary">Find it on Google Maps, then type it in “Phone gamers can call” below.</p>}
         </div>
         {phone && (
           <div className="flex gap-2">
@@ -57,7 +60,9 @@ export function CallPanel({ phone, lastContactedAt, ownerName, disabled, onLog, 
         )}
       </div>
 
-      <p className="mb-2 mt-4 text-caption font-semibold text-text-primary">What happened? Tap one.</p>
+      {script && <CallScript cafe={script.cafe} city={script.city} me={script.me} votes={script.votes} defaultOpen={script.open} />}
+
+      <p className="mb-2 mt-4 text-caption font-semibold text-text-primary">After the call: what happened? Tap one.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {quick('no_answer', 'No answer')}
         {quick('busy', 'Line busy')}

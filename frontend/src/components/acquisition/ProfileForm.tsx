@@ -1,6 +1,7 @@
 'use client';
 
-import { Field, Section, inputCls } from './bits';
+import { MapPin, Search } from 'lucide-react';
+import { Field, Section, btnSmall, inputCls } from './bits';
 import { AMENITY_OPTIONS } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import type { Draft, Listing, ProfileDraft } from '@/lib/api/acquisition';
@@ -11,19 +12,25 @@ export function ProfileForm({ eff, canEdit, update, status }: P) {
   const p = eff.profile;
   const set = (patch: Partial<ProfileDraft>) => update({ profile: patch });
   const amen = p.amenities ?? [];
+  const look = [p.name, p.area, p.city].filter(Boolean).join(' ');
   const time = (key: 'openingTime' | 'closingTime', label: string) => (
-    <Field label={label}><input type="time" className={inputCls} disabled={!canEdit || !!p.open24h} value={p[key] ?? ''} onChange={(e) => set({ [key]: e.target.value } as Partial<ProfileDraft>)} /></Field>
+    <Field label={label}><input type="time" data-check={key === 'openingTime' ? 'hours' : undefined} className={inputCls} disabled={!canEdit || !!p.open24h} value={p[key] ?? ''} onChange={(e) => set({ [key]: e.target.value } as Partial<ProfileDraft>)} /></Field>
   );
   return (
     <Section id="sec-profile" title="A · The café" hint="Name, where it is, how to reach it, when it is open" status={status}>
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface p-3">
+        <p className="w-full text-caption text-text-secondary sm:w-auto sm:flex-1">Don’t know something? Look it up first. Most of this is on their Google page.</p>
+        <a className={btnSmall} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(look)}`}><MapPin className="h-3.5 w-3.5" /> Find on Google Maps</a>
+        <a className={btnSmall} target="_blank" rel="noopener noreferrer" href={`https://www.google.com/search?q=${encodeURIComponent(`${look} instagram`)}`}><Search className="h-3.5 w-3.5" /> Find their Instagram</a>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Café name"><input className={inputCls} disabled={!canEdit} value={p.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
+        <Field label="Café name"><input data-check="name" className={inputCls} disabled={!canEdit} value={p.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label="Area / locality" hint="e.g. Kompally, Gachibowli"><input className={inputCls} disabled={!canEdit} value={p.area ?? ''} onChange={(e) => set({ area: e.target.value })} /></Field>
-        <Field label="Street address"><input className={inputCls} disabled={!canEdit} value={p.addressLine1 ?? ''} onChange={(e) => set({ addressLine1: e.target.value })} /></Field>
+        <Field label="Street address"><input data-check="address" className={inputCls} disabled={!canEdit} value={p.addressLine1 ?? ''} onChange={(e) => set({ addressLine1: e.target.value })} /></Field>
         <Field label="City"><input className={inputCls} disabled={!canEdit} value={p.city ?? ''} onChange={(e) => set({ city: e.target.value })} /></Field>
         <Field label="Pincode (optional)"><input className={inputCls} inputMode="numeric" disabled={!canEdit} value={p.pincode ?? ''} onChange={(e) => set({ pincode: e.target.value })} /></Field>
-        <Field label="Google Maps link" hint="Open the café on Google Maps → Share → Copy link"><input className={inputCls} disabled={!canEdit} value={p.googleMapsUrl ?? ''} onChange={(e) => set({ googleMapsUrl: e.target.value })} placeholder="https://maps.app.goo.gl/…" /></Field>
-        <Field label="Phone gamers can call" hint="The café’s public number"><input className={inputCls} inputMode="tel" disabled={!canEdit} value={p.phone ?? ''} onChange={(e) => set({ phone: e.target.value })} /></Field>
+        <Field label="Google Maps link" hint="Open the café on Google Maps → Share → Copy link"><input data-check="maps" className={inputCls} disabled={!canEdit} value={p.googleMapsUrl ?? ''} onChange={(e) => set({ googleMapsUrl: e.target.value })} placeholder="https://maps.app.goo.gl/…" /></Field>
+        <Field label="Phone gamers can call" hint="The café’s public number"><input data-check="phone" className={inputCls} inputMode="tel" disabled={!canEdit} value={p.phone ?? ''} onChange={(e) => set({ phone: e.target.value })} /></Field>
         <Field label="WhatsApp (if different)"><input className={inputCls} inputMode="tel" disabled={!canEdit} value={p.whatsapp ?? ''} onChange={(e) => set({ whatsapp: e.target.value })} /></Field>
         <Field label="Instagram" hint="Just the handle, like abc.gaming"><input className={inputCls} disabled={!canEdit} value={p.instagram ?? ''} onChange={(e) => set({ instagram: e.target.value })} /></Field>
         <Field label="Website (optional)"><input className={inputCls} disabled={!canEdit} value={p.website ?? ''} onChange={(e) => set({ website: e.target.value })} /></Field>
