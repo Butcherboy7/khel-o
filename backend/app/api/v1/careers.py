@@ -35,7 +35,7 @@ admin_router = APIRouter(prefix="/admin/careers", tags=["Admin Careers"])
 
 # Open roles. The Careers page lists the same slugs (frontend/src/lib/careers.ts).
 ROLES: dict[str, str] = {
-    "gaming-cafe-outreach-intern": "Gaming Café Outreach Intern",
+    "gaming-cafe-outreach-intern": "Gaming Café Sales & Onboarding Intern",
 }
 MAX_RESUME_BYTES = 3 * 1024 * 1024
 FOUNDER_EMAIL = "founder@khel-o.com"

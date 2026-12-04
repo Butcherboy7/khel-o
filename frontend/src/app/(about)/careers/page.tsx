@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website', siteName: 'KHEL-O', locale: 'en_IN', url: '/careers',
     title: "We're hiring: internships at KHEL-O",
-    description: 'Paid, remote internships. Call gaming café owners and bring them onto KHEL-O. Apply online in a couple of minutes.',
+    description: 'Paid, remote internships at KHEL-O, the BookMyShow for gaming cafés. Sell, onboard and grow gaming cafés. Apply online in a couple of minutes.',
   },
   twitter: { card: 'summary_large_image', title: "We're hiring: internships at KHEL-O", description: 'Paid, remote internships at KHEL-O. Apply online.' },
 };

@@ -78,11 +78,11 @@ async def test_opening_and_starting_the_form_ping_admins_once_per_visitor(async_
         assert (await async_client.post(ACT, json={**a, "stage": "opened"})).status_code == 200
         assert (await async_client.post(ACT, json={**a, "stage": "started"})).status_code == 200
     t = await _alerts(db_session, adm)
-    assert t.count("Someone opened the Outreach Intern job") == 1
-    assert t.count("Someone is filling the Outreach Intern application") == 1
+    assert t.count("Someone opened the Sales & Onboarding Intern job") == 1
+    assert t.count("Someone is filling the Sales & Onboarding Intern application") == 1
     # Our own test phones (?internal=1) don't ping on open.
     await async_client.post(ACT, json={**a, "visitor": f"v-{__import__('uuid').uuid4().hex[:10]}", "stage": "opened", "internal": True})
-    assert (await _alerts(db_session, adm)).count("Someone opened the Outreach Intern job") == 1
+    assert (await _alerts(db_session, adm)).count("Someone opened the Sales & Onboarding Intern job") == 1
 
 
 async def test_leaving_half_way_pings_with_what_they_typed_and_sends_no_email(async_client, db_session, monkeypatch):
@@ -99,7 +99,7 @@ async def test_leaving_half_way_pings_with_what_they_typed_and_sends_no_email(as
     a = {"roleSlug": "gaming-cafe-outreach-intern", "visitor": f"v-{__import__('uuid').uuid4().hex[:10]}", "stage": "left", "ref": "linkedin.com",
          "name": "Ravi", "phone": "98480 12345", "email": "ravi@example.com", "filled": ["name", "phone", "email"]}
     assert (await async_client.post(ACT, json=a)).status_code == 200
-    assert (await _alerts(db_session, adm)) == ["Ravi didn't finish the Outreach Intern application"]
+    assert (await _alerts(db_session, adm)) == ["Ravi didn't finish the Sales & Onboarding Intern application"]
     assert not sent  # no email until someone submits with a résumé
     # Someone who did apply is not reported as a drop-off.
     assert (await async_client.post(URL, json=body(email="asha2@example.com"))).status_code == 201
@@ -116,7 +116,7 @@ async def test_activity_is_capped_and_checks_input(async_client, db_session):
     await db_session.commit()
     for i in range(careers.IP_CAP + 5):
         await async_client.post(ACT, json={"roleSlug": "gaming-cafe-outreach-intern", "visitor": f"spam-{stamp}-{i}", "stage": "opened"})
-    assert (await _alerts(db_session, adm)).count("Someone opened the Outreach Intern job") == careers.IP_CAP
+    assert (await _alerts(db_session, adm)).count("Someone opened the Sales & Onboarding Intern job") == careers.IP_CAP
     bad = await async_client.post(ACT, json={"roleSlug": "gaming-cafe-outreach-intern", "visitor": "<script>", "stage": "opened"})
     assert bad.status_code == 422
     unknown = await async_client.post(ACT, json={"roleSlug": "nope", "visitor": "visitor-1234", "stage": "opened"})

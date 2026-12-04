@@ -11,7 +11,7 @@ export default async function Image() {
     kicker: 'INTERNSHIPS AT KHEL-O',
     title: ROLES.length === 1 ? first.title : 'Internships at KHEL-O',
     chips: [first.stipend.replace(' per month', ' / month').replace('₹', 'Rs '), 'Remote', 'Work with the founders'],
-    line: 'Help gamers find their next gaming café.',
+    line: 'KHEL-O is BookMyShow for gaming cafés. Join us.',
     cta: 'Apply now',
   });
 }

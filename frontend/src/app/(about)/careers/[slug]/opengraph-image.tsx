@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     kicker: role.type.toUpperCase(),
     title: role.title,
     chips: [role.stipend.replace(' per month', ' / month').replace('₹', 'Rs '), role.location.split(' (')[0], 'English + Hindi'],
-    line: 'Call gaming café owners and bring them onto KHEL-O.',
+    line: 'Like BookMyShow for gaming cafés. Bring cafés onto KHEL-O.',
     cta: 'Apply now',
   });
 }

@@ -48,7 +48,7 @@ export default async function RolePage({ params }: { params: Promise<{ slug: str
     '@context': 'https://schema.org',
     '@type': 'JobPosting',
     title: role.title,
-    description: `${role.about} ${role.does.join(' ')}`,
+    description: `${role.about} ${role.explain.map((e) => e.text.join(' ')).join(' ')} ${role.does.join(' ')}`,
     employmentType: 'INTERN',
     jobLocationType: 'TELECOMMUTE',
     applicantLocationRequirements: { '@type': 'Country', name: 'India' },
@@ -82,8 +82,15 @@ export default async function RolePage({ params }: { params: Promise<{ slug: str
         <h2 className="font-heading text-h3 font-bold text-text-primary">About the role</h2>
         <p className="mt-3 text-body text-text-secondary">{role.about}</p>
       </section>
+      {role.explain.map((e) => (
+        <section key={e.title}>
+          <h2 className="font-heading text-h3 font-bold text-text-primary">{e.title}</h2>
+          {e.text.map((t) => <p key={t} className="mt-3 text-body text-text-secondary">{t}</p>)}
+        </section>
+      ))}
       <List title="How the work goes" items={role.flow} />
       <List title="What you will do" items={role.does} />
+      <List title="What you will not do" items={role.notDoes} />
       <List title="What we are looking for" items={role.needs} />
       <List title="What you get" items={role.gets} />
 

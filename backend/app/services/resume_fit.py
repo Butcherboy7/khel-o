@@ -1,4 +1,4 @@
-"""How close an application is to the Gaming Café Outreach Intern job description.
+"""How close an application is to the Gaming Café Sales & Onboarding Intern job description.
 
 Plain keyword scoring, no AI and no outside service: the résumé text is read from the PDF and compared with
 what the role needs. Every point has a reason a founder can read, so a score can be argued with.
