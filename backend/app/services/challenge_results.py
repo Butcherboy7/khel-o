@@ -110,6 +110,8 @@ def bracket_problems(ch, rows: list) -> list[str]:
         return ["There's no bracket yet: make the draw first."]
     rounds = max(m.round for m in main) + 1
     kind = result_type(ch)
+    from app.services import challenge_teams as teams
+    team = teams.is_team(ch)  # team brackets have no 3rd-place match
 
     def name(m) -> str:
         return bracket.round_name(m.round, rounds, m.is_third_place) + (f" {m.position + 1}" if not m.is_third_place and m.round < rounds - 2 else "")
@@ -140,6 +142,13 @@ def bracket_problems(ch, rows: list) -> list[str]:
         if side == "?":
             problems.append(f"{name(m)}: the winner isn't one of its two players.")
             continue
+        if team:
+            # Team games store round scores (5-3, 13-9, 14-12), not games won.
+            if m.score_a is not None and m.score_b is not None:
+                to = teams.game_to(ch, rounds, m)
+                if not teams.valid_game_score(m.score_a, m.score_b, to) or (m.score_a > m.score_b) != (side == "a"):
+                    problems.append(f"{name(m)}: the score doesn't fit the winner.")
+            continue
         try:
             check_result(kind, match_best_of(ch, rounds, m), side, m.score_a, m.score_b, m.tiebreak, m.tiebreak_a, m.tiebreak_b)
         except ResultError as e:
@@ -169,7 +178,7 @@ def bracket_problems(ch, rows: list) -> list[str]:
     if rounds >= 2:
         semis = [by_slot.get((rounds - 2, 0)), by_slot.get((rounds - 2, 1))]
         losers = {x for x in (_loser(s) for s in semis if s is not None) if x is not None}
-        if losers:
+        if losers and not (team and third is None):
             if third is None:
                 problems.append("The 3rd-place match is missing.")
             elif {p for p in (third.entry_a_id, third.entry_b_id) if p is not None} != losers:
