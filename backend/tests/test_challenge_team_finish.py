@@ -36,13 +36,14 @@ async def test_event_day_end_to_end(async_client, db_session):
     r3 = await async_client.post(f"/api/v1/challenges/{slug}/players/{tok}/checkin", json={"present": True}, headers=auth_headers(nobody))
     assert r3.status_code == 403 and r3.json().get("error_code", r3.json().get("errorCode", "")) in ("NOT_DOOR_STAFF", "") , r3.text
 
-    # Results: QFs first to 5, SFs + final first to 13 (overtime ok).
+    # Results: QFs first to 5, SFs + final first to 13 (overtime ok). Position 0 in every
+    # round (the final too) is only a tapped winner, no score: Finish still works.
     for rnd, score in ((0, {"a": 5, "b": 3}), (1, {"a": 13, "b": 9}), (2, {"a": 14, "b": 12})):
         bk = (await async_client.get(f"/api/v1/challenges/{slug}/bracket")).json()["data"]
         for m in bk["rounds"][rnd]["matches"]:
             assert m["gameTo"] == (5 if rnd == 0 else 13), (rnd, m["gameTo"])
             r = await async_client.post(f"/api/v1/admin/challenges/{cid}/teams/matches/{m['id']}/result",
-                                        json={"winner": "a", "games": [score]}, headers=h)
+                                        json={"winner": "a", "games": [] if m["position"] == 0 else [score]}, headers=h)
             assert r.status_code == 200, (rnd, r.text)
     bk = (await async_client.get(f"/api/v1/challenges/{slug}/bracket")).json()["data"]
 

@@ -17,6 +17,7 @@ import { TeamEditor } from './TeamEditor';
 import { FairDrawPanel } from './FairDrawPanel';
 import { SoloTeams } from './SoloTeams';
 import { Interested } from './Interested';
+import { ResultsPanel } from './ResultsPanel';
 
 type Tab = 'teams' | 'solos' | 'waitlist' | 'next' | 'checkin' | 'draw' | 'rewards' | 'removed';
 
@@ -199,7 +200,8 @@ export default function TeamDeskPage() {
             onDraw={(redo, early, slots, opts) => act('draw', () => adminTeams.draw(id, redo, early, slots, opts), opts?.notify === false ? 'Bracket drawn. Nobody was emailed. Times and lobbies are set.' : 'Bracket drawn. Times and lobbies are set.')}
             onTime={(mid, at, lobby) => act(`t${mid}`, () => adminTeams.matchTime(id, mid, at, lobby), 'Time saved.')}
             onResult={(mid, w, games) => act(`s${mid}`, () => adminTeams.result(id, mid, w, games), 'Result saved.')}
-            onClear={(mid) => act(`c${mid}`, () => adminTeams.clearResult(id, mid), 'Result cleared. Enter it again.')} />
+            onClear={(mid) => act(`c${mid}`, () => adminTeams.clearResult(id, mid), 'Result cleared. Enter it again.')}
+            onFinished={async () => { await load(); setMsg({ ok: true, text: 'Finished. The results are public and the rewards are made.' }); }} />
         )}
         {tab === 'removed' && <TeamList list={desk.removed} empty="Nobody removed." render={(t) => <span className="text-caption text-text-secondary">{t.refunded ? 'Refunded' : t.status}</span>} />}
       </div>
@@ -515,8 +517,9 @@ function fromLocalInput(v: string): string | null {
   return v ? `${v}:00+05:30` : null;
 }
 
-function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClear }: {
+function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClear, onFinished }: {
   desk: TeamDesk; bracket: Bracket | null; busy: string | null;
+  onFinished: () => Promise<void>;
   onWin: (m: BracketMatch, side: 'a' | 'b') => Promise<string | null>;
   onDraw: (redo: boolean, early: boolean, slots?: (string | null)[], opts?: { fairSeed?: number; notify?: boolean }) => Promise<string | null>;
   onTime: (mid: string, at: string | null, lobby: 'A' | 'B' | null) => Promise<string | null>;
@@ -589,6 +592,7 @@ function DrawDesk({ desk, bracket, busy, onWin, onDraw, onTime, onResult, onClea
               busy: busy && (busy.startsWith('s') || busy.startsWith('c')) ? busy.slice(1) : null,
             }} />
           </div>
+          <ResultsPanel id={desk.challenge.id} bracket={bracket} onDone={onFinished} />
         </>
       )}
 
