@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, Star } from 'lucide-react';
 import { QuickSignIn } from '@/components/auth/QuickSignIn';
 import { ApiError } from '@/lib/api/errors';
@@ -32,6 +34,8 @@ function Backdrop({ text, spans }: { text: string; spans: Span[] }) {
  */
 export function ReviewComposer({ cafeId, subject, label, onPosted }: { cafeId?: string; subject?: string; label: string; onPosted?: () => void }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const router = useRouter();
+  const qc = useQueryClient();
   const draftKey = `khelo.review.draft.${subject ?? cafeId}`;
   const [rating, setRating] = useState(0);
   const [text, setText] = useState('');
@@ -69,6 +73,9 @@ export function ReviewComposer({ cafeId, subject, label, onPosted }: { cafeId?: 
       try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
       trackAction('review_posted', { subject: subject ?? 'cafe', rating });
       setDone(true);
+      // A stars-only review counts too: show it everywhere straight away.
+      void qc.invalidateQueries({ queryKey: ['subject-reviews'] });
+      router.refresh();
       onPosted?.();
     } catch (e) {
       if (e instanceof ApiError && e.code === 'REVIEW_UNKIND') {
@@ -82,7 +89,7 @@ export function ReviewComposer({ cafeId, subject, label, onPosted }: { cafeId?: 
     } finally {
       setBusy(false);
     }
-  }, [cafeId, subject, rating, text, draftKey, onPosted]);
+  }, [cafeId, subject, rating, text, draftKey, onPosted, qc, router]);
 
   function post() {
     if (rating < 1) { setError('Tap a star first.'); return; }

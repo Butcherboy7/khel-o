@@ -19,14 +19,15 @@ const EVENTS: Record<string, { title: string; about: string }> = {
   'valorant-5v5-xqz': { title: 'Valorant 5v5 at XQZ', about: 'the Valorant 5v5 tournament at XQZ Gaming Cafe' },
 };
 
-type Loaded = { kind: 'cafe' | 'event'; id: string; name: string; slug: string; heading: string; average: number | null; count: number; reviews: Review[]; subject?: string } | null;
+type Loaded = { kind: 'cafe' | 'event'; id: string; name: string; slug: string; heading: string; average: number | null; count: number; reviews: Review[]; subject?: string; cafeReviews?: Review[] } | null;
 
 const load = cache(async (slug: string): Promise<Loaded> => {
   try {
     const ev = EVENTS[slug];
     if (ev) {
       const r = await listSubjectReviews(slug, { limit: 20 });
-      return { kind: 'event', id: r.cafe.id, name: r.cafe.name, slug, heading: ev.title, average: r.average, count: r.count, reviews: r.items, subject: slug };
+      const cr = await listCafeReviews(r.cafe.id, { limit: 10 }).catch(() => null);
+      return { kind: 'event', id: r.cafe.id, name: r.cafe.name, slug, heading: ev.title, average: r.average, count: r.count, reviews: r.items, subject: slug, cafeReviews: cr?.items ?? [] };
     }
     const { cafe } = await getCafe(slug);
     const r = await listCafeReviews(cafe.id, { limit: 20 }).catch(() => null);
@@ -83,12 +84,16 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
           )}
         </header>
 
-        <ReviewComposer cafeId={d.kind === 'cafe' ? d.id : undefined} subject={d.subject} label={d.kind === 'event' ? 'the tournament and XQZ' : d.name} />
+        <ReviewComposer cafeId={d.kind === 'cafe' ? d.id : undefined} subject={d.subject} label={d.kind === 'event' ? 'the tournament' : d.name} />
+        {d.kind === 'event' && <ReviewComposer cafeId={d.id} label={d.name.replace(/\s+Hyderabad$/i, '')} />}
 
-        {d.reviews.length > 0 && (
-          <section aria-label="What gamers said" className="flex flex-col gap-3">
-            <h2 className="font-heading text-h3 font-bold text-text-primary">What gamers said</h2>
-            {d.reviews.map((r) => (
+        {[
+          { key: 'a', title: d.kind === 'event' ? 'What gamers said about the tournament' : 'What gamers said', items: d.reviews },
+          ...(d.kind === 'event' ? [{ key: 'b', title: `What gamers said about ${d.name.replace(/\s+Hyderabad$/i, '')}`, items: d.cafeReviews ?? [] }] : []),
+        ].filter((g) => g.items.length > 0).map((g) => (
+          <section key={g.key} aria-label={g.title} className="flex flex-col gap-3">
+            <h2 className="font-heading text-h3 font-bold text-text-primary">{g.title}</h2>
+            {g.items.map((r) => (
               <article key={r.id} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2"><span className="font-bold text-text-primary">{r.gamerName}</span><Stars n={r.rating} /></div>
                 {r.comment && <p className="text-body text-text-primary">{r.comment}</p>}
@@ -96,7 +101,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
               </article>
             ))}
           </section>
-        )}
+        ))}
 
         <Link href={d.kind === 'event' ? '/valorant' : cafePath({ slug: d.slug, id: d.id })} className="inline-flex min-h-[44px] w-fit items-center font-bold text-primary hover:underline">
           {d.kind === 'event' ? 'See the champions' : `Book at ${d.name}`}

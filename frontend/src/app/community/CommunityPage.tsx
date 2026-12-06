@@ -453,7 +453,7 @@ function ThisWeekStrip({ liveDrop, members, poll }: { liveDrop: { slug: string; 
 /** The newest result: Valorant 5v5 at XQZ. The Tekken card below it is the one before. */
 function ValorantReviewsCard() {
   const { data } = useQuery({ queryKey: ['subject-reviews', VALORANT_RESULT.slug], queryFn: () => listSubjectReviews(VALORANT_RESULT.slug, { limit: 4 }), staleTime: 60_000, retry: false });
-  const items = (data?.items ?? []).filter((r) => r.comment).slice(0, 3);
+  const items = (data?.items ?? []).slice(0, 3);
   return (
     <div className={cn(card, 'flex flex-col gap-3')}>
       <div className="flex items-start justify-between gap-3">
@@ -476,7 +476,7 @@ function ValorantReviewsCard() {
                 <span className="text-body-emphasis font-bold text-text-primary">{r.gamerName}</span>
                 <span className="text-caption font-bold text-amber-500" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating)}<span className="text-border">{'★'.repeat(5 - r.rating)}</span></span>
               </div>
-              <p className="mt-0.5 text-body text-text-primary">{r.comment}</p>
+              {r.comment && <p className="mt-0.5 text-body text-text-primary">{r.comment}</p>}
             </li>
           ))}
         </ul>

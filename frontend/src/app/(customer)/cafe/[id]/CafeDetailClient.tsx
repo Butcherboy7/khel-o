@@ -390,19 +390,22 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       ? `https://www.google.com/maps/search/?api=1&query=${cafe.latitude},${cafe.longitude}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([cafe.name, cafe.addressLine1, cafe.city].filter(Boolean).join(', '))}`);
   const gta6NoteTierId = gamingTiers.find((t) => t.runsGta6)?.id;
+  // The wider area people know ("Gachibowli"), not the building: the last readable part of the address,
+  // after dropping door numbers, building words, the city, the state and the pincode.
   const area =
     (cafe.addressLine1 || '')
       .split(',')
       .map((part) => part.trim())
-      // Skip door numbers and building words ("House no : 7", "Plot 5, Ratna Arcade"):
-      // the subtitle is a neighbourhood, not a street address.
       .filter(
         (part) =>
           part &&
           part.toLowerCase() !== cafe.name.toLowerCase() &&
+          part.toLowerCase() !== (cafe.city || '').toLowerCase() &&
+          !/^(telangana|karnataka|maharashtra|india)$/i.test(part) &&
           !/\d/.test(part) &&
-          !/\b(house|flat|floor|plot|shop|door|building|apartments?|near|opp|opposite|beside|behind)\b/i.test(part),
-      )[0] || titleCaseCity(cafe.city);
+          !/\b(house|flat|floor|plot|shop|door|building|apartments?|near|opp|opposite|beside|behind|platinum|towers?|complex|plaza|mall)\b/i.test(part),
+      )
+      .slice(-1)[0] || titleCaseCity(cafe.city);
   const freeNowByTier = new Map((liveData?.tiers ?? []).map((t) => [t.tierId, t.freeNow]));
 
   const amenityBadges = (cafe.amenities ?? []).slice(0, 3).map((a) => getAmenityDisplay(a));
@@ -559,12 +562,13 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
             onClick={() => trackAction('directions_click', { from: 'icon' }, cafe.id)}
             aria-label={`Directions to ${cafe.name} in Google Maps`}
             title="Directions in Google Maps"
-            className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card shadow-card transition-colors hover:bg-surface"
+            className="ml-1 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-bold text-text-primary shadow-card transition-colors hover:bg-surface"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#1a73e8" d="M12 2C7.86 2 4.5 5.36 4.5 9.5c0 5.25 6.44 11.34 7 11.86.28.26.72.26 1 0 .56-.52 7-6.61 7-11.86C19.5 5.36 16.14 2 12 2z" />
               <circle cx="12" cy="9.5" r="3.2" fill="#fff" />
             </svg>
+            Directions
           </a>
         </div>
 
