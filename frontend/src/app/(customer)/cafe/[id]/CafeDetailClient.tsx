@@ -517,33 +517,29 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           </span>}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-text-secondary">
+        <div className="flex items-center justify-between gap-3 text-caption text-text-secondary">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
           {/* Researched hours on a Booking-soon café are a guide, not a promise
               that a business we don't work with yet is open right now. */}
           {isLead && hoursKnown && (
-            <>
-              <span className="flex items-center gap-1 font-semibold">
-                <Clock className="h-3.5 w-3.5" aria-hidden />
-                Usually {hoursText(cafe.openingTime!, cafe.closingTime!)}
-              </span>
-              <span aria-hidden="true">·</span>
-            </>
+            <span className="flex items-center gap-1 font-semibold">
+              <Clock className="h-3.5 w-3.5" aria-hidden />
+              Usually {hoursText(cafe.openingTime!, cafe.closingTime!)}
+            </span>
           )}
           {!isLead && openStatusLabel && (
-            <>
-              <span className={`flex items-center gap-1.5 font-bold ${isOpenNow ? 'text-success' : 'text-text-secondary'}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${isOpenNow ? 'bg-success' : 'bg-text-tertiary'}`} />
-                {openStatusLabel}
-              </span>
-              <span aria-hidden="true">·</span>
-            </>
+            <span className={`flex items-center gap-1.5 font-bold ${isOpenNow ? 'text-success' : 'text-text-secondary'}`}>
+              <span className={`h-2 w-2 rounded-full ${isOpenNow ? 'bg-success' : 'bg-text-secondary/60'}`} />
+              {openStatusLabel}
+            </span>
           )}
           {distanceLabel && (
             <>
-              <span>{distanceLabel} away</span>
               <span aria-hidden="true">·</span>
+              <span>{distanceLabel} away</span>
             </>
           )}
+          </div>
           {/* One compact button: the wider area (Gachibowli) with a map pin. Tapping opens Google Maps. */}
           <a
             href={mapsHref}
@@ -551,7 +547,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
             rel="noopener noreferrer"
             onClick={() => trackAction('directions_click', { from: 'area_button' }, cafe.id)}
             aria-label={`${isLead && cafe.addressLine2 ? cafe.addressLine2 : area}: directions to ${cafe.name} in Google Maps`}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-bold text-text-primary shadow-card transition-colors hover:bg-surface"
+            className="inline-flex min-h-[36px] flex-none items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-bold text-text-primary shadow-card transition-colors hover:bg-surface"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#1a73e8" d="M12 2C7.86 2 4.5 5.36 4.5 9.5c0 5.25 6.44 11.34 7 11.86.28.26.72.26 1 0 .56-.52 7-6.61 7-11.86C19.5 5.36 16.14 2 12 2z" />
@@ -563,11 +559,11 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
 
 
         {amenityBadges.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption font-semibold text-text-secondary">
+          <div className="grid gap-2 text-center text-[12px] font-semibold leading-tight text-text-secondary" style={{ gridTemplateColumns: `repeat(${amenityBadges.length}, minmax(0, 1fr))` }}>
             {amenityBadges.map(({ icon: AmenityIcon, label }) => (
-              <span key={label} className="flex items-center gap-1">
-                <AmenityIcon className="h-3.5 w-3.5 text-primary" />
-                {label}
+              <span key={label} className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card px-1.5 py-2">
+                <AmenityIcon className="h-4 w-4 text-primary" />
+                {noBreakHyphens(label)}
               </span>
             ))}
           </div>
