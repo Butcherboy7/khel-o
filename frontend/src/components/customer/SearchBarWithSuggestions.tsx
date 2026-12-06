@@ -1,5 +1,6 @@
 'use client';
 
+import { matchCity } from '@/lib/cityMatch';
 import { useState, useRef, useEffect } from 'react';
 import { Search, MapPin, Monitor, ChevronRight, X, Flame, Swords, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -110,7 +111,9 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
     const queryLower = value.toLowerCase();
 
     // City matches
+    const cityHits = new Set<string>();
     cities.filter((c) => startsWords(c, value)).forEach((c) => {
+      cityHits.add(c);
       suggestions.push({
         id: `city-${c}`,
         title: c,
@@ -119,6 +122,17 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
         filterValue: c,
       });
     });
+    // Old names (Bangalore, Bombay, Madras) and spelling slips (Hydrabad) still find the city.
+    const m = matchCity(value);
+    if (m.kind !== 'none' && !cityHits.has(m.city) && cities.includes(m.city)) {
+      suggestions.unshift({
+        id: `city-${m.city}`,
+        title: m.city,
+        subtitle: m.kind === 'suggest' ? `Did you mean ${m.city}?` : `City (also called ${value.trim()})`,
+        type: 'city',
+        filterValue: m.city,
+      });
+    }
 
     // Pages: GTA 6, the challenge, the community
     PAGE_RESULTS.filter((pg) => startsWords(`${pg.title} ${pg.keywords}`, value)).forEach((pg) => {

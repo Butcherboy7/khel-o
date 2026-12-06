@@ -1,4 +1,5 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { matchCity } from '@/lib/cityMatch';
 import type { Metadata } from 'next';
 import { GTA6_CITY_SLUGS, GTA6_PLACES, GTA6_RELEASE, isGta6CityIndexable } from '@/constants/gta6';
 import { GTA6_INTENT_BY_SLUG, withPrice } from '@/constants/gta6Intents';
@@ -110,7 +111,13 @@ export default async function Gta6SlugPage({ params }: PageProps) {
     );
   }
 
-  if (!GTA6_PLACES[slug]) notFound();
+  if (!GTA6_PLACES[slug]) {
+    // /gta6/bangalore, /gta6/secunderabad ... -> the city page that covers it
+    const m = matchCity(slug.replace(/-/g, ' '));
+    const target = m.kind === 'match' ? GTA6_CITY_SLUGS.find((s) => GTA6_PLACES[s].cities.some((n) => n.toLowerCase() === m.city.toLowerCase())) : undefined;
+    if (target) permanentRedirect(`/gta6/${target}`);
+    notFound();
+  }
   const { place, all, inPlace, where, min, elsewhere } = await placeView(slug);
   const has = inPlace.length > 0;
 

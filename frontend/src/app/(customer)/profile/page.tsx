@@ -1,5 +1,6 @@
 'use client';
 
+import { canonicalCity } from '@/lib/cityMatch';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -50,7 +51,7 @@ import {
 
 import { AppInstallAndAlerts } from '@/components/customer/AppInstallAndAlerts';
 
-const CITIES = ['Bengaluru', 'Hyderabad', 'Mumbai', 'Delhi', 'Pune', 'Chennai'];
+const CITIES = ['Hyderabad', 'Bengaluru', 'Mumbai', 'Delhi', 'Pune', 'Chennai'];
 
 // Fixed, code-defined activity taxonomy (mirrors backend GAMING_ACTIVITIES /
 // NON_GAMING_ACTIVITIES in app/models/user.py) -- adding a new activity is a
@@ -125,7 +126,7 @@ export default function ProfilePage() {
   // editing this field never actually saved: it edited a value that had
   // nothing to do with the account and was never sent to the backend.
   const [homeCity, setHomeCity] = useState(
-    user?.city || (selectedCity && selectedCity !== 'All Cities' ? selectedCity : 'Bengaluru')
+    canonicalCity(user?.city) || user?.city || (selectedCity && selectedCity !== 'All Cities' ? selectedCity : '')
   );
   const [activities, setActivities] = useState<string[]>(user?.preferences?.activities || []);
   const [favGames, setFavGames] = useState<string[]>(user?.preferences?.favoriteGames || []);
@@ -281,7 +282,7 @@ export default function ProfilePage() {
       const res = await updateMe({
         fullName,
         phoneNumber: `+91 ${phoneNumber}`,
-        city: homeCity,
+        ...(homeCity ? { city: homeCity } : {}),
         preferences: {
           activities,
           preferredTier,
@@ -370,7 +371,7 @@ export default function ProfilePage() {
               </span>
               <span className="flex items-center gap-1">
                 <MapPin className="h-3 w-3 text-accent flex-shrink-0" />
-                <span>{homeCity}</span>
+                <span>{homeCity || 'Add your city'}</span>
               </span>
             </div>
           </div>
@@ -748,7 +749,8 @@ export default function ProfilePage() {
               onChange={(e) => setHomeCity(e.target.value)}
               className="w-full rounded-xl border border-border bg-surface px-3.5 py-2 text-body text-text-primary focus:ring-2 focus:ring-primary/40 focus:outline-none"
             >
-              {CITIES.map((c) => (
+              {!homeCity && <option value="" disabled>Choose your city</option>}
+              {(homeCity && !CITIES.includes(homeCity) ? [homeCity, ...CITIES] : CITIES).map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>

@@ -1,5 +1,6 @@
 'use client';
 
+import { matchCity } from '@/lib/cityMatch';
 import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { useBotGuard } from '@/components/auth/BotGuard';
@@ -40,6 +41,8 @@ export function SuggestCafeForm({ place, source, cafe }: { place?: string; sourc
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // "Did you mean Hyderabad?" once; a second send keeps what they typed (the city may be one we do not list yet).
+  const [cityHint, setCityHint] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +50,13 @@ export function SuggestCafeForm({ place, source, cafe }: { place?: string; sourc
     setError(null);
     if (!cafeName.trim()) return setError('Tell us the café’s name.');
     if (!city.trim()) return setError('Which city is it in?');
+    const m = matchCity(city);
+    if (m.kind === 'suggest' && cityHint !== m.city) {
+      setCityHint(m.city);
+      return setError(`Did you mean ${m.city}? Tap it below, or send again to keep “${city.trim()}”.`);
+    }
+    // Old names are saved under the name we list (Bangalore is stored as Bengaluru).
+    const cityToSave = m.kind === 'match' ? m.city : city.trim();
     if (!name.trim()) return setError('Tell us your name.');
     if (phone.replace(/\D/g, '').length < 10) return setError('Enter your 10-digit mobile number so we can tell you when it is listed.');
     if (cafePhone.trim() && cafePhone.replace(/\D/g, '').length < 10) return setError('The café’s number needs 10 digits, or leave it empty.');
@@ -54,7 +64,7 @@ export function SuggestCafeForm({ place, source, cafe }: { place?: string; sourc
     try {
       await suggestCafe({
         cafeName: cafeName.trim(),
-        city: city.trim(),
+        city: cityToSave,
         mapsUrl: mapsUrl.trim() || undefined,
         cafePhone: cafePhone.trim() || undefined,
         suggesterName: name.trim(),
@@ -62,7 +72,7 @@ export function SuggestCafeForm({ place, source, cafe }: { place?: string; sourc
         source,
         ...(await guardFields()),
       });
-      trackAction('cafe_suggested', { city: city.trim(), source, hasMaps: Boolean(mapsUrl.trim()), hasPhone: Boolean(cafePhone.trim()) });
+      trackAction('cafe_suggested', { city: cityToSave, source, hasMaps: Boolean(mapsUrl.trim()), hasPhone: Boolean(cafePhone.trim()) });
       setDone(true);
     } catch (err) {
       setError(errorText(err));
@@ -107,7 +117,12 @@ export function SuggestCafeForm({ place, source, cafe }: { place?: string; sourc
         <input id="sc-cafe" value={cafeName} onChange={(e) => setCafeName(e.target.value)} maxLength={120} autoComplete="off" placeholder="e.g. Pixel Den Gaming Lounge" className={field} />
       </Field>
       <Field id="sc-city" label="City">
-        <input id="sc-city" value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} autoComplete="address-level2" placeholder="e.g. Jaipur" className={field} />
+        <input id="sc-city" value={city} onChange={(e) => { setCity(e.target.value); setCityHint(null); }} maxLength={80} autoComplete="address-level2" placeholder="e.g. Jaipur" className={field} />
+        {cityHint && (
+          <button type="button" onClick={() => { setCity(cityHint); setCityHint(null); setError(null); }} className="mt-1 inline-flex min-h-[40px] items-center rounded-full bg-primary px-3 text-caption font-bold text-white">
+            Use {cityHint}
+          </button>
+        )}
       </Field>
       <Field id="sc-maps" label="Google Maps link" hint="Maps, then Share, then Copy link">
         <input id="sc-maps" value={mapsUrl} onChange={(e) => setMapsUrl(e.target.value)} maxLength={500} inputMode="url" autoComplete="off" placeholder="https://maps.app.goo.gl/…" className={field} />

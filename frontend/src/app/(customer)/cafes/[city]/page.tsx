@@ -1,5 +1,6 @@
 import { cache } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { canonicalCitySlug } from '@/lib/cityMatch';
 import type { Metadata } from 'next';
 import { listAllCafes, cafePath } from '@/lib/api/cafes';
 import { citySlugToName } from '@/constants/cities';
@@ -181,7 +182,12 @@ function buildFaqItems(city: string, s: Summary) {
 export default async function CityCafesPage({ params }: PageProps) {
   const { city: slug } = await params;
   const city = citySlugToName(slug);
-  if (!city) notFound();
+  if (!city) {
+    // /cafes/bangalore -> /cafes/bengaluru (old names keep working, and the old link passes its ranking on)
+    const canonical = canonicalCitySlug(slug);
+    if (canonical && citySlugToName(canonical)) permanentRedirect(`/cafes/${canonical}`);
+    notFound();
+  }
 
   // Fetched side by side rather than one after the other.
   const [result, seo] = await Promise.all([getCityCafes(city), getSeoPage(slug).catch(() => null)]);

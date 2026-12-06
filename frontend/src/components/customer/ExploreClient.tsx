@@ -14,6 +14,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { calculateDistance, isCafeOpenNow, getCafeOpenStatus } from '@/lib/format';
 import { ActivityIcon } from '@/components/icons/PlatformIcons';
 import { SUPPORTED_CITIES } from '@/constants/cities';
+import { canonicalCity, matchCity } from '@/lib/cityMatch';
 import { SocialLinks } from '@/components/layout/SocialLinks';
 import { CommunityButton } from '@/components/customer/CommunityInvite';
 import { useAuthStore } from '@/store/authStore';
@@ -54,11 +55,19 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   Mumbai: { lat: 19.0760, lng: 72.8777 },
   Delhi: { lat: 28.6139, lng: 77.2090 },
   Pune: { lat: 18.5204, lng: 73.8567 },
+  Chennai: { lat: 13.0827, lng: 80.2707 },
+  Kolkata: { lat: 22.5726, lng: 88.3639 },
+  Ahmedabad: { lat: 23.0225, lng: 72.5714 },
+  Jaipur: { lat: 26.9124, lng: 75.7873 },
+  Lucknow: { lat: 26.8467, lng: 80.9462 },
+  Kochi: { lat: 9.9312, lng: 76.2673 },
+  Visakhapatnam: { lat: 17.6868, lng: 83.2185 },
 };
 
-function findClosestCity(lat: number, lng: number): string {
-  let closestCity = 'Hyderabad';
-  let minDistance = Infinity;
+/** The nearest city we know, or null when the person is nowhere near one (never a made-up default). */
+function findClosestCity(lat: number, lng: number): string | null {
+  let closestCity: string | null = null;
+  let minDistance = 1.6; // about 175 km; farther than that is not "in" any of these cities
 
   for (const [city, coords] of Object.entries(CITY_COORDINATES)) {
     const dist = Math.hypot(lat - coords.lat, lng - coords.lng);
@@ -118,6 +127,9 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
   };
   const { data: weekData } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 60_000, retry: false });
   const [selectedCity, setSelectedCity] = useState(persistedCity || 'All Cities');
+  // "Did you mean Hyderabad?" after a spelling slip in the address or search.
+  const [cityHint, setCityHint] = useState<string | null>(null);
+  const [locateError, setLocateError] = useState('');
   // Activity key from /cafes/activities ('pc-gaming', 'console', 'snooker',
   // ...). The list is data-driven, so a new activity needs no code here.
   const [activity, setActivityRaw] = useState<string | null>(null);
@@ -155,11 +167,42 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
 
   useEffect(() => {
     const cityParam = searchParams.get('city');
-    if (cityParam && KNOWN_CITIES.includes(cityParam)) {
-      setSelectedCity(cityParam);
-      setPersistedCity(cityParam);
+    if (!cityParam) return;
+    const m = matchCity(cityParam);
+    if (m.kind === 'match' && KNOWN_CITIES.includes(m.city)) {
+      setSelectedCity(m.city);
+      setPersistedCity(m.city);
+    } else if (m.kind === 'suggest') {
+      setCityHint(m.city);
     }
   }, [searchParams, setPersistedCity]);
+
+  // Which city to start in, in this order: the city on the account, the device location (only if the person
+  // already allowed it, we never trigger the permission pop-up here), otherwise we ask. Done once per device.
+  const user = useAuthStore((s) => s.user);
+  useEffect(() => {
+    if (persistedCity !== 'All Cities' || searchParams.get('city')) return;
+    let done = false;
+    try { done = localStorage.getItem('khelo.city.auto') === '1'; } catch { /* private window */ }
+    if (done) return;
+    const mine = canonicalCity(user?.city);
+    const finish = () => { try { localStorage.setItem('khelo.city.auto', '1'); } catch { /* ignore */ } };
+    if (mine && KNOWN_CITIES.includes(mine)) {
+      setSelectedCity(mine);
+      setPersistedCity(mine);
+      finish();
+      return;
+    }
+    if (!navigator.permissions?.query || !navigator.geolocation) return;
+    navigator.permissions.query({ name: 'geolocation' }).then((p) => {
+      if (p.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const c = findClosestCity(pos.coords.latitude, pos.coords.longitude);
+        if (c) { setUserCoords(pos.coords.latitude, pos.coords.longitude); setSelectedCity(c); setPersistedCity(c, { precise: true }); finish(); }
+      }, () => undefined, { timeout: 4000 });
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.city, persistedCity]);
 
   const handleCityChange = (city: string, precise: boolean = false) => {
     setSelectedCity(city);
@@ -228,11 +271,18 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           metadata: { lat: Math.round(latitude * 1000) / 1000, lng: Math.round(longitude * 1000) / 1000 },
         });
         const detected = findClosestCity(latitude, longitude);
-        handleCityChange(detected, true);
+        if (detected) {
+          setLocateError('');
+          handleCityChange(detected, true);
+        } else {
+          setLocateError('We are not in your area yet. Pick a city to look around.');
+          setShowCityDropdown(true);
+        }
       },
       () => {
         setIsLocating(false);
-        handleCityChange('Hyderabad');
+        setLocateError('We could not get your location. Pick your city instead.');
+        setShowCityDropdown(true);
       },
       { timeout: 5000 }
     );
@@ -627,6 +677,27 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           )}
         </button>
       </div>
+
+      {(() => {
+        // Typing a city in the search box: offer it, or say what we think they meant.
+        const m = matchCity(debouncedQuery);
+        const hint = cityHint ?? (m.kind === 'suggest' ? m.city : null);
+        const direct = m.kind === 'match' && m.via === 'alias' && m.city !== selectedCity ? m.city : null;
+        const text = locateError || (direct ? `Looking for ${direct}?` : hint ? `Did you mean ${hint}?` : '');
+        const target = direct ?? hint;
+        if (!text) return null;
+        return (
+          <p role="status" className="mx-4 mb-2 flex flex-wrap items-center gap-2 text-caption font-semibold text-text-secondary md:mx-0">
+            {text}
+            {target && (
+              <button type="button" onClick={() => { handleCityChange(target); setSearchQuery(''); setCityHint(null); }} className="inline-flex min-h-[36px] items-center rounded-full bg-primary px-3 font-bold text-white">
+                Show {target}
+              </button>
+            )}
+            {locateError && <button type="button" onClick={() => setLocateError('')} className="min-h-[36px] px-2 font-bold text-primary">Dismiss</button>}
+          </p>
+        );
+      })()}
 
       <HomeTabRow
         tab={tab}
