@@ -538,37 +538,26 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               <span aria-hidden="true">·</span>
             </>
           )}
-          {/* Researched cafés keep their neighbourhood in the second address line. */}
-          <a
-            href={mapsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackAction('directions_click', { from: 'address' }, cafe.id)}
-            className="inline-flex min-h-[32px] items-center font-semibold underline decoration-dotted underline-offset-2 hover:text-primary-dark"
-            aria-label={`Open ${cafe.name} in Google Maps`}
-          >
-            {isLead && cafe.addressLine2 ? cafe.addressLine2 : area}
-          </a>
           {distanceLabel && (
             <>
-              <span aria-hidden="true">·</span>
               <span>{distanceLabel} away</span>
+              <span aria-hidden="true">·</span>
             </>
           )}
+          {/* One compact button: the wider area (Gachibowli) with a map pin. Tapping opens Google Maps. */}
           <a
             href={mapsHref}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => trackAction('directions_click', { from: 'icon' }, cafe.id)}
-            aria-label={`Directions to ${cafe.name} in Google Maps`}
-            title="Directions in Google Maps"
-            className="ml-1 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-bold text-text-primary shadow-card transition-colors hover:bg-surface"
+            onClick={() => trackAction('directions_click', { from: 'area_button' }, cafe.id)}
+            aria-label={`${isLead && cafe.addressLine2 ? cafe.addressLine2 : area}: directions to ${cafe.name} in Google Maps`}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-bold text-text-primary shadow-card transition-colors hover:bg-surface"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#1a73e8" d="M12 2C7.86 2 4.5 5.36 4.5 9.5c0 5.25 6.44 11.34 7 11.86.28.26.72.26 1 0 .56-.52 7-6.61 7-11.86C19.5 5.36 16.14 2 12 2z" />
               <circle cx="12" cy="9.5" r="3.2" fill="#fff" />
             </svg>
-            Directions
+            {isLead && cafe.addressLine2 ? cafe.addressLine2 : area}
           </a>
         </div>
 
