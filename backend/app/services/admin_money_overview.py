@@ -175,6 +175,23 @@ async def money_overview(
     players_total = (await db.execute(select(func.count(User.id)).where(not_demo_user()))).scalar() or 0
     new_players = sum(1 for u in udays if s <= u <= e)
 
+    # Cafés are paid the same day out of KHEL-O's own pocket, before Razorpay settles. So:
+    #   in bank now      = money Razorpay has settled, less its cut, less EVERY café share already handed over
+    #   waiting on Razorpay = money players paid that is not yet settled, less Razorpay's cut
+    #   in bank now + waiting on Razorpay = In your pocket (all time)
+    settled_net = sum(r["paid"] - r["rz"] for r in recs if r["settled"])
+    waiting_net = sum(r["paid"] - r["rz"] for r in recs if not r["settled"])
+    handed_over = sum(r["share"] + r["add"] for r in recs)
+    cash = {
+        "inBankNow": _r(settled_net - handed_over),
+        "waitingOnRazorpay": _r(waiting_net),
+        "fronted": _r(sum(r["share"] + r["add"] for r in recs if not r["settled"])),
+        "handedToCafes": _r(handed_over),
+        "payoutsNotLogged": _r(max(handed_over - paid_out, 0)),
+        "loggedPayouts": _r(paid_out),
+        "pocketAllTime": _r(sum(r["pocket"] for r in recs)),
+    }
+
     return {
         "range": {"key": range_key, "start": s.isoformat(), "end": e.isoformat(), "days": span, "granularity": g, "firstDay": first_day.isoformat()},
         "razorpayRatePct": razorpay_rate,
@@ -183,9 +200,5 @@ async def money_overview(
         "series": series,
         "topCafes": top,
         "players": {"total": players_total, "newInRange": new_players, "cancelledInRange": cancelled},
-        "cash": {
-            "cafeShareAllTime": _r(all_share), "paidToCafesAllTime": _r(paid_out), "stillOwedToCafes": _r(max(all_share - paid_out, 0)),
-            "waitingOnRazorpay": _r(sum(r["paid"] for r in recs if not r["settled"])),
-            "pocketAllTime": _r(sum(r["pocket"] for r in recs)),
-        },
+        "cash": cash,
     }

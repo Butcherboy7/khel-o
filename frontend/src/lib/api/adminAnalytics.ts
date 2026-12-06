@@ -404,7 +404,7 @@ export interface MoneyOverview {
   series: MoneyBucket[];
   topCafes: { cafe: string; city: string; bookings: number; customerPaid: number; pocket: number }[];
   players: { total: number; newInRange: number; cancelledInRange: number };
-  cash: { cafeShareAllTime: number; paidToCafesAllTime: number; stillOwedToCafes: number; waitingOnRazorpay: number; pocketAllTime: number };
+  cash: { inBankNow: number; waitingOnRazorpay: number; fronted: number; handedToCafes: number; payoutsNotLogged: number; loggedPayouts: number; pocketAllTime: number };
 }
 
 export async function getMoneyOverview(p: { range: MoneyRange; start?: string; end?: string; razorpayRate: number }): Promise<MoneyOverview> {

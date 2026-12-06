@@ -9,7 +9,7 @@ async def test_empty_database_gives_zeros_not_errors(db_session):
     assert r["totals"]["bookings"] == 0
     assert r["totals"]["pocket"] == 0
     assert r["series"], "at least one bucket so the chart has an axis"
-    assert r["cash"]["stillOwedToCafes"] == 0
+    assert r["cash"]["inBankNow"] == 0
 
 
 @pytest.mark.asyncio

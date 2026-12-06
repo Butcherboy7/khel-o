@@ -132,9 +132,10 @@ export function MoneyOverview() {
               <h3 className="font-heading text-body-emphasis font-bold text-text-primary">Cash picture (all time)</h3>
               <dl className="flex flex-col divide-y divide-border">
                 {[
-                  ['Earned so far, in your pocket', rs(data.cash.pocketAllTime), 'Every paid booking since we started'],
-                  ['Still owed to cafés', rs(data.cash.stillOwedToCafes), `Café shares ${rs(data.cash.cafeShareAllTime)} minus payouts marked paid ${rs(data.cash.paidToCafesAllTime)}. Don’t spend this.`],
-                  ['Razorpay still has to send', rs(data.cash.waitingOnRazorpay), 'Paid by players, not yet settled to your bank'],
+                  ['In the bank now', rs(data.cash.inBankNow), `Razorpay money already received, less Razorpay’s cut, less ${rs(data.cash.handedToCafes)} you have paid the cafés. Negative means you are fronting it.`],
+                  ['Razorpay will send you', rs(data.cash.waitingOnRazorpay), `Players paid, not settled yet, less Razorpay’s cut. ${rs(data.cash.fronted)} of the café money you paid is waiting on this.`],
+                  ['Earned so far, in your pocket', rs(data.cash.pocketAllTime), 'In the bank now plus what Razorpay will send. This is the real number once everything settles.'],
+                  ...(data.cash.payoutsNotLogged > 0 ? [['Café payouts not logged yet', rs(data.cash.payoutsNotLogged), `Paid out ${rs(data.cash.handedToCafes)}, but only ${rs(data.cash.loggedPayouts)} is marked paid in Admin → Payouts. Log the rest so the books match.`]] : []),
                 ].map(([k, v, n]) => (
                   <div key={k} className="flex flex-col gap-0.5 py-2.5">
                     <div className="flex items-baseline justify-between gap-3"><dt className="text-body text-text-primary">{k}</dt><dd className="font-data text-body-emphasis font-bold tabular-nums text-text-primary">{v}</dd></div>
