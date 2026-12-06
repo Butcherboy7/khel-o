@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Star } from 'lucide-react';
 import { CustomerShell } from '@/components/layout/CustomerShell';
+import { EventPhotoRotator } from '@/components/reviews/EventPhotoRotator';
 import { ReviewComposer } from '@/components/reviews/ReviewComposer';
 import { getCafe, cafePath } from '@/lib/api/cafes';
 import { listCafeReviews, listSubjectReviews } from '@/lib/api/reviews';
@@ -74,6 +75,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
     <CustomerShell>
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-24 pt-6 md:pb-12">
         {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />}
+        {d.kind === 'event' && <EventPhotoRotator caption="Remember this? Saturday 5 December at XQZ" />}
         <header className="flex flex-col gap-1">
           <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">{d.kind === 'event' ? `Tournament · ${d.name}` : 'Review this café'}</p>
           <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary md:text-[36px]">{d.heading}</h1>
