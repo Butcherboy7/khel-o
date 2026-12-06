@@ -12,6 +12,7 @@ const VOTED_KEY = 'khelo.community.voted';
 const SUGGESTED_KEY = 'khelo.community.suggested';
 const LEAD_KEY = 'khelo.community.lead';
 export const SEEN_POST_KEY = 'khelo.community.seen';
+export const SEEN_RESULT_KEY = 'khelo.community.seen.result';
 
 let memoryId: string | null = null;
 

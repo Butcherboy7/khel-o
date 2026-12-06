@@ -13,8 +13,9 @@ import { getChallenge, type Challenge } from '@/lib/api/challenges';
 import { recordJoin } from '@/lib/communityJoin';
 import { getThisWeek } from '@/lib/api/community';
 import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
+import { VALORANT_PHOTOS } from '@/challenges/valorant-5v5-xqz-result';
 import { trackAction } from '@/lib/api/analyticsEvents';
-import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengeDay, challengeStage, isUpcoming, openToAll, challengePoster, stageLine, teamPrices, teamSpots } from '@/lib/challenge';
+import { COMMUNITY_MEMBERS_FLOOR, COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengeDay, challengeStage, isUpcoming, openToAll, challengePoster, stageLine, teamPrices, teamSpots } from '@/lib/challenge';
 import { useAuthStore } from '@/store/authStore';
 import { useHomeBadges, type BadgeTab } from '@/lib/homeBadges';
 import { RedBadge } from '@/components/customer/RedBadge';
@@ -229,37 +230,57 @@ export function CommunityPanel() {
   const { data } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 60_000, retry: false });
   const poll = data?.poll;
   const top = poll ? [...poll.options].sort((a, b) => b.votes - a.votes)[0] : null;
+  const members = Math.max(data?.members ?? 0, COMMUNITY_MEMBERS_FLOOR);
   const onJoin = () => {
     recordJoin('home_tab');
   };
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <div className="relative flex min-h-[260px] flex-col justify-end gap-3 overflow-hidden rounded-2xl border border-[#3B6B4A] bg-[#13221A] p-4 text-[#F4F1EC]">
+      {/* The latest result: always something to see. */}
+      <Link href="/community/recap/valorant-5v5-xqz" className="group relative flex min-h-[260px] flex-col justify-end gap-1 overflow-hidden rounded-2xl bg-[#18191E] p-4 text-[#F4F1EC] shadow-card md:row-span-2">
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
-        <img src="/community/the-crowd.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b150f] via-[#0b150f]/60 to-transparent" />
-        <p className="relative font-heading text-h3 font-bold">The KHEL-O community</p>
-        <p className="relative text-caption text-[#E3E5EA]">New drops and challenges land here first. Free, leave any time.</p>
+        <img src="/challenges/valorant-5v5-xqz/champions.jpg" alt="Team NHK, Valorant 5v5 champions, with their prize" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b0708] via-[#0b0708]/55 to-transparent" />
+        <p className="relative text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C]">Latest · Valorant 5v5 · XQZ · 5 Dec</p>
+        <p className="relative font-heading text-h2 font-bold leading-tight">Team NHK took the crown.</p>
+        <p className="relative text-caption text-[#E3E5EA]">Code Esports were second. Photos from the day inside.</p>
+        <span className="relative mt-1 inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">See the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
+      </Link>
+
+      {/* Latest photos: open full screen on the community page. */}
+      <Link href="/community#photos" aria-label="Open the community photos" className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
+        {VALORANT_PHOTOS.slice(0, 3).map((p) => (
+          // eslint-disable-next-line @next/next/no-img-element -- static photos from /public
+          <img key={p.thumb} src={p.thumb} alt={p.alt} loading="lazy" width={640} height={640} className="aspect-square w-full object-cover" />
+        ))}
+      </Link>
+
+      <Link href="/community" className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 shadow-card">
+        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">This week</p>
+        <p className="font-heading text-body-emphasis font-bold text-text-primary">{poll ? poll.question : 'Vote, get the members-only code, and help us build KHEL-O.'}</p>
+        <p className="text-caption text-text-secondary">
+          {poll && poll.total > 0 && top ? `${top.label} leads with ${top.percent}% · ${poll.total} votes` : `${members}+ gamers are in the community.`}
+        </p>
+        <span className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-caption font-bold text-primary">
+          Open Community <ArrowRight className="h-4 w-4" aria-hidden />
+        </span>
+      </Link>
+
+      <NextTournamentBlock game="valorant" source="home-community" tone="light" />
+
+      <div className="relative flex flex-col justify-end gap-2 overflow-hidden rounded-2xl border border-[#3B6B4A] bg-[#13221A] p-4 text-[#F4F1EC]">
+        <p className="font-heading text-h3 font-bold">{members}+ gamers are in</p>
+        <p className="text-caption text-[#E3E5EA]">New drops and tournaments land in the WhatsApp group first. Free, leave any time.</p>
         <a
           href={COMMUNITY_URL}
           target="_blank"
           rel="noopener noreferrer"
           onClick={onJoin}
-          className="relative inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 font-bold text-[#06210F]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 font-bold text-[#06210F]"
         >
           <MessageCircle className="h-4 w-4" aria-hidden /> Join the WhatsApp group
         </a>
       </div>
-      <Link href="/community" className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 shadow-card">
-        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">This week</p>
-        <p className="font-heading text-body-emphasis font-bold text-text-primary">{poll ? poll.question : 'Open the community page'}</p>
-        <p className="text-caption text-text-secondary">
-          {poll && poll.total > 0 && top ? `${top.label} leads with ${top.percent}% · ${poll.total} votes` : 'Vote, get the members-only code, and help us build KHEL-O.'}
-        </p>
-        <span className="mt-2 inline-flex items-center gap-1 text-caption font-bold text-primary">
-          Open community <ArrowRight className="h-4 w-4" aria-hidden />
-        </span>
-      </Link>
     </div>
   );
 }

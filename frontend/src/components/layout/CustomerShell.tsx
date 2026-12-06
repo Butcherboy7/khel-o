@@ -24,7 +24,8 @@ import { ChallengePopup } from '@/components/customer/ChallengePopup';
 import { markChallengeSeen, useChallengeNudge } from '@/lib/challengeNudge';
 import { apiClient } from '@/lib/api/client';
 import { getThisWeek } from '@/lib/api/community';
-import { SEEN_POST_KEY } from '@/lib/communityJoin';
+import { SEEN_POST_KEY, SEEN_RESULT_KEY } from '@/lib/communityJoin';
+import { LATEST_RESULT_ID } from '@/challenges/valorant-5v5-xqz-result';
 
 interface NavItem {
   label: string;
@@ -66,16 +67,21 @@ function useCommunityDot(): boolean {
     if (challenge && pathnameNow.startsWith('/community')) markChallengeSeen(challenge.slug);
   }, [challenge, pathnameNow]);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  const [seenResult, setSeenResult] = useState<string | null | undefined>(undefined);
   const pathname = usePathname();
   useEffect(() => {
     try {
       setSeen(localStorage.getItem(SEEN_POST_KEY));
+      setSeenResult(localStorage.getItem(SEEN_RESULT_KEY));
     } catch {
       setSeen(null);
+      setSeenResult(null);
     }
   }, [pathname]);
   const newPost = Boolean(data?.post && seen !== undefined && seen !== data.post.id);
-  return (newPost || unseen) && !pathname.startsWith('/community');
+  // A new result (the Valorant champions) lights the dot until Community is opened.
+  const newResult = seenResult !== undefined && seenResult !== LATEST_RESULT_ID;
+  return (newPost || newResult || unseen) && !pathname.startsWith('/community');
 }
 
 function Dot({ className }: { className?: string }) {

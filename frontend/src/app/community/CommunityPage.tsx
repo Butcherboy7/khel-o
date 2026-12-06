@@ -5,7 +5,10 @@ import { InviteCard } from '@/components/customer/InviteCard';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, Copy, Lock, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, Flame, Lock, Trophy, Users, X } from 'lucide-react';
+import { ThumbGrid, ValorantEventPhotos } from '@/components/community/EventPhotos';
+import { PhoneCaptureCard } from '@/components/layout/PhoneNumberPrompt';
+import { LATEST_RESULT_ID, VALORANT_RESULT } from '@/challenges/valorant-5v5-xqz-result';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { InstagramReels } from '@/components/customer/InstagramReels';
 import { dropArt } from '@/components/customer/HomeTabs';
@@ -20,6 +23,7 @@ import { TeamBracket } from '@/components/challenge/team/TeamBracket';
 import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, challengeStage, isUpcoming, openToAll, stageLine, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
 import {
   SEEN_POST_KEY,
+  SEEN_RESULT_KEY,
   joinedHere,
   leadLeftHere,
   markLeadLeft,
@@ -137,6 +141,15 @@ export function CommunityPage() {
     }
   }, [data?.post]);
 
+  // Opening Community also clears the dot for a new result (the Valorant champions).
+  useEffect(() => {
+    try {
+      localStorage.setItem(SEEN_RESULT_KEY, LATEST_RESULT_ID);
+    } catch {
+      /* private window */
+    }
+  }, []);
+
   const pick = useCallback((t: Tab) => {
     setTab(t);
     trackAction('community_tab', { tab: t });
@@ -192,7 +205,7 @@ export function CommunityPage() {
               <WhatsAppIcon className="h-4 w-4" aria-hidden /> Open
             </a>
           </div>
-          {!leadDone && <LeadForm onDone={() => setLeadDone(true)} />}
+          {isAuthenticated ? <PhoneCaptureCard where="community_joined" /> : !leadDone && <LeadForm onDone={() => setLeadDone(true)} />}
         </section>
       )}
 
@@ -216,7 +229,7 @@ export function CommunityPage() {
       </div>
 
       {tab === 'week' && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
           {nextChallenge && (
             <Link
               href={challengeStage(nextChallenge) === 'open' ? `/challenge/${nextChallenge.slug}?join=1` : `/challenge/${nextChallenge.slug}`}
@@ -241,7 +254,14 @@ export function CommunityPage() {
             </Link>
           )}
           {nextChallenge && challengeStage(nextChallenge) === 'live' && <LiveBracketCard slug={nextChallenge.slug} />}
-          {data?.post ? <WeekPost post={data.post} /> : st.showRecap ? <RecapCard recap={recap ?? null} /> : <QuietCard />}
+          <ThisWeekStrip liveDrop={liveDrop} members={showMembers ? members : 0} poll={data?.poll?.question ?? null} />
+          {data?.post && <WeekPost post={data.post} />}
+          {st.showRecap ? (
+            <>
+              <ValorantResultCard />
+              <RecapCard recap={recap ?? null} />
+            </>
+          ) : !data?.post ? <QuietCard /> : null}
           {st.showMembersCode && <MembersCode code={data?.poll?.code ?? null} hasCode={Boolean(data?.poll?.hasCode)} note={data?.poll?.codeNote ?? null} member={member} />}
           {(data?.earlierPosts?.length ?? 0) > 0 && <EarlierPosts posts={data!.earlierPosts!} />}
           {st.showHappeningNow && <div className={cn(card, 'md:col-span-2')}>
@@ -253,7 +273,7 @@ export function CommunityPage() {
               {nextChallenge && (
                 <Row href={challengeStage(nextChallenge) === 'open' ? `/challenge/${nextChallenge.slug}?join=1` : `/challenge/${nextChallenge.slug}`} title={nextChallenge.title} line={`${challengeDay(nextChallenge.startsAt)} · ${stageLine(nextChallenge) ?? (teamPrices(nextChallenge) ? '₹5,000 in rewards' : openToAll(nextChallenge.capacity) ? 'Free to play' : `${nextChallenge.spotsLeft} of ${nextChallenge.capacity} spots left`)}`} cta={challengeStage(nextChallenge) === 'live' ? 'Follow' : challengeStage(nextChallenge) === 'done' ? 'Bracket' : 'Sign up'} />
               )}
-              {challenge && !nextChallenge && <Row href={`/challenge/${challenge.slug}`} title={challenge.title} line="Finished. See the photos and results." cta="See" />}
+              {challenge && !nextChallenge && <Row href="/valorant" title="Valorant 5v5 champions" line="Team NHK won. See the photos and results." cta="See" />}
               {!liveDrop && !challenge && <p className="py-2 text-body text-text-secondary">Nothing live right now. The next one lands in the group first.</p>}
             </div>
           </div>}
@@ -267,11 +287,11 @@ export function CommunityPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {liveDrop ? <DropCard d={liveDrop} /> : <div className={card}><p className={label}>Drops</p><p className="mt-1 text-body text-text-secondary">No drop open. The next one goes to the group first.</p></div>}
           {challenge ? (
-            <Link href={`/challenge/${challenge.slug}${nextChallenge && challengeStage(challenge) === 'open' ? '?join=1' : ''}`} className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50')}>
+            <Link href={nextChallenge ? `/challenge/${challenge.slug}${challengeStage(challenge) === 'open' ? '?join=1' : ''}` : '/valorant'} className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50')}>
               <p className={label}>{nextChallenge ? 'Next challenge' : 'Last challenge'}</p>
-              <p className="font-heading text-body-emphasis font-bold text-text-primary">{challenge.title}</p>
+              <p className="font-heading text-body-emphasis font-bold text-text-primary">{nextChallenge ? challenge.title : 'Valorant 5v5 champions: Team NHK'}</p>
               <p className="text-caption text-text-secondary">{nextChallenge ? `${challengeDay(challenge.startsAt)} · ${stageLine(challenge) ?? (teamPrices(challenge) ? '₹5,000 in rewards' : openToAll(challenge.capacity) ? 'Free to play' : `${challenge.spotsLeft} spots left`)}` : 'See the photos and who won.'}</p>
-              <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">{nextChallenge ? 'Sign up to play' : 'See the recap'} <ArrowRight className="h-4 w-4" aria-hidden /></span>
+              <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">{nextChallenge ? 'Sign up to play' : 'See the champions'} <ArrowRight className="h-4 w-4" aria-hidden /></span>
             </Link>
           ) : null}
           <Link href="/browse" className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50 md:col-span-2')}>
@@ -407,6 +427,47 @@ function VoteBurst() {
       ))}
       <span className="khelo-vote-plus absolute -left-3 -top-4 font-heading text-body-emphasis font-bold text-primary">+1</span>
     </span>
+  );
+}
+
+/** What happened this week, as tappable chips. Only chips with something real in them show. */
+function ThisWeekStrip({ liveDrop, members, poll }: { liveDrop: { slug: string; game: string } | null; members: number; poll: string | null }) {
+  const chip = 'inline-flex min-h-[44px] flex-none items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-4 text-caption font-bold text-text-primary transition-colors hover:border-primary/50';
+  return (
+    <section aria-label="This week at KHEL-O" className="md:col-span-2">
+      <p className={label}>This week at KHEL-O</p>
+      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+        <Link href="/valorant" className={chip}><Trophy className="h-4 w-4 text-primary" aria-hidden /> NHK won the Valorant 5v5</Link>
+        {liveDrop && <Link href={`/drops/${liveDrop.slug}`} className={chip}><Flame className="h-4 w-4 text-primary" aria-hidden /> {liveDrop.game} drop is open</Link>}
+        {poll && <button type="button" onClick={() => { try { history.replaceState(null, '', '#vote'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch { /* ignore */ } }} className={chip}><Check className="h-4 w-4 text-primary" aria-hidden /> Poll: {poll.length > 34 ? `${poll.slice(0, 32)}…` : poll}</button>}
+        {members > 0 && <span className={cn(chip, 'hover:border-border')}><Users className="h-4 w-4 text-primary" aria-hidden /> {members}+ gamers in the community</span>}
+      </div>
+    </section>
+  );
+}
+
+/** The newest result: Valorant 5v5 at XQZ. The Tekken card below it is the one before. */
+function ValorantResultCard() {
+  const R = VALORANT_RESULT;
+  return (
+    <Link href="/community/recap/valorant-5v5-xqz" className={cn(card, 'overflow-hidden p-0 transition-colors hover:border-primary/50')} onClick={() => trackAction('community_result_tap', { result: R.slug })}>
+      <div className="grid h-40 grid-cols-[1.6fr_1fr] gap-0.5">
+        <div className="relative overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static photos from /public */}
+          <img src={R.champions.photo} alt={R.champions.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        </div>
+        <div className="relative overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static photos from /public */}
+          <img src={R.runnersUp.photo} alt={R.runnersUp.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-1 p-4">
+        <p className={label}>Latest · Valorant 5v5 · XQZ · 5 Dec</p>
+        <p className="font-heading text-h3 font-bold leading-tight text-text-primary">Team NHK took the crown.</p>
+        <p className="text-caption text-text-secondary">2nd Code Esports · photos from the day</p>
+        <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">See the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
+      </div>
+    </Link>
   );
 }
 
@@ -671,12 +732,16 @@ function PhotosTab({ contributors, photos }: { contributors: string[]; photos: {
   const [thanks, setThanks] = useState('');
   return (
     <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-      <div className="grid grid-cols-3 gap-1.5 md:gap-2">
-        {photos.length === 0 && <p className="col-span-3 text-body text-text-secondary">Photos from the next challenge land here.</p>}
-        {photos.map((ph) => (
-          // eslint-disable-next-line @next/next/no-img-element -- photo wall, any size
-          <img key={ph.url} src={ph.url} alt={ph.caption ?? ''} title={ph.caption ?? undefined} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
-        ))}
+      <div className="flex flex-col gap-5">
+        <section aria-label="Valorant 5v5 photos" className="flex flex-col gap-2">
+          <p className={label}>Valorant 5v5 · XQZ · 5 Dec</p>
+          <ValorantEventPhotos limit={9} />
+        </section>
+        <section aria-label="Photo wall" className="flex flex-col gap-2">
+          <p className={label}>Tekken #01 and more</p>
+          {photos.length === 0 && <p className="text-body text-text-secondary">Photos from the next challenge land here.</p>}
+          <ThumbGrid photos={photos.map((ph) => ({ full: ph.url, thumb: ph.url, alt: ph.caption ?? 'KHEL-O community photo' }))} label="KHEL-O community" />
+        </section>
       </div>
       <div className="flex flex-col gap-3">
         {thanks && <p role="status" className="rounded-xl bg-success/10 px-3 py-2 text-body text-text-primary">{thanks}</p>}
