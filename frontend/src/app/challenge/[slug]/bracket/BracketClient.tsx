@@ -25,6 +25,36 @@ function useWide() {
   return wide;
 }
 
+const PHOTOS_URL = 'https://photos.app.goo.gl/JY8Eca1Btg2M2eZf6';
+
+/** Projector after the final: the champions and runners-up, and where to find the day's photos. */
+function EventPhotos() {
+  return (
+    <div className="flex h-full min-h-0 items-stretch gap-[1.5vw]">
+      <figure className="flex min-h-0 min-w-0 flex-[1.7] flex-col gap-[1vh]">
+        <div className="min-h-0 flex-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/challenges/valorant-5v5-xqz/champions.jpg" alt="NHK, the champions" className="h-full w-full rounded-2xl object-contain" />
+        </div>
+        <figcaption className="text-center text-[min(1.8vw,3vh)] font-bold uppercase tracking-[0.18em] text-[#E8675D]">Champions · NHK</figcaption>
+      </figure>
+      <figure className="flex min-h-0 min-w-0 flex-1 flex-col gap-[1vh]">
+        <div className="min-h-0 flex-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/challenges/valorant-5v5-xqz/runners-up.jpg" alt="Code Esports, the runners-up" className="h-full w-full rounded-2xl object-contain" />
+        </div>
+        <figcaption className="text-center text-[min(1.8vw,3vh)] font-bold uppercase tracking-[0.18em] text-white/70">Runners-up · Code Esports</figcaption>
+      </figure>
+      <a href={PHOTOS_URL} target="_blank" rel="noopener noreferrer" className="flex min-h-0 flex-[0.8] flex-col items-center justify-center gap-[1.2vh] rounded-2xl border border-white/10 bg-white/5 p-[1.2vw] text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/challenges/valorant-5v5-xqz/photos-qr.png" alt="QR code for the event photos" className="aspect-square min-h-0 w-full max-w-[22vw] flex-1 rounded-xl bg-white object-contain p-[0.6vw]" />
+        <p className="text-[min(1.6vw,2.8vh)] font-bold uppercase tracking-[0.14em] text-[#F4F1EC]">Today&apos;s photos</p>
+        <p className="break-all text-[min(1.1vw,1.9vh)] text-white/60">{PHOTOS_URL.replace('https://', '')}</p>
+      </a>
+    </div>
+  );
+}
+
 export function BracketClient({ slug, projector }: { slug: string; projector: boolean }) {
   const wide = useWide();
   const { data, error } = useQuery({
@@ -63,7 +93,7 @@ export function BracketClient({ slug, projector }: { slug: string; projector: bo
             {!finished && <UpNextStrip b={data} big />}
             {data.standings.length > 0 && (finished || !data.upNext) && <Podium bracket={data} big={wide} team />}
             <div className="min-h-0 flex-1">
-              <TeamBracket b={data} mode="projector" />
+              {finished && slug === 'valorant-5v5-xqz' ? <EventPhotos /> : <TeamBracket b={data} mode="projector" />}
             </div>
           </>
         )}
