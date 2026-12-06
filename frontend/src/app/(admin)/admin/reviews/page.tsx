@@ -21,6 +21,7 @@ import {
   EmptyState,
 } from '@/components/ui';
 import type { Review } from '@/types';
+import { ByCafe } from './_parts/ByCafe';
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
 
@@ -42,6 +43,7 @@ function StarRow({ rating }: { rating: number }) {
 export default function AdminReviewsPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [view, setView] = useState<'all' | 'cafe'>('all');
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'visible' | 'hidden'>('all');
 
   const { data, isLoading, isError, error, refetch } = useQuery<{ items: Review[]; total: number }>({
@@ -72,6 +74,25 @@ export default function AdminReviewsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
   });
 
+  const tabBar = (
+      <div role="tablist" aria-label="Reviews view" className="flex gap-1 rounded-xl border border-border bg-surface p-1 w-fit">
+        {([['all', 'All reviews'], ['cafe', 'By café and event']] as const).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${view === k ? 'bg-primary text-white shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}>{l}</button>
+        ))}
+      </div>
+  );
+
+  if (view === 'cafe') {
+    return (
+      <div className="flex flex-col gap-6 pb-12">
+        <h1 className="font-heading text-h2 text-text-primary lg:text-h1">Reviews</h1>
+        {tabBar}
+        <ByCafe />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6 pb-12">
       {/* Header */}
@@ -89,6 +110,8 @@ export default function AdminReviewsPage() {
           Refresh
         </Button>
       </div>
+
+      {tabBar}
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">

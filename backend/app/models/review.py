@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Text, Boolean, DateTime, ForeignKey, Integer
+from sqlalchemy import Text, Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -19,6 +19,10 @@ class Review(Base):
     owner_replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Set when the reviewer changes their rating or text (not when the owner
     # replies or admin hides it — updated_at moves for those too).
+    # positive | neutral | negative, read from the stars and the words (no AI). Null on reviews written before this.
+    sentiment: Mapped[str | None] = mapped_column(String(10), nullable=True, index=True)
+    # Set for a review of an event (e.g. 'valorant-5v5-xqz') rather than of the café itself; kept apart from the café's own reviews.
+    subject: Mapped[str | None] = mapped_column(String(60), nullable=True, index=True)
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)

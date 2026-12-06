@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 // Short link khel-o.com/r/xqz for the thank-you ask after the Valorant 5v5 day.
 // A real page (not a redirect) so WhatsApp's link preview shows its own banner.
 const CAFE_PATH = '/cafe/xqz-hyderabad-gachibowli';
-const TARGET = `${CAFE_PATH}?utm_source=whatsapp&utm_medium=review&utm_campaign=valorant-5v5-reviews#write-review`;
+const TARGET = '/r/valorant-5v5-xqz?utm_source=whatsapp&utm_medium=review&utm_campaign=valorant-5v5-reviews';
 
 export const metadata: Metadata = {
   title: 'How was XQZ? Leave us a 5-star review',

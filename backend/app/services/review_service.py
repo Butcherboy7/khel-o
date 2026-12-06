@@ -7,7 +7,13 @@ from app.repositories.booking_repository import BookingRepository
 from app.schemas.review import ReviewCreateRequest, ReviewResponse, ReviewListResponse
 from app.models.review import Review
 from app.models.booking import BookingStatus
+from app.services.kindness import check_text, sentiment_of
+from app.services.kindness.check import KIND_MESSAGE
 from app.core.exceptions import NotFoundException, ForbiddenException, ValidationException, ConflictException
+
+# Events people can review, and the café they happened at.
+SUBJECT_CAFES = {"valorant-5v5-xqz": "xqz-hyderabad-gachibowli"}
+
 
 class ReviewService:
     def __init__(self, review_repo: ReviewRepository, booking_repo: BookingRepository, cafe_repo=None):
@@ -25,6 +31,8 @@ class ReviewService:
             "rating": review.rating,
             "comment": review.comment,
             "is_visible": review.is_visible,
+            "sentiment": review.sentiment,
+            "subject": review.subject,
             "owner_reply": review.owner_reply,
             "owner_replied_at": review.owner_replied_at,
             "edited_at": review.edited_at,
@@ -39,18 +47,39 @@ class ReviewService:
     ) -> ReviewResponse:
         cafe_id = review_in.cafe_id
         booking_id = review_in.booking_id
+        subject = review_in.subject
+        if subject:
+            slug = SUBJECT_CAFES.get(subject)
+            if not slug:
+                raise ValidationException(message="That is not something we take reviews for.", error_code="INVALID_REVIEW_SUBJECT")
+            from app.repositories.cafe_repository import CafeRepository
+            event_cafe = await CafeRepository(self.review_repo.db).get_by_slug(slug)
+            if event_cafe is None:
+                raise NotFoundException(message="Café not found", error_code="CAFE_NOT_FOUND")
+            cafe_id, booking_id = event_cafe.id, None
+
+        flags = check_text(review_in.comment)
+        if flags:
+            from app.models.review_extras import ReviewBlockedAttempt
+            self.review_repo.db.add(ReviewBlockedAttempt(cafe_id=cafe_id, subject=subject))  # a count only, never the words
+            await self.review_repo.db.commit()
+            raise ValidationException(
+                message=KIND_MESSAGE, error_code="REVIEW_UNKIND",
+                details=[{"start": f.start, "end": f.end} for f in flags],
+            )
+
         booking = await self.booking_repo.get_by_id(booking_id) if booking_id else None
 
         if booking is None:
             # A review with no KHEL-O booking behind it (walk-ins, e.g. from
             # the café's review QR code). Enforced here, not only in the UI.
-            if require_booking:
+            if require_booking and not subject:
                 raise ValidationException(
                     message="You need a booking at this café to leave a review.",
                     error_code="REVIEW_REQUIRES_BOOKING",
                 )
             booking_id = None
-            if cafe_id and await self.review_repo.get_walk_in_review(cafe_id, gamer_id):
+            if cafe_id and await self.review_repo.get_walk_in_review(cafe_id, gamer_id, subject):
                 raise ConflictException(
                     message="You've already reviewed this café. You can edit your review instead.",
                     error_code="REVIEW_ALREADY_EXISTS",
@@ -81,20 +110,23 @@ class ReviewService:
             "booking_id": booking_id or uuid4(),
             "rating": review_in.rating,
             "comment": review_in.comment,
-            "is_visible": True
+            "is_visible": True,
+            "sentiment": sentiment_of(review_in.rating, review_in.comment),
+            "subject": subject,
         }
 
         created = await self.review_repo.create(review_dict)
         first_name = user_full_name.split()[0] if user_full_name else "Gamer"
         return self._to_response(created, first_name)
 
-    async def get_cafe_reviews(self, cafe_id: UUID, page: int = 1, limit: int = 20) -> Dict[str, Any]:
+    async def get_cafe_reviews(self, cafe_id: UUID, page: int = 1, limit: int = 20, subject: Optional[str] = None) -> Dict[str, Any]:
         limit = min(limit, 50)
         items_tuples, total = await self.review_repo.get_by_cafe_id(
             cafe_id=cafe_id,
             page=page,
             limit=limit,
-            include_hidden=False
+            include_hidden=False,
+            subject=subject,
         )
 
         item_responses: List[ReviewResponse] = [self._to_response(review, first_name) for review, first_name in items_tuples]
@@ -158,6 +190,13 @@ class ReviewService:
             raise NotFoundException(message="Review not found", error_code="REVIEW_NOT_FOUND")
         if str(review.gamer_id) != str(gamer_id):
             raise ForbiddenException(message="You can only edit your own review", error_code="FORBIDDEN")
+        if comment is not None:
+            flags = check_text(comment)
+            if flags:
+                from app.models.review_extras import ReviewBlockedAttempt
+                self.review_repo.db.add(ReviewBlockedAttempt(cafe_id=review.cafe_id, subject=review.subject))
+                await self.review_repo.db.commit()
+                raise ValidationException(message=KIND_MESSAGE, error_code="REVIEW_UNKIND", details=[{"start": f.start, "end": f.end} for f in flags])
         changed = False
         if rating is not None and rating != review.rating:
             review.rating = rating
@@ -166,6 +205,7 @@ class ReviewService:
             review.comment = comment.strip()
             changed = True
         if changed:
+            review.sentiment = sentiment_of(review.rating, review.comment)
             review.edited_at = datetime.now(timezone.utc)
             await self.review_repo.db.commit()
             await self.review_repo.db.refresh(review)

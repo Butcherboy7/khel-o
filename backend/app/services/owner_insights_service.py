@@ -215,7 +215,7 @@ async def build_insights(
 
     # --- Reviews ---
     avg, count = (await db.execute(
-        select(func.avg(Review.rating), func.count(Review.id)).where(Review.cafe_id.in_(cafe_ids))
+        select(func.avg(Review.rating), func.count(Review.id)).where(Review.cafe_id.in_(cafe_ids), Review.subject.is_(None))
     )).one()
     new_reviews = (await db.execute(
         select(func.count(Review.id)).where(Review.cafe_id.in_(cafe_ids), Review.created_at >= start_utc)

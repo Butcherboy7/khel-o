@@ -19,6 +19,8 @@ class ReviewBase(BaseModel):
 class ReviewCreate(ReviewBase):
     cafe_id: Optional[UUID] = None
     booking_id: Optional[UUID] = None
+    # An event the review is about (e.g. 'valorant-5v5-xqz'); the review is kept apart from the café's own.
+    subject: Optional[str] = Field(default=None, max_length=60)
 
 ReviewCreateRequest = ReviewCreate
 
@@ -68,6 +70,8 @@ class ReviewResponse(ReviewBase):
     # where the café is already implied by context.
     cafe_name: Optional[str] = None
     is_visible: bool
+    sentiment: Optional[str] = None
+    subject: Optional[str] = None
     owner_reply: Optional[str] = None
     owner_replied_at: Optional[datetime] = None
     edited_at: Optional[datetime] = None

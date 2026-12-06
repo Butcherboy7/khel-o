@@ -38,3 +38,24 @@ export function reviewQrUrl(cafeId: string): string {
 export async function replyToReview(reviewId: string, reply: string): Promise<{ review: Review }> {
   return call(() => apiClient.patch(`/api/v1/reviews/${reviewId}/reply`, { reply }));
 }
+
+/** Where the unkind words are in a draft, so the form can underline them. Nothing is stored. */
+export async function checkKindness(text: string): Promise<{ ok: boolean; flags: { start: number; end: number }[] }> {
+  return call(() => apiClient.post('/api/v1/reviews/check', { text }));
+}
+
+export interface SubjectReviews extends PaginatedResponse<Review> {
+  average: number | null;
+  count: number;
+  cafe: { id: string; name: string; slug: string | null };
+}
+
+/** Reviews of an event (e.g. the Valorant 5v5), kept apart from the café's own. */
+export async function listSubjectReviews(subject: string, params: { page?: number; limit?: number } = {}): Promise<SubjectReviews> {
+  return call(() => apiClient.get(`/api/v1/reviews/subject/${encodeURIComponent(subject)}`, { params }));
+}
+
+/** The one short page to share for a café or an event. */
+export function reviewPageLink(origin: string, slug: string, source = 'whatsapp'): string {
+  return `${origin}/r/${slug}?utm_source=${source}&utm_medium=review&utm_campaign=review-${slug}`;
+}

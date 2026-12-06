@@ -11,6 +11,12 @@ from app.repositories.platform_settings_repository import PlatformSettingsReposi
 from app.services.review_service import ReviewService
 from app.api.deps import require_gamer, require_cafe_owner, get_current_user
 from app.models.user import User
+from app.models.review import Review
+from app.core.exceptions import NotFoundException
+from app.services.kindness import check_text
+from app.services.review_service import SUBJECT_CAFES
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 
 router = APIRouter()
 
@@ -42,6 +48,34 @@ async def create_review(
             "review": result
         }
     }
+
+class KindnessCheckIn(BaseModel):
+    text: str = Field(default="", max_length=3000)
+
+
+@router.post("/check", status_code=status.HTTP_200_OK)
+async def check_kindness(payload: KindnessCheckIn):
+    """Where the unkind words are, so the form can underline them as the person types. Stores nothing."""
+    flags = check_text(payload.text)
+    return {"success": True, "data": {"ok": not flags, "flags": [{"start": f.start, "end": f.end} for f in flags]}}
+
+
+@router.get("/subject/{subject}", status_code=status.HTTP_200_OK)
+async def get_subject_reviews(subject: str, page: int = Query(1, ge=1), limit: int = Query(20, ge=1, le=50), db: AsyncSession = Depends(get_db)):
+    """Reviews of an event (e.g. the Valorant 5v5), with the café it was held at."""
+    slug = SUBJECT_CAFES.get(subject)
+    if not slug:
+        raise NotFoundException(message="Not found", error_code="SUBJECT_NOT_FOUND")
+    cafe = await CafeRepository(db).get_by_slug(slug)
+    if not cafe:
+        raise NotFoundException(message="Café not found", error_code="CAFE_NOT_FOUND")
+    service = ReviewService(ReviewRepository(db), BookingRepository(db))
+    result = await service.get_cafe_reviews(cafe.id, page=page, limit=limit, subject=subject)
+    total = await db.scalar(select(func.count(Review.id)).where(Review.cafe_id == cafe.id, Review.subject == subject, Review.is_visible.is_(True))) or 0
+    avg = await db.scalar(select(func.avg(Review.rating)).where(Review.cafe_id == cafe.id, Review.subject == subject, Review.is_visible.is_(True)))
+    return {"success": True, "data": {**result, "average": round(float(avg), 1) if avg else None, "count": int(total),
+                                      "cafe": {"id": str(cafe.id), "name": cafe.name, "slug": cafe.slug}}}
+
 
 @router.get("/cafe/{cafe_id}", status_code=status.HTTP_200_OK)
 async def get_cafe_reviews(
@@ -86,10 +120,8 @@ async def review_qr_code(cafe_id: UUID, db: AsyncSession = Depends(get_db)):
 
 
 def review_link(frontend_url: str, slug: str) -> str:
-    return (
-        f"{frontend_url.rstrip('/')}/cafe/{slug}"
-        f"?utm_source=qr&utm_medium=review&utm_campaign=review-{slug}#write-review"
-    )
+    # One short, shareable page per café (and per event): /r/<slug>.
+    return f"{frontend_url.rstrip('/')}/r/{slug}?utm_source=qr&utm_medium=review&utm_campaign=review-{slug}"
 
 
 @router.patch("/{review_id}", status_code=status.HTTP_200_OK)

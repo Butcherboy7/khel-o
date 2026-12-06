@@ -31,11 +31,13 @@ class ReviewRepository(BaseRepository[Review]):
         cafe_id: UUID,
         page: int = 1,
         limit: int = 20,
-        include_hidden: bool = False
+        include_hidden: bool = False,
+        subject: Optional[str] = None,
     ) -> Tuple[List[Tuple[Review, str]], int]:
         stmt = select(Review, User.full_name).join(User, Review.gamer_id == User.id)
         
-        filters = [Review.cafe_id == cafe_id]
+        # A café's own reviews exclude event reviews; an event page asks for its own subject.
+        filters = [Review.cafe_id == cafe_id, Review.subject == subject if subject else Review.subject.is_(None)]
         if not include_hidden:
             filters.append(Review.is_visible == True)
 
@@ -104,7 +106,8 @@ class ReviewRepository(BaseRepository[Review]):
             func.count(Review.id)
         ).where(
             Review.cafe_id == cafe_id,
-            Review.is_visible == True
+            Review.is_visible == True,
+            Review.subject.is_(None),
         )
         res = await self.db.execute(stmt)
         row = res.first()
@@ -125,7 +128,8 @@ class ReviewRepository(BaseRepository[Review]):
             func.count(Review.id)
         ).where(
             Review.cafe_id.in_(cafe_ids),
-            Review.is_visible == True
+            Review.is_visible == True,
+            Review.subject.is_(None),
         ).group_by(Review.cafe_id)
         res = await self.db.execute(stmt)
         return {
@@ -152,7 +156,7 @@ class ReviewRepository(BaseRepository[Review]):
         await self.db.refresh(review)
         return review
 
-    async def get_walk_in_review(self, cafe_id: UUID, gamer_id: UUID) -> Optional[Review]:
+    async def get_walk_in_review(self, cafe_id: UUID, gamer_id: UUID, subject: Optional[str] = None) -> Optional[Review]:
         """This person's review of this café that isn't tied to a real
         booking (one per person per café)."""
         from app.models.booking import Booking
@@ -161,6 +165,7 @@ class ReviewRepository(BaseRepository[Review]):
             Review.cafe_id == cafe_id,
             Review.gamer_id == gamer_id,
             ~Review.booking_id.in_(select(Booking.id)),
+            Review.subject == subject if subject else Review.subject.is_(None),
         )
         return (await self.db.execute(stmt)).scalars().first()
 

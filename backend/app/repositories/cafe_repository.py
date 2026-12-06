@@ -319,7 +319,7 @@ class CafeRepository(BaseRepository[Cafe]):
                 func.avg(Review.rating).label("avg_rating"),
                 func.count(Review.id).label("review_count"),
             )
-            .where(Review.is_visible == True)
+            .where(Review.is_visible == True, Review.subject.is_(None))
             .group_by(Review.cafe_id)
             .subquery()
         )

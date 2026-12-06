@@ -11,6 +11,9 @@ export interface Review {
   rating: number;
   comment: string | null;
   isVisible: boolean;
+  /** positive | neutral | negative, read from the stars and the words. */
+  sentiment?: 'positive' | 'neutral' | 'negative' | null;
+  subject?: string | null;
   ownerReply: string | null;
   ownerRepliedAt: string | null;
   /** Set when the reviewer changed their rating or text; shows "Edited". */
@@ -25,6 +28,8 @@ export interface ReviewCreateRequest {
   // temporarily off and the reviewer never booked through KHELO.
   bookingId?: string;
   cafeId?: string;
+  /** An event the review is about, e.g. 'valorant-5v5-xqz'. */
+  subject?: string;
   rating: number;
   comment?: string;
 }
