@@ -4,62 +4,6 @@ import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { HardwareTier } from '@/types';
 
-export type CompareRow = { id: string; name: string; value: string; rank: number | null };
-
-const num = (s: unknown): number | null => {
-  const m = String(s ?? '').match(/[\d.]+/);
-  return m ? Number(m[0]) : null;
-};
-
-/** Best first. `high` = a bigger number is better. Rows with no number keep their order, at the end. */
-export function rankRows(rows: CompareRow[], high: boolean): CompareRow[] {
-  const ranked = rows
-    .filter((r) => r.rank != null)
-    .sort((a, b) => (high ? (b.rank as number) - (a.rank as number) : (a.rank as number) - (b.rank as number)));
-  return [...ranked, ...rows.filter((r) => r.rank == null)];
-}
-
-function Panel({ options, value, onChange, rows, high, note }: {
-  options: { key: string; label: string }[];
-  value: string;
-  onChange: (k: string) => void;
-  rows: CompareRow[];
-  high: boolean;
-  note?: string;
-}) {
-  const sorted = rankRows(rows, high);
-  const bestRank = sorted.find((r) => r.rank != null)?.rank ?? null;
-  const allSame = sorted.every((r) => r.rank === bestRank);
-  return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-3">
-      <label className="flex items-center gap-2 text-caption font-semibold text-text-secondary">
-        Compare by
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-10 min-w-0 rounded-xl border border-border bg-surface px-2 text-caption font-semibold text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
-        </select>
-      </label>
-      <ul className="flex flex-col divide-y divide-border/60">
-        {sorted.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-caption">
-            <span className="min-w-0 font-semibold text-text-primary">{r.name}</span>
-            <span className="flex flex-shrink-0 items-center gap-1.5 text-text-primary">
-              {r.value}
-              {!allSame && r.rank != null && r.rank === bestRank && (
-                <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">Best</span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {note && <p className="text-[11px] text-text-tertiary">{note}</p>}
-    </div>
-  );
-}
-
 function Toggle({ open, onClick, openLabel, closedLabel }: { open: boolean; onClick: () => void; openLabel: string; closedLabel: string }) {
   return (
     <button type="button" onClick={onClick} aria-expanded={open} className="flex items-center gap-1.5 self-start text-caption font-semibold text-primary-dark hover:underline">
@@ -69,59 +13,101 @@ function Toggle({ open, onClick, openLabel, closedLabel }: { open: boolean; onCl
   );
 }
 
-const PC_OPTIONS = [
-  { key: 'gpu', label: 'Graphics card' },
-  { key: 'ram', label: 'Memory (RAM)' },
-  { key: 'hz', label: 'Screen speed' },
-  { key: 'monitor', label: 'Monitor' },
-  { key: 'price', label: 'Price' },
-];
+type Fact = { label: string; get: (t: HardwareTier) => string | null };
+const clean = (v: unknown): string | null => {
+  const t = String(v ?? '').trim();
+  return t && t !== '-' ? t : null;
+};
+const same = (vals: (string | null)[]) => new Set(vals.map((v) => (v ?? '').toLowerCase())).size <= 1;
 
-/** Only for PCs: pick one thing (graphics card, RAM, screen speed...) and see every PC on it. */
-export function PcCompare({ tiers, price }: { tiers: HardwareTier[]; price: (t: HardwareTier) => string }) {
-  const [open, setOpen] = useState(false);
-  const [by, setBy] = useState('gpu');
-  const pcs = tiers.filter((t) => Boolean(t.specs?.gpu));
-  if (pcs.length < 2) return null;
-  const rows: CompareRow[] = pcs.map((t) => {
-    switch (by) {
-      case 'ram': return { id: t.id, name: t.name, value: String(t.specs?.ram || '-'), rank: num(t.specs?.ram) };
-      case 'hz': return { id: t.id, name: t.name, value: t.refreshRateHz ? `${t.refreshRateHz} Hz` : '-', rank: t.refreshRateHz ?? null };
-      case 'monitor': return { id: t.id, name: t.name, value: String(t.specs?.monitor || '-'), rank: null };
-      case 'price': return { id: t.id, name: t.name, value: price(t), rank: t.pricePerHour };
-      default: return { id: t.id, name: t.name, value: String(t.specs?.gpu || '-'), rank: t.performanceRating ?? null };
-    }
-  });
+/** A small table: one column per setup, only the rows where setups actually differ. */
+function FactTable({ tiers, facts, price }: { tiers: HardwareTier[]; facts: Fact[]; price: (t: HardwareTier) => string }) {
+  const rows = [...facts.map((f) => ({ label: f.label, vals: tiers.map((t) => f.get(t)) })), { label: 'Price', vals: tiers.map((t) => price(t)) }]
+    .filter((r) => !same(r.vals) && r.vals.some(Boolean));
+  if (!rows.length) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <Toggle open={open} onClick={() => setOpen((v) => !v)} openLabel="Hide PC comparison" closedLabel="Compare PCs" />
-      {open && <Panel options={PC_OPTIONS} value={by} onChange={setBy} rows={rows} high={by !== 'price'} />}
+    <div className="overflow-x-auto rounded-2xl border border-border/80 bg-card">
+      <table className="w-full min-w-[320px] border-collapse text-caption">
+        <thead>
+          <tr className="border-b border-border/60 text-left">
+            <th scope="col" className="sticky left-0 bg-card p-2.5 font-semibold text-text-secondary"><span className="sr-only">Spec</span></th>
+            {tiers.map((t) => <th key={t.id} scope="col" className="p-2.5 font-bold text-text-primary">{t.name}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label} className="border-b border-border/40 last:border-0">
+              <th scope="row" className="sticky left-0 bg-card p-2.5 text-left font-semibold text-text-secondary">{r.label}</th>
+              {r.vals.map((v, i) => <td key={tiers[i].id} className="p-2.5 text-text-primary">{v ?? '-'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-/** Only when a café has two or more consoles we recognise: how they differ, in plain facts. */
-export function ConsoleCompare({ tiers }: { tiers: HardwareTier[] }) {
+const PC_FACTS: Fact[] = [
+  { label: 'Graphics card', get: (t) => clean(t.specs?.gpu) },
+  { label: 'Processor', get: (t) => clean(t.specs?.cpu) },
+  { label: 'Memory (RAM)', get: (t) => clean(t.specs?.ram) },
+  { label: 'Screen speed', get: (t) => (t.refreshRateHz ? `${t.refreshRateHz} Hz` : null) },
+  { label: 'Monitor', get: (t) => clean(t.specs?.monitor) },
+  { label: 'Storage', get: (t) => clean(t.specs?.storage) },
+];
+
+/**
+ * Only for PCs, and only when they are actually different: a row shows up only where the PCs differ
+ * (graphics card, processor, RAM, screen speed, monitor, storage, price). Identical PCs show nothing.
+ */
+export function PcCompare({ tiers, price }: { tiers: HardwareTier[]; price: (t: HardwareTier) => string }) {
   const [open, setOpen] = useState(false);
-  const [by, setBy] = useState('power');
+  const pcs = tiers.filter((t) => Boolean(t.specs?.gpu));
+  if (pcs.length < 2) return null;
+  const differs = [...PC_FACTS.map((f) => pcs.map((t) => f.get(t))), pcs.map((t) => price(t))].some((vals) => !same(vals) && vals.some(Boolean));
+  if (!differs) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <Toggle open={open} onClick={() => setOpen((v) => !v)} openLabel="Hide PC comparison" closedLabel="Compare PCs" />
+      {open && <FactTable tiers={pcs} facts={PC_FACTS} price={price} />}
+    </div>
+  );
+}
+
+/**
+ * Consoles. Same console in every setup (the usual case: one PS5 with sofa and bean-bag seats) is not a
+ * comparison, so it says "Same PS5, different seat" and shows only what changes (the price). Different
+ * consoles (PS5 and PS5 Pro, Xbox) get a short table of plain facts: picture quality and game speed.
+ */
+export function ConsoleCompare({ tiers, price }: { tiers: HardwareTier[]; price?: (t: HardwareTier) => string }) {
+  const [open, setOpen] = useState(false);
   const consoles = tiers.filter((t) => t.consoleInfo);
   if (consoles.length < 2) return null;
+  const showPrice = price ?? ((t: HardwareTier) => `₹${t.pricePerHour}/hr`);
+  const keys = new Set(consoles.map((t) => t.consoleInfo!.key));
+
+  if (keys.size === 1) {
+    const label = consoles[0].consoleInfo!.label;
+    if (same(consoles.map((t) => showPrice(t)))) return null; // same console, same price: nothing to compare
+    return (
+      <div className="flex flex-col gap-1.5 rounded-2xl border border-border/80 bg-card p-3 text-caption">
+        <p className="font-bold text-text-primary">Same {label}, different seat</p>
+        <ul className="flex flex-col divide-y divide-border/60">
+          {consoles.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-3 py-1.5"><span className="font-semibold text-text-primary">{t.name}</span><span className="text-text-primary">{showPrice(t)}</span></li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
   const games = new Map<string, string>();
   consoles.forEach((t) => t.expectedFps?.forEach((g) => games.set(g.key, g.game)));
-  const options = [
-    { key: 'power', label: 'Power' },
-    { key: 'picture', label: 'Picture quality' },
-    ...Array.from(games.entries()).map(([k, g]) => ({ key: `fps:${k}`, label: `${g} speed` })),
+  const facts: Fact[] = [
+    { label: 'Console', get: (t) => t.consoleInfo!.label },
+    { label: 'Picture quality', get: (t) => clean(t.consoleInfo!.resolution) },
+    ...Array.from(games.entries()).map(([k, g]) => ({ label: `${g} speed`, get: (t: HardwareTier) => { const f = t.expectedFps?.find((x) => x.key === k); return f ? `~${f.fps} FPS` : null; } })),
   ];
-  const rows: CompareRow[] = consoles.map((t) => {
-    const c = t.consoleInfo!;
-    if (by === 'picture') return { id: t.id, name: t.name, value: c.resolution, rank: c.resolution.startsWith('4K') ? 2160 : num(c.resolution) };
-    if (by.startsWith('fps:')) {
-      const g = t.expectedFps?.find((x) => x.key === by.slice(4));
-      return { id: t.id, name: t.name, value: g ? `~${g.fps} FPS` : 'Not listed', rank: g?.fps ?? null };
-    }
-    return { id: t.id, name: t.name, value: c.tflops ? `${c.tflops} teraflops` : 'Handheld class', rank: c.tflops ?? 0 };
-  });
   const seen = new Set<string>();
   const blurbs = consoles.filter((t) => !seen.has(t.consoleInfo!.key) && seen.add(t.consoleInfo!.key));
   return (
@@ -129,19 +115,13 @@ export function ConsoleCompare({ tiers }: { tiers: HardwareTier[] }) {
       <Toggle open={open} onClick={() => setOpen((v) => !v)} openLabel="Hide console differences" closedLabel="How these consoles differ" />
       {open && (
         <>
-          <Panel
-            options={options}
-            value={by}
-            onChange={setBy}
-            rows={rows}
-            high
-            note="Rough figures for each console's usual settings, not measured at this café. Teraflops is raw graphics power: higher is faster."
-          />
+          <FactTable tiers={consoles} facts={facts} price={showPrice} />
           <ul className="flex flex-col gap-1.5 text-caption text-text-secondary">
             {blurbs.map((t) => (
               <li key={t.id}><span className="font-semibold text-text-primary">{t.consoleInfo!.label}:</span> {t.consoleInfo!.blurb}</li>
             ))}
           </ul>
+          <p className="text-[11px] text-text-tertiary">Game speeds are rough figures for each console&apos;s usual settings, not measured at this café.</p>
         </>
       )}
     </div>

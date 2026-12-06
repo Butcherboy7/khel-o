@@ -51,6 +51,7 @@ const LOOSE: Array<[string, string]> = [
   ['apexlegends', 'apexlegends'], ['gtav', 'gtav'], ['grandtheftauto', 'gtav'],
   ['eafc', 'eafc25'], ['fifa', 'eafc25'], ['tekken', 'tekken8'], ['mortalkombat', 'mortalkombat1'],
   ['forza', 'forza'], ['needforspeed', 'needforspeed'], ['dota', 'dota2'],
+  ['spiderman2', 'spiderman2'], ['milesmorales', 'spidermanmilesmorales'], ['ghostoftsushima', 'ghostoftsushima'], ['godofwar', 'godofwarragnarok'], ['halflife', 'halflifealyx'], ['beatsaber', 'beatsaber'],
 ];
 
 export function gameArtFor(name: string): string | null {

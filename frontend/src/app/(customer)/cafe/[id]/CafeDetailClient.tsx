@@ -59,6 +59,7 @@ import { SetupPhotosSection } from '@/components/customer/SetupPhotosSection';
 import { PhotoCarousel, Dots } from '@/components/customer/PhotoCarousel';
 import { SetupExtras, SetupSpecGrid, pcSpecItems } from '@/components/customer/SetupSpecs';
 import { GamePoster } from '@/components/customer/GamePoster';
+import { ScrollRow } from '@/components/ui/ScrollRow';
 import { Gta6Sticker } from '@/components/gta6/Gta6Sticker';
 import { PcCompare, ConsoleCompare } from '@/components/customer/TierCompare';
 import { OfferChip, OfferLine } from '@/components/customer/OfferChip';
@@ -379,6 +380,12 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       : `Opens ${formatTime(cafe.openingTime!)}`;
   // "DG Gaming Cafe, Bowenpally" -> "Bowenpally": the café's own name
   // repeated in its address adds nothing next to the title.
+  // Where "Directions" and the address open: the café's own Maps link, else its pin, else a search for its address.
+  const mapsHref =
+    cafe.googleMapsUrl ||
+    (cafe.latitude != null && cafe.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${cafe.latitude},${cafe.longitude}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([cafe.name, cafe.addressLine1, cafe.city].filter(Boolean).join(', '))}`);
   const area =
     (cafe.addressLine1 || '')
       .split(',')
@@ -517,29 +524,33 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
             </>
           )}
           {/* Researched cafés keep their neighbourhood in the second address line. */}
-          <span>{isLead && cafe.addressLine2 ? cafe.addressLine2 : area}</span>
+          <a
+            href={mapsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackAction('directions_click', { from: 'address' }, cafe.id)}
+            className="inline-flex min-h-[32px] items-center font-semibold underline decoration-dotted underline-offset-2 hover:text-primary-dark"
+            aria-label={`Open ${cafe.name} in Google Maps`}
+          >
+            {isLead && cafe.addressLine2 ? cafe.addressLine2 : area}
+          </a>
           {distanceLabel && (
             <>
               <span aria-hidden="true">·</span>
               <span>{distanceLabel} away</span>
             </>
           )}
-          {cafe.googleMapsUrl && (
-            <>
-              <span aria-hidden="true">·</span>
-              <a
-                href={cafe.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackAction('directions_click', {}, cafe.id)}
-                className="flex items-center gap-0.5 font-semibold text-primary-dark hover:underline"
-              >
-                <MapPin className="h-3.5 w-3.5" />
-                Directions
-              </a>
-            </>
-          )}
         </div>
+
+        <a
+          href={mapsHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackAction('directions_click', { from: 'button' }, cafe.id)}
+          className="btn-depth mt-1 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-secondary px-5 font-bold text-white sm:w-fit"
+        >
+          <MapPin className="h-5 w-5" aria-hidden /> Directions
+        </a>
 
         {amenityBadges.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption font-semibold text-text-secondary">
@@ -786,7 +797,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
             )}
 
             <PcCompare tiers={gamingTiers} price={(t) => `₹${shownPrice(t.pricePerHour)}/hr${isLead ? ' (approx)' : ''}`} />
-            <ConsoleCompare tiers={gamingTiers} />
+            <ConsoleCompare tiers={gamingTiers} price={(t) => `₹${shownPrice(t.pricePerHour)}/hr${isLead ? ' (approx)' : ''}`} />
           </>
       </section>
       )}
@@ -853,11 +864,11 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                     <PlatformIcon platform={platform} className="h-3.5 w-3.5 text-primary" />
                     {PLATFORMS.find((p) => p.value === platform)?.label || platform}
                   </h3>
-                  <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0" aria-label={`${PLATFORMS.find((p) => p.value === platform)?.label || platform} games`}>
+                  <ScrollRow as="ul" label={`${PLATFORMS.find((p) => p.value === platform)?.label || platform} games`}>
                     {games.map((game) => (
                       <GamePoster key={game} game={game} platform={platform} />
                     ))}
-                  </ul>
+                  </ScrollRow>
                 </div>
               ))}
           </div>

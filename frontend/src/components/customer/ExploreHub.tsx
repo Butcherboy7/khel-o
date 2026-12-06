@@ -1,5 +1,6 @@
 'use client';
 
+import { ScrollRow } from '@/components/ui/ScrollRow';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -155,11 +156,11 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
           {yourCafes.length > 0 && (
             <div>
               <h2 className="mb-2 font-heading text-body-emphasis font-bold text-text-primary">Your cafés</h2>
-              <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              <ScrollRow>
                 {yourCafes.map((c) => (
-                  <CafeTile key={c.id} c={c} className="w-[44%] max-w-[200px] flex-none sm:w-[200px]" />
+                  <CafeTile key={c.id} c={c} className="w-[44%] max-w-[200px] flex-none snap-start sm:w-[200px]" />
                 ))}
-              </div>
+              </ScrollRow>
             </div>
           )}
         </section>

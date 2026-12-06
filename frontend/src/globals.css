@@ -444,16 +444,18 @@ body:has(.gta6) [aria-label='Cookie notice'] { display: none; }
 @keyframes khelo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes khelo-spark { 0% { opacity: 0; transform: translateY(8px); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 @keyframes khelo-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes khelo-pass-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes khelo-pass-print { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes khelo-stamp { 0% { opacity: 0; transform: rotate(-14deg) scale(2.3); } 45% { opacity: 1; transform: rotate(-8deg) scale(.93); } 65% { transform: rotate(-8deg) scale(1.04); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
 @keyframes khelo-scan { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 .khelo-welcome { animation: khelo-welcome-in 0.24s ease-out both; }
 .khelo-welcome-leaving { animation: khelo-welcome-out 0.24s cubic-bezier(0.4, 0, 1, 1) both; }
 .khelo-mark { animation: khelo-mark-in 0.6s var(--ease-out) both; overflow: visible; }
 .khelo-ring, .khelo-check { stroke-dasharray: 1; stroke-dashoffset: 1; animation: khelo-draw 0.52s var(--ease-out) forwards; }
 .khelo-check { animation-duration: 0.32s; animation-delay: 0.38s; }
-.khelo-spark { opacity: 0; animation: khelo-spark 0.6s var(--ease-out) 0.56s both; }
+.khelo-spark { opacity: 0; animation: khelo-spark 0.5s var(--ease-out) 0.3s both; }
+.khelo-stamp { animation: khelo-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.08s both; }
 .khelo-rise { animation: khelo-rise 0.5s var(--ease-out) both; }
-.khelo-pass-print { position: relative; animation: khelo-pass-print 0.7s var(--ease-out) both; }
+.khelo-pass-print { position: relative; animation: khelo-pass-print 0.3s var(--ease-out) both; }
 .khelo-pass-print::after {
   content: ''; position: absolute; left: 0; right: 0; height: 2px; pointer-events: none;
   background: var(--primary); box-shadow: 0 0 12px 2px rgb(208 70 60 / 0.45);
