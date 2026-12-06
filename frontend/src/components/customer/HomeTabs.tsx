@@ -19,18 +19,19 @@ import { COMMUNITY_MEMBERS_FLOOR, COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challe
 import { useAuthStore } from '@/store/authStore';
 import { useHomeBadges, type BadgeTab } from '@/lib/homeBadges';
 import { RedBadge } from '@/components/customer/RedBadge';
+import { PastChallenges } from '@/components/challenge/PastChallenges';
+import { HostChallengeCard } from '@/components/challenge/HostChallengeCard';
 import { PhoneCaptureCard } from '@/components/layout/PhoneNumberPrompt';
 
 export type HomeTab = 'cafes' | 'drops' | 'challenges' | 'community';
 
 const TABS: { key: HomeTab; label: string; badge?: BadgeTab }[] = [
   { key: 'cafes', label: 'Cafés' },
-  { key: 'drops', label: 'Drops', badge: 'drops' },
   { key: 'challenges', label: 'Challenges', badge: 'challenges' },
   { key: 'community', label: 'Community', badge: 'community' },
 ];
 
-/** Cafés | Drops | Challenges | Community, with the red numbers. The tab you
+/** Cafés | Challenges | Community, with the red numbers. The tab you
  *  are on never shows its own number: opening a tab clears it. */
 export function HomeTabRow({ tab, onTab, joinPill }: { tab: HomeTab; onTab: (t: HomeTab) => void; joinPill?: React.ReactNode }) {
   const { counts, markSeen } = useHomeBadges();
@@ -208,17 +209,15 @@ export function ChallengesPanel() {
     staleTime: 60_000,
     retry: false,
   });
+  const upcoming = data ? isUpcoming(data) : false;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {isLoading && <div className="h-28 animate-pulse rounded-2xl bg-border/50" aria-label="Loading challenges" />}
       {isError && <p className="rounded-2xl border border-border bg-card p-4 text-center text-body text-text-secondary">Could not load challenges.</p>}
-      {data && <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3"><ChallengeCard c={data} /></div>}
-      {data && !isUpcoming(data) && (
-        <p className="text-caption text-text-secondary">
-          The next tournament is not announced yet. <Link href="/community" className="font-bold text-primary">The community hears first.</Link>
-        </p>
-      )}
-      {data && !isUpcoming(data) && <NextTournamentBlock game="valorant" source="home-challenges" tone="light" />}
+      {data && upcoming && <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3"><ChallengeCard c={data} /></div>}
+      {data && !upcoming && <NextTournamentBlock game="valorant" source="home-challenges" tone="light" />}
+      <PastChallenges />
+      <HostChallengeCard />
     </div>
   );
 }

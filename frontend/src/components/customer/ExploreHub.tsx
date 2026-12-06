@@ -5,12 +5,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Flame, Gamepad2, MapPin, MessageCircle, Monitor, Swords, Trophy, Users } from 'lucide-react';
+import { ArrowRight, Gamepad2, MapPin, MessageCircle, Monitor, Swords, Trophy, Users } from 'lucide-react';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
 import { InstagramReels } from '@/components/customer/InstagramReels';
-import { dropArt } from '@/components/customer/HomeTabs';
-import { listDrops } from '@/lib/api/drops';
-import { dropDestination } from '@/lib/drops';
 import { getChallenge } from '@/lib/api/challenges';
 import { getThisWeek } from '@/lib/api/community';
 import { listBookings } from '@/lib/api/bookings';
@@ -20,6 +17,8 @@ import { GameResults } from '@/components/customer/GameResults';
 import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG, challengePoster, challengeStage, isUpcoming, stageLine, teamPrices } from '@/lib/challenge';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { useAuthStore } from '@/store/authStore';
+import { HostChallengeCard } from '@/components/challenge/HostChallengeCard';
+import { VALORANT_RESULT } from '@/challenges/valorant-5v5-xqz-result';
 import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
 import type { CafeListItem } from '@/types';
 
@@ -70,7 +69,6 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
     setRecent(readRecent());
   }, []);
 
-  const { data: drops } = useQuery({ queryKey: ['home-drops'], queryFn: listDrops, staleTime: 60_000, retry: false });
   const { data: challenge } = useQuery({ queryKey: ['challenges', FEATURED_CHALLENGE_SLUG], queryFn: () => getChallenge(FEATURED_CHALLENGE_SLUG), staleTime: 60_000, retry: false });
   const { data: week } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 60_000, retry: false });
   const { data: activities = [] } = useQuery({ queryKey: ['activities', 'all'], queryFn: () => listActivities(), staleTime: 300_000, retry: false });
@@ -82,12 +80,6 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
     retry: false,
   });
 
-  const liveDrop = useMemo(() => {
-    const live = (drops ?? []).filter((x) => x.state === 'open' || x.state === 'early');
-    return live.find((x) => /gta\s*6/i.test(x.game)) ?? live[0] ?? null;
-  }, [drops]);
-  // Several cafés with the same game: send people to the pick-your-café screen.
-  const liveTo = useMemo(() => (liveDrop ? dropDestination(drops ?? [], liveDrop.game) : null), [drops, liveDrop]);
 
   const yourCafes = useMemo(() => {
     const ids = Array.from(new Set((myBookings?.items ?? []).map((b) => b.cafeId)));
@@ -170,56 +162,26 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
         <section className="flex flex-col gap-3" aria-label="Happening now">
           <h2 className="font-heading text-h3 font-bold text-text-primary">Happening now</h2>
           <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0">
-            {drops === undefined && (
-              <div className="aspect-[4/5] w-[72%] max-w-[300px] flex-none lg:w-auto lg:max-w-none animate-pulse snap-start rounded-3xl bg-border/50 sm:w-[280px] lg:w-auto" aria-hidden />
-            )}
             <Link
               href={challengeUpcoming ? `/challenge/${FEATURED_CHALLENGE_SLUG}` : '/valorant'}
               onClick={() => trackAction('explore_happening_tap', { what: 'challenge' })}
               className="relative aspect-[4/5] w-[72%] max-w-[300px] flex-none lg:w-auto lg:max-w-none snap-start overflow-hidden rounded-3xl bg-[#0b0708] shadow-card sm:w-[280px] lg:w-auto"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={challenge ? challengePoster(challenge, true) : '/community/full-house.webp'} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={challengeUpcoming && challenge ? challengePoster(challenge, true) : VALORANT_RESULT.champions.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">
                 {challengeUpcoming ? <Swords className="h-3 w-3" aria-hidden /> : <Trophy className="h-3 w-3" aria-hidden />}
                 {challengeUpcoming ? (challengeStage(challenge) === 'live' ? 'Live now' : 'Next challenge') : 'Last challenge'}
               </span>
               <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
-                <p className="font-heading text-h3 font-bold leading-tight">{challenge?.title ?? 'Valorant 5v5 Challenge'}</p>
+                <p className="font-heading text-h3 font-bold leading-tight">{challengeUpcoming ? (challenge?.title ?? 'Valorant 5v5 Challenge') : `${VALORANT_RESULT.champions.label} won the Valorant 5v5`}</p>
                 <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (challenge && stageLine(challenge) ? stageLine(challenge) : teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ₹5,000 rewards` : 'Free to enter') : 'Team NHK took the crown · Code Esports 2nd'}</p>
                 <span className="mt-2.5 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">
                   {!challengeUpcoming ? 'See the champions' : challengeStage(challenge) === 'live' ? 'Follow the bracket' : challengeStage(challenge) === 'done' ? 'See the bracket' : 'Sign up'}
                 </span>
               </div>
             </Link>
-            {liveDrop && (
-              <Link
-                href={liveTo?.href ?? `/drops/${liveDrop.slug}`}
-                onClick={() => trackAction('explore_happening_tap', { what: 'drop' })}
-                className="relative aspect-[4/5] w-[72%] max-w-[300px] flex-none lg:w-auto lg:max-w-none snap-start overflow-hidden rounded-3xl bg-gradient-to-br from-[#5B1A2A] to-[#D0463C] shadow-card sm:w-[280px] lg:w-auto"
-              >
-                {dropArt(liveDrop) && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={dropArt(liveDrop) as string} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
-                  <Flame className="h-3 w-3" aria-hidden /> Live
-                </span>
-                <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
-                  <p className="font-heading text-h3 font-bold leading-tight">
-                    {(liveTo?.count ?? 1) > 1 ? `${liveDrop.game} at ${liveTo!.count} cafés` : `${liveDrop.game} at ${liveDrop.cafe.name}`}
-                  </p>
-                  <p className="mt-0.5 text-caption text-white/80">
-                    {liveDrop.seatsPerSlot ? `${liveDrop.seatsPerSlot} seats a night` : `${liveDrop.seatsLeft} of ${liveDrop.seatsTotal} seats left`}
-                  </p>
-                  <span className="btn-depth-soft [--edge:rgb(0_0_0/0.35)] mt-2.5 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">
-                    {(liveTo?.count ?? 1) > 1 ? 'Pick a café' : 'Reserve'}
-                  </span>
-                </div>
-              </Link>
-            )}
             <Link
               href="/community"
               onClick={() => trackAction('explore_happening_tap', { what: 'community' })}
@@ -241,6 +203,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
             </Link>
           </div>
           {challenge && !challengeUpcoming && <NextTournamentBlock game="valorant" source="explore-recap" tone="light" />}
+          {challenge && !challengeUpcoming && <HostChallengeCard />}
         </section>
       )}
 

@@ -24,9 +24,10 @@ import {
   Tag,
   X,
   ArrowRight,
+  MessageCircle,
 } from 'lucide-react';
 import { getCafe, cafePath, getCafeLive } from '@/lib/api/cafes';
-import { listCafeReviews, createReview, getReviewSettings, editReview } from '@/lib/api/reviews';
+import { listCafeReviews, createReview, getReviewSettings, editReview, reviewPageLink } from '@/lib/api/reviews';
 import { getAmenityDisplay } from '@/lib/amenities';
 import { listBookings } from '@/lib/api/bookings';
 import { getWaitlistStatus, joinWaitlist, leaveWaitlist, type UnlockedBadge } from '@/lib/api/waitlist';
@@ -74,6 +75,8 @@ import { calculateDistance, formatDistance, isCafeOpenNow, isOpen24h, hoursText,
 import { firstBookingOfferLive } from '@/lib/pricing';
 import { fireAnalyticsEvent, trackAction } from '@/lib/api/analyticsEvents';
 import { InfoTip } from '@/components/shared/InfoTip';
+import { DemandNote } from '@/components/customer/DemandNote';
+import { CafeSectionNav, type SectionLink } from '@/components/customer/CafeSectionNav';
 import { CUSTOMER_INFO } from '@/lib/customerGuideCopy';
 import type { CafeDetail } from '@/types';
 
@@ -386,6 +389,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
     (cafe.latitude != null && cafe.longitude != null
       ? `https://www.google.com/maps/search/?api=1&query=${cafe.latitude},${cafe.longitude}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([cafe.name, cafe.addressLine1, cafe.city].filter(Boolean).join(', '))}`);
+  const gta6NoteTierId = gamingTiers.find((t) => t.runsGta6)?.id;
   const area =
     (cafe.addressLine1 || '')
       .split(',')
@@ -425,6 +429,14 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
   const openLightbox = (images: string[], index: number) => setLightbox({ open: true, images, index });
   const closeLightbox = () => setLightbox((prev) => ({ ...prev, open: false }));
 
+  const sectionLinks: SectionLink[] = [
+    ...(gamingTiers.length > 0 || activityTiers.length > 0 ? [{ id: 'setups', label: 'Setups' }] : []),
+    ...(gamingTiers.length > 0 && Boolean(cafe.supportedGames && Object.values(cafe.supportedGames).some((g) => g.length > 0)) ? [{ id: 'games', label: 'Games' }] : []),
+    ...(photosList.length > 0 ? [{ id: 'photos', label: 'Photos' }] : []),
+    { id: 'location', label: 'Location' },
+    ...(!isLead ? [{ id: 'reviews', label: 'Reviews' }] : []),
+  ];
+
   return (
     // CustomerShell's <main> already reserves pb-24/md:pb-12 for the mobile
     // bottom nav. This page also has its own fixed "Book now" bar stacked
@@ -438,7 +450,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
     // on ordinary bookable cafés too, not just the lead-listing variant).
     <div className="grid grid-cols-1 gap-6 max-w-6xl mx-auto pb-40 md:pb-20 lg:grid-cols-2 lg:gap-x-10">
       {/* Hero Header Image with Gallery Arrows */}
-      <div ref={heroRef} className="relative h-48 sm:h-64 md:h-96 lg:col-span-2 lg:h-[26rem] w-full overflow-hidden rounded-3xl bg-secondary shadow-float group scroll-mt-4" style={photoBg(photoIndex)}>
+      <div ref={heroRef} className="relative h-40 sm:h-64 md:h-96 lg:col-span-2 lg:h-[26rem] w-full overflow-hidden rounded-3xl bg-secondary shadow-float group scroll-mt-4" style={photoBg(photoIndex)}>
         {photosList.length > 0 ? (
           <PhotoCarousel
             photos={(cafe.photos ?? []).map((p) => ({ url: p.url, color: p.color }))}
@@ -540,17 +552,22 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               <span>{distanceLabel} away</span>
             </>
           )}
+          <a
+            href={mapsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackAction('directions_click', { from: 'icon' }, cafe.id)}
+            aria-label={`Directions to ${cafe.name} in Google Maps`}
+            title="Directions in Google Maps"
+            className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card shadow-card transition-colors hover:bg-surface"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#1a73e8" d="M12 2C7.86 2 4.5 5.36 4.5 9.5c0 5.25 6.44 11.34 7 11.86.28.26.72.26 1 0 .56-.52 7-6.61 7-11.86C19.5 5.36 16.14 2 12 2z" />
+              <circle cx="12" cy="9.5" r="3.2" fill="#fff" />
+            </svg>
+          </a>
         </div>
 
-        <a
-          href={mapsHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackAction('directions_click', { from: 'button' }, cafe.id)}
-          className="btn-depth mt-1 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-secondary px-5 font-bold text-white sm:w-fit"
-        >
-          <MapPin className="h-5 w-5" aria-hidden /> Directions
-        </a>
 
         {amenityBadges.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption font-semibold text-text-secondary">
@@ -615,7 +632,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       )}
 
       {(gamingTiers.length > 0 || activityTiers.length > 0) && (
-      <section className="flex flex-col gap-2.5">
+      <section id="setups" className="flex flex-col gap-2.5 scroll-mt-16">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-heading text-h3 text-text-primary">
             {isLead ? 'What they’ve got' : gamingTiers.length > 0 ? 'Choose your setup' : 'Choose an activity'}
@@ -627,12 +644,6 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                 : 'Approx prices from our research. Tap one and we’ll ask the café if it’s free.'
               : 'Price per hour. Tap one to pick your time.'}
           </p>
-          {!isLead && gta6Cfg?.enabled && gamingTiers.some((t) => t.runsGta6) && (
-            <p className="mt-1.5 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-caption text-text-primary">
-              The PS5 may not be free right now because of GTA 6. Playing GTA 6? Tap the GTA 6 banner above and reserve it. Playing something else? Pick a
-              time and we will check with the café first.
-            </p>
-          )}
         </div>
 
         <>
@@ -691,6 +702,14 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                         {tier.name}
                         {((!isLead && tier.runsGta6) || (isLead && cafe.leadRigsConfirmedAt && cafe.leadGames?.gta6 === 'yes' && tier.runsGta6)) && (
                           <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold leading-4 text-white">Plays GTA 6</span>
+                        )}
+                        {!isLead && gta6Cfg?.enabled && tier.runsGta6 && (
+                          <DemandNote
+                            key={`${tier.id}-${tier.id === gta6NoteTierId ? 'a' : 'b'}`}
+                            autoOpen={tier.id === gta6NoteTierId}
+                            label="Why this PS5 may be busy"
+                            text="GTA 6 is in high demand, so this PS5 can be busy. Pick a time and we check with the café, or use the GTA 6 banner to reserve it."
+                          />
                         )}
                         {isLead && cafe.leadRigsConfirmedAt && (
                           <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold leading-4 text-[#0b7a57]">Confirmed by phone</span>
@@ -852,7 +871,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
 
       {/* Games */}
       {gamingTiers.length > 0 && Boolean(cafe.supportedGames && Object.values(cafe.supportedGames).some((g) => g.length > 0)) && (
-      <section className="flex flex-col gap-4">
+      <section id="games" className="flex flex-col gap-4 scroll-mt-16">
         <h2 className="font-heading text-h2 text-text-primary">Games available</h2>
         {cafe.supportedGames && Object.keys(cafe.supportedGames).length > 0 ? (
           <div className="flex flex-col gap-4">
@@ -907,7 +926,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
 
       {/* Photos */}
       {photosList.length > 0 && (
-        <section className="flex flex-col gap-4">
+        <section id="photos" className="flex flex-col gap-4 scroll-mt-16">
           <h2 className="font-heading text-h2 text-text-primary">Photos</h2>
           <div className="grid grid-cols-4 gap-2">
             {photosList.slice(0, 3).map((photo, idx) => (
@@ -940,7 +959,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       <SetupPhotosSection tiers={cafe.tiers ?? []} selectedTierId={photoTierId} onOpen={openLightbox} />
 
       {/* Opening Hours & Interactive Google Map Row */}
-      <section className={`grid grid-cols-1 gap-4 ${isLead && !hoursKnown ? '' : 'md:grid-cols-2'}`}>
+      <section id="location" className={`scroll-mt-16 grid grid-cols-1 gap-4 ${isLead && !hoursKnown ? '' : 'md:grid-cols-2'}`}>
         {!(isLead && !hoursKnown) && (
         <div className="p-5 rounded-3xl bg-card border border-border/80 flex flex-col gap-2">
           <div className="flex items-center gap-2 font-heading text-h3 text-text-primary">
@@ -964,7 +983,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           <GoogleLocationDisplay
             addressLine1={cafe.addressLine1}
             city={cafe.city}
-            googleMapsUrl={cafe.googleMapsUrl}
+            googleMapsUrl={mapsHref}
           />
         </div>
       </section>
@@ -974,7 +993,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           here (#reviews), same pattern as heroRef's scroll-mt-4 above. */}
       {/* A café that isn't bookable yet has had no sessions, so nothing to review. */}
       {!isLead && (
-      <section id="reviews" className="flex flex-col gap-4 scroll-mt-4 lg:col-span-2">
+      <section id="reviews" className="flex flex-col gap-4 scroll-mt-16 lg:col-span-2">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-heading text-h2 text-text-primary">Reviews</h2>
           {cafe.totalReviews > 0 && (
@@ -1192,8 +1211,25 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
             <p className="text-caption text-text-secondary">Be the first gamer to leave a review for this café after your session!</p>
           </div>
         )}
+
+        {/* Share the café's review page: one tap puts the link into a WhatsApp chat or group. */}
+        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+          <p className="font-heading text-body-emphasis font-bold text-text-primary">Been here? Get your friends&apos; feedback too</p>
+          <p className="text-caption text-text-secondary">Share this link and they can rate {cafe.name} in a few taps.</p>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(`How was ${cafe.name}? Rate it in a few taps: ${reviewPageLink(typeof window !== 'undefined' ? window.location.origin : 'https://khel-o.com', cafe.slug || cafe.id)}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackAction('review_share_tap', { from: 'cafe_page' }, cafe.id)}
+            className="btn-depth inline-flex min-h-[48px] items-center justify-center gap-2 self-start rounded-xl bg-[#25D366] px-5 font-bold text-[#06210F]"
+          >
+            <MessageCircle className="h-5 w-5" aria-hidden /> Share on WhatsApp
+          </a>
+        </div>
       </section>
       )}
+
+      <CafeSectionNav sections={sectionLinks} />
 
       {isLead && (
         <NotifyMeSheet

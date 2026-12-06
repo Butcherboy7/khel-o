@@ -25,7 +25,8 @@ import { CafeCard } from '@/components/customer/CafeCard';
 import { cafePath } from '@/lib/api/cafes';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
 import { KonamiEgg } from '@/components/customer/KonamiEgg';
-import { HomeTabRow, DropsPanel, DropSpotlight, ChallengesPanel, CommunityPanel, type HomeTab } from '@/components/customer/HomeTabs';
+import { LatestResultCard } from '@/components/valorant/LatestResultCard';
+import { HomeTabRow, ChallengesPanel, CommunityPanel, type HomeTab } from '@/components/customer/HomeTabs';
 import { getThisWeek } from '@/lib/api/community';
 import { MessageCircle } from 'lucide-react';
 import {
@@ -115,7 +116,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
   const [tab, setTabState] = useState<HomeTab>('cafes');
   useEffect(() => {
     const t = searchParams.get('tab');
-    if (t === 'drops' || t === 'challenges' || t === 'community') setTabState(t);
+    if (t === 'challenges' || t === 'community') setTabState(t);
   }, [searchParams]);
   const setTab = (t: HomeTab) => {
     setTabState(t);
@@ -717,12 +718,11 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           </a>
         }
       />
-      {tab === 'cafes' && <DropSpotlight />}
+      {tab === 'cafes' && <LatestResultCard />}
       {tab === 'cafes' && styleRow}
       {filterSheet}
 
       <div id="home-panel" role="tabpanel" aria-labelledby={`home-tab-${tab}`} className={tab === 'cafes' ? 'contents' : undefined}>
-      {tab === 'drops' && <DropsPanel />}
       {tab === 'challenges' && <ChallengesPanel />}
       {tab === 'community' && <CommunityPanel />}
       {tab === 'cafes' && (<>

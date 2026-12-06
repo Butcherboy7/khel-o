@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Images } from 'lucide-react';
 import { CustomerShell } from '@/components/layout/CustomerShell';
+import { HostChallengeCard } from '@/components/challenge/HostChallengeCard';
 import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
 import { VALORANT_RESULT as R } from '@/challenges/valorant-5v5-xqz-result';
 import { getBracket, type Bracket } from '@/lib/api/challenges';
@@ -109,6 +110,7 @@ export async function ChampionsPage({ canonicalPath }: { canonicalPath: string }
           </section>
 
           <NextTournamentBlock game="valorant" source="valorant-champions" tone="light" />
+          <HostChallengeCard />
 
           <p className="text-caption text-text-secondary">
             Hungry for more? <Link href={R.cafePath} className="font-bold text-primary hover:underline">Book a PC at XQZ</Link> or <Link href="/community" className="font-bold text-primary hover:underline">join the KHEL-O community</Link>.
