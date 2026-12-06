@@ -139,7 +139,20 @@ async def this_week(device_id: Optional[str] = Query(None, alias="deviceId"), db
         "isMember": is_member,
         "members": members,
         "contributors": [_first_name(n) for n in names],
+        "seen": user.community_seen if user is not None else None,
     }}
+
+
+class SeenIn(BaseModel):
+    seen: str = Field(max_length=120)
+
+
+@router.post("/seen")
+async def mark_seen(payload: SeenIn, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    """Remember, on the account, what the Community red dot has shown (so a second phone does not light it again)."""
+    user.community_seen = payload.seen
+    await db.commit()
+    return {"success": True, "data": {"seen": user.community_seen}}
 
 
 SETTINGS_DEFAULTS: dict = {

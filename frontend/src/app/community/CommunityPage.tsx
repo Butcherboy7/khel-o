@@ -18,7 +18,7 @@ import { listDrops } from '@/lib/api/drops';
 import { getBracket, getChallenge } from '@/lib/api/challenges';
 import { QuickSignIn } from '@/components/auth/QuickSignIn';
 import { useAuthStore } from '@/store/authStore';
-import { DEFAULT_SETTINGS, getThisWeek, leaveContact, removeVote, sendContribution, voteInPoll, type CommunityPost } from '@/lib/api/community';
+import { DEFAULT_SETTINGS, getThisWeek, leaveContact, markSeen, removeVote, sendContribution, voteInPoll, type CommunityPost } from '@/lib/api/community';
 import { TeamBracket } from '@/components/challenge/team/TeamBracket';
 import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, challengeStage, isUpcoming, openToAll, stageLine, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
 import {
@@ -148,7 +148,9 @@ export function CommunityPage() {
     } catch {
       /* private window */
     }
-  }, []);
+    if (isAuthenticated) markSeen(`${data?.post?.id ?? ''}|${LATEST_RESULT_ID}`).then(() => qc.invalidateQueries({ queryKey: ['community-week'] })).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, data?.post?.id]);
 
   const pick = useCallback((t: Tab) => {
     setTab(t);

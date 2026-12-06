@@ -31,6 +31,8 @@ class User(Base):
     google_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     full_name: Mapped[str] = mapped_column(String(255), nullable=False)
     phone_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # What the Community red dot has already shown this account ("<postId>|<resultId>"), so it follows them across devices.
+    community_seen: Mapped[str | None] = mapped_column(String(120), nullable=True)
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, values_callable=lambda x: [e.value for e in x]),
         nullable=False,

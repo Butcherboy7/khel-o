@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS: CommunitySettings = {
 };
 
 export interface ThisWeek {
+  seen?: string | null;
   poll: CommunityPoll | null;
   closedPolls: ClosedPoll[];
   post: CommunityPost | null;
@@ -81,6 +82,10 @@ export interface ThisWeek {
 
 export async function getThisWeek(): Promise<ThisWeek> {
   return call(() => apiClient.get('/api/v1/community/this-week', { params: { deviceId: getDeviceId() } }));
+}
+
+export async function markSeen(seen: string): Promise<{ seen: string }> {
+  return call(() => apiClient.post('/api/v1/community/seen', { seen }));
 }
 
 export async function markJoined(): Promise<{ isMember: boolean }> {

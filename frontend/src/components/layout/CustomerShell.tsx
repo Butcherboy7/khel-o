@@ -78,9 +78,11 @@ function useCommunityDot(): boolean {
       setSeenResult(null);
     }
   }, [pathname]);
-  const newPost = Boolean(data?.post && seen !== undefined && seen !== data.post.id);
+  // Logged in: the account remembers what was shown, so a second phone stays quiet.
+  const [serverPost, serverResult] = (data?.seen ?? '').split('|');
+  const newPost = Boolean(data?.post && seen !== undefined && seen !== data.post.id && serverPost !== data.post.id);
   // A new result (the Valorant champions) lights the dot until Community is opened.
-  const newResult = seenResult !== undefined && seenResult !== LATEST_RESULT_ID;
+  const newResult = seenResult !== undefined && seenResult !== LATEST_RESULT_ID && serverResult !== LATEST_RESULT_ID;
   return (newPost || newResult || unseen) && !pathname.startsWith('/community');
 }
 
