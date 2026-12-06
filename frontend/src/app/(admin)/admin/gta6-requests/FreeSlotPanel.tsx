@@ -24,12 +24,9 @@ const tomorrow = () => {
 
 function linkFor(o: Gta6Offer) {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://khel-o.com';
-  // Opens the normal checkout with the confirmed slot already chosen, so it is the page players already know.
-  const q = new URLSearchParams({
-    cafeId: o.cafe?.id ?? '', tierId: o.tier?.id ?? '', date: o.date, time: o.startTime, dayOffset: '0',
-    duration: String(o.hours), seats: String(o.seats), offer: o.token,
-  });
-  return `${origin}/bookings/new?${q.toString()}`;
+  // The short /s/ link has its own banner (café, game, day and time) and sends the player to the normal checkout
+  // with the confirmed slot already chosen.
+  return `${origin}/s/${o.token}`;
 }
 
 const statusText = (st: Gta6Offer['status']) =>
