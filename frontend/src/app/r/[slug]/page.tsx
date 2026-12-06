@@ -41,8 +41,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const d = await load(slug);
   if (!d) return { title: 'Reviews | KHEL-O', robots: { index: false } };
-  const title = d.kind === 'event' ? `${d.heading} reviews | KHEL-O` : `${d.name} reviews and ratings | KHEL-O`;
-  const description = d.count > 0
+  const title = d.kind === 'event' ? `How was the ${d.heading}? | KHEL-O` : `${d.name} reviews and ratings | KHEL-O`;
+  const description = d.kind === 'event'
+    ? 'Played in it or came to watch? Rate the tournament and XQZ in 20 seconds. Your review shows in the KHEL-O Community tab.'
+    : d.count > 0
     ? `${d.average ?? ''} out of 5 from ${d.count} gamer${d.count === 1 ? '' : 's'}. Read what players said and add your own review.`
     : `Played at ${d.name}? Leave a quick review and help the next gamer decide.`;
   return { title: { absolute: title }, description, alternates: { canonical: `/r/${slug}` }, openGraph: { title, description, url: `/r/${slug}` } };
