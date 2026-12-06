@@ -117,8 +117,16 @@ const nextConfig = {
     );
   },
   async redirects() {
+    // Old city names keep working: /cafes/bangalore -> /cafes/bengaluru (same table as src/lib/cityMatch.ts).
+    const CITY_ALIASES = {
+      bangalore: 'bengaluru', bombay: 'mumbai', gurgaon: 'gurugram', madras: 'chennai', calcutta: 'kolkata', poona: 'pune', mysore: 'mysuru',
+      mangalore: 'mangaluru', vizag: 'visakhapatnam', hubli: 'hubballi', belgaum: 'belagavi', trivandrum: 'thiruvananthapuram', cochin: 'kochi',
+      baroda: 'vadodara', allahabad: 'prayagraj', pondicherry: 'puducherry', trichy: 'tiruchirappalli',
+    };
+    const cityRedirects = Object.entries(CITY_ALIASES).map(([from, to]) => ({ source: `/cafes/${from}`, destination: `/cafes/${to}`, permanent: true }));
     // The page was called Rewards before it became Achievements.
     return [
+      ...cityRedirects,
       { source: '/rewards', destination: '/achievements', permanent: true },
       // The challenge link used to say 3v3; it is a 5v5 now. Old shared links keep working.
       { source: '/challenge/valorant-3v3-xqz/:path*', destination: '/challenge/valorant-5v5-xqz/:path*', permanent: true },
