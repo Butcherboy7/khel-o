@@ -10,6 +10,20 @@ from app.models.user import User
 router = APIRouter()
 
 
+@router.get("/money", status_code=status.HTTP_200_OK)
+async def get_money_overview(
+    range: str = Query("30d", pattern="^(7d|30d|90d|all|custom)$"),
+    start: date | None = None,
+    end: date | None = None,
+    granularity: str = Query("auto", pattern="^(auto|day|week|month)$"),
+    razorpayRate: float = Query(2.36, ge=0, le=10),
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.admin_money_overview import money_overview
+    return {"success": True, "data": await money_overview(db, range, start, end, granularity, razorpayRate)}
+
+
 @router.get("/executive", status_code=status.HTTP_200_OK)
 async def get_executive_dashboard(
     periodDays: int = Query(30, ge=1, le=365),

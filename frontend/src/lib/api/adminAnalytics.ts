@@ -388,3 +388,25 @@ export interface ConversionReport {
 export async function getConversion(days: number): Promise<ConversionReport> {
   return call(() => apiClient.get('/api/v1/admin/analytics/conversion', { params: { days } }));
 }
+
+export type MoneyRange = '7d' | '30d' | '90d' | 'all' | 'custom';
+
+export interface MoneyTotals {
+  bookings: number; customerPaid: number; bookingFees: number; priceDrops: number; razorpay: number; rewards: number;
+  cafeShare: number; pocket: number; waivedFees: number; pocketPerBooking: number; avgBooking: number; payingPlayers: number; repeatRate: number;
+}
+export interface MoneyBucket { bucket: string; label: string; bookings: number; customerPaid: number; pocket: number; newPlayers: number }
+export interface MoneyOverview {
+  range: { key: string; start: string; end: string; days: number; granularity: 'day' | 'week' | 'month'; firstDay: string };
+  razorpayRatePct: number;
+  totals: MoneyTotals;
+  previous: { bookings: number; customerPaid: number; pocket: number } | null;
+  series: MoneyBucket[];
+  topCafes: { cafe: string; city: string; bookings: number; customerPaid: number; pocket: number }[];
+  players: { total: number; newInRange: number; cancelledInRange: number };
+  cash: { cafeShareAllTime: number; paidToCafesAllTime: number; stillOwedToCafes: number; waitingOnRazorpay: number; pocketAllTime: number };
+}
+
+export async function getMoneyOverview(p: { range: MoneyRange; start?: string; end?: string; razorpayRate: number }): Promise<MoneyOverview> {
+  return call(() => apiClient.get('/api/v1/admin/analytics/money', { params: { range: p.range, start: p.start, end: p.end, razorpayRate: p.razorpayRate } }));
+}
