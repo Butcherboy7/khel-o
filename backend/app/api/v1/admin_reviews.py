@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -15,7 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_admin
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.database import get_db
-from app.models.booking import Booking, BookingStatus
+from app.core.demo import not_demo_booking
+from app.models.booking import REDEEMED_STATUSES, Booking, BookingStatus
 from app.models.cafe import Cafe
 from app.models.challenge import Challenge, ChallengePlayer
 from app.models.review import Review
@@ -94,6 +95,36 @@ async def review_insights(
             "isVisible": r.is_visible, "createdAt": r.created_at.isoformat(),
         } for r, name in rows],
     }}
+
+
+@router.get("/review-asks/all")
+async def review_asks_all(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """Everyone who has played at any café through KHEL-O (a paid booking whose day has passed), one row per person per café."""
+    today = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=5, minutes=30))).date()
+    rows = (await db.execute(
+        select(Booking.gamer_id, User.full_name, User.phone_number, Cafe.id, Cafe.name, Cafe.slug, func.max(Booking.session_date))
+        .join(User, User.id == Booking.gamer_id)
+        .join(Cafe, Cafe.id == Booking.cafe_id)
+        .where(not_demo_booking(), Booking.status.in_(REDEEMED_STATUSES), Booking.session_date < today)
+        .group_by(Booking.gamer_id, User.full_name, User.phone_number, Cafe.id, Cafe.name, Cafe.slug)
+    )).all()
+    reviewed = {(str(g), str(c)) for g, c in (await db.execute(select(Review.gamer_id, Review.cafe_id).where(Review.subject.is_(None)))).all()}
+    asked_rows = (await db.execute(select(ReviewAsk).where(ReviewAsk.subject.is_(None)))).scalars().all()
+    asked = {(str(a.cafe_id), a.phone): a.asked_at for a in asked_rows}
+    out = []
+    for uid, name, raw, cid, cname, cslug, last in rows:
+        phone = e164(raw)
+        first = (name or "").split()[0] if name else ""
+        when = asked.get((str(cid), phone)) if phone else None
+        status = "reviewed" if (str(uid), str(cid)) in reviewed else "asked" if when else "new"
+        out.append({
+            "userId": str(uid), "name": first or "there", "phone": phone, "status": status,
+            "askedAt": when.isoformat() if when else None, "lastVisit": last.isoformat() if hasattr(last, "isoformat") else None,
+            "cafeId": str(cid), "cafeName": cname, "cafeSlug": cslug or str(cid),
+        })
+    order = {"new": 0, "asked": 1, "reviewed": 2}
+    out.sort(key=lambda x: (order[x["status"]], x["lastVisit"] or "", x["name"].lower()), reverse=False)
+    return {"success": True, "data": {"items": out, "withoutPhone": sum(1 for x in out if not x["phone"])}}
 
 
 @router.get("/review-asks")

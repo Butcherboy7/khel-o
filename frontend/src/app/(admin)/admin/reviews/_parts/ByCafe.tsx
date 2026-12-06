@@ -8,6 +8,7 @@ import { listAdminCafes } from '@/lib/api/admin';
 import { reviewAsks, reviewInsights, markAsked, type AskRow, type Sentiment } from '@/lib/api/adminReviews';
 import { reviewPageLink } from '@/lib/api/reviews';
 import { cn } from '@/lib/cn';
+import { AskEveryone } from './AskEveryone';
 
 const EVENT = 'event:valorant-5v5-xqz';
 const TONE: Record<Sentiment, string> = { positive: 'bg-success/15 text-success', neutral: 'bg-border/60 text-text-secondary', negative: 'bg-error/15 text-error' };
@@ -55,6 +56,7 @@ export function ByCafe() {
   const d = insights.data;
   return (
     <div className="flex flex-col gap-5">
+      <AskEveryone />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="flex flex-1 flex-col gap-1 text-caption font-semibold text-text-secondary">
           Café or event

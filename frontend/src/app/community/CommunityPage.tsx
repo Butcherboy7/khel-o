@@ -3,6 +3,7 @@
 import { PlayGta6Cta } from '@/components/customer/PlayGta6Cta';
 import { InviteCard } from '@/components/customer/InviteCard';
 import Link from 'next/link';
+import { ChampionsIntro } from '@/components/valorant/ChampionsIntro';
 import { listSubjectReviews } from '@/lib/api/reviews';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -175,6 +176,7 @@ export function CommunityPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-36 md:pb-8">
+      <ChampionsIntro />
       {/* Top: the reason, the real number, one button. */}
       <section className="relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-3xl bg-secondary p-5 text-white md:min-h-[280px] md:p-8">
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
@@ -488,7 +490,7 @@ function ValorantReviewsCard() {
 function ValorantResultCard() {
   const R = VALORANT_RESULT;
   return (
-    <Link href="/community/recap/valorant-5v5-xqz" className={cn(card, 'overflow-hidden p-0 transition-colors hover:border-primary/50')} onClick={() => trackAction('community_result_tap', { result: R.slug })}>
+    <Link id="valorant-result-card" href="/community/recap/valorant-5v5-xqz" className={cn(card, 'overflow-hidden p-0 transition-all hover:border-primary/50')} onClick={() => trackAction('community_result_tap', { result: R.slug })}>
       <div className="grid h-40 grid-cols-[1.6fr_1fr] gap-0.5">
         <div className="relative overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element -- static photos from /public */}

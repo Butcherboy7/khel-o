@@ -29,3 +29,8 @@ export async function reviewAsks(t: Target): Promise<AskList> {
 export async function markAsked(t: Target & { userId?: string | null; phone: string }): Promise<void> {
   await call(() => apiClient.post('/api/v1/admin/review-asks', t));
 }
+
+export interface AskAllRow extends AskRow { cafeId: string; cafeName: string; cafeSlug: string }
+export async function reviewAsksAll(): Promise<{ items: AskAllRow[]; withoutPhone: number }> {
+  return call(() => apiClient.get('/api/v1/admin/review-asks/all'));
+}

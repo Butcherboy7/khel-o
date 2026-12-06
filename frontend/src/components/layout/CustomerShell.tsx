@@ -157,6 +157,7 @@ function CustomerHeader() {
                 key={item.href}
                 href={profileNav.href(item)}
                 data-challenge-dock={item.href === '/community' ? '' : undefined}
+                onClick={item.href === '/community' ? () => { try { sessionStorage.setItem('khelo.tab-click', '1'); } catch { /* ignore */ } } : undefined}
                 className={cn(
                   'relative rounded-full px-4 py-2 text-body font-medium transition duration-fast',
                   isActive
@@ -246,6 +247,7 @@ function CustomerBottomNav() {
             key={item.href}
             href={profileNav.href(item)}
             data-challenge-dock={item.href === '/community' ? '' : undefined}
+                onClick={item.href === '/community' ? () => { try { sessionStorage.setItem('khelo.tab-click', '1'); } catch { /* ignore */ } } : undefined}
             className={cn(
               // Equal 1fr column per tab; min-w-0 so a long label can never widen its column.
               'flex min-w-0 flex-col items-center gap-0.5 px-1 py-1.5 transition duration-fast',

@@ -5,6 +5,7 @@ import { HostChallengeCard } from '@/components/challenge/HostChallengeCard';
 import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
 import { VALORANT_RESULT as R } from '@/challenges/valorant-5v5-xqz-result';
 import { getBracket, type Bracket } from '@/lib/api/challenges';
+import { listSubjectReviews } from '@/lib/api/reviews';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 import { ChampionsReveal } from './ChampionsReveal';
 import { anton } from './fonts';
@@ -17,11 +18,19 @@ async function loadBracket(): Promise<Bracket | null> {
   }
 }
 
+async function loadReviews() {
+  try {
+    return (await listSubjectReviews(R.slug, { limit: 12 })).items;
+  } catch {
+    return [];
+  }
+}
+
 const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 
 /** The page every Valorant link lands on now the event is over: who won, the photos, and the next one. */
 export async function ChampionsPage({ canonicalPath }: { canonicalPath: string }) {
-  const bracket = await loadBracket();
+  const [bracket, reviews] = await Promise.all([loadBracket(), loadReviews()]);
   const site = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
   const standings = (bracket?.standings ?? []).filter((s) => !s.withdrawn);
   const rounds = (bracket?.rounds ?? []).filter((r) => r.matches.some((m) => !m.bye && m.a && m.b));
@@ -44,7 +53,7 @@ export async function ChampionsPage({ canonicalPath }: { canonicalPath: string }
     <CustomerShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <div className={anton.variable}>
-        <ChampionsReveal />
+        <ChampionsReveal showBack reviews={reviews.map((r) => ({ id: r.id, name: r.gamerName, rating: r.rating, comment: r.comment }))} />
 
         <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-14 pt-8">
           <section aria-labelledby="recap" className="flex flex-col gap-2">
@@ -107,6 +116,28 @@ export async function ChampionsPage({ canonicalPath }: { canonicalPath: string }
                 <figcaption className="text-caption text-text-secondary">Scan to open it on your phone</figcaption>
               </figure>
             </div>
+          </section>
+
+          <section aria-labelledby="said" className="flex flex-col gap-3">
+            <div className="flex items-end justify-between gap-3">
+              <h2 id="said" className="font-heading text-h2 font-bold text-text-primary">What gamers said</h2>
+              <Link href={`/r/${R.slug}`} className="btn-depth inline-flex min-h-[44px] items-center rounded-xl bg-primary px-4 font-bold text-white">Add yours</Link>
+            </div>
+            {reviews.length === 0 ? (
+              <p className="text-body text-text-secondary">Played in it or came to watch? Rate the tournament and XQZ. Your words show up right here.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {reviews.map((r) => (
+                  <li key={r.id} className="rounded-xl border border-border bg-card p-3 shadow-card">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-text-primary">{r.gamerName}</span>
+                      <span className="text-caption font-bold text-amber-500" role="img" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating)}<span className="text-border">{'★'.repeat(5 - r.rating)}</span></span>
+                    </div>
+                    {r.comment && <p className="mt-0.5 text-body text-text-primary">{r.comment}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <NextTournamentBlock game="valorant" source="valorant-champions" tone="light" />

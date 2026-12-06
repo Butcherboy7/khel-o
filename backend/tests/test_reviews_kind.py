@@ -100,3 +100,10 @@ async def test_event_reviews_are_kept_apart_from_the_cafe_and_asks_work(db_sessi
     assert (await async_client.post("/api/v1/admin/review-asks", headers=ah, json={"cafeId": str(cafe.id), "userId": str(other.id), "phone": "+919876500778"})).status_code == 200
     rows = (await async_client.get(f"/api/v1/admin/review-asks?cafeId={cafe.id}", headers=ah)).json()["data"]["items"]
     assert rows[0]["status"] == "asked"
+
+
+@pytest.mark.asyncio
+async def test_ask_everyone_list_works_with_no_bookings(db_session):
+    from app.api.v1.admin_reviews import review_asks_all
+    r = await review_asks_all(db=db_session, _admin=None)
+    assert r["data"]["items"] == []

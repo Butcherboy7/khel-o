@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw, SkipForward } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ChevronLeft, RotateCcw, SkipForward } from 'lucide-react';
+import { FloatingReviews, type FloatReview } from './FloatingReviews';
+import reveal from './reveal.module.css';
 import { VALORANT_RESULT as R } from '@/challenges/valorant-5v5-xqz-result';
 import { cn } from '@/lib/cn';
 import css from './champions.module.css';
@@ -62,7 +65,9 @@ function useConfetti(run: number, enabled: boolean) {
  * The reveal. The whole final page is in the server HTML (Google reads it, reduced motion sees it);
  * CSS animations stagger it in. Skip shows the end state straight away; Replay plays it again.
  */
-export function ChampionsReveal() {
+export function ChampionsReveal({ reviews = [], showBack = false }: { reviews?: FloatReview[]; showBack?: boolean }) {
+  const router = useRouter();
+  const [closing, setClosing] = useState(false);
   const [run, setRun] = useState(0);
   const [still, setStill] = useState(false);
   const [reduced, setReduced] = useState(true);
@@ -73,7 +78,7 @@ export function ChampionsReveal() {
   const letters = Array.from(R.champions.label.toUpperCase());
 
   return (
-    <header className={cn(css.stage, still && css.still)}>
+    <header className={cn(css.stage, still && css.still, closing && reveal.collapse)} style={closing ? { transformOrigin: '50% 100%' } : undefined}>
       <div className={css.grain} aria-hidden />
       <div key={run} className="relative mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-10 pt-16 lg:flex-row lg:items-center lg:gap-10 lg:py-12">
         <div className="flex min-w-0 flex-1 flex-col gap-4 lg:flex-[1.15]">
@@ -111,8 +116,24 @@ export function ChampionsReveal() {
           </div>
         </div>
       </div>
+      {!still && !reduced && <FloatingReviews key={run} reviews={reviews} />}
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
 
+      {showBack && (
+        <button
+          type="button"
+          onClick={() => {
+            // Collapse into the community, then go there; the card lights up when it lands.
+            try { sessionStorage.setItem('khelo.landed', '1'); } catch { /* ignore */ }
+            if (reduced) { router.push('/community'); return; }
+            setClosing(true);
+            window.setTimeout(() => router.push('/community'), 650);
+          }}
+          className="absolute left-3 top-3 inline-flex min-h-[44px] items-center gap-1 rounded-full bg-white/10 pl-2 pr-4 text-caption font-bold text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F2C94C]"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden /> Community
+        </button>
+      )}
       <div className="absolute right-3 top-3 flex gap-2">
         {!still && !reduced && (
           <button type="button" onClick={() => setStill(true)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/10 px-4 text-caption font-bold text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F2C94C]">
