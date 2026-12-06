@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart3, ExternalLink, Images, Inbox, LayoutTemplate, Newspaper, UserRound, Users, Vote } from 'lucide-react';
+import { BarChart3, ExternalLink, Images, Inbox, LayoutTemplate, Newspaper, Trophy, UserRound, Users, Vote } from 'lucide-react';
 import { getCommunityContributions, getCommunityOverview } from '@/lib/api/admin';
 import { cn } from '@/lib/cn';
 import { Overview } from './_parts/Overview';
@@ -12,6 +12,7 @@ import { Poll } from './_parts/Poll';
 import { PageSetup } from './_parts/PageSetup';
 import { People } from './_parts/People';
 import { Suggestions } from './_parts/Suggestions';
+import { NextTournament } from './_parts/NextTournament';
 
 const TABS = [
   { key: 'overview', label: 'Numbers', icon: BarChart3 },
@@ -21,6 +22,7 @@ const TABS = [
   { key: 'setup', label: 'Page setup', icon: LayoutTemplate },
   { key: 'people', label: 'People', icon: UserRound },
   { key: 'suggestions', label: 'Suggestions', icon: Inbox },
+  { key: 'next', label: 'Next tournament', icon: Trophy },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
@@ -59,7 +61,7 @@ export default function AdminCommunityPage() {
         </button>
       )}
 
-      {/* Phone: all seven as tiles, nothing hidden off-screen. Wider: one sticky row. */}
+      {/* Phone: all eight as tiles, nothing hidden off-screen. Wider: one sticky row. */}
       <nav role="tablist" aria-label="Community admin" className="grid grid-cols-4 gap-1 rounded-2xl border border-border bg-surface p-1 md:sticky md:top-0 md:z-20 md:flex md:bg-surface/95 md:backdrop-blur">
         {TABS.map((t) => {
           const Icon = t.icon;
@@ -92,6 +94,7 @@ export default function AdminCommunityPage() {
       {tab === 'setup' && <PageSetup />}
       {tab === 'people' && <People />}
       {tab === 'suggestions' && <Suggestions />}
+      {tab === 'next' && <NextTournament />}
     </div>
   );
 }

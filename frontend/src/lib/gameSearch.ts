@@ -108,7 +108,7 @@ export function matchGames<C extends GameCafe>(query: string, cafes: C[]): GameM
 
 /** Pages that exist for a game (not a café): the challenge and the GTA 6 drop. */
 export function gamePage(game: string, challengeSlug: string): { title: string; subtitle: string; href: string; group: string } | null {
-  if (game === 'Valorant') return { group: 'Happening', title: 'Valorant 5v5 Challenge', subtitle: 'Team of 5 · Sat 5 Dec · XQZ Hyderabad', href: `/challenge/${challengeSlug}` };
+  if (game === 'Valorant') return { group: 'Happening', title: 'Valorant 5v5 Champions', subtitle: 'Team NHK won · XQZ Hyderabad · 5 Dec', href: '/valorant' };
   if (game === 'GTA 6') return { group: 'Drops', title: 'GTA 6 Launch Drop', subtitle: 'Reserve your seat now · PS5 on a big screen', href: '/gta6' };
   return null;
 }

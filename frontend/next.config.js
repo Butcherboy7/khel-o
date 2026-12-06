@@ -123,6 +123,13 @@ const nextConfig = {
       // The challenge link used to say 3v3; it is a 5v5 now. Old shared links keep working.
       { source: '/challenge/valorant-3v3-xqz/:path*', destination: '/challenge/valorant-5v5-xqz/:path*', permanent: true },
       { source: '/challenge/valorant-3v3-xqz', destination: '/challenge/valorant-5v5-xqz', permanent: true },
+      // The Valorant 5v5 is over: its sign-up, invite and waiting pages all land on the Champions page.
+      // The bracket, the /win/ result links, rules, and each player's own pages keep working.
+      { source: '/challenge/valorant-5v5-xqz', destination: '/valorant', permanent: false },
+      { source: '/challenge/valorant-5v5-xqz/invite/:code', destination: '/valorant', permanent: false },
+      { source: '/challenge/valorant-5v5-xqz/next', destination: '/valorant', permanent: false },
+      { source: '/challenge/valorant-5v5-xqz/coming', destination: '/valorant', permanent: false },
+      { source: '/challenge/valorant-5v5-xqz/join', destination: '/valorant', permanent: false },
       // The Valorant brief links /challenges/<slug>; the pages live at /challenge/<slug>.
       // Paths with a dot are files in public/challenges/ (photos, video): never redirected.
       { source: '/challenges/:path([^.]*)', destination: '/challenge/:path', permanent: false },

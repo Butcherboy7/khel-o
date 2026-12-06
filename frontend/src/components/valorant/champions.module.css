@@ -1,0 +1,92 @@
+/* Champions page: street-poster stage. Only transform, opacity and clip-path move. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(208, 70, 60, 0.28), transparent 60%),
+    radial-gradient(circle at 20% 80%, rgba(242, 201, 76, 0.07), transparent 40%),
+    #18191e;
+  color: #f4f1ec;
+}
+.grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+.anim { animation-duration: var(--dur, 0.6s); animation-delay: var(--d, 0s); animation-fill-mode: both; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+.spray { --dur: 0.55s; animation-name: spray; }
+.slam { --dur: 0.42s; animation-name: slam; display: inline-block; }
+.dropIn { --dur: 0.6s; animation-name: dropIn; }
+.riseIn { --dur: 0.7s; animation-name: riseIn; }
+.fadeUp { --dur: 0.6s; animation-name: fadeUp; }
+.shake { animation: shake 0.28s linear 1.05s 1 both; }
+
+.title {
+  font-family: var(--font-anton), Impact, 'Arial Narrow', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+}
+.champ { color: #d0463c; text-shadow: 3px 3px 0 #f2c94c; }
+.team { color: #fff; text-shadow: 4px 4px 0 rgba(208, 70, 60, 0.85); }
+
+.card {
+  position: relative;
+  background: #f4f1ec;
+  padding: 8px 8px 30px;
+  border-radius: 4px;
+  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.7);
+  transform: rotate(var(--tilt, 0deg));
+}
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 64px;
+  height: 22px;
+  background: rgba(242, 201, 76, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.card::before { left: 14px; transform: rotate(-8deg); }
+.card::after { right: 14px; transform: rotate(7deg); }
+.cap {
+  position: absolute;
+  inset: auto 0 6px 0;
+  text-align: center;
+  font: 700 11px/1 var(--font-jetbrains-mono), monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #18191e;
+}
+
+@keyframes spray { from { clip-path: inset(0 100% 0 0); opacity: 0.2; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+@keyframes slam {
+  0% { opacity: 0; transform: scale(1.7) translateY(-10px); }
+  65% { opacity: 1; transform: scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-28px) rotate(calc(var(--tilt, 0deg) - 5deg)); }
+  to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)); }
+}
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(34px) rotate(var(--tilt, 0deg)); }
+  to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)); }
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+}
+
+/* Skip, or reduced motion: the final frame, no movement. */
+.still .anim, .still .shake { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .anim, .shake { animation: none !important; }
+}

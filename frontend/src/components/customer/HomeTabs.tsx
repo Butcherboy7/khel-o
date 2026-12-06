@@ -12,6 +12,7 @@ import { dropDestination, gameKey } from '@/lib/drops';
 import { getChallenge, type Challenge } from '@/lib/api/challenges';
 import { recordJoin } from '@/lib/communityJoin';
 import { getThisWeek } from '@/lib/api/community';
+import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengeDay, challengeStage, isUpcoming, openToAll, challengePoster, stageLine, teamPrices, teamSpots } from '@/lib/challenge';
 import { useAuthStore } from '@/store/authStore';
@@ -159,7 +160,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
   const upcoming = isUpcoming(c);
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
-      <Link href={`/challenge/${c.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-[#0b0708]">
+      <Link href={upcoming ? `/challenge/${c.slug}` : c.slug === 'valorant-5v5-xqz' ? '/valorant' : `/challenge/${c.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-[#0b0708]">
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
         <img src={challengePoster(c)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
@@ -187,8 +188,8 @@ function ChallengeCard({ c }: { c: Challenge }) {
             {teamPrices(c) ? `Sign up your team · ₹${Math.round(teamPrices(c)!.team / 5)} per person` : 'Sign up to play'} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         ) : (
-          <Link href={`/challenge/${c.slug}`} className="btn-depth inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-primary px-5 text-caption font-bold text-white">
-            See the photos and results <ArrowRight className="h-4 w-4" aria-hidden />
+          <Link href={c.slug === 'valorant-5v5-xqz' ? '/valorant' : `/challenge/${c.slug}`} className="btn-depth inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-primary px-5 text-caption font-bold text-white">
+            {c.slug === 'valorant-5v5-xqz' ? 'See the champions' : 'See the photos and results'} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         )}
         <Link href="/community" className="inline-flex min-h-[44px] items-center rounded-full border border-border px-4 text-caption font-bold text-text-primary">
@@ -213,9 +214,10 @@ export function ChallengesPanel() {
       {data && <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3"><ChallengeCard c={data} /></div>}
       {data && !isUpcoming(data) && (
         <p className="text-caption text-text-secondary">
-          #02 is not announced yet. <Link href="/community" className="font-bold text-primary">The community hears first.</Link>
+          The next tournament is not announced yet. <Link href="/community" className="font-bold text-primary">The community hears first.</Link>
         </p>
       )}
+      {data && !isUpcoming(data) && <NextTournamentBlock game="valorant" source="home-challenges" tone="light" />}
     </div>
   );
 }

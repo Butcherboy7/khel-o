@@ -19,6 +19,7 @@ import { GameResults } from '@/components/customer/GameResults';
 import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG, challengePoster, challengeStage, isUpcoming, stageLine, teamPrices } from '@/lib/challenge';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { useAuthStore } from '@/store/authStore';
+import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
 import type { CafeListItem } from '@/types';
 
 const RECENT_KEY = 'khelo.explore.recent';
@@ -26,7 +27,7 @@ const RECENT_KEY = 'khelo.explore.recent';
 /** What people usually look for. Each chip goes straight there. */
 const POPULAR: { label: string; href: string }[] = [
   { label: 'GTA 6', href: '/gta6' },
-  { label: 'Valorant', href: `/challenge/${FEATURED_CHALLENGE_SLUG}` },
+  { label: 'Valorant', href: '/valorant' },
   { label: 'PS5', href: '/?activity=console' },
   { label: 'Snooker', href: '/?activity=snooker' },
 ];
@@ -172,7 +173,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
               <div className="aspect-[4/5] w-[72%] max-w-[300px] flex-none lg:w-auto lg:max-w-none animate-pulse snap-start rounded-3xl bg-border/50 sm:w-[280px] lg:w-auto" aria-hidden />
             )}
             <Link
-              href={`/challenge/${FEATURED_CHALLENGE_SLUG}`}
+              href={challengeUpcoming ? `/challenge/${FEATURED_CHALLENGE_SLUG}` : '/valorant'}
               onClick={() => trackAction('explore_happening_tap', { what: 'challenge' })}
               className="relative aspect-[4/5] w-[72%] max-w-[300px] flex-none lg:w-auto lg:max-w-none snap-start overflow-hidden rounded-3xl bg-[#0b0708] shadow-card sm:w-[280px] lg:w-auto"
             >
@@ -185,9 +186,9 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
               </span>
               <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
                 <p className="font-heading text-h3 font-bold leading-tight">{challenge?.title ?? 'Valorant 5v5 Challenge'}</p>
-                <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (challenge && stageLine(challenge) ? stageLine(challenge) : teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ₹5,000 rewards` : 'Free to enter') : 'See the photos and who won'}</p>
+                <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (challenge && stageLine(challenge) ? stageLine(challenge) : teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ₹5,000 rewards` : 'Free to enter') : 'Team NHK took the crown · Code Esports 2nd'}</p>
                 <span className="mt-2.5 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">
-                  {!challengeUpcoming ? 'See recap' : challengeStage(challenge) === 'live' ? 'Follow the bracket' : challengeStage(challenge) === 'done' ? 'See the bracket' : 'Sign up'}
+                  {!challengeUpcoming ? 'See the champions' : challengeStage(challenge) === 'live' ? 'Follow the bracket' : challengeStage(challenge) === 'done' ? 'See the bracket' : 'Sign up'}
                 </span>
               </div>
             </Link>
@@ -238,6 +239,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
               </div>
             </Link>
           </div>
+          {challenge && !challengeUpcoming && <NextTournamentBlock game="valorant" source="explore-recap" tone="light" />}
         </section>
       )}
 

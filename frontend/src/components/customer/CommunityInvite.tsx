@@ -85,19 +85,19 @@ export function CommunityButton({ where, className }: { where: string; className
 export function LastChallengeLink({ where }: { where: string }) {
   return (
     <Link
-      href="/challenge/tekken-01"
+      href="/valorant"
       onClick={() => trackAction('community_page_tap', { where })}
       className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-text-primary transition-colors hover:border-primary/50"
     >
       <span className="flex flex-shrink-0 -space-x-3" aria-hidden>
-        {['full-house', 'couch', 'prize'].map((n) => (
+        {['/challenges/valorant-5v5-xqz/champions.jpg', '/challenges/valorant-5v5-xqz/runners-up.jpg', '/community/prize.webp'].map((src) => (
           // eslint-disable-next-line @next/next/no-img-element -- small static photos from /public
-          <img key={n} src={`/community/${n}.webp`} alt="" loading="lazy" className="h-11 w-11 rounded-full border-2 border-card object-cover" />
+          <img key={src} src={src} alt="" loading="lazy" className="h-11 w-11 rounded-full border-2 border-card object-cover" />
         ))}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-heading text-body-emphasis font-bold">See the last challenge</span>
-        <span className="block text-caption text-text-secondary">Tekken #01 at AdamsDen. The photos and who won.</span>
+        <span className="block font-heading text-body-emphasis font-bold">See the last tournament</span>
+        <span className="block text-caption text-text-secondary">Valorant 5v5 at XQZ. Team NHK took the crown.</span>
       </span>
       <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
     </Link>
