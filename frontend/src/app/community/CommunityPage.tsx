@@ -3,6 +3,7 @@
 import { PlayGta6Cta } from '@/components/customer/PlayGta6Cta';
 import { InviteCard } from '@/components/customer/InviteCard';
 import Link from 'next/link';
+import { listSubjectReviews } from '@/lib/api/reviews';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check, Copy, Flame, Lock, Trophy, Users, X } from 'lucide-react';
@@ -261,6 +262,7 @@ export function CommunityPage() {
           {st.showRecap ? (
             <>
               <ValorantResultCard />
+              <ValorantReviewsCard />
               <RecapCard recap={recap ?? null} />
             </>
           ) : !data?.post ? <QuietCard /> : null}
@@ -449,6 +451,40 @@ function ThisWeekStrip({ liveDrop, members, poll }: { liveDrop: { slug: string; 
 }
 
 /** The newest result: Valorant 5v5 at XQZ. The Tekken card below it is the one before. */
+function ValorantReviewsCard() {
+  const { data } = useQuery({ queryKey: ['subject-reviews', VALORANT_RESULT.slug], queryFn: () => listSubjectReviews(VALORANT_RESULT.slug, { limit: 4 }), staleTime: 60_000, retry: false });
+  const items = (data?.items ?? []).filter((r) => r.comment).slice(0, 3);
+  return (
+    <div className={cn(card, 'flex flex-col gap-3')}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className={label}>What gamers said</p>
+          <h3 className="font-heading text-h3 font-bold text-text-primary">Valorant 5v5 at XQZ</h3>
+          {data && data.count > 0 && data.average != null && (
+            <p className="text-caption text-text-secondary">{data.average.toFixed(1)} out of 5 from {data.count} gamer{data.count === 1 ? '' : 's'}</p>
+          )}
+        </div>
+        <Link href={`/r/${VALORANT_RESULT.slug}`} className="btn-depth flex-none rounded-xl bg-primary px-4 py-2.5 text-caption font-bold text-white" onClick={() => trackAction('community_review_tap', { from: 'week' })}>Add yours</Link>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-body text-text-secondary">Played in it or came to watch? Tell us how the tournament and XQZ were. Your words show up right here.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {items.map((r) => (
+            <li key={r.id} className="rounded-xl bg-surface p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-body-emphasis font-bold text-text-primary">{r.gamerName}</span>
+                <span className="text-caption font-bold text-amber-500" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating)}<span className="text-border">{'★'.repeat(5 - r.rating)}</span></span>
+              </div>
+              <p className="mt-0.5 text-body text-text-primary">{r.comment}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ValorantResultCard() {
   const R = VALORANT_RESULT;
   return (

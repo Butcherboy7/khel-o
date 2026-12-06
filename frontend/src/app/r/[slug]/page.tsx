@@ -81,7 +81,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
           )}
         </header>
 
-        <ReviewComposer cafeId={d.kind === 'cafe' ? d.id : undefined} subject={d.subject} label={d.kind === 'event' ? 'the tournament' : d.name} />
+        <ReviewComposer cafeId={d.kind === 'cafe' ? d.id : undefined} subject={d.subject} label={d.kind === 'event' ? 'the tournament and XQZ' : d.name} />
 
         {d.reviews.length > 0 && (
           <section aria-label="What gamers said" className="flex flex-col gap-3">
