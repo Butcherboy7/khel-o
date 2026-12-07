@@ -299,6 +299,27 @@ class NotificationService:
         except Exception as e:
             logger.error("send_session_reminder_error", error=str(e), booking_id=str(booking_id))
 
+    async def send_session_started(self, db: AsyncSession, booking_id: UUID):
+        """The customer has been checked in: their session is on. Warm, short, and a way back to Khelo."""
+        try:
+            row = (await db.execute(select(Booking, User, Cafe).join(User, Booking.gamer_id == User.id)
+                                    .join(Cafe, Booking.cafe_id == Cafe.id).where(Booking.id == booking_id))).first()
+            if not row:
+                return
+            booking, gamer, cafe = row[0], row[1], row[2]
+            first_name = html.escape((gamer.full_name or "there").split()[0])
+            end_label = format_session_time(booking.end_time)
+            subject = f"Your session at {cafe.name} has started 🎮 [{booking.booking_reference}]"
+            html_body = _email_wrapper(f"""
+                <h2 style="margin-top: 0; color: {_BRAND_TEXT_PRIMARY};">Game on, {first_name}!</h2>
+                <p>You are checked in at <strong>{html.escape(cafe.name)}</strong>. Your session runs until <strong>{end_label}</strong>. Have a great time.</p>
+                <div style="text-align: center; margin: 24px 0;">{_email_button(f"{settings.FRONTEND_URL}/cafe/{cafe.id}", "Book your next game")}</div>
+                <p style="color: {_BRAND_TEXT_SECONDARY}; font-size: 14px;">Need more time? Ask at the counter.</p>
+            """)
+            await self._send_resend_email(gamer.email, subject, html_body, booking.booking_reference)
+        except Exception as e:
+            logger.error("send_session_started_error", error=str(e), booking_id=str(booking_id))
+
     async def send_refund_confirmation(self, db: AsyncSession, booking_id: UUID):
         try:
             stmt = select(Booking, User).join(User, Booking.gamer_id == User.id).where(Booking.id == booking_id)
@@ -316,6 +337,23 @@ class NotificationService:
             await self._send_resend_email(gamer.email, subject, html_body, booking.booking_reference)
         except Exception as e:
             logger.error("send_refund_confirmation_error", error=str(e), booking_id=str(booking_id))
+
+    async def send_owner_pay_link_paid(self, to_email: str, cafe_name: str, customer: str, phone: Optional[str],
+                                       when: str, amount: str, reference: str) -> bool:
+        """The café owner is told a customer paid through the café's own pay link."""
+        try:
+            call = f"<p><strong>Phone:</strong> {html.escape(phone)}</p>" if phone else ""
+            subject = f"{customer} paid {amount} for {when} [{reference}]"
+            html_body = _email_wrapper(f"""
+                <h2 style="margin-top: 0; color: {_BRAND_TEXT_PRIMARY};">Your pay link was paid</h2>
+                <p><strong>{html.escape(customer)}</strong> paid <strong>{html.escape(amount)}</strong> for <strong>{html.escape(when)}</strong> at {html.escape(cafe_name)}.</p>
+                {call}
+                <p style="color: {_BRAND_TEXT_SECONDARY};">Their slot is confirmed and the machine is kept for them. You can see them in the Later tab of your Counter.</p>
+            """)
+            return await self._send_resend_email(to_email, subject, html_body, reference)
+        except Exception as e:
+            logger.error("send_owner_pay_link_paid_error", error=str(e), booking_ref=reference)
+            return False
 
     async def send_cafe_suspended(self, db: AsyncSession, cafe_id: UUID, reason: str) -> bool:
         try:

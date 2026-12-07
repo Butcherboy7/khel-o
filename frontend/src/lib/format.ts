@@ -127,7 +127,8 @@ export function getOwnerPayoutAmount(booking: {
   convenienceFee?: number | null;
   kheloDiscount?: number | null;
 }): number {
-  return booking.totalAmount - (booking.gatewayFee || 0) - (booking.convenienceFee || 0) + (booking.kheloDiscount || 0);
+  // Round to paise: adding and subtracting decimals gave 500.00000000000006 on the owner's Bookings cards.
+  return Math.round((booking.totalAmount - (booking.gatewayFee || 0) - (booking.convenienceFee || 0) + (booking.kheloDiscount || 0)) * 100) / 100;
 }
 
 /** What a customer pays for a café price: KHEL-O takes ₹1 off a round price

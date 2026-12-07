@@ -77,6 +77,8 @@ export interface BookingCreateRequest {
   promoCode?: string;
   notes?: string;
   game?: string;
+  /** The café's own reservation behind a Counter pay link: this booking replaces it. */
+  counterHold?: string;
 }
 
 export interface BookingListParams {

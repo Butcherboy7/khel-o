@@ -295,6 +295,20 @@ class OwnerService:
         if updated:
             updated = await self.auto_transition_booking(updated)
 
+        # Tell the customer their session has started (bell + email). Best-effort: never blocks a check-in.
+        try:
+            from app.models.notification import Notification
+            from app.services.notification_service import NotificationService, format_session_time
+            import uuid as _uuid2
+            self.booking_repo.db.add(Notification(
+                id=_uuid2.uuid4(), user_id=booking.gamer_id, title="Your session has started",
+                message=f"You are checked in. Your session runs until {format_session_time(booking.end_time)}. Have a great game!",
+                notification_type="system", is_read=False, link=f"/bookings/{booking.id}"))
+            await self.booking_repo.db.commit()
+            await NotificationService().send_session_started(self.booking_repo.db, booking.id)
+        except Exception:
+            pass
+
         # Notify the owner when a staff member (not the owner themself) performs the check-in
         if current_user.role == UserRole.STAFF:
             try:

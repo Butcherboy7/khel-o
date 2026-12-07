@@ -27,6 +27,7 @@ import {
   Ticket,
   Search,
   type LucideIcon,
+  Banknote,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
@@ -71,6 +72,12 @@ const ownerNavSections: NavSection[] = [
         href: '/owner/dashboard',
         icon: LayoutDashboard,
         hint: "Today's takings and arrivals",
+      },
+      {
+        label: 'Counter',
+        href: '/owner/counter',
+        icon: Banknote,
+        hint: 'Start, end and collect for walk-ins',
       },
       {
         label: 'Scan & check in',
@@ -145,6 +152,7 @@ function useOwnerSections(isStaff: boolean): NavSection[] {
 // Staff sees a dedicated operational view
 const staffNavItems: NavItem[] = [
   { label: 'Dashboard', href: '/owner/dashboard', icon: LayoutDashboard, hint: "Today's arrivals" },
+  { label: 'Counter', href: '/owner/counter', icon: Banknote, hint: 'Start, end and collect for walk-ins' },
   { label: 'Scan & check in', href: '/owner/scanner', icon: QrCode, hint: "Scan a customer's booking pass" },
   { label: 'Bookings', href: '/owner/bookings', icon: CalendarDays, hint: 'Every booking, past and upcoming' },
   { label: 'Free slots', href: '/owner/availability', icon: CalendarClock, hint: "What's free right now" },
@@ -516,7 +524,7 @@ function OwnerBottomNav({
     { label: 'Dashboard', href: '/owner/dashboard', icon: LayoutDashboard },
     { label: 'Bookings', href: '/owner/bookings', icon: CalendarDays },
     { label: 'Scan', href: '/owner/scanner', icon: QrCode },
-    { label: 'Free slots', href: '/owner/availability', icon: CalendarClock },
+    { label: 'Counter', href: '/owner/counter', icon: Banknote },
     // Not a grid: Dashboard already wears one, two doors in the same bar.
     { label: 'More', href: '#menu', icon: Menu, isMenu: true },
   ];

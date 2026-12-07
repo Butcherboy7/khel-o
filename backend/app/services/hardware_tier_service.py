@@ -329,7 +329,18 @@ class HardwareTierService:
                     platform_or_model_changed = (
                         effective_platform != tier.platform or effective_model != tier.model
                     )
-                    update_data.name = suggested_name if platform_or_model_changed else (tier.name or suggested_name)
+                    # A name the owner chose (or renamed on the Counter, "PS5 Sofa") is theirs: switching the variant or
+                    # its price must never put the default back. A different platform, or a name that is still the automatic one, follows the model.
+                    try:
+                        old_auto = derive_tier_display(tier.platform, tier.model, bool(getattr(tier, "is_custom_model", False)))[1]                             if (tier.platform is not None and tier.model is not None) else None
+                    except ValueError:
+                        old_auto = None
+                    name_is_custom = bool(tier.name) and tier.name != old_auto and tier.name != "Gaming Station"
+                    platform_changed = effective_platform != tier.platform
+                    if platform_changed or (platform_or_model_changed and not name_is_custom):
+                        update_data.name = suggested_name
+                    else:
+                        update_data.name = tier.name or suggested_name
 
         update_dict = update_data.model_dump(exclude_unset=True)
 

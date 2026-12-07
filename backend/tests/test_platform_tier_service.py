@@ -1,5 +1,5 @@
 import pytest
-from uuid import uuid4
+from uuid import uuid4, UUID
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.models.user import User, UserRole
@@ -647,3 +647,43 @@ async def test_update_tier_single_field_model_only_does_not_rename_unmigrated_ti
             assert tier["model"] == "PS5"
             assert tier["specs"] == {"gpu": "NVIDIA RTX 3060"}
             assert tier["name"] == "Legacy Tier"
+
+
+@pytest.mark.asyncio
+async def test_changing_variant_and_price_keeps_a_name_renamed_on_the_counter():
+    """Counter rename ("PS5 Sofa"), then Setups & prices picks another variant and saves a new price WITHOUT a name:
+    the custom name must survive. A tier still on its automatic name keeps following the model."""
+    async with AsyncSessionLocal() as db:
+        owner = User(id=uuid4(), email=f"keepname_{uuid4().hex[:6]}@test.com", password_hash=get_password_hash("UnitTestPw123"),
+                     full_name="Keep Name Owner", role=UserRole.CAFE_OWNER, is_active=True)
+        db.add(owner)
+        await db.flush()
+        db.add(UserRoleMapping(id=uuid4(), user_id=owner.id, role=UserRole.CAFE_OWNER))
+        cafe = Cafe(id=uuid4(), owner_id=owner.id, name="Keep Name Cafe", address_line1="1 St", city="Bengaluru", state="Karnataka",
+                    pincode="560001", phone_number="+919000000011", verification_status=VerificationStatus.VERIFIED, is_active=True)
+        db.add(cafe)
+        await db.commit()
+        headers = {"Authorization": f"Bearer {create_access_token(subject=str(owner.id), role=owner.role.value)}"}
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
+            made = await client.post(f"/api/v1/cafes/{cafe.id}/tiers", headers=headers, json={
+                "specs": {}, "totalSeats": 4, "appBookableSeats": 2, "pricePerHour": 150, "platform": "playstation", "model": "PS5"})
+            tier = made.json()["data"]["hardwareTier"]
+            auto_name = tier["name"]
+            tid = tier["id"]
+            # still automatic: choosing another variant renames it with the model, as before
+            auto = await client.patch(f"/api/v1/cafes/{cafe.id}/tiers/{tid}", headers=headers,
+                                      json={"platform": "playstation", "model": "PS5 Pro", "pricePerHour": 160})
+            assert auto.json()["data"]["hardwareTier"]["name"] != "PS5 Sofa"
+            # the owner renames it on the Counter
+            from sqlalchemy import select
+            from app.models.hardware_tier import HardwareTier
+            row = (await db.execute(select(HardwareTier).where(HardwareTier.id == UUID(tid)))).scalars().first()
+            row.name = "PS5 Sofa"
+            await db.commit()
+            # Setups & prices: different variant, new price, no name in the request
+            res = await client.patch(f"/api/v1/cafes/{cafe.id}/tiers/{tid}", headers=headers,
+                                     json={"platform": "playstation", "model": "PS5", "pricePerHour": 150})
+            assert res.status_code == 200, res.text
+            out = res.json()["data"]["hardwareTier"]
+            assert out["name"] == "PS5 Sofa" and float(out["pricePerHour"]) == 150
+            assert auto_name  # sanity: there was an automatic name before the rename

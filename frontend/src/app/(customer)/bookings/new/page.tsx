@@ -1,6 +1,7 @@
 'use client';
 
 import { WhatsAppHelp } from '@/components/support/WhatsAppHelp';
+import { PayLinkPhone } from '@/components/booking/PayLinkPhone';
 import { InfoTip } from '@/components/shared/InfoTip';
 import { CUSTOMER_INFO } from '@/lib/customerGuideCopy';
 
@@ -277,6 +278,9 @@ function BookingWizardContent() {
     if (appliedCode) params.set('promoCode', appliedCode);
     const keepOffer = new URLSearchParams(window.location.search).get('offer');
     if (keepOffer) params.set('offer', keepOffer);
+    // The café's pay link: keep its reservation id through sign-in and every change the customer makes.
+    const keepHold = new URLSearchParams(window.location.search).get('hold');
+    if (keepHold) params.set('hold', keepHold);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }, [cafeId, selectedDate, selectedTime, selectedDateOffset, durationHours, seatsCount, coopChosen, activeTier?.id, selectedTierId, appliedCode, pathname, router]);
 
@@ -834,6 +838,12 @@ function BookingWizardContent() {
       return;
     }
 
+    // A pay link needs a number on file (Google sign-in gives none): the PayLinkPhone card above asks for it.
+    if (searchParams.get('hold') && !user?.phoneNumber) {
+      setError('Add your phone number above first, so the café can reach you about this slot.');
+      return;
+    }
+
     // Launch period: a console that runs GTA 6 is requested, not paid, until the café says yes. This holds for
     // any game on it (GTA 6 at the GTA 6 price, anything else at the normal price): the café may be full of GTA 6.
     if (gta6Cfg?.enabled && activeTier.runsGta6 && !offerActive) {
@@ -864,6 +874,7 @@ function BookingWizardContent() {
         promotionId: quote?.appliedOffer?.id,
         promoCode: appliedCode ?? undefined,
         game: selectedGame || undefined,
+        counterHold: searchParams.get('hold') || undefined,
       });
 
       const booking = bookingRes.booking;
@@ -1111,6 +1122,11 @@ function BookingWizardContent() {
           </div>
         </section>
       )}
+      {(availabilityData?.keptForEvents || []).map((k, i) => (
+        <div key={`ev-${i}`} className="rounded-2xl border border-border bg-surface p-3.5 text-caption text-text-primary">
+          <strong>{k.title}</strong>: {k.seats} {activeTier?.name} {k.seats === 1 ? 'is' : 'are'} kept for this, {formatTime(k.startTime)} to {formatTime(k.endTime)}. Pick another time for your booking.
+        </div>
+      ))}
       {!offerOpenHere && (availabilityData?.keptForDrops || []).map((k) => (
         <a
           key={k.slug}
@@ -1385,6 +1401,9 @@ function BookingWizardContent() {
           <span className="flex-shrink-0 font-heading text-body-emphasis font-bold text-text-primary"><span className="rupee-symbol">₹</span>{money(finalTotal)}</span>
         </div>
       </div>
+
+      {/* A café's pay link: the café is holding this slot, so it needs a number to reach the customer. */}
+      {isAuthenticated && searchParams.get('hold') && <PayLinkPhone />}
 
       {/* The two optional extras, one quiet row: name your game, and the
           payment / cancellation promise (tap for the details). */}

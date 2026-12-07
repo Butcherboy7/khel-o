@@ -38,6 +38,14 @@ class BookingBase(BaseModel):
     # if both are somehow sent, promotion_id wins (see booking_service).
     promo_code: Optional[str] = Field(None, max_length=20)
     game: Optional[str] = Field(None, max_length=100)
+    # The café's own reservation behind a pay link ("Send pay link" on the Counter): the booking replaces it.
+    # One reservation id, or several joined by commas for a group pay link (one machine each).
+    counter_hold: Optional[str] = Field(None, max_length=600)
+
+    @field_validator("counter_hold", mode="before")
+    @classmethod
+    def parse_empty_hold(cls, v: Any) -> Any:
+        return None if v in ("", None) else str(v)
 
     @field_validator("promotion_id", mode="before")
     @classmethod

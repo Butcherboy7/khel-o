@@ -57,6 +57,13 @@ async def live_seats_for_cafes(db: AsyncSession, cafes: List[Cafe]) -> Dict[UUID
         if covers:
             busy[tier_id] = busy.get(tier_id, 0) + (seats or 1)
 
+    # Walk-ins playing and reservations on the Counter use machines too: "free now" must not promise them.
+    from app.services import counter_service as csvc
+    counter_busy = await csvc.tiers_busy_today(db, [x.id for x in tiers], today)
+    for x in tiers:
+        if x.id in counter_busy:
+            busy[x.id] = busy.get(x.id, 0) + await csvc.public_lost_now(db, x, now)
+
     out: Dict[UUID, dict] = {}
     for cafe in cafes:
         closed = _is_closed(cafe, t)

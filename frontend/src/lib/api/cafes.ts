@@ -80,6 +80,8 @@ export interface CafeAvailabilityResponse {
   remainingSeats?: number;
   bookedSlots: Array<{ startTime: string; endTime: string }>;
   /** Seats of this setup kept for a launch drop on this day. */
+  /** Machines the café set aside for an event or private booking, with the reason (only when the café chose to show it). */
+  keptForEvents?: Array<{ title: string; seats: number; startTime: string; endTime: string }>;
   keptForDrops?: Array<{ title: string; slug: string; game: string; seats: number; startTime: string; endTime: string }>;
 }
 

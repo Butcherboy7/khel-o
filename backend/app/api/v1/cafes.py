@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import Optional, List
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_, and_
 
 from app.database import get_db
 from app.schemas.cafe import CafeCreateRequest, CafeUpdateRequest
@@ -198,9 +198,10 @@ async def get_cafe_availability(
         .where(
             Booking.hardware_tier_id == tier_id,
             Booking.session_date == parsed_date,
-            # Checked-in seats stay taken until the session ends.
-            Booking.status.in_([BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED,
-                                BookingStatus.CHECKED_IN, BookingStatus.ACTIVE]),
+            # Checked-in seats stay taken until the session ends. A payment nobody finished only holds the seat for the
+            # 15 minute payment window, exactly as the booking guard counts it (one rule, so the list never over-blocks).
+            or_(Booking.status.in_([BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN, BookingStatus.ACTIVE]),
+                and_(Booking.status == BookingStatus.PENDING_PAYMENT, Booking.created_at >= payment_window_cutoff)),
         )
     )
     res = await db.execute(stmt)
@@ -220,6 +221,20 @@ async def get_cafe_availability(
         booked_slots.append({"startTime": f"{ds // 60:02d}:{ds % 60:02d}:00", "endTime": f"{de // 60:02d}:{de % 60:02d}:00", "seatsCount": n})
 
     app_bookable_seats = tier.app_bookable_seats or tier.total_seats or 10
+
+    # Everything the Counter holds back from customers: walk-ins playing right now, reservations and pay links, and
+    # events, counted exactly as the booking guard counts them (counter_service.public_load_segments), so a slot shown
+    # as free here is one the customer can really pay for.
+    from app.services import counter_service as csvc
+    for cs_, ce_, n_ in await csvc.public_load_segments(db, tier, parsed_date):
+        ce_ = min(ce_, csvc.DAY_MIN - 1)
+        booked_slots.append({"startTime": f"{cs_ // 60:02d}:{cs_ % 60:02d}:00", "endTime": f"{ce_ // 60:02d}:{ce_ % 60:02d}:00", "seatsCount": n_})
+    # Events the café chose to show customers (with the reason).
+    kept_for_events = []
+    for h in await csvc.active_holds(db, tier_id, parsed_date):
+        if h.show_public:
+            kept_for_events.append({"title": h.reason, "seats": int(h.seats),
+                                    "startTime": h.start_time.strftime("%H:%M"), "endTime": h.end_time.strftime("%H:%M")})
 
     # A broken machine (owner-set, any kind of setup: a snooker table, or "PC 7")
     # takes one seat out of what customers can book. Gaming setups only have such
@@ -247,6 +262,7 @@ async def get_cafe_availability(
             "appBookableSeats": app_bookable_seats,
             "remainingSeats": app_bookable_seats,
             "bookedSlots": booked_slots,
+            "keptForEvents": kept_for_events,
             "keptForDrops": [
                 {"title": d.title, "slug": d.slug, "game": d.game, "seats": dsvc.tier_seats(d, tier_id),
                  "startTime": d.daily_start_time.strftime("%H:%M"), "endTime": d.daily_end_time.strftime("%H:%M")}

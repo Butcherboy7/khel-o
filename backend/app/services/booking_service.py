@@ -153,15 +153,30 @@ class BookingService:
                     error_code="COOP_TOO_MANY_PLAYERS"
                 )
 
+        # A pay link from the café's Counter: their reservation is this customer's seat, so it must not count against them.
+        from app.services import counter_service as _csvc
+        claimed_holds, replaced_booking = [], None
+        if getattr(booking_in, "counter_hold", None):
+            claimed_holds, replaced_booking = await _csvc.claim_holds(
+                self.booking_repo.db, booking_in.counter_hold, booking_in.cafe_id, tier.id, gamer_id)
+        _hold_token = _csvc.HOLD_EXCLUDE.set(frozenset(h.id for h in claimed_holds)) if claimed_holds else None
+        _book_token = _csvc.BOOKING_EXCLUDE.set(replaced_booking) if replaced_booking else None
+
         # Seat Availability Checking (with locking) - uses tier app_bookable_seats for inventory
-        overlapping_count, capacity = await self.booking_repo.get_overlapping_bookings_count_with_lock(
-            tier_id=tier.id,
-            session_date=booking_in.session_date,
-            start_time=booking_in.start_time,
-            end_time=end_time,
-            use_cafe_capacity=False,
-            cafe_id=booking_in.cafe_id
-        )
+        try:
+            overlapping_count, capacity = await self.booking_repo.get_overlapping_bookings_count_with_lock(
+                tier_id=tier.id,
+                session_date=booking_in.session_date,
+                start_time=booking_in.start_time,
+                end_time=end_time,
+                use_cafe_capacity=False,
+                cafe_id=booking_in.cafe_id
+            )
+        finally:
+            if _hold_token is not None:
+                _csvc.HOLD_EXCLUDE.reset(_hold_token)
+            if _book_token is not None:
+                _csvc.BOOKING_EXCLUDE.reset(_book_token)
 
         if overlapping_count + seats_requested > capacity:
             raise ValidationException(
@@ -300,6 +315,8 @@ class BookingService:
         }
 
         created = await self.booking_repo.create(booking_dict)
+        for _h in claimed_holds:
+            _h.linked_booking_id = created.id  # committed with the fee record below
 
         # Create Platform Fee record
         platform_fee_dict = {

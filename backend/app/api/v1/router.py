@@ -38,6 +38,7 @@ from app.api.v1.community import router as community_router, admin_router as com
 from app.api.v1.admin_reviews import router as admin_reviews_router
 from app.api.v1.tournament_interest import router as tournament_interest_router, admin_router as tournament_interest_admin_router
 from app.api.v1.instagram import public_router as instagram_router, admin_router as instagram_admin_router
+from app.api.v1.counter import router as counter_router
 from app.api.v1.drops import public_router as drops_public_router, owner_router as drops_owner_router, admin_router as drops_admin_router
 from app.api.v1.marketing_campaigns import public_router as campaign_links_router, admin_router as marketing_campaigns_router
 
@@ -93,6 +94,7 @@ api_router.include_router(tournament_interest_router)
 api_router.include_router(tournament_interest_admin_router)
 api_router.include_router(instagram_router)
 api_router.include_router(instagram_admin_router)
+api_router.include_router(counter_router)
 api_router.include_router(drops_public_router)
 api_router.include_router(drops_owner_router)
 api_router.include_router(drops_admin_router)

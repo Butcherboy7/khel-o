@@ -51,6 +51,44 @@ class PaymentService:
         except Exception:
             return "You're all set. Show your QR pass at the café."
 
+    async def _alert_owner_confirmed(self, booking) -> None:
+        """Bell + push for the café when a booking is paid. When it came from the café's own pay link, say so
+        loudly (who paid, how much, which slot) and also email the owner. Shared by the verify and webhook
+        paths: whichever lands first alerts, the other is a no-op. Never raises."""
+        try:
+            from app.models.counter import CounterSession
+            from app.models.hardware_tier import HardwareTier
+            db = self.payment_repo.db
+            from_link = (await db.execute(select(CounterSession.id).where(CounterSession.linked_booking_id == booking.id))).first() is not None
+            gamer = (await db.execute(select(User).where(User.id == booking.gamer_id))).scalars().first()
+            who = ((gamer.full_name or "").strip() if gamer else "") or "A customer"
+            amount = f"₹{float(booking.total_amount):,.0f}"
+            msg = await self._owner_booking_message(booking)
+            if from_link:
+                tier = (await db.execute(select(HardwareTier).where(HardwareTier.id == booking.hardware_tier_id))).scalars().first()
+                end = booking.end_time
+                clock = lambda t: f"{t.hour % 12 or 12}{f':{t.minute:02d}' if t.minute else ''} {'PM' if t.hour >= 12 else 'AM'}"
+                day = f"{booking.session_date:%a} {booking.session_date.day} {booking.session_date:%b}"
+                when = f"{day}, {clock(booking.start_time)} to {clock(end)}"
+                title = "Pay link paid"
+                msg = f"{who} paid {amount} for {when}" + (f" ({tier.name})." if tier else ".") + " Their slot is confirmed."
+            else:
+                title = "New booking confirmed"
+                msg = f"{msg} {who}, {amount}."
+            newly = await CafeNotifier().notify_cafe(
+                db, cafe_id=booking.cafe_id, title=title, message=msg, notification_type="booking_confirmed",
+                link="/owner/counter" if from_link else f"/owner/bookings?ref={booking.booking_reference}",
+                dedupe_key=f"booking_confirmed:{booking.id}",
+            )
+            if from_link and newly:
+                cafe = (await db.execute(select(Cafe).where(Cafe.id == booking.cafe_id))).scalars().first()
+                owner = (await db.execute(select(User).where(User.id == cafe.owner_id))).scalars().first() if cafe else None
+                if owner and owner.email:
+                    await NotificationService().send_owner_pay_link_paid(
+                        owner.email, cafe.name, who, getattr(gamer, "phone_number", None), when, amount, booking.booking_reference)
+        except Exception as e:
+            logger.error("owner_confirmed_alert_failed", error=str(e), booking_id=str(getattr(booking, "id", "")))
+
     async def _owner_booking_message(self, booking) -> str:
         """The alert the café owner gets: who is coming and what to get ready, in
         words ("Booking GC-1 confirmed for Sat 14 Nov, 2 PM. Cabin, 5 PCs.")."""
@@ -529,18 +567,8 @@ class PaymentService:
         await notifier.send_booking_confirmation(self.payment_repo.db, booking.id)
         await self._alert_admins_paid(booking)
 
-        # In-app notification for the café owner
-        await CafeNotifier().notify_cafe(
-            self.payment_repo.db,
-            cafe_id=booking.cafe_id,
-            title="New booking confirmed",
-            message=await self._owner_booking_message(booking),
-            notification_type="booking_confirmed",
-            link=f"/owner/bookings?ref={booking.booking_reference}",
-            # Shared between the verify and webhook paths on purpose: whichever
-            # lands first alerts, the other is a no-op.
-            dedupe_key=f"booking_confirmed:{booking.id}",
-        )
+        # Bell + push (+ email for a café's pay link) for the café owner
+        await self._alert_owner_confirmed(booking)
 
         # ...and for the customer. send_booking_confirmation above is an email,
         # which no-ops entirely when SES credentials are absent, so this is
@@ -699,17 +727,7 @@ class PaymentService:
                         # verify_payment did. A customer who closes the tab
                         # before verify returns (or any Razorpay retry) is
                         # confirmed here, so both parties were silently skipped.
-                        await CafeNotifier().notify_cafe(
-                            self.payment_repo.db,
-                            cafe_id=booking.cafe_id,
-                            title="New booking confirmed",
-                            message=await self._owner_booking_message(booking),
-                            notification_type="booking_confirmed",
-                            link=f"/owner/bookings?ref={booking.booking_reference}",
-                            # Shared between the verify and webhook paths on purpose: whichever
-                            # lands first alerts, the other is a no-op.
-                            dedupe_key=f"booking_confirmed:{booking.id}",
-                        )
+                        await self._alert_owner_confirmed(booking)
                         await self._notify_customer(
                             booking,
                             title="Booking confirmed",

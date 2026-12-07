@@ -314,3 +314,19 @@ async def test_overnight_session_checkin_closed_after_rolled_over_end(async_clie
     resp = await _checkin(async_client, booking.id, owner)
     assert resp.status_code == 422, resp.json()
     assert resp.json()["error"]["code"] == "CHECKIN_WINDOW_CLOSED"
+
+
+@pytest.mark.asyncio
+async def test_checkin_tells_the_customer_their_session_started(async_client, db_session, monkeypatch):
+    """A successful check-in writes the customer a bell notification; a repeat scan does not write a second one."""
+    from sqlalchemy import select
+    from app.models.notification import Notification
+    owner, cafe, tier, gamer = await _setup_cafe_and_staff(db_session)
+    _freeze_now(monkeypatch, datetime.combine(BASE_DATE, time(9, 55)).replace(tzinfo=IST))
+    booking = await _make_booking(db_session, cafe, tier, gamer, session_date=BASE_DATE, start_time=time(10, 0), end_time=time(12, 0))
+
+    assert (await _checkin(async_client, booking.id, owner)).status_code == 200
+    assert (await _checkin(async_client, booking.id, owner)).status_code == 200      # duplicate scan
+    rows = (await db_session.execute(select(Notification).where(Notification.user_id == gamer.id))).scalars().all()
+    assert [r.title for r in rows] == ["Your session has started"]
+    assert "until" in rows[0].message and rows[0].link == f"/bookings/{booking.id}"

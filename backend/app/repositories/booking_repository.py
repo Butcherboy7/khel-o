@@ -145,6 +145,10 @@ class BookingRepository(BaseRepository[Booking]):
                 Booking.end_time > start_time
             )
         )
+        from app.services import counter_service as _cs
+        replaced = _cs.BOOKING_EXCLUDE.get()
+        if replaced:
+            stmt = stmt.where(Booking.id != replaced)  # the same customer's earlier attempt at this very slot
         result = await self.db.execute(stmt)
         count = int(result.scalar() or 0)
         # Seats a live launch drop keeps on this rig are taken for normal booking too.
@@ -157,6 +161,9 @@ class BookingRepository(BaseRepository[Booking]):
         for ds, de, n, _title in windows:
             if ds < e and de > s:
                 count += n
+        # Walk-ins logged on the Counter take seats from the same pool (only what goes past the café's walk-in machines).
+        from app.services import counter_service as csvc
+        count += await csvc.online_pressure(self.db, tier_id, session_date, start_time, end_time)
         return count
 
     async def get_overlapping_bookings_count_with_lock(
