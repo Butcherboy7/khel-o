@@ -119,8 +119,20 @@ def effective_end_min(s: CounterSession, now: datetime) -> int:
         return e
     now_min = minutes_of(now.timetz().replace(tzinfo=None))
     if s.kind == "open":
+        lb = leave_by_min(s, now_min)
+        if lb is not None:
+            return lb      # they said when they leave: Khelo can sell the machine from then on
         return max(e, now_min + OPEN_HOLD_MIN)
     return max(e, now_min + 1)
+
+
+def leave_by_min(s: CounterSession, now_min: int) -> Optional[int]:
+    """The minute an open customer said they would leave, while that time is still ahead. Once it has passed
+    it counts as unknown again (they are still here), so the café is asked once more."""
+    if s.leave_by is None:
+        return None
+    lb = minutes_of(s.leave_by)
+    return lb if lb > now_min else None
 
 
 def held_released(s: CounterSession, now: datetime) -> bool:
@@ -705,6 +717,27 @@ async def _next_free_note(db: AsyncSession, tier: HardwareTier, s: CounterSessio
     return (" " + " ".join(parts)) if parts else ""
 
 
+async def set_leave_by(db: AsyncSession, s: CounterSession, at: Optional[time] = None, minutes: Optional[int] = None) -> CounterSession:
+    """Record when an "until they leave" customer will go (a clock time, or this many minutes from now), or clear it.
+    Only ever frees seats for Khelo, so it needs no seat check. It does not change the bill: they still pay for time played."""
+    if s.status != "playing" or s.kind != "open":
+        raise BadRequestException("Only a customer playing with no end time can be asked this.", "NOT_OPEN")
+    if at is None and minutes is None:
+        s.leave_by = None
+        return s
+    now = now_ist()
+    now_min = minutes_of(now.timetz().replace(tzinfo=None)) if s.session_date == now.date() else 0
+    target = now_min + int(minutes) if minutes is not None else minutes_of(at)
+    if minutes is None and target <= now_min:
+        raise BadRequestException("That time has already passed. Pick a time later than now.", "LEAVE_PAST")
+    if target - now_min > 12 * 60:
+        raise BadRequestException("That is too far away. Pick a time within 12 hours.", "LEAVE_FAR")
+    if target >= DAY_MIN:
+        target = DAY_MIN - 1
+    s.leave_by = to_time(target)
+    return s
+
+
 async def extend_session(db: AsyncSession, s: CounterSession, minutes: int) -> CounterSession:
     """Add time to a playing session (minutes > 0) or take accidental time back off it (minutes < 0).
     Adding is refused, with the reason and how much WOULD fit, when this machine is reserved or a Khelo booking needs it.
@@ -1097,7 +1130,7 @@ async def counter_alerts(db: AsyncSession, cafe_id: UUID, now: Optional[datetime
         stay = []
         for r in playing:
             e = effective_end_min(r, now) if r.session_date == today else now_min + 1
-            open_ended = r.kind == "open" or r.session_date < today or e <= now_min + 1
+            open_ended = (r.kind == "open" and leave_by_min(r, now_min) is None) or r.session_date < today or e <= now_min + 1
             stay.append((r, DAY_MIN if open_ended else e, open_ended))
         others = [(span(b.start_time, b.end_time), int(b.seats_count or 1)) for b, _n, _p in rows
                   if b.hardware_tier_id == tid and b.session_date == today]

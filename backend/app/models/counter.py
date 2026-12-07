@@ -49,6 +49,9 @@ class CounterSession(Base):
     linked_booking_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"), nullable=True)
     # When the café's pay link stops holding the seat (None = no expiry, the usual 15-minute no-show rule applies).
     pay_link_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # "Until they leave" walk-ins have no end time. When the café asks and the customer says when they will go,
+    # that time is kept here so Khelo can show the machine free from then on (None = nobody has said).
+    leave_by: Mapped[time | None] = mapped_column(Time, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)

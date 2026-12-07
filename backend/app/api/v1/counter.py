@@ -1,7 +1,7 @@
 """/owner/counter: the café's till. Floor, start/end/collect, the day's list and tally, food sales, close day."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Literal, Optional
 from uuid import UUID
@@ -191,6 +191,11 @@ async def floor(user: User = Depends(require_staff_or_owner), db: AsyncSession =
                         j["half_way"] = True
                         j["room"] = room
                         j["blocked"] = why
+                if s.kind == "open" and s.session_date == today and s.started_at is not None:
+                    # No end time: ask when they will leave, so Khelo can show the machine free from then on.
+                    lb = cs.leave_by_min(s, now_min)
+                    j["leave_by"] = s.leave_by.strftime("%H:%M") if lb is not None else None
+                    j["ask_leave"] = lb is None and (now_min - cs.span(s.start_time, s.end_time)[0]) >= 10
                 m["session"] = j
             else:
                 st, _ = cs.span(s.start_time, s.end_time)
@@ -360,6 +365,26 @@ async def extend(sid: UUID, body: ExtendIn, user: User = Depends(require_staff_o
     await db.commit()
     return _ok({"id": str(s.id), "to": s.end_time.strftime("%H:%M"), "planned_minutes": s.planned_minutes,
                 "bill": float(due), "paid": float(paid), "overpaid": float(max(Decimal(0), paid - due))})
+
+
+class LeaveByIn(BaseModel):
+    at: Optional[str] = Field(default=None, pattern=r"^\d{2}:\d{2}$")      # clock time, "18:30"
+    minutes: Optional[int] = Field(default=None, ge=5, le=720)            # or this long from now
+    # neither = clear it
+
+
+@router.post("/sessions/{sid}/leave-by")
+async def leave_by(sid: UUID, body: LeaveByIn, user: User = Depends(require_staff_or_owner), db: AsyncSession = Depends(get_db)):
+    cafe = await _cafe(user, db)
+    at = None
+    if body.at:
+        h, m_ = int(body.at[:2]), int(body.at[3:])
+        if h > 23 or m_ > 59:
+            raise BadRequestException("That is not a time.", "BAD_TIME")
+        at = time(h, m_)
+    s = await cs.set_leave_by(db, await cs.get_session(db, cafe.id, sid, lock=True), at, body.minutes)
+    await db.commit()
+    return _ok({"id": str(s.id), "leave_by": s.leave_by.strftime("%H:%M") if s.leave_by else None})
 
 
 class KheloExtendIn(ExtendIn):

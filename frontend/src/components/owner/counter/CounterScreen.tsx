@@ -11,6 +11,7 @@ import { Hint, HintContext } from './Hint';
 import { AlertsPrompt } from './AlertsPrompt';
 import { KheloAlerts } from './KheloAlerts';
 import { HalfWayCheck } from './HalfWayCheck';
+import { LeaveCheck } from './LeaveCheck';
 import { KBadge, Opt, SetupIcon, dayLabel, dur, fmt12, confirmMessage, inputCls, payLinkUrl, phoneFmt, rs, shareLink, addDaysIso, todayIso, waUrl } from './ui';
 
 type View = 'floor' | 'upcoming' | 'list' | 'close';
@@ -231,6 +232,7 @@ export function CounterScreen() {
             {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="ml-auto rounded-full px-2 py-1 font-semibold underline decoration-dotted underline-offset-4">Today {rs(tally.total)}</button>}
           </div>
           <HalfWayCheck setups={setups} say={say} />
+          <LeaveCheck setups={setups} say={say} />
           <div className="mt-3 grid grid-cols-3 gap-2">
             <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button><Hint id="sale" className="absolute right-0 top-0" /></div>
             <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button><Hint id="event" className="absolute right-0 top-0" /></div>

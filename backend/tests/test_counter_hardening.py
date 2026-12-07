@@ -195,3 +195,55 @@ async def test_counter_never_shows_more_machines_than_the_seats_khelo_sells(db_s
         assert labels == ["Racing Simulator 1", "Racing Simulator 2"], labels
         r = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={"tier_id": str(tier.id), "machine_no": 3, "minutes": 60})
         assert r.status_code == 400 and r.json()["error"]["code"] == "MACHINE_OFF"
+
+
+@pytest.mark.asyncio
+async def test_open_walkin_is_asked_when_they_leave_and_khelo_frees_the_seat_after_that(db_session, clock):
+    from datetime import time
+    from app.models.booking import BookingStatus
+    from tests.conftest import create_test_user
+    from tests.test_counter_operations import _khelo
+    owner, cafe, tier = await _setup(db_session, seats=1, bookable=1)
+    clock.set(15, 0)
+    gamer = await create_test_user(db_session, full_name="Online Player")
+
+    async def tile():
+        floor = (await c.get(f"{API}/floor", headers=auth_headers(owner))).json()["data"]
+        return floor["setups"][0]["machines"][0]["session"]
+
+    async with _client() as c:
+        sid = await _start(c, owner, tier, 1, None, kind="open")
+        assert (await tile())["ask_leave"] is False                      # just sat down: too early to ask
+        clock.set(15, 20)
+        t = await tile()
+        assert t["ask_leave"] is True and t["leave_by"] is None
+        b = await _khelo(db_session, cafe, tier, gamer, time(17, 0), time(18, 0), status=BookingStatus.CONFIRMED)
+        b.session_date = clock.day
+        db_session.add(b)
+        await db_session.commit()
+        a = (await c.get(f"{API}/alerts", headers=auth_headers(owner))).json()["data"]
+        assert len(a["clashes"]) == 1                                    # nobody said when they leave: warned
+        r = await c.post(f"{API}/sessions/{sid}/leave-by", headers=auth_headers(owner), json={"at": "16:30"})
+        assert r.status_code == 200 and r.json()["data"]["leave_by"] == "16:30", r.text
+        t = await tile()
+        assert t["ask_leave"] is False and t["leave_by"] == "16:30"
+        a = (await c.get(f"{API}/alerts", headers=auth_headers(owner))).json()["data"]
+        assert a["clashes"] == []                                        # leaves before 5 PM: Khelo's seat is safe
+        bad = await c.post(f"{API}/sessions/{sid}/leave-by", headers=auth_headers(owner), json={"at": "15:00"})
+        assert bad.status_code == 400 and bad.json()["error"]["code"] == "LEAVE_PAST"
+        clock.set(16, 45)                                                # still here after the time they gave
+        t = await tile()
+        assert t["ask_leave"] is True and t["leave_by"] is None          # asked again
+        r = await c.post(f"{API}/sessions/{sid}/leave-by", headers=auth_headers(owner), json={"minutes": 60})
+        assert r.json()["data"]["leave_by"] == "17:45"
+        r = await c.post(f"{API}/sessions/{sid}/leave-by", headers=auth_headers(owner), json={})
+        assert r.json()["data"]["leave_by"] is None                      # can be cleared
+
+
+@pytest.mark.asyncio
+async def test_leave_time_only_applies_to_open_customers(db_session, clock):
+    owner, cafe, tier = await _setup(db_session)
+    async with _client() as c:
+        sid = await _start(c, owner, tier, 1, 60)
+        r = await c.post(f"{API}/sessions/{sid}/leave-by", headers=auth_headers(owner), json={"minutes": 30})
+        assert r.status_code == 400 and r.json()["error"]["code"] == "NOT_OPEN"
