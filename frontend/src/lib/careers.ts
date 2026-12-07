@@ -17,6 +17,8 @@ export interface Role {
   notDoes: string[];
   needs: string[];
   gets: string[];
+  /** How we pick interns, step by step, shown before the form. */
+  hiring: string[];
 }
 
 export const CAREERS_EMAIL = 'founder@khel-o.com';
@@ -74,7 +76,7 @@ export const ROLES: Role[] = [
       'Week 2: go back to the cafés that said yes and onboard them, step by step, until they are live.',
       'Collect each café\'s details: setups and consoles, games, prices, timings, offers and photos.',
       'Fill them into the dashboard accurately, so every listing is complete and ready to publish.',
-      'Log every call, outcome and follow-up in the dashboard, every day.',
+      'Make about 200 calls a week, around 40 a day, and log every call, outcome and follow-up in the dashboard.',
       'Handle gamer enquiries for cafés that are listed but not fully onboarded: call the café, confirm, and get the gamer booked and paid through KHEL-O.',
       'As the work grows, your role grows with it: you may move between sales, onboarding and the link between gamers and cafés. You work directly with the founding team.',
     ],
@@ -93,6 +95,13 @@ export const ROLES: Role[] = [
       'Careful with details such as prices, timings and phone numbers.',
       'Interest in gaming and gaming culture.',
       'A phone, a laptop and a reliable internet connection.',
+    ],
+    hiring: [
+      'Apply below with your details and résumé. It takes about 5 minutes.',
+      'The same minute, we email you our 5-page guide and a short task: a 60 to 90 second video of you explaining KHEL-O in your own words. No script, no editing. Film it on your phone.',
+      'Upload the video to Google Drive, set it to "Anyone with the link can view", and paste the link on the page in your email. Please send it within 48 hours.',
+      'Two of us watch every video ourselves. We listen for how naturally you explain, how clearly you think, and how you would talk to a café owner.',
+      'If we like it, we do a short 5 to 10 minute practice pitch call with a founder, then a one-week trial with a small daily calling target.',
     ],
     gets: [
       'A paid internship at an early-stage startup, working directly with the founders every day.',

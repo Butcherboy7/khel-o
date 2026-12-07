@@ -37,6 +37,11 @@ class JobApplication(Base):
     geo: Mapped[str | None] = mapped_column(String(160), nullable=True)
     email_verified: Mapped[bool | None] = mapped_column(nullable=True)  # email confirmed through Google sign-in
     visitor: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # The video step: the letter with the guide goes out when they apply; they paste a Drive link back.
+    assignment_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    video_url: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    video_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    video_review: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON: five 1-5 ratings from the founders
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
     )

@@ -200,8 +200,14 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
         <CheckCircle2 className="mx-auto h-10 w-10 text-success" aria-hidden />
         <p className="mt-3 font-heading text-h3 font-bold text-text-primary">Application received</p>
         <p className="mt-1 text-body text-text-secondary">
-          Thanks for applying for {roleTitle}. We will reach out on your email or phone if it is a fit.
+          Thanks for applying for {roleTitle}. You are through to the next step.
         </p>
+        <p className="mt-4 rounded-xl bg-primary/10 px-4 py-3 text-body font-semibold text-text-primary">
+          Check your email now. We have sent you the guide and a short video task. If you do not see it in a minute, look in Spam or Promotions.
+        </p>
+        <a href="/careers/KHELO-intern-guide.pdf" target="_blank" rel="noopener" className="mt-4 inline-block text-body font-semibold text-primary underline">
+          Open the intern guide (PDF)
+        </a>
       </div>
     );
   }

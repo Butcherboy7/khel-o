@@ -205,3 +205,42 @@ def test_linkedin_links_are_cleaned_whatever_people_paste():
                 "https://www.linkedin.com/in/asha/?utm_source=share&utm_medium=member_android", "My LinkedIn: https://m.linkedin.com/in/asha. thanks"]:
         assert c(raw) == good, raw
     assert c("https://lnkd.in/dAbC12") == "https://lnkd.in/dAbC12" and c("  ") is None
+
+
+async def test_video_step_token_and_submit(async_client, db_session):
+    """The letter's link is signed: a made-up link is refused, the right one takes a Drive link once or again."""
+    import uuid as _uuid
+    from app.api.v1 import careers as careers_api
+    from app.services import career_assignment as ca
+    careers_api._HITS.clear()
+    aid = _uuid.uuid4()
+    assert ca.id_from_token(ca.token_for(aid)) == aid
+    assert ca.id_from_token("v" + aid.hex + "0" * 16) is None
+    assert ca.clean_video_url("drive.google.com/file/d/abc/view?usp=sharing").startswith("https://drive.google.com/")
+    try:
+        ca.clean_video_url("not a link")
+        raise AssertionError("should refuse")
+    except ValueError:
+        pass
+    bad = await async_client.get("/api/v1/careers/video/" + "v" + aid.hex + "0" * 16)
+    assert bad.status_code == 404
+    subject, html_body, text = ca.render(type("A", (), {"id": aid, "name": "asha rao", "role_title": "Sales & Onboarding Intern"})())
+    assert "Hi Asha," in text and "/careers/video/v" in text and "KHELO-intern-guide.pdf" in text
+    assert "<img" not in html_body and "unsubscribe" not in html_body.lower()
+
+
+async def test_video_link_is_saved_after_apply(async_client, db_session):
+    from app.api.v1 import careers as careers_api
+    from app.services import career_assignment as ca
+    careers_api._HITS.clear()
+    r = await async_client.post(URL, json=body(email="video-step@gmail.com"))
+    assert r.status_code == 201, r.text
+    row = (await db_session.execute(select(JobApplication).where(JobApplication.email == "video-step@gmail.com"))).scalar_one()
+    assert row.assignment_sent_at is not None  # the letter went out (held outside production, recorded the same)
+    tok = ca.token_for(row.id)
+    ok = await async_client.post("/api/v1/careers/video", json={"token": tok, "url": "drive.google.com/file/d/xyz/view"})
+    assert ok.status_code == 200, ok.text
+    await db_session.refresh(row)
+    assert row.video_url == "https://drive.google.com/file/d/xyz/view" and row.status == "shortlisted"
+    no = await async_client.post("/api/v1/careers/video", json={"token": tok, "url": "hello"})
+    assert no.status_code == 400

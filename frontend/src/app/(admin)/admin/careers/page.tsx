@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, FileText, Mail, MessageCircle, Phone } from 'lucide-react';
-import { getApplications, getVisitors, openResume, updateApplication, type ApplicationRow, type ApplicationStatus, type VisitorRow } from '@/lib/api/careers';
+import { getApplications, getVisitors, openResume, resendAssignment, updateApplication, VIDEO_ITEMS, type ApplicationRow, type ApplicationStatus, type VideoKey, type VisitorRow } from '@/lib/api/careers';
 import { openLinkedIn } from '@/lib/linkedinLink';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
@@ -113,7 +113,11 @@ function Application({ r }: { r: ApplicationRow }) {
   const [note, setNote] = useState(r.adminNote ?? '');
   const [opening, setOpening] = useState(false);
   const save = useMutation({
-    mutationFn: (body: { status?: ApplicationStatus; adminNote?: string }) => updateApplication(r.id, body),
+    mutationFn: (body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>> }) => updateApplication(r.id, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'careers'] }),
+  });
+  const resend = useMutation({
+    mutationFn: () => resendAssignment(r.id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'careers'] }),
   });
   const phone = r.phone.replace(/\D/g, '');
@@ -161,6 +165,40 @@ function Application({ r }: { r: ApplicationRow }) {
           <a href={`mailto:${r.email}`} className={chip}><Mail className="h-4 w-4" aria-hidden /> {r.email}</a>
           {r.linkedinUrl && (
             <a href={r.linkedinUrl} onClick={(e) => openLinkedIn(r.linkedinUrl!, e)} target="_blank" rel="noopener noreferrer" className={chip}><ExternalLink className="h-4 w-4" aria-hidden /> LinkedIn</a>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-border bg-surface p-3">
+          <p className="flex flex-wrap items-center gap-2 text-caption font-bold text-text-primary">
+            Video step:
+            {r.videoUrl
+              ? <span className="text-success">received {r.videoAt ? ago(r.videoAt) : ''}</span>
+              : r.assignmentSentAt ? <span className="text-text-secondary">letter sent {ago(r.assignmentSentAt)}, waiting for the link</span> : <span className="text-warning">letter not sent</span>}
+            <button type="button" disabled={resend.isPending} onClick={() => resend.mutate()} className="h-8 rounded-lg border border-border px-3 font-semibold disabled:opacity-50">
+              {resend.isPending ? 'Sending…' : r.assignmentSentAt ? 'Send the letter again' : 'Send the letter'}
+            </button>
+          </p>
+          {r.videoUrl && (
+            <>
+              <a href={r.videoUrl} target="_blank" rel="noopener noreferrer" className={`${chip} mt-2 bg-primary text-white border-primary`}><ExternalLink className="h-4 w-4" aria-hidden /> Watch the video</a>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {VIDEO_ITEMS.map((it) => (
+                  <label key={it.key} className="flex items-center justify-between gap-2 text-caption text-text-secondary">
+                    {it.label}
+                    <select
+                      aria-label={`${it.label} for ${r.name}`}
+                      value={r.videoReview?.[it.key] ?? ''}
+                      onChange={(e) => save.mutate({ videoReview: { ...(r.videoReview ?? {}), [it.key]: Number(e.target.value) } })}
+                      className="h-9 rounded-lg border border-border bg-card px-2 text-body"
+                    >
+                      <option value="" disabled>Score</option>
+                      {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {r.videoScore !== null && <p className="mt-2 text-caption font-bold text-text-primary">Video score: {r.videoScore} / 25</p>}
+            </>
           )}
         </div>
 

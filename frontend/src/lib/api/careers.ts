@@ -50,7 +50,21 @@ export interface ApplicationRow {
   adminNote: string | null;
   source: string | null;
   createdAt: string;
+  assignmentSentAt: string | null;
+  videoUrl: string | null;
+  videoAt: string | null;
+  videoReview: Partial<Record<VideoKey, number>> | null;
+  videoScore: number | null;
 }
+
+export type VideoKey = 'clarity' | 'confidence' | 'benefit' | 'natural' | 'language';
+export const VIDEO_ITEMS: { key: VideoKey; label: string }[] = [
+  { key: 'clarity', label: 'Clear: said what KHEL-O is' },
+  { key: 'confidence', label: 'Confident voice' },
+  { key: 'benefit', label: 'Showed what the café gains' },
+  { key: 'natural', label: 'Natural, not read out' },
+  { key: 'language', label: 'Language fits the job' },
+];
 
 export async function applyForRole(body: ApplyBody): Promise<{ received: boolean }> {
   return call(() => apiClient.post('/api/v1/careers/apply', body, { timeout: 60_000 }));
@@ -78,7 +92,7 @@ export async function getVisitors(): Promise<{ total: number; items: VisitorRow[
 
 export async function updateApplication(
   id: string,
-  body: { status?: ApplicationStatus; adminNote?: string },
+  body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>> },
 ): Promise<ApplicationRow> {
   return call(() => apiClient.patch(`/api/v1/admin/careers/${id}`, body));
 }
@@ -109,4 +123,17 @@ export function reportApplyActivity(body: ActivityBody): void {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true,
     }).catch(() => undefined);
   } catch { /* old browser */ }
+}
+
+export async function resendAssignment(id: string): Promise<{ sent: boolean }> {
+  return call(() => apiClient.post(`/api/v1/admin/careers/${id}/assignment`, {}));
+}
+
+/** The page in the applicant's email: who it is for, and whether a link is already saved. */
+export async function getVideoPage(token: string): Promise<{ name: string; role: string; submitted: boolean; url: string | null }> {
+  return call(() => apiClient.get(`/api/v1/careers/video/${encodeURIComponent(token)}`));
+}
+
+export async function submitVideo(token: string, url: string): Promise<{ received: boolean }> {
+  return call(() => apiClient.post('/api/v1/careers/video', { token, url }));
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, MapPin, Clock, Wallet } from 'lucide-react';
+import { ArrowLeft, MapPin, Clock, Wallet, FileText } from 'lucide-react';
 import { ROLES, getRole } from '@/lib/careers';
 import { ApplyForm } from './ApplyForm';
 
@@ -93,6 +93,29 @@ export default async function RolePage({ params }: { params: Promise<{ slug: str
       <List title="What you will not do" items={role.notDoes} />
       <List title="What we are looking for" items={role.needs} />
       <List title="What you get" items={role.gets} />
+
+      <section>
+        <h2 className="font-heading text-h3 font-bold text-text-primary">How we pick interns</h2>
+        <p className="mt-3 text-body text-text-secondary">
+          We do not hire on a résumé alone. We want to hear you speak, because most of this job is talking.
+        </p>
+        <ol className="mt-3 flex flex-col gap-3">
+          {role.hiring.map((t, i) => (
+            <li key={t} className="flex gap-3 text-body text-text-secondary">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-caption font-bold text-primary">{i + 1}</span>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ol>
+        <a
+          href="/careers/KHELO-intern-guide.pdf"
+          target="_blank"
+          rel="noopener"
+          className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-body font-semibold text-text-primary hover:border-primary"
+        >
+          <FileText className="h-5 w-5 text-primary" aria-hidden /> Read the intern guide first (PDF, 5 pages)
+        </a>
+      </section>
 
       <section id="apply" className="scroll-mt-24">
         <h2 className="font-heading text-h2 font-bold text-text-primary">Apply for this role</h2>

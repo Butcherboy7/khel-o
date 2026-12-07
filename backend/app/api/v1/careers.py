@@ -29,7 +29,7 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.database import get_db
 from app.models.career_visit import CareerVisit
 from app.models.job_application import JobApplication
-from app.services import resume_fit
+from app.services import career_assignment, resume_fit
 from app.services.admin_alerts import alert_admins
 from app.services.auth_service import AuthService
 from app.services.linkedin import clean_linkedin
@@ -97,6 +97,7 @@ class ApplyRequest(BaseModel):
 class AdminUpdate(BaseModel):
     status: Optional[Status] = None
     admin_note: Optional[str] = Field(None, max_length=2000)
+    video_review: Optional[dict[str, int]] = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
@@ -155,6 +156,51 @@ async def apply(payload: ApplyRequest, request: Request, db: AsyncSession = Depe
         FOUNDER_EMAIL, title, payload.name, email, payload.phone,
         f"{settings.FRONTEND_URL.rstrip('/')}/admin/careers",
     )
+    # The letter with the guide and the video brief. Never lets a mail problem fail the application.
+    try:
+        await db.refresh(row)
+        await career_assignment.send_and_record(db, row)
+    except Exception:
+        pass
+    return {"success": True, "data": {"received": True}}
+
+
+class VideoRequest(BaseModel):
+    token: str = Field(..., min_length=10, max_length=80)
+    url: str = Field(..., min_length=4, max_length=400)
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+async def _by_token(db: AsyncSession, token: str) -> JobApplication:
+    aid = career_assignment.id_from_token(token)
+    row = await db.get(JobApplication, aid) if aid else None
+    if row is None:
+        raise NotFoundException(message="This link is not valid. Please use the link from your email.", error_code="VIDEO_LINK_INVALID")
+    return row
+
+
+@public_router.get("/video/{token}")
+async def video_status(token: str, db: AsyncSession = Depends(get_db)):
+    row = await _by_token(db, token)
+    return {"success": True, "data": {"name": row.name.split()[0].title(), "role": row.role_title,
+                                      "submitted": bool(row.video_url), "url": row.video_url}}
+
+
+@public_router.post("/video")
+async def video_submit(payload: VideoRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    row = await _by_token(db, payload.token)
+    try:
+        url = career_assignment.clean_video_url(payload.url)
+    except ValueError as e:
+        raise BadRequestException(str(e))
+    again = bool(row.video_url)
+    row.video_url, row.video_at = url, datetime.now(timezone.utc)
+    if row.status == "new":
+        row.status = "shortlisted"
+    await db.commit()
+    await alert_admins(db, f"{'New video link' if again else 'Video received'}: {row.name}",
+                       f"{row.role_title} · {resume_fit.label(row.fit_score) if row.fit_score is not None else ''}",
+                       "/admin/careers", dedupe=f"career-video:{row.id}:{url[-24:]}")
     return {"success": True, "data": {"received": True}}
 
 
@@ -366,6 +412,10 @@ def _row(r: JobApplication) -> dict:
         "resumeSize": r.resume_size, "priorExperience": r.prior_experience, "geo": r.geo, "emailVerified": r.email_verified, "fitScore": r.fit_score, "fitLabel": resume_fit.label(r.fit_score) if r.fit_score is not None else None,
         "fitNotes": json.loads(r.fit_notes) if r.fit_notes else [], "status": r.status, "adminNote": r.admin_note, "source": r.source,
         "createdAt": r.created_at.isoformat(),
+        "assignmentSentAt": r.assignment_sent_at.isoformat() if r.assignment_sent_at else None,
+        "videoUrl": r.video_url, "videoAt": r.video_at.isoformat() if r.video_at else None,
+        "videoReview": json.loads(r.video_review) if r.video_review else None,
+        "videoScore": career_assignment.review_total(r.video_review),
     }
 
 
@@ -415,8 +465,47 @@ async def admin_update(application_id: str, payload: AdminUpdate, db: AsyncSessi
         row.status = payload.status
     if payload.admin_note is not None:
         row.admin_note = payload.admin_note.strip() or None
+    if payload.video_review is not None:
+        row.video_review = json.dumps({k: min(max(int(payload.video_review[k]), 1), 5)
+                                       for k in career_assignment.REVIEW_KEYS if k in payload.video_review})
     await db.commit()
     return {"success": True, "data": _row(row)}
+
+
+class AssignmentSend(BaseModel):
+    to: Optional[EmailStr] = None   # a test: the real letter to this address, marked [Test], nothing recorded
+    only_new: bool = True
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+@admin_router.post("/assignment/send")
+async def admin_assignment_send(payload: AssignmentSend, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """With `to`: one test letter. Without: the letter to everyone who has not had it yet (once each)."""
+    rows = (await db.execute(select(JobApplication).options(defer(JobApplication.resume_data))
+                             .order_by(JobApplication.created_at))).scalars().all()
+    if payload.to:
+        ok = await career_assignment.send(rows[0], earlier=True, to=str(payload.to), test=True) if rows else False
+        return {"success": True, "data": {"tested": ok}}
+    sent = skipped = failed = 0
+    for r in rows:
+        if r.assignment_sent_at is not None or not career_assignment.can_email(r.email):
+            skipped += 1
+            continue
+        if await career_assignment.send_and_record(db, r, earlier=True):
+            sent += 1
+        else:
+            failed += 1
+    return {"success": True, "data": {"sent": sent, "skipped": skipped, "failed": failed}}
+
+
+@admin_router.post("/{application_id}/assignment")
+async def admin_assignment_resend(application_id: str, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    row = await _get(db, application_id)
+    ok = await career_assignment.send(row, earlier=True)
+    if ok:
+        row.assignment_sent_at = datetime.now(timezone.utc)
+        await db.commit()
+    return {"success": True, "data": {"sent": ok}}
 
 
 @admin_router.get("/visitors")
