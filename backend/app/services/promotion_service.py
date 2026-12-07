@@ -370,7 +370,7 @@ class PromotionService:
         now = datetime.now(timezone.utc)
         rows = (await self.promo_repo.db.execute(
             select(OfferCampaign).where(
-                OfferCampaign.reward_kind == "attended", OfferCampaign.is_active.is_(True),
+                OfferCampaign.reward_kind.in_(("attended", "member")), OfferCampaign.is_active.is_(True),
                 OfferCampaign.superseded_at.is_(None), OfferCampaign.cafe_id == cafe_id,
             ).order_by(OfferCampaign.starts_at)
         )).scalars().all()

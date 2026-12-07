@@ -97,3 +97,4 @@ from app.models.career_visit import CareerVisit  # noqa: E402,F401
 from app.models.tournament_interest import TournamentInterest  # noqa: E402,F401
 from app.models.review_extras import ReviewAsk, ReviewBlockedAttempt  # noqa: E402,F401
 from app.models.counter import CounterSession, CounterSale, CounterDayClose, CounterHold, CounterMenuItem
+from app.models.whatsapp_send import WhatsappSend  # noqa: E402,F401

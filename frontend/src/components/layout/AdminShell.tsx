@@ -111,6 +111,7 @@ const adminNavGroups: NavGroup[] = [
       { label: 'Careers', href: '/admin/careers', icon: Briefcase },
       { label: 'Community', href: '/admin/community', icon: Users },
       { label: 'Emails', href: '/admin/community-email', icon: Megaphone },
+      { label: 'WhatsApp', href: '/admin/whatsapp', icon: MessageSquare },
       { label: 'Instagram', href: '/admin/instagram', icon: Clapperboard },
     ],
   },
