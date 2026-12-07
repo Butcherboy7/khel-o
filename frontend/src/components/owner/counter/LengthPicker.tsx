@@ -41,7 +41,7 @@ export function LengthPicker({ value, onChange, min = 15, cap = 480, defaultMinu
             onFocus={(e) => e.currentTarget.select()}
             className="h-12 w-16 bg-transparent text-center font-display text-2xl font-bold outline-none"
           />
-          <span className="text-sm font-semibold text-text-secondary">hr{num ? ` · ${dur(value)}` : ''}</span>
+          <span className="text-sm font-semibold text-text-secondary">hr{num && value % 60 ? ` · ${dur(value)}` : ''}</span>
         </div>
         <button type="button" aria-label="15 minutes more" disabled={num && value >= top} onClick={() => step(15)}
           className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-surface font-bold disabled:opacity-40"><Plus size={18} /></button>
