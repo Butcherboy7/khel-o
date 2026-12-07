@@ -128,7 +128,7 @@ function Application({ r }: { r: ApplicationRow }) {
       <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} {r.emailVerified && <span className="rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Google-verified email</span>} <FitBadge score={r.fitScore} label={r.fitLabel} /></p>
+            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} {r.emailVerified && <span className="rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Google-verified email</span>} <FitBadge score={r.fitScore} label={r.fitLabel} /> {r.videoScore !== null && <span className="inline-flex items-center rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Video {r.videoScore}/25</span>} {r.videoUrl && r.videoScore === null && <span className="inline-flex items-center rounded-full bg-warning/15 px-2.5 py-1 text-caption font-bold text-text-primary">Video to watch</span>}</p>
             <p className="text-caption text-text-secondary">
               {r.roleTitle} · {r.city}{r.geo ? ` (connection: ${r.geo})` : ''} · {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               {r.source ? ` · ${r.source}` : ''}
@@ -230,43 +230,77 @@ function Application({ r }: { r: ApplicationRow }) {
   );
 }
 
+type Stage = 'watch' | 'waiting' | 'scored' | 'rejected' | 'all';
+
+/** Where an application is in the hiring steps, in the order the founders work through them. */
+function stageOf(r: ApplicationRow): Exclude<Stage, 'all'> {
+  if (r.status === 'rejected') return 'rejected';
+  if (r.videoUrl) return r.videoScore === null ? 'watch' : 'scored';
+  return 'waiting';
+}
+
+const STAGE_INFO: Record<Stage, { label: string; hint: string }> = {
+  watch: { label: 'Videos to watch', hint: 'These people sent their video. Watch it, then give the five scores. Oldest first.' },
+  waiting: { label: 'Waiting for video', hint: 'They applied and have the email. Use the green WhatsApp button to remind them to check their email. Best résumé fit first.' },
+  scored: { label: 'Scored', hint: 'You have scored their video. Best video score first. Change the status to Shortlisted or Interview for the ones you want to talk to.' },
+  rejected: { label: 'Rejected', hint: 'Marked as rejected.' },
+  all: { label: 'Everyone', hint: 'Every application, best résumé fit first.' },
+};
+
 export default function AdminCareersPage() {
   const [tab, setTab] = useState<'applications' | 'visitors'>('applications');
-  const [filter, setFilter] = useState<ApplicationStatus | 'all'>('new');
+  const [pick, setPick] = useState<Stage | null>(null);
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'careers'], queryFn: getApplications, staleTime: 30_000 });
 
   if (isLoading) return <PageSpinner label="Loading applications" />;
   if (isError || !data) return <ErrorState title="Couldn't load applications" message={(error as Error)?.message || 'Failed to fetch.'} onRetry={() => refetch()} />;
 
-  const rows = data.items.filter((r) => filter === 'all' || r.status === filter).sort((a, b) => (b.fitScore ?? -1) - (a.fitScore ?? -1));
-  const count = (s: ApplicationStatus) => data.items.filter((r) => r.status === s).length;
+  const n = (st: Stage) => (st === 'all' ? data.items.length : data.items.filter((r) => stageOf(r) === st).length);
+  // Opens on the first step that has someone in it, so the page always starts with what needs you.
+  const stage: Stage = pick ?? (n('watch') ? 'watch' : n('waiting') ? 'waiting' : n('scored') ? 'scored' : 'all');
+  const fit = (r: ApplicationRow) => r.fitScore ?? -1;
+  const rows = data.items
+    .filter((r) => stage === 'all' || stageOf(r) === stage)
+    .sort((a, b) =>
+      stage === 'watch' ? (a.videoAt ?? '').localeCompare(b.videoAt ?? '')
+      : stage === 'scored' ? (b.videoScore ?? 0) - (a.videoScore ?? 0) || fit(b) - fit(a)
+      : fit(b) - fit(a));
 
   return (
     <div className="flex flex-col gap-6 pb-12">
       <div>
         <h1 className="font-heading text-h2 text-text-primary lg:text-h1">Careers</h1>
-        <p className="mt-0.5 text-body text-text-secondary">Applications from the Careers page, with résumés. {data.total} in total.</p>
+        <p className="mt-0.5 text-body text-text-secondary">
+          {data.total} {data.total === 1 ? 'person has' : 'people have'} applied. Visitors shows everyone who opened the link, even if they did not apply.
+          {n('watch') > 0 ? ` ${n('watch')} ${n('watch') === 1 ? 'video is' : 'videos are'} waiting for you to watch.` : ' No videos waiting for you right now.'}
+        </p>
       </div>
       <div className="flex gap-2">
-        {([['applications', `Applications (${data.total})`], ['visitors', 'Visitors']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setTab(k)} className={`h-10 rounded-lg border px-4 font-semibold ${tab === k ? 'border-primary bg-primary text-white' : 'border-border text-text-secondary'}`}>{l}</button>
+        {([['applications', `Applicants (${data.total})`], ['visitors', 'Visitors']] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} className={`h-10 whitespace-nowrap rounded-lg border px-4 font-semibold ${tab === k ? 'border-primary bg-primary text-white' : 'border-border text-text-secondary'}`}>{l}</button>
         ))}
       </div>
       {tab === 'visitors' ? <Visitors /> : (<>
-      <p className="-mt-3 text-caption text-text-secondary">Sorted by fit to the job description. The score is a keyword check of the résumé and form, not a verdict: it tells you whom to call first.</p>
-      <div className="flex flex-wrap gap-2">
-        {[{ value: 'all' as const, label: `All (${data.total})` }, ...STATUS.map((s) => ({ value: s.value, label: `${s.label} (${count(s.value)})` }))].map((c) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {(['watch', 'waiting', 'scored', 'all'] as const).map((st, i) => (
           <button
-            key={c.value}
-            onClick={() => setFilter(c.value)}
-            className={`rounded-full border px-3 py-1 text-caption font-semibold transition-colors ${filter === c.value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-text-secondary hover:bg-surface'}`}
+            key={st}
+            onClick={() => setPick(st)}
+            aria-pressed={stage === st}
+            className={`rounded-xl border p-3 text-left transition-colors ${stage === st ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-surface'}`}
           >
-            {c.label}
+            <span className="block text-caption font-semibold text-text-secondary">{st === 'all' ? 'All' : `Step ${i + 1}`}</span>
+            <span className="block font-heading text-h2 font-bold text-text-primary">{n(st)}</span>
+            <span className="block text-caption font-semibold text-text-primary">{STAGE_INFO[st].label}</span>
           </button>
         ))}
       </div>
+      <p className="-mt-3 text-caption text-text-secondary">
+        {STAGE_INFO[stage].hint}
+        {n('rejected') > 0 && stage !== 'rejected' && <> <button onClick={() => setPick('rejected')} className="font-semibold text-primary underline">Rejected ({n('rejected')})</button></>}
+      </p>
       {rows.length === 0 ? (
-        <EmptyState title="Nothing here" description="No applications in this view." />
+        <EmptyState title="Nothing here" description={stage === 'watch' ? 'No new videos to watch. They will show up here, and you get a bell alert.' : 'No applications in this step.'} />
       ) : (
         <ul className="flex flex-col gap-3">{rows.map((r) => <li key={r.id}><Application r={r} /></li>)}</ul>
       )}
