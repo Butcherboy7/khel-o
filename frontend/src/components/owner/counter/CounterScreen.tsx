@@ -216,7 +216,7 @@ export function CounterScreen() {
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-dark"><GraduationCap size={18} aria-hidden /></span>
           <div className="min-w-0 flex-1">
             <p className="font-display text-[15px] font-bold leading-tight">New here?</p>
-            <p className="text-[13px] leading-snug text-text-secondary">Take the 1-minute tour.</p>
+            <p className="text-[13px] leading-snug text-text-secondary">Take the tour.</p>
           </div>
           <button type="button" onClick={() => { hideWelcome(); learn('tour'); }} className="h-11 shrink-0 rounded-xl bg-primary px-4 font-bold text-white">Start</button>
           <button type="button" onClick={hideWelcome} aria-label="Not now" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-secondary hover:bg-surface"><X size={18} aria-hidden /></button>
@@ -236,18 +236,18 @@ export function CounterScreen() {
 
       {view === 'floor' && (
         <>
-          <div data-tour="chips" className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <span className="flex min-h-11 items-center justify-center rounded-xl bg-green-100 px-3 font-semibold text-green-900"><b className="mr-1 text-base">{free}</b> free</span>
-            <span className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-primary/10 px-3 font-semibold text-primary-dark"><b className="mr-0.5 text-base">{playing}</b> playing<Hint id="colours" /></span>
-            {tally && tally.still_to_collect > 0 && <button type="button" onClick={() => setView('close')} className="flex min-h-11 items-center justify-center rounded-xl bg-amber-100 px-3 font-semibold text-amber-950"><b className="mr-1 text-base">{rs(tally.still_to_collect)}</b> to collect</button>}
-            {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="flex min-h-11 items-center justify-center rounded-xl bg-surface px-3 font-semibold"><span className="mr-1 text-text-secondary">Today</span><b className="text-base">{rs(tally.total)}</b></button>}
+          <div data-tour="chips" className="mt-3 flex flex-wrap gap-2 text-sm">
+            <span className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 rounded-xl bg-green-100 px-3 font-semibold text-green-900"><b className="mr-1 text-base">{free}</b> free</span>
+            <span className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 gap-1 rounded-xl bg-primary/10 px-3 font-semibold text-primary-dark"><b className="mr-0.5 text-base">{playing}</b> playing<Hint id="colours" /></span>
+            {tally && tally.still_to_collect > 0 && <button type="button" onClick={() => setView('close')} className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 rounded-xl bg-amber-100 px-3 font-semibold text-amber-950"><b className="mr-1 text-base">{rs(tally.still_to_collect)}</b> to collect</button>}
+            {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 rounded-xl border border-border bg-card px-3 font-semibold"><span className="mr-1 text-text-secondary">Today</span><b className="text-base">{rs(tally.total)}</b></button>}
           </div>
           <HalfWayCheck setups={setups} say={say} />
           <LeaveCheck setups={setups} say={say} />
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button></div>
-            <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button></div>
-            <div className="relative"><button data-tour="group-btn" aria-label={selecting ? 'Cancel group' : 'Start several machines'} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[13px] font-semibold leading-tight ${selecting ? 'bg-primary text-white' : 'bg-surface'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel' : 'Several at once'}</button></div>
+            <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button></div>
+            <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button></div>
+            <div className="relative"><button data-tour="group-btn" aria-label={selecting ? 'Cancel group' : 'Start several machines'} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[13px] font-semibold leading-tight ${selecting ? 'bg-primary text-white' : 'border border-border bg-card'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel' : 'Several at once'}</button></div>
           </div>
           {comingToday.length > 0 && (
             <div className="mt-3 rounded-2xl border border-green-600/50 bg-green-50 p-3 text-green-950">
