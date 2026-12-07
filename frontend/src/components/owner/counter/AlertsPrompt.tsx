@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BellRing } from 'lucide-react';
+import { BellRing, X } from 'lucide-react';
 import { enablePush, resolvePushState, resyncPushSubscription, type PushState } from '@/lib/alerts/subscribe';
 
 const SNOOZE_KEY = 'counter-alerts-snoozed-until';
@@ -48,14 +48,17 @@ export function AlertsPrompt() {
       : 'Hear it the moment a customer books or pays, even when this screen is closed.';
 
   return (
-    <div role="region" aria-label="Turn on alerts" className="mt-3 rounded-2xl border border-amber-600/60 bg-amber-100 p-3.5 text-amber-950">
-      <p className="flex items-center gap-2 font-display text-base font-bold"><BellRing size={18} aria-hidden />{state === 'default' ? 'Turn on alerts' : 'Alerts are off'}</p>
-      <p className="mt-1 text-sm">{text}</p>
-      {msg && <p role="alert" className="mt-1 text-sm font-semibold">{msg}</p>}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {state === 'default' && <button type="button" disabled={busy} onClick={turnOn} className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-white disabled:opacity-60"><BellRing size={16} aria-hidden />{busy ? 'Turning on' : 'Turn on alerts'}</button>}
-        <button type="button" onClick={snooze} className="h-12 rounded-xl bg-card px-4 font-semibold">Not now</button>
+    <div role="region" aria-label="Turn on alerts" className="mt-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-dark"><BellRing size={18} aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[15px] font-bold leading-tight">{state === 'default' ? 'Turn on alerts' : 'Alerts are off'}</p>
+          <p className={`text-[13px] leading-snug text-text-secondary ${state === 'default' ? 'hidden sm:block' : ''}`}>{text}</p>
+        </div>
+        {state === 'default' && <button type="button" disabled={busy} onClick={turnOn} className="h-11 shrink-0 rounded-xl bg-primary px-4 font-bold text-white disabled:opacity-60">{busy ? 'Turning on' : 'Turn on'}</button>}
+        <button type="button" onClick={snooze} aria-label="Not now" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-secondary hover:bg-surface"><X size={18} aria-hidden /></button>
       </div>
+      {msg && <p role="alert" className="mt-1 text-sm font-semibold">{msg}</p>}
     </div>
   );
 }

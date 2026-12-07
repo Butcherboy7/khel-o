@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Check, Download, Lock, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, Download, GraduationCap, Lock, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
 import { counterApi, counterError, counterErrorCode, type CounterMachine, type CounterSession, type CounterSetup, type DayRow } from '@/lib/api/counter';
 import { downloadDayWorkbook } from './counterExcel';
 import { EditSheet, EndSheet, HeldSheet, HoldSheet, KheloSheet, OffSheet, RenameSheet, SaleSheet, StartSheet } from './Sheets';
@@ -212,12 +212,14 @@ export function CounterScreen() {
       <KheloAlerts />
 
       {welcome && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-3.5">
-          <p className="min-w-0 flex-1 text-[15px]"><b>New here?</b> Take the 1-minute tour. You can also tap the small ⓘ anywhere.</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { hideWelcome(); learn('tour'); }} className="h-11 rounded-xl bg-primary px-4 font-bold text-white">Start the tour</button>
-            <button type="button" onClick={hideWelcome} className="h-11 rounded-xl border border-border bg-card px-4 font-semibold">Not now</button>
+        <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-dark"><GraduationCap size={18} aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15px] font-bold leading-tight">New here?</p>
+            <p className="text-[13px] leading-snug text-text-secondary">Take the 1-minute tour.</p>
           </div>
+          <button type="button" onClick={() => { hideWelcome(); learn('tour'); }} className="h-11 shrink-0 rounded-xl bg-primary px-4 font-bold text-white">Start</button>
+          <button type="button" onClick={hideWelcome} aria-label="Not now" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-secondary hover:bg-surface"><X size={18} aria-hidden /></button>
         </div>
       )}
 
@@ -234,23 +236,22 @@ export function CounterScreen() {
 
       {view === 'floor' && (
         <>
-          <div data-tour="chips" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-900">{free} free</span>
-            <span className="rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary-dark">{playing} playing</span>
-            <Hint id="colours" className="-ml-1" />
-            {tally && tally.still_to_collect > 0 && <button type="button" onClick={() => setView('close')} className="rounded-full bg-amber-100 px-3 py-1 font-semibold text-amber-950">{rs(tally.still_to_collect)} to collect</button>}
-            {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="ml-auto rounded-full px-2 py-1 font-semibold underline decoration-dotted underline-offset-4">Today {rs(tally.total)}</button>}
+          <div data-tour="chips" className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <span className="flex min-h-11 items-center justify-center rounded-xl bg-green-100 px-3 font-semibold text-green-900"><b className="mr-1 text-base">{free}</b> free</span>
+            <span className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-primary/10 px-3 font-semibold text-primary-dark"><b className="mr-0.5 text-base">{playing}</b> playing<Hint id="colours" /></span>
+            {tally && tally.still_to_collect > 0 && <button type="button" onClick={() => setView('close')} className="flex min-h-11 items-center justify-center rounded-xl bg-amber-100 px-3 font-semibold text-amber-950"><b className="mr-1 text-base">{rs(tally.still_to_collect)}</b> to collect</button>}
+            {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="flex min-h-11 items-center justify-center rounded-xl bg-surface px-3 font-semibold"><span className="mr-1 text-text-secondary">Today</span><b className="text-base">{rs(tally.total)}</b></button>}
           </div>
           <HalfWayCheck setups={setups} say={say} />
           <LeaveCheck setups={setups} say={say} />
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button><Hint id="sale" className="absolute right-0 top-0" /></div>
-            <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button><Hint id="event" className="absolute right-0 top-0" /></div>
-            <div className="relative"><button data-tour="group-btn" aria-label={selecting ? 'Cancel group' : 'Start several machines'} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[13px] font-semibold leading-tight ${selecting ? 'bg-primary text-white' : 'bg-surface'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel' : 'Several at once'}</button><Hint id="group" className="absolute right-0 top-0" /></div>
+            <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button></div>
+            <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button></div>
+            <div className="relative"><button data-tour="group-btn" aria-label={selecting ? 'Cancel group' : 'Start several machines'} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[13px] font-semibold leading-tight ${selecting ? 'bg-primary text-white' : 'bg-surface'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel' : 'Several at once'}</button></div>
           </div>
           {comingToday.length > 0 && (
             <div className="mt-3 rounded-2xl border border-green-600/50 bg-green-50 p-3 text-green-950">
-              <div className="flex items-center justify-between gap-2 text-sm font-bold"><span className="flex items-center">Paid and coming up<Hint id="coming" /></span><button type="button" onClick={() => setView('upcoming')} className="text-xs font-semibold underline decoration-dotted underline-offset-4">See all, call or WhatsApp</button></div>
+              <div className="flex items-center justify-between gap-2 text-sm font-bold"><span className="flex items-center">Paid and coming up<Hint id="coming" /></span><button type="button" onClick={() => setView('upcoming')} className="text-xs font-semibold underline decoration-dotted underline-offset-4">See all</button></div>
               <ul className="mt-1.5 space-y-1.5">
                 {comingToday.slice(0, 3).map((c) => (
                   <li key={c.key} className="flex items-center justify-between gap-2 text-sm">
