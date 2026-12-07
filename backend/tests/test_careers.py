@@ -225,7 +225,7 @@ async def test_video_step_token_and_submit(async_client, db_session):
     bad = await async_client.get("/api/v1/careers/video/" + "v" + aid.hex + "0" * 16)
     assert bad.status_code == 404
     subject, html_body, text = ca.render(type("A", (), {"id": aid, "name": "asha rao", "role_title": "Sales & Onboarding Intern"})())
-    assert "Hi Asha," in text and "/careers/video/v" in text and "KHELO-intern-guide.pdf" in text
+    assert "Hi Asha," in text and "/careers/video/v" in text and text.count("/careers/video/") == 1 and "KHELO-intern-guide" not in text
     assert "<img" not in html_body and "unsubscribe" not in html_body.lower()
 
 

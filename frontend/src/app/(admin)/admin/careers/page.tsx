@@ -178,6 +178,16 @@ function Application({ r }: { r: ApplicationRow }) {
               {resend.isPending ? 'Sending…' : r.assignmentSentAt ? 'Send the letter again' : 'Send the letter'}
             </button>
           </p>
+          <a
+            href={`https://wa.me/${phone}?text=${encodeURIComponent(r.videoUrl
+              ? `Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thank you for the video, we are watching it and will message you soon.`
+              : `Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thanks for applying for ${r.roleTitle}. We have emailed you the next step (a short video task). Please check your email from abdullah@khel-o.com, also in Promotions or Spam, and follow the steps. Reply here if you need any help.`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${chip} mt-2 bg-success/10 text-success border-success/40`}
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden /> {r.videoUrl ? 'WhatsApp: video received' : 'WhatsApp: ask them to check email'}
+          </a>
           {r.videoUrl && (
             <>
               <a href={r.videoUrl} target="_blank" rel="noopener noreferrer" className={`${chip} mt-2 bg-primary text-white border-primary`}><ExternalLink className="h-4 w-4" aria-hidden /> Watch the video</a>

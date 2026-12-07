@@ -73,23 +73,19 @@ def clean_video_url(raw: str) -> str:
 
 
 def lines(first: str, role: str, deadline: str, earlier: bool) -> list[str]:
-    guide, page = guide_url(), "{PAGE}"
+    """One link only: the page below holds the guide and the brief. Fewer links keeps Gmail
+    from filing the letter under Promotions."""
+    page = "{PAGE}"
     opening = (f"Thank you for applying for the {role} role at KHEL-O. You applied a little while ago, and here is your next step."
                if earlier else
                f"Thank you for applying for the {role} role at KHEL-O. Your application is in, and you are through to the next step.")
     return [
         f"Hi {first},",
         opening,
-        f"The next step is a short video of you. Please read our 5-page guide first. It explains what KHEL-O is, what an intern does every day, and what 200 calls a week looks like: {guide}",
-        "About the video:",
-        "- 60 to 90 seconds, filmed on your phone, in one take.",
-        "- No script, no slides, no editing. We want to hear how you talk.",
-        "- Hindi or English, whichever you speak best.",
-        "- Say these three things in your own words: (1) What is KHEL-O? (2) Why do gaming cafés need it? (3) A café owner says \"I am busy, why should I care?\" What do you tell them?",
-        "Before you film, open khel-o.com on your phone and look at a café page. Mention one thing you saw.",
-        "Upload the video to Google Drive and set it to \"Anyone with the link can view\", then paste the link on this page: " + page,
+        "The next step is a short video of you, about 60 to 90 seconds, filmed on your phone in one take. No script, no slides. Say, in your own words: what is KHEL-O, why do gaming cafés need it, and what would you tell a café owner who says \"I am busy, why should I care?\"",
+        "Everything you need is on this page: our 5-page guide, the full brief, and a box to paste your video link (Google Drive, set to \"Anyone with the link can view\"): " + page,
         f"Please send it {deadline}. Two of us watch every video ourselves.",
-        "If anything is unclear, just reply to this email.",
+        "If this email landed in Promotions or Spam, please move it to your Primary inbox so you do not miss our next message. You can also reply to it with any question.",
         "Abdullah\nFounder, KHEL-O",
     ]
 
@@ -103,7 +99,7 @@ def render(app: JobApplication, *, earlier: bool = False) -> tuple[str, str, str
     paras = []
     for ln in parts:
         esc = html.escape(ln).replace("\n", "<br>")
-        for url in (guide_url(), page):
+        for url in (page,):
             esc = esc.replace(html.escape(url), f"<a href='{html.escape(url)}'>{html.escape(url)}</a>")
         if ln.startswith("- "):
             esc = "&bull; " + esc[2:]
