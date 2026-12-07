@@ -89,7 +89,8 @@ function ChatDemo() {
       <div className="rounded-[28px] border border-[#3A2F44] bg-[#120E16] p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
         <div className="overflow-hidden rounded-[22px] bg-[#0B141A]">
           <div className="flex items-center gap-2.5 bg-[#1F2C34] px-3.5 py-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D0463C] text-xs font-bold text-white">K</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/khelo-logo-64.png" width={32} height={32} alt="" className="h-8 w-8 rounded-xl" />
             <span className="text-sm font-semibold text-[#E9EDEF]">KHEL-O group</span>
           </div>
           <div className="flex min-h-[250px] flex-col justify-end gap-2 px-3 py-3">

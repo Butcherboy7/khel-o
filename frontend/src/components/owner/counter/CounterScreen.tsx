@@ -12,7 +12,7 @@ import { AlertsPrompt } from './AlertsPrompt';
 import { KheloAlerts } from './KheloAlerts';
 import { HalfWayCheck } from './HalfWayCheck';
 import { LeaveCheck } from './LeaveCheck';
-import { KBadge, Opt, SetupIcon, dayLabel, dur, fmt12, confirmMessage, inputCls, payLinkUrl, phoneFmt, rs, shareLink, addDaysIso, todayIso, waUrl } from './ui';
+import { KBadge, type ComingItem, Opt, SetupIcon, dayLabel, dur, fmt12, confirmMessage, inputCls, payLinkUrl, phoneFmt, rs, shareLink, addDaysIso, todayIso, waUrl } from './ui';
 
 type View = 'floor' | 'upcoming' | 'list' | 'close';
 type SheetState =
@@ -116,6 +116,16 @@ export function CounterScreen() {
   const [welcome, setWelcome] = useState(false);
   useEffect(() => { try { if (!localStorage.getItem('counter_welcome_v1')) setWelcome(true); } catch { /* private window */ } }, []);
   const hideWelcome = () => { setWelcome(false); try { localStorage.setItem('counter_welcome_v1', '1'); } catch { /* ignore */ } };
+
+  /** Everything booked on this machine (and paid Khelo bookings on its setup) from now on, soonest first. */
+  function comingFor(s: CounterSetup, m: CounterMachine): ComingItem[] {
+    const u = upcoming.data;
+    const out: ComingItem[] = [];
+    (u?.reservations || []).filter((r) => r.tier_id === s.tier_id && r.machine === m.label).forEach((r) => out.push({ key: `r${r.id}`, khelo: r.pay?.state === 'paid', name: r.name, date: r.date, from: r.from, to: r.to, note: r.pay?.state === 'paid' ? 'paid on Khelo' : 'reserved' }));
+    (u?.bookings || []).filter((b) => b.setup === s.name).forEach((b) => out.push({ key: `b${b.id}`, khelo: true, name: b.name, date: b.date, from: b.from, to: b.to, note: `${b.seats} seat${b.seats > 1 ? 's' : ''}, any ${s.name}` }));
+    if (s.upcoming_khelo.length) s.upcoming_khelo.forEach((k) => { if (!out.some((o) => o.key === `b${k.id}`) && !out.some((o) => o.from === k.from && o.name === k.name)) out.push({ key: `k${k.id}`, khelo: true, name: k.name, date: today, from: k.from, to: k.to, note: `any ${s.name}` }); });
+    return out.sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from));
+  }
 
   function tapMachine(s: CounterSetup, m: CounterMachine) {
     if (selecting) {
@@ -379,10 +389,10 @@ export function CounterScreen() {
         </div>
       )}
 
-      {sheet?.t === 'start' && <StartSheet setup={sheet.setup} machines={sheet.machines} nowMin={nowMin} cafeId={floor.data!.cafe.id} initialReserve={!!sheet.later} busyNote={sheet.later?.note} onClose={() => setSheet(null)} onDone={say} />}
-      {sheet?.t === 'end' && <EndSheet setup={sheet.setup} session={sheet.session} onClose={() => setSheet(null)} onDone={say}
+      {sheet?.t === 'start' && <StartSheet coming={sheet.machines.length === 1 ? comingFor(sheet.setup, sheet.machines[0]) : undefined} setup={sheet.setup} machines={sheet.machines} nowMin={nowMin} cafeId={floor.data!.cafe.id} initialReserve={!!sheet.later} busyNote={sheet.later?.note} onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'end' && <EndSheet coming={(() => { const m = sheet.setup.machines.find((x) => x.no === sheet.session.machine_no); return m ? comingFor(sheet.setup, m) : []; })()} setup={sheet.setup} session={sheet.session} onClose={() => setSheet(null)} onDone={say}
         onBookLater={() => { const m = sheet.setup.machines.find((x) => x.no === sheet.session.machine_no); if (m) setSheet({ t: 'start', setup: sheet.setup, machines: [m], later: { note: `${m.label} is in use until ${fmt12(sheet.session.to)}. Pick a time after that.` } }); }} />}
-      {sheet?.t === 'khelo' && sheet.machine.khelo && <KheloSheet info={sheet.machine.khelo} machine={sheet.machine.label} setup={sheet.setup} onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'khelo' && sheet.machine.khelo && <KheloSheet coming={comingFor(sheet.setup, sheet.machine)} onBookLater={sheet.machine.khelo.checked_in ? undefined : () => setSheet({ t: 'start', setup: sheet.setup, machines: [sheet.machine], later: { note: `${sheet.machine.label} is held for ${sheet.machine.khelo!.name || 'a Khelo customer'} at ${fmt12(sheet.machine.khelo!.from)}. Pick a time after ${fmt12(sheet.machine.khelo!.to)}.` } })} info={sheet.machine.khelo} machine={sheet.machine.label} setup={sheet.setup} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'held' && <HeldSheet session={sheet.session} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'off' && <OffSheet setup={sheet.setup} machine={sheet.machine} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'edit' && <EditSheet row={sheet.row} sessionId={sheet.row.id} onClose={() => setSheet(null)} onDone={say} />}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
+import { playClink } from '@/lib/clink';
 
 interface BookingWelcomeProps {
   /** First name of the player, when known ("You're in, Rahul."). */
@@ -37,7 +38,7 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
     buttonRef.current?.focus({ preventScroll: true });
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     // One short buzz on phones that support it, timed to the stamp landing.
-    const buzz = window.setTimeout(() => { if (!reduce) navigator.vibrate?.(35); }, 320);
+    const buzz = window.setTimeout(() => { playClink(); if (!reduce) navigator.vibrate?.(35); }, 320);
     const t = window.setTimeout(() => setLeaving(true), 2600);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLeaving(true);

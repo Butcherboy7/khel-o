@@ -6,7 +6,7 @@ import { Banknote, CalendarClock, CreditCard, Copy, Smartphone, Clock, Play, Che
 import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow, type ReserveLabel, type MenuItem } from '@/lib/api/counter';
 import { LengthPicker } from './LengthPicker';
 import { Hint } from './Hint';
-import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, dayLabel, dur, fmt12, hhmmOf, inputCls, payLinkUrl, phoneFmt, rs, shareLink, todayIso } from './ui';
+import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, ComingUp, type ComingItem, dayLabel, dur, fmt12, hhmmOf, inputCls, payLinkUrl, phoneFmt, rs, shareLink, todayIso } from './ui';
 
 export type Done = (msg: string, undo?: () => Promise<unknown>) => void;
 
@@ -38,7 +38,8 @@ function setupLine(setup: CounterSetup): string {
   return `${setup.name}${model} · ${rs(setup.price_per_hour)}/hr`;
 }
 
-export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, initialReserve, busyNote }: {
+export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, initialReserve, busyNote, coming }: {
+  coming?: ComingItem[];
   setup: CounterSetup; machines: CounterMachine[]; nowMin: number; cafeId: string; onClose: () => void; onDone: Done;
   /** Opened from a machine that is in use: start on Reserve, and say until when it is busy. */
   initialReserve?: boolean; busyNote?: string | null;
@@ -190,6 +191,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
       }
     >
       {busyNote && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{busyNote}</p>}
+      <ComingUp items={coming || []} />
       <span className="-mb-2 block text-sm font-semibold text-text-secondary">Here now, or coming later?<Hint id="mode" /></span>
       <div role="group" aria-label="Walk-in or reserve" className="grid grid-cols-2 gap-2">
         {([['walkin', 'Walk-in', 'Playing now', Play], ['reserve', 'Reserve', 'Coming later', CalendarClock]] as const).map(([k, t, sub, I]) => {
@@ -324,7 +326,7 @@ export function OffSheet({ setup, machine, onClose, onDone }: { setup: CounterSe
 }
 
 /* ------------------------------------------------------------------ End and collect (also: still playing? / move / fix) */
-export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { session: CounterSession; setup: CounterSetup; onClose: () => void; onDone: Done; onBookLater?: () => void }) {
+export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming }: { coming?: ComingItem[]; session: CounterSession; setup: CounterSetup; onClose: () => void; onDone: Done; onBookLater?: () => void }) {
   const [mode, setMode] = useState<Mode | 'split' | ''>('');
   const [cash, setCash] = useState('');
   const [upi, setUpi] = useState('');
@@ -423,6 +425,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { ses
           <p className="text-xs text-text-secondary">Only time that has not been played yet can come off. If they paid for it already, you are told how much to give back.</p>
         </div>
       )}
+      <ComingUp items={coming || []} />
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
         {onBookLater && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={onBookLater}>Book this machine for later</button>}
         {free.length > 0 && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={() => setMoving(!moving)}>Move to another machine</button>}
@@ -439,7 +442,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { ses
 }
 
 /* ------------------------------------------------------------------ A Khelo booking (amber tile) */
-export function KheloSheet({ info, machine, setup, onClose, onDone }: { info: KheloInfo; machine: string; setup: CounterSetup; onClose: () => void; onDone: Done }) {
+export function KheloSheet({ info, machine, setup, onClose, onDone, onBookLater, coming }: { onBookLater?: () => void; coming?: ComingItem[]; info: KheloInfo; machine: string; setup: CounterSetup; onClose: () => void; onDone: Done }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [mins, setMins] = useState(30);
@@ -476,6 +479,8 @@ export function KheloSheet({ info, machine, setup, onClose, onDone }: { info: Kh
         <p className="mt-1 text-text-secondary">Reference {info.reference}. Already paid online, nothing to collect.</p>
         {info.checked_in && <p className="mt-2 font-semibold text-green-700">Checked in.</p>}
       </div>
+      {onBookLater && <button type="button" className="h-11 self-start rounded-xl bg-surface px-4 text-sm font-semibold" onClick={onBookLater}>Book this machine for later</button>}
+      <ComingUp items={coming || []} />
       {info.checked_in && (
         <div data-tour="khelo-extend" className="flex flex-col gap-3 rounded-2xl border border-border p-3.5">
           <span className="text-sm font-semibold text-text-secondary">Playing longer?<Hint id="kextend" /></span>
