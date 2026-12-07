@@ -57,16 +57,16 @@ export function LeaveCheck({ setups, say }: { setups: CounterSetup[]; say: (m: s
           <div key={ss.id} className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-amber-200 px-3 py-2 first:border-t-0">
             <span className="min-w-0 flex-1 basis-[11rem] text-sm leading-tight">
               <b className="block truncate">{m.label}{ss.name ? ` · ${ss.name}` : ''}</b>
-              <span className="inline-flex items-start gap-1"><LogOut size={13} className="mt-0.5 shrink-0" aria-hidden />No end time. When will they leave? Khelo keeps this machine blocked until you say.</span>
+              <span className="inline-flex items-start gap-1"><LogOut size={13} className="mt-0.5 shrink-0" aria-hidden />When will they leave? Khelo keeps this machine blocked until you say.</span>
             </span>
             {picking === ss.id ? (
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex min-w-0 basis-full flex-wrap items-center gap-1.5">
                 <input type="time" aria-label="Leaving at" value={clock} onChange={(e) => setClock(e.target.value)} className="h-10 rounded-xl border border-border bg-card px-2 text-sm text-text-primary" />
                 <button type="button" disabled={!clock || busy === ss.id} className="h-10 rounded-xl bg-primary px-3 text-sm font-bold text-white disabled:opacity-60" onClick={() => save(ss.id, who, { at: clock })}>Save</button>
                 <button type="button" className="h-10 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-text-primary" onClick={() => setPicking(null)}>Back</button>
               </div>
             ) : (
-              <div className="flex shrink-0 flex-wrap gap-1.5">
+              <div className="flex min-w-0 basis-full flex-wrap gap-1.5">
                 {[60, 120, 180].map((x) => (
                   <button key={x} type="button" disabled={busy === ss.id} className="h-10 rounded-xl bg-primary px-3 text-sm font-bold text-white disabled:opacity-60" onClick={() => save(ss.id, who, { minutes: x })}>In {x / 60} hr</button>
                 ))}
