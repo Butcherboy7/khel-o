@@ -90,6 +90,23 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
   // Tight headers (the customer top bar on a phone) get one small icon that opens the list, so two or three wide
   // pills never wrap over the logo and the greeting.
   if (compact) {
+    // Only one place to go (an owner or admin account moving to or from Gamer Mode): switch on this one tap.
+    if (targets.length === 1) {
+      const only = ROLE_META[targets[0]];
+      const OnlyIcon = only.icon;
+      return (
+        <button
+          type="button"
+          onClick={() => handleSwitch(targets[0])}
+          disabled={isSwitching}
+          aria-label={`Switch to ${only.label}`}
+          title={`Switch to ${only.label}`}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-text-secondary transition hover:bg-border/60 hover:text-text-primary active:scale-95 disabled:opacity-60"
+        >
+          {isSwitching ? <RefreshCw className="h-4 w-4 animate-spin" /> : <OnlyIcon className="h-4 w-4" />}
+        </button>
+      );
+    }
     return (
       <div ref={box} className="relative">
         <button
