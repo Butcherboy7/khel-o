@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Banknote, CalendarClock, CreditCard, Copy, Smartphone, Clock, Play, Check, Pencil, Plus, Minus, Trash2, Search } from 'lucide-react';
 import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow, type ReserveLabel, type MenuItem } from '@/lib/api/counter';
+import { LengthPicker } from './LengthPicker';
 import { Hint } from './Hint';
 import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, dayLabel, dur, fmt12, hhmmOf, inputCls, payLinkUrl, phoneFmt, rs, shareLink, todayIso } from './ui';
 
@@ -67,7 +68,6 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const reserve = modeSel ? modeSel === 'reserve' : isFuture;
   const startMin = from === 'now' ? nowMin : from;
   const endMin = startMin + mins;
-  const lengths: [number | 'open' | 'day', string][] = [['open', 'Until they leave'], [30, '30 min'], [60, '1 hr'], [120, '2 hr'], [180, '3 hr'], ['day', 'Day pass']];
   const price = quote.data?.price ?? 0;
   const total = price * machines.length;
   const phoneBad = phone.length > 0 && phone.replace(/\D/g, '').length !== 10;
@@ -89,12 +89,13 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const tooLong = (v: number | 'open' | 'day') => limit !== null && from === 'now' && nowMin + lenMin(v) > limit;
   const lenOff = (v: number | 'open' | 'day') => (v === 'open' && (isPast || reserve)) || tooLong(v);
 
+  // Walk-in now with something booked after: the slider stops where that starts.
+  const cap = limit !== null && from === 'now' && !reserve ? Math.max(15, Math.floor((limit - nowMin) / 5) * 5) : 480;
   useEffect(() => {
-    if (!tooLong(len)) return;
-    const best = [180, 120, 60, 30].find((v) => !tooLong(v));
-    if (best) setLen(best);
+    if (typeof len === 'number' && len > cap) setLen(cap);
+    else if (len === 'day' && tooLong('day')) setLen(Math.min(cap, setup.default_minutes || 60));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limit, from]);
+  }, [limit, from, cap]);
   useEffect(() => {
     if (reserve && from === 'now' && slots.data) { const f = slots.data.find((s) => s.ok && s.minute > nowMin); if (f) setFrom(f.minute); }
   }, [reserve, from, slots.data, nowMin]);
@@ -211,14 +212,12 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
       )}
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">{reserve ? 'From what time?' : 'Started at'}<Hint id="time" /></span>
-        <TimeStrip slots={slots.data || []} loading={slots.isLoading} value={from} onPick={pickTime} hideNow={reserve} />
+        <TimeStrip slots={(reserve && !later ? (slots.data || []).filter((s) => s.minute > nowMin) : slots.data) || []} loading={slots.isLoading} value={from} onPick={pickTime} hideNow={reserve} />
         {!reserve && from !== 'now' && isPast && <p className="mt-1.5 text-sm text-text-secondary">This customer already finished. It goes into today’s money and the Excel.</p>}
       </div>
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">How long?<Hint id="length" /></span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="How long" data-tour="length">
-          {lengths.map(([v, l]) => <Opt key={String(v)} on={len === v} disabled={lenOff(v)} onClick={() => setLen(v)}>{l}</Opt>)}
-        </div>
+        <LengthPicker value={len} onChange={setLen} min={setup.min_minutes || 15} cap={cap} defaultMinutes={setup.default_minutes || 60} openOff={lenOff('open')} dayOff={lenOff('day')} />
         {limit !== null && from === 'now' && !reserve && <p className="mt-1.5 text-sm text-text-secondary">Free until <b>{fmt12(hhmmOf(limit))}</b>. Longer would run into what is booked after that.</p>}
       </div>
       <div data-tour="who" className="flex flex-col gap-2">
