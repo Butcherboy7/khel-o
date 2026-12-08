@@ -15,6 +15,7 @@ import html
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from typing import Optional
 from urllib.parse import urlparse
 
@@ -73,6 +74,13 @@ def clean_video_url(raw: str) -> str:
     return url
 
 
+def deadline_in(hours: int = 48) -> str:
+    """A real clock time, in India time, so nobody has to count hours: 'Thursday 10 December, 5 PM'."""
+    t = datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(hours=hours)
+    t = (t + timedelta(minutes=59)).replace(minute=0, second=0, microsecond=0)  # round up to the hour
+    return f"{t.strftime('%A')} {t.day} {t.strftime('%B')}, {t.hour % 12 or 12} {'AM' if t.hour < 12 else 'PM'} IST"
+
+
 def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = False) -> list[str]:
     """One link only: the page below holds the guide and the brief. Fewer links keeps Gmail
     from filing the letter under Promotions."""
@@ -86,7 +94,7 @@ def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = Fal
     return [
         f"Hi {first},",
         opening,
-        "The next step is a short video of you, about 60 to 90 seconds, filmed on your phone in one take. No script, no slides. Say, in your own words: what is KHEL-O, why do gaming cafés need it, and what would you tell a café owner who says \"I am busy, why should I care?\"",
+        "The next step is a short video of you, about 60 to 90 seconds, filmed on your phone in one take. No script, no slides, no need to be perfect. We just want to see how you speak, how you approach it and how confident you are, so go with the flow. Say, in your own words: what is KHEL-O, why do gaming cafés need it, and what would you tell a café owner who says \"I am busy, why should I care?\"",
         "Everything you need is on this page: our 5-page guide, the full brief, and a box to paste your video link (Google Drive, set to \"Anyone with the link can view\"): " + page,
         f"Please send it {deadline}. Two of us watch every video ourselves.",
         "If this email landed in Promotions or Spam, please move it to your Primary inbox so you do not miss our next message. You can also reply to it with any question.",
@@ -96,7 +104,7 @@ def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = Fal
 
 def render(app: JobApplication, *, earlier: bool = False, again: bool = False) -> tuple[str, str, str]:
     first = (app.name or "there").split()[0].title()
-    deadline = "in the next 3 days" if earlier else "within 48 hours"
+    deadline = f"within 48 hours, by {deadline_in(48)}"
     page = video_page(app.id)
     parts = [ln.replace("{PAGE}", page) for ln in lines(first, app.role_title, deadline, earlier, again)]
     text = "\n\n".join(parts)
@@ -194,3 +202,27 @@ async def send_nudge(to: str, first: str, role: str, url: str) -> bool:
     return await NotificationService().send_rich_email(
         to.strip().lower(), NUDGE_SUBJECT, "", nudge_text(first, role, url),
         from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO, unsubscribe_url="", ref="career-nudge")
+
+
+
+REMINDER_SUBJECT = "Please send your KHEL-O video within 48 hours"
+
+
+def reminder_text(first: str, page: str, deadline: str) -> str:
+    return "\n\n".join([
+        f"Hi {first},",
+        f"A quick note on your KHEL-O internship application. Please send your short video within the next 48 hours, by {deadline}.",
+        'Film it on your phone, upload it to Google Drive, set it to "Anyone with the link can view", and paste the link on your page: ' + page,
+        "There is no script to follow. We just want to see how you speak, how you approach it and how confident you are. Go with the flow, in your own words, 60 to 90 seconds.",
+        "Not sure what to say? Your page has the three questions: what is KHEL-O, why do gaming cafés need it, and what would you tell a busy café owner. If you are stuck, just reply to this email.",
+        "Abdullah\nFounder, KHEL-O",
+    ])
+
+
+async def send_reminder(app: JobApplication, deadline: str) -> bool:
+    from app.services.notification_service import NotificationService
+    if not can_email(app.email):
+        return False
+    return await NotificationService().send_rich_email(
+        app.email.strip().lower(), REMINDER_SUBJECT, "", reminder_text((app.name or "there").split()[0].title(), video_page(app.id), deadline),
+        from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO, unsubscribe_url="", ref="career-video-reminder")
