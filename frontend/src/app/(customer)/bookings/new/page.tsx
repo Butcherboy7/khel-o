@@ -1127,7 +1127,8 @@ function BookingWizardContent() {
           <strong>{k.title}</strong>: {k.seats} {activeTier?.name} {k.seats === 1 ? 'is' : 'are'} kept for this, {formatTime(k.startTime)} to {formatTime(k.endTime)}. Pick another time for your booking.
         </div>
       ))}
-      {!offerOpenHere && (availabilityData?.keptForDrops || []).map((k) => (
+      {/* While slot requests are on, GTA 6 goes through "Ask for this slot" only: no side door to the drop page. */}
+      {!offerOpenHere && !(gta6Cfg?.enabled && activeTier?.runsGta6) && (availabilityData?.keptForDrops || []).map((k) => (
         <a
           key={k.slug}
           href={`/drops/${k.slug}`}
@@ -1572,7 +1573,7 @@ function BookingWizardContent() {
               ? (isRoom ? 'Cabins full at this time' : 'Sold out')
               : windowRemainingSeats < consolesCount
               ? `Only ${windowRemainingSeats} left`
-              : offer && offer.status === 'open' && !offerActive && gta6Cfg?.enabled && activeTier?.runsGta6
+              : !offerActive && gta6Cfg?.enabled && activeTier?.runsGta6
               ? 'Ask for this slot'
               : `Pay ₹${money(finalTotal)}`}
           </button>

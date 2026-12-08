@@ -167,8 +167,12 @@ async def _tell_player(db: AsyncSession, req: Gta6SlotRequest, title: str, messa
 async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe: Cafe, tier: HardwareTier) -> None:
     try:
         when = f"{req.session_date:%a %d %b}, {_hhmm(req.start_time)} for {req.hours:g} hr"
-        msg = f"{user.full_name} wants {cafe.name} ({tier.name}), {when}."
-        await alert_admins(db, "GTA 6 slot request", msg, "/admin/gta6-requests")
+        # Short on purpose: phone lock screens cut long push text. Who and when first, café after.
+        first = (user.full_name or "A player").split(" (")[0].split()[0]
+        short_when = f"{req.session_date:%a %d} {_hhmm(req.start_time)} · {req.hours:g}h"
+        short_cafe = cafe.name.replace("Gaming Lounge", "").strip()
+        msg = f"{first} · {short_cafe} · {short_when}"
+        await alert_admins(db, "GTA 6 request", msg, "/admin/gta6-requests")
         platform = await _platform(db)
         await NotificationService().send_gta6_mail(
             platform.support_email, "GTA 6 slot request", "New GTA 6 slot request",

@@ -14,8 +14,8 @@ export function rememberMode(mode: string): void {
 let resumed = false; // only the first page the app opens on, never later client-side visits to "/"
 
 /**
- * An admin who opens the app (or the home screen icon) lands on the Admin Panel, not the gamer home, unless they
- * switched to Gamer mode on purpose the last time. Rendered inside the customer shell; does nothing for anyone else.
+ * An admin who opens the app (or the home screen icon) always lands on the Admin Panel, not the gamer home, even if
+ * they were in Gamer mode last time (the Gamer switch is one tap away). Rendered inside the customer shell; does nothing for anyone else.
  */
 export function ResumeLastMode() {
   const router = useRouter();
@@ -29,9 +29,6 @@ export function ResumeLastMode() {
     if (resumed || !isHydrated) return;
     resumed = true;
     if (pathname !== '/' || !user || !(user.roles ?? []).includes('admin' as never)) return;
-    let last: string | null = null;
-    try { last = localStorage.getItem(KEY); } catch { /* ignore */ }
-    if (last === 'gamer') return;
     void (async () => {
       if (activeRole !== 'admin') {
         markRoleSwitch();
