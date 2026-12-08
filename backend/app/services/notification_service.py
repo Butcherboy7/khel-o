@@ -187,7 +187,7 @@ class NotificationService:
                     if not headers:
                         del kwargs["Content"]["Simple"]["Headers"]
                     if reply_to:
-                        kwargs["ReplyToAddresses"] = [reply_to]
+                        kwargs["ReplyToAddresses"] = [a.strip() for a in reply_to.split(",") if a.strip()]
                     client.send_email(**kwargs)
 
                 await asyncio.to_thread(_go)
@@ -204,7 +204,7 @@ class NotificationService:
                         "https://api.resend.com/emails",
                         headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
                         json={"from": from_email, "to": [to_email], "subject": subject, "html": html_body, "text": text_body,
-                              "reply_to": reply_to, "headers": {h["Name"]: h["Value"] for h in headers}},
+                              "reply_to": [a.strip() for a in reply_to.split(",") if a.strip()] if reply_to else None, "headers": {h["Name"]: h["Value"] for h in headers}},
                     )
                 return response.status_code in (200, 201)
             except Exception as e:

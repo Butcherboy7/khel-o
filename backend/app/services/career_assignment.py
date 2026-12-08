@@ -24,7 +24,8 @@ from app.models.job_application import JobApplication
 
 GUIDE_PATH = "/careers/KHELO-intern-guide.pdf"
 REVIEW_KEYS = ("clarity", "confidence", "benefit", "natural", "language")  # each 1-5
-_NO_EMAIL = ("example.com", "example", "test", "invalid")
+REPLY_TO = "founder@khel-o.com,uzair042005@gmail.com"  # replies to the intern letter reach both inboxes
+_NO_EMAIL =("example.com", "example", "test", "invalid")
 
 
 def _sign(application_id: uuid.UUID) -> str:
@@ -119,7 +120,7 @@ async def send(app: JobApplication, *, earlier: bool = False, to: Optional[str] 
     subject, body, text = render(app, earlier=earlier)
     return await NotificationService().send_rich_email(
         target, f"[Test] {subject}" if test else subject, body, text,
-        from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=settings.COMMUNITY_EMAIL_REPLY_TO or None,
+        from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO,
         unsubscribe_url="", ref="career-video-step")
 
 
