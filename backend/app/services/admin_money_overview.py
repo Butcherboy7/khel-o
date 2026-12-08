@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.demo import not_demo_booking, not_demo_user
 from app.models.booking import REDEEMED_STATUSES, Booking, BookingStatus
 from app.models.cafe import Cafe
+from app.models.challenge import ChallengePayment
 from app.models.cafe_payout import CafePayout, CafePayoutStatus
 from app.models.platform_fee import PlatformFee
 from app.models.promotion import OfferCampaign, Promotion
@@ -28,6 +29,9 @@ from app.models.user import User
 
 IST = timezone(timedelta(hours=5, minutes=30))
 DEFAULT_RAZORPAY_RATE = 2.36  # 2% + 18% GST on the fee, the standard card/UPI-QR rate
+# Razorpay charged nothing on earlier payments; the first payments with a fee are from 4 Dec 2026 (IST), checked against
+# Razorpay's own payment records (fee 0.00 up to 2 Dec, then about 2.36% on each payment). Before this day the cut is zero.
+RAZORPAY_FEES_FROM = date(2026, 12, 4)
 
 
 def _d(ts: datetime) -> date:
@@ -88,7 +92,7 @@ async def money_overview(
         total = float(total or 0)
         share_f = float(share) if share is not None else float(base or 0) - float(disc or 0)
         addback = float(disc or 0) if funded else 0.0
-        rz = total * razorpay_rate / 100
+        rz = total * razorpay_rate / 100 if _d(created) >= RAZORPAY_FEES_FROM else 0.0
         waived = (total * float(pct or 0) / 100) if first else 0.0
         recs.append({
             "d": _d(created), "gamer": gamer, "paid": total, "fee": float(gfee or 0), "share": share_f, "add": addback,
@@ -96,7 +100,17 @@ async def money_overview(
             "pocket": total - share_f - addback - rz, "settled": settle == "settled",
         })
 
-    first_day = min((r["d"] for r in recs), default=today)
+    # Tournament entry fees (team and solo), money in through Razorpay too. Prizes and venue costs are not tracked here.
+    tour = []
+    for paid_at, amt in (await db.execute(
+        select(ChallengePayment.paid_at, ChallengePayment.amount).where(ChallengePayment.status == "paid", ChallengePayment.paid_at.is_not(None))
+    )).all():
+        amt = float(amt or 0)
+        day = _d(paid_at)
+        rz_t = amt * razorpay_rate / 100 if day >= RAZORPAY_FEES_FROM else 0.0
+        tour.append({"d": day, "amt": amt, "rz": rz_t})
+
+    first_day = min([r["d"] for r in recs] + [x["d"] for x in tour], default=today)
     if range_key == "all":
         s, e = first_day, today
     elif range_key == "custom" and start and end:
@@ -121,6 +135,13 @@ async def money_overview(
         }
 
     t = tot(cur)
+    tcur = [x for x in tour if s <= x["d"] <= e]
+    t_entries, t_rz = sum(x["amt"] for x in tcur), sum(x["rz"] for x in tcur)
+    t["tournamentEntries"] = _r(t_entries)
+    t["tournamentRazorpay"] = _r(t_rz)
+    t["tournamentNet"] = _r(t_entries - t_rz)
+    t["tournamentPayments"] = len(tcur)
+    t["revenue"] = _r(t["pocket"] + t_entries - t_rz)
     t["pocketPerBooking"] = _r(t["pocket"] / t["bookings"]) if t["bookings"] else 0.0
     t["avgBooking"] = _r(t["customerPaid"] / t["bookings"]) if t["bookings"] else 0.0
     gamers = {}
@@ -192,7 +213,18 @@ async def money_overview(
         "pocketAllTime": _r(sum(r["pocket"] for r in recs)),
     }
 
+    all_t, all_t_rz = sum(x["amt"] for x in tour), sum(x["rz"] for x in tour)
+    all_b = sum(r["pocket"] for r in recs)
+    all_time = {
+        "bookingsPocket": _r(all_b), "tournamentEntries": _r(all_t), "tournamentRazorpay": _r(all_t_rz),
+        "revenue": _r(all_b + all_t - all_t_rz), "razorpayCharged": _r(sum(r["rz"] for r in recs) + all_t_rz),
+        "playersPaid": _r(sum(r["paid"] for r in recs) + all_t), "bookings": len(recs), "tournamentPayments": len(tour),
+        "firstDay": first_day.isoformat(),
+    }
+
     return {
+        "razorpayFeesFrom": RAZORPAY_FEES_FROM.isoformat(),
+        "allTime": all_time,
         "range": {"key": range_key, "start": s.isoformat(), "end": e.isoformat(), "days": span, "granularity": g, "firstDay": first_day.isoformat()},
         "razorpayRatePct": razorpay_rate,
         "totals": t,

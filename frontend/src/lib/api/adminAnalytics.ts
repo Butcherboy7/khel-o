@@ -393,12 +393,14 @@ export type MoneyRange = '7d' | '30d' | '90d' | 'all' | 'custom';
 
 export interface MoneyTotals {
   bookings: number; customerPaid: number; bookingFees: number; priceDrops: number; razorpay: number; rewards: number;
-  cafeShare: number; pocket: number; waivedFees: number; pocketPerBooking: number; avgBooking: number; payingPlayers: number; repeatRate: number;
+  cafeShare: number; pocket: number; waivedFees: number; tournamentEntries: number; tournamentRazorpay: number; tournamentNet: number; tournamentPayments: number; revenue: number; pocketPerBooking: number; avgBooking: number; payingPlayers: number; repeatRate: number;
 }
 export interface MoneyBucket { bucket: string; label: string; bookings: number; customerPaid: number; pocket: number; newPlayers: number }
 export interface MoneyOverview {
   range: { key: string; start: string; end: string; days: number; granularity: 'day' | 'week' | 'month'; firstDay: string };
   razorpayRatePct: number;
+  razorpayFeesFrom: string;
+  allTime: { bookingsPocket: number; tournamentEntries: number; tournamentRazorpay: number; revenue: number; razorpayCharged: number; playersPaid: number; bookings: number; tournamentPayments: number; firstDay: string };
   totals: MoneyTotals;
   previous: { bookings: number; customerPaid: number; pocket: number } | null;
   series: MoneyBucket[];

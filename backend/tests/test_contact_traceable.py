@@ -34,3 +34,13 @@ async def test_honeypot_contact_is_not_stored(db_session, async_client):
 
 async def test_public_contact_endpoint_is_not_admin_only(async_client):
     assert (await async_client.get("/api/v1/admin/contact-messages")).status_code in (401, 403)
+
+
+async def test_admin_badges_count_new_contact_messages(db_session, async_client):
+    admin = await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    h = auth_headers(admin)
+    before = (await async_client.get("/api/v1/admin/inbox/badges", headers=h)).json()["data"]["counts"].get("/admin/support", 0)
+    await async_client.post("/api/v1/contact", json={"name": "Someone Real", "email": "x@y.com", "message": "A real question for the team."})
+    after = (await async_client.get("/api/v1/admin/inbox/badges", headers=h)).json()["data"]["counts"]["/admin/support"]
+    assert after == before + 1

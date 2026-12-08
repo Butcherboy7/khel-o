@@ -88,16 +88,28 @@ export function MoneyOverview() {
 
       {data && t && (
         <>
-          {/* The one number: what is left for us. */}
-          <div className="flex flex-col gap-1 rounded-2xl bg-secondary p-5 text-white">
-            <span className="text-caption font-semibold uppercase tracking-wider text-white/70">In your pocket</span>
-            <span className="mt-1 font-data text-[40px] font-bold leading-tight tabular-nums md:text-[48px]">{rs2(t.pocket)}</span>
-            <span className="text-body text-white/80">
-              After paying the cafés, the ₹1 price drops, Razorpay and KHEL-O-funded rewards. {t.bookings > 0 && <>About {rs2(t.pocketPerBooking)} on each of {num(t.bookings)} bookings.</>}
+          {/* Everything KHEL-O has earned since day one, whatever range is picked below. */}
+          <div className="flex flex-col gap-1 rounded-2xl bg-primary p-5 text-white">
+            <span className="text-caption font-semibold uppercase tracking-wider text-white/80">KHEL-O total revenue, all time</span>
+            <span className="mt-1 font-data text-[40px] font-bold leading-tight tabular-nums md:text-[48px]">{rs2(data.allTime.revenue)}</span>
+            <span className="text-body text-white/90">
+              Booking fees after the cafés, price drops and rewards ({rs2(data.allTime.bookingsPocket)}) plus tournament entries ({rs2(data.allTime.tournamentEntries)}), less Razorpay’s cut ({rs2(data.allTime.razorpayCharged)}).
+              Players have paid {rs(data.allTime.playersPaid)} in total since {new Date(data.allTime.firstDay).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.
             </span>
-            {t.pocket < 0 && (
+            <span className="text-caption text-white/80">
+              Razorpay charged nothing before {new Date(data.razorpayFeesFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, so earlier payments have no cut taken off. Tournament prizes and venue costs are not counted here.
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1 rounded-2xl bg-secondary p-5 text-white">
+            <span className="text-caption font-semibold uppercase tracking-wider text-white/70">Revenue in this period</span>
+            <span className="mt-1 font-data text-[40px] font-bold leading-tight tabular-nums md:text-[48px]">{rs2(t.revenue)}</span>
+            <span className="text-body text-white/80">
+              Bookings {rs2(t.pocket)}{t.bookings > 0 && <> (about {rs2(t.pocketPerBooking)} on each of {num(t.bookings)})</>} plus tournament entries {rs2(t.tournamentNet)} after Razorpay.
+            </span>
+            {t.revenue < 0 && (
               <span className="text-body font-semibold text-[#FFB4AB]">
-                Behind by {rs2(-t.pocket)}: the booking fee does not yet cover Razorpay’s cut plus the ₹1 price drops.
+                Behind by {rs2(-t.revenue)}: the booking fee does not yet cover Razorpay’s cut plus the ₹1 price drops.
               </span>
             )}
             {data.previous && <span className="[&_*]:!text-white/90"><Delta now={t.pocket} before={data.previous.pocket} /></span>}
@@ -110,9 +122,12 @@ export function MoneyOverview() {
                 rows={[
                   { label: 'Players paid in', value: t.customerPaid, kind: 'gain', note: `${num(t.bookings)} paid bookings · average ${rs(t.avgBooking)}` },
                   { label: 'Cafés’ share', value: t.cafeShare, kind: 'cost', note: 'What each café is owed for its sessions' },
-                  { label: 'Razorpay cut (estimate)', value: t.razorpay, kind: 'cost', note: `${data.razorpayRatePct}% of what players paid` },
+                  { label: 'Razorpay cut on bookings', value: t.razorpay, kind: 'cost', note: `${data.razorpayRatePct}% of payments from 4 Dec on; nothing before` },
                   { label: 'Rewards KHEL-O funds', value: t.rewards, kind: 'cost', note: 'Challenge prizes paid back to cafés' },
-                  { label: 'In your pocket', value: t.pocket, kind: 'result' },
+                  { label: 'Bookings, in your pocket', value: t.pocket, kind: 'result' },
+                  { label: 'Tournament entries', value: t.tournamentEntries, kind: 'gain', note: `${num(t.tournamentPayments)} paid entries, before prizes and venue costs` },
+                  { label: 'Razorpay cut on entries', value: t.tournamentRazorpay, kind: 'cost', note: 'Only entries paid from 4 Dec on' },
+                  { label: 'Revenue', value: t.revenue, kind: 'result' },
                 ]}
               />
               <div className="rounded-xl bg-surface p-3 text-caption text-text-secondary">
@@ -123,7 +138,7 @@ export function MoneyOverview() {
                 <label className="mt-2 flex flex-wrap items-center gap-2">
                   Razorpay rate
                   <input type="number" step="0.01" min={0} max={10} value={rate} onChange={(e) => setRate(Math.max(0, Math.min(10, Number(e.target.value) || 0)))} className="h-9 w-20 rounded-lg border border-border bg-card px-2 text-text-primary" />
-                  % (2% + 18% GST is 2.36). The real fee is on your Razorpay settlement report; this is an estimate.
+                  % (2% + 18% GST is 2.36). Razorpay’s own records show about 2.36% on each payment from 4 Dec.
                 </label>
               </div>
             </div>

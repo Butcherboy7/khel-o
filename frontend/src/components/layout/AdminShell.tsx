@@ -194,7 +194,15 @@ function useAdminBadges(): Record<string, number> {
       refetchInterval: 30_000,
       staleTime: 15_000,
     }).data ?? 0;
-  return { '/admin/support': tickets, '/admin/gta6-requests': requests, '/admin/lead-desk': leads };
+  const others =
+    useQuery({
+      queryKey: ['admin', 'badges'],
+      queryFn: async () => ((await apiClient.get('/api/v1/admin/inbox/badges')).data?.data?.counts ?? {}) as Record<string, number>,
+      refetchInterval: 30_000,
+      staleTime: 15_000,
+    }).data ?? {};
+  // Contact-form messages and support tickets share one page, so their counts add up.
+  return { ...others, '/admin/support': tickets + (others['/admin/support'] ?? 0), '/admin/gta6-requests': requests, '/admin/lead-desk': leads };
 }
 
 const groupBadge = (g: { items: { href: string }[] }, b: Record<string, number>) =>
