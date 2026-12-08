@@ -697,7 +697,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                             key={`${tier.id}-${tier.id === gta6NoteTierId ? 'a' : 'b'}`}
                             autoOpen={tier.id === gta6NoteTierId}
                             label="Why this PS5 may be busy"
-                            text="GTA 6 is in high demand, so this PS5 can be busy. Pick a time and we check with the café, or use the GTA 6 banner to reserve it."
+                            text="GTA 6 is in high demand, so this PS5 can be busy. Pick a time and we ask the café first. You pay only after they say yes."
                           />
                         )}
                         {isLead && cafe.leadRigsConfirmedAt && (
