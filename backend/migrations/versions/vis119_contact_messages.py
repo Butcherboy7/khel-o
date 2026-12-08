@@ -1,14 +1,14 @@
 """Contact form messages are stored (they were only emailed)
 
-Revision ID: vis118
-Revises: vis117
+Revision ID: vis119
+Revises: vis118
 Create Date: 2026-12-08
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = 'vis118'
-down_revision = 'vis117'
+revision = 'vis119'
+down_revision = 'vis118'
 branch_labels = None
 depends_on = None
 
