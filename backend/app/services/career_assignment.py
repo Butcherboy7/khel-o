@@ -74,9 +74,12 @@ def clean_video_url(raw: str) -> str:
     return url
 
 
-def deadline_in(hours: int = 48) -> str:
+def deadline_in(hours: int = 48, start: Optional[datetime] = None) -> str:
     """A real clock time, in India time, so nobody has to count hours: 'Thursday 10 December, 5 PM'."""
-    t = datetime.now(ZoneInfo("Asia/Kolkata")) + timedelta(hours=hours)
+    base = start or datetime.now(timezone.utc)
+    if base.tzinfo is None:
+        base = base.replace(tzinfo=timezone.utc)
+    t = base.astimezone(ZoneInfo("Asia/Kolkata")) + timedelta(hours=hours)
     t = (t + timedelta(minutes=59)).replace(minute=0, second=0, microsecond=0)  # round up to the hour
     return f"{t.strftime('%A')} {t.day} {t.strftime('%B')}, {t.hour % 12 or 12} {'AM' if t.hour < 12 else 'PM'} IST"
 
@@ -94,9 +97,11 @@ def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = Fal
     return [
         f"Hi {first},",
         opening,
-        "The next step is a short video of you, about 60 to 90 seconds, filmed on your phone in one take. No script, no slides, no need to be perfect. We just want to see how you speak, how you approach it and how confident you are, so go with the flow. Say, in your own words: what is KHEL-O, why do gaming cafés need it, and what would you tell a café owner who says \"I am busy, why should I care?\"",
-        "Everything you need is on this page: our 5-page guide, the full brief, and a box to paste your video link (Google Drive, set to \"Anyone with the link can view\"): " + page,
-        f"Please send it {deadline}. Two of us watch every video ourselves.",
+        "The next step is a short video of you, about 60 to 90 seconds, filmed on your phone in one take. No script, no slides, no need to be perfect. We just want to see how you speak, how you approach it and how confident you are, so go with the flow.",
+        "In the video, answer these three questions in your own words:\n- What is KHEL-O?\n- Why do gaming cafés need it?\n- What would you tell a café owner who says \"I am busy, why should I care?\"",
+        "Everything you need is on this page: our 5-page guide, the full brief, and a box to paste your video link (upload the video to Google Drive and set it to \"Anyone with the link can view\"): " + page,
+        f"Please send your video within 48 hours of applying, which means {deadline}. Two of us watch every video ourselves.",
+        "Applications for this role close on 12 December, and we will not take any after that.",
         "If this email landed in Promotions or Spam, please move it to your Primary inbox so you do not miss our next message. You can also reply to it with any question.",
         "Abdullah\nFounder, KHEL-O",
     ]
@@ -104,7 +109,7 @@ def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = Fal
 
 def render(app: JobApplication, *, earlier: bool = False, again: bool = False) -> tuple[str, str, str]:
     first = (app.name or "there").split()[0].title()
-    deadline = f"within 48 hours, by {deadline_in(48)}"
+    deadline = f"by {deadline_in(48, getattr(app, "created_at", None))}"
     page = video_page(app.id)
     parts = [ln.replace("{PAGE}", page) for ln in lines(first, app.role_title, deadline, earlier, again)]
     text = "\n\n".join(parts)
