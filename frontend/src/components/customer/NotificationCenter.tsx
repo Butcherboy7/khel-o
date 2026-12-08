@@ -1,5 +1,6 @@
 'use client';
 
+import { openNotificationLink } from '@/lib/openNotificationLink';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Trash2, X, Ticket, Sparkles, AlertCircle } from 'lucide-react';
 import { Button, Badge } from '@/components/ui';
@@ -40,7 +41,7 @@ export function NotificationCenter({
   const handleNotificationClick = (n: NotificationItem) => {
     onMarkAsRead(n.id);
     if (n.link) {
-      router.push(n.link);
+      void openNotificationLink(router, n.link);
       onClose();
     }
   };

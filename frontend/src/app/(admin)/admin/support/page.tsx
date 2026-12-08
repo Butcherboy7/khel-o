@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { LifeBuoy, RefreshCw, Filter, Clock } from 'lucide-react';
 import {
@@ -8,6 +8,7 @@ import {
   updateSupportTicket,
   type SupportTicket,
 } from '@/lib/api/admin';
+import { ContactMessages } from './_parts/ContactMessages';
 import { queryKeys } from '@/hooks/queries/keys';
 import { Button, Badge, Modal, SkeletonCard, ErrorState, EmptyState } from '@/components/ui';
 
@@ -44,6 +45,10 @@ function priorityVariant(priority: SupportTicket['priority']) {
 
 export default function AdminSupportPage() {
   const queryClient = useQueryClient();
+  const [view, setView] = useState<'tickets' | 'contact'>('tickets');
+  useEffect(() => {
+    if (window.location.hash === '#contact') setView('contact');
+  }, []);
   const [statusFilter, setStatusFilter] = useState('open');
   const [activeTicket, setActiveTicket] = useState<SupportTicket | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
@@ -84,7 +89,18 @@ export default function AdminSupportPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface border border-border sm:w-fit">
+      <div className="flex gap-1 rounded-xl border border-border bg-surface p-1 sm:w-fit" role="tablist" aria-label="Support inbox">
+        {([['tickets', 'Tickets'], ['contact', 'Contact form']] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => { setView(k); window.history.replaceState(null, '', k === 'contact' ? '#contact' : '#'); }}
+            className={`flex-1 rounded-lg px-4 py-1.5 text-xs font-semibold ${view === k ? 'bg-primary text-white shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'contact' && <ContactMessages />}
+
+      <div className={`${view === 'contact' ? 'hidden ' : ''}flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface border border-border sm:w-fit`}>
         <Filter className="h-4 w-4 text-text-tertiary ml-1 flex-shrink-0" />
         {STATUS_FILTERS.map((f) => (
           <button
@@ -102,19 +118,19 @@ export default function AdminSupportPage() {
         ))}
       </div>
 
-      {isLoading && (
+      {view === 'tickets' && isLoading && (
         <div className="flex flex-col gap-3">
           {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
         </div>
       )}
-      {isError && (
+      {view === 'tickets' && isError && (
         <ErrorState
           title="Failed to load tickets"
           message={(error as Error)?.message ?? 'Could not retrieve support tickets.'}
           onRetry={() => refetch()}
         />
       )}
-      {!isLoading && !isError && tickets.length === 0 && (
+      {view === 'tickets' && !isLoading && !isError && tickets.length === 0 && (
         <EmptyState
           title="No tickets"
           description="Nothing to triage in this view."
@@ -122,7 +138,7 @@ export default function AdminSupportPage() {
         />
       )}
 
-      {!isLoading && !isError && tickets.length > 0 && (
+      {view === 'tickets' && !isLoading && !isError && tickets.length > 0 && (
         <div className="rounded-2xl border border-border overflow-hidden bg-surface divide-y divide-border">
           {tickets.map((t) => (
             <button

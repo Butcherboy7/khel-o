@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_active_user, get_optional_user, require_admin
 from app.core.exceptions import AuthException, BadRequestException, NotFoundException
+from app.services.admin_alerts import alert_admins
 from app.database import get_db
 from app.models.analytics_event import AnalyticsEvent
 from app.models.community import (
@@ -383,6 +384,7 @@ async def contribute(payload: ContributionRequest, db: AsyncSession = Depends(ge
         detail=(payload.detail or "").strip() or None, show_name=payload.show_name,
         submitter_name=(payload.name or "").strip() or None, contact=(payload.contact or "").strip() or None))
     await db.commit()
+    await alert_admins(db, "Community suggestion", f"{'Café' if payload.kind == 'cafe' else 'Photos'}: {payload.title.strip()[:80]}", "/admin/community#suggestions")
     return {"success": True, "data": {"ok": True}}
 
 

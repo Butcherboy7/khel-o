@@ -1,5 +1,6 @@
 'use client';
 
+import { openNotificationLink } from '@/lib/openNotificationLink';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Trash2, Ticket, Sparkles, AlertCircle, ArrowLeft, RefreshCw, X } from 'lucide-react';
@@ -86,7 +87,7 @@ export default function NotificationsPage() {
   const handleNotificationClick = (n: NotificationItem) => {
     markAsReadMutation.mutate(n.id);
     if (n.link) {
-      router.push(n.link);
+      void openNotificationLink(router, n.link);
     }
   };
   

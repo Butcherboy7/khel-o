@@ -1003,3 +1003,22 @@ export async function adminSearch(q: string, signal?: AbortSignal): Promise<Admi
 export async function adminPerson(phone: string): Promise<AdminPerson> {
   return call(() => apiClient.get('/api/v1/admin/search/person', { params: { phone } }));
 }
+
+
+export interface ContactMessageRow {
+  id: string;
+  name: string;
+  email: string;
+  category: string;
+  message: string;
+  status: 'new' | 'handled';
+  createdAt: string;
+}
+
+export async function listContactMessages(): Promise<{ total: number; items: ContactMessageRow[] }> {
+  return call(() => apiClient.get('/api/v1/admin/contact-messages'));
+}
+
+export async function setContactMessageStatus(id: string, status: 'new' | 'handled'): Promise<ContactMessageRow> {
+  return call(() => apiClient.patch(`/api/v1/admin/contact-messages/${id}`, { status }));
+}

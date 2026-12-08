@@ -30,6 +30,7 @@ from app.models.marketing_campaign import MarketingCampaign
 from app.models.auth_attempt import AuthAttempt
 from app.models.launch_signup import LaunchSignup
 from app.models.cafe_suggestion import CafeSuggestion
+from app.models.contact_message import ContactMessage
 from app.models.gta6_request import Gta6SlotRequest
 from app.models.gta6_offer import Gta6SlotOffer
 from app.models.lead_request import LeadSlotRequest, LeadCallLog
@@ -79,6 +80,7 @@ __all__ = [
     "AuthAttempt",
     "LaunchSignup",
     "CafeSuggestion",
+    "ContactMessage",
     "Gta6SlotRequest",
     "Gta6SlotOffer",
     "PhotoColor",

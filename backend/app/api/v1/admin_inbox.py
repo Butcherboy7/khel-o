@@ -15,6 +15,8 @@ from app.api.deps import require_admin
 from app.database import get_db
 from app.models.cafe import Cafe, VerificationStatus
 from app.models.cafe_suggestion import CafeSuggestion
+from app.models.community import CommunityContribution
+from app.models.contact_message import ContactMessage
 from app.models.gta6_request import Gta6SlotRequest
 from app.models.lead_request import LeadSlotRequest
 from app.models.owner_intro import OwnerIntro
@@ -64,6 +66,12 @@ async def inbox(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin
     async def sug_row(r: CafeSuggestion):
         return {"title": r.cafe_name, "subtitle": f"Suggested by {r.suggester_name}", "at": _iso(r.created_at), "href": "/admin/cafe-suggestions"}
 
+    async def contact_row(r: ContactMessage):
+        return {"title": f"{r.name}: {r.message[:60]}", "subtitle": f"Contact form · {r.category}", "at": _iso(r.created_at), "href": "/admin/support#contact"}
+
+    async def contrib_row(r: CommunityContribution):
+        return {"title": r.title, "subtitle": "Community page · " + ("café" if r.kind == "cafe" else "photos"), "at": _iso(r.created_at), "href": "/admin/community#suggestions"}
+
     async def app_row(r: Cafe):
         return {"title": r.name, "subtitle": f"{r.city} · application waiting", "at": _iso(r.created_at), "href": "/admin/verification-queue"}
 
@@ -80,5 +88,9 @@ async def inbox(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin
                      OwnerIntro, OwnerIntro.status == "new", OwnerIntro.created_at, intro_row),
         await _group(db, "suggestions", "Café suggestions", "Cafés players want listed.", "/admin/cafe-suggestions",
                      CafeSuggestion, CafeSuggestion.status == "new", CafeSuggestion.created_at, sug_row),
+        await _group(db, "contact", "Contact form messages", "Public form on the contact page.", "/admin/support#contact",
+                     ContactMessage, ContactMessage.status == "new", ContactMessage.created_at, contact_row),
+        await _group(db, "contribs", "Community page suggestions", "Cafés and photos sent from /community.", "/admin/community#suggestions",
+                     CommunityContribution, CommunityContribution.status == "new", CommunityContribution.created_at, contrib_row),
     ]
     return {"success": True, "data": {"total": sum(g["count"] for g in groups), "groups": groups}}

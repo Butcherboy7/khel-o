@@ -1,5 +1,6 @@
 'use client';
 
+import { openNotificationLink } from '@/lib/openNotificationLink';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Ticket, Sparkles, AlertCircle, RefreshCw, X, Trash2 } from 'lucide-react';
 import { Badge, Button, ErrorState, Skeleton } from '@/components/ui';
@@ -80,7 +81,7 @@ export default function OwnerNotificationsPage() {
   const handleNotificationClick = (n: NotificationItem) => {
     markAsReadMutation.mutate(n.id);
     if (n.link) {
-      router.push(n.link);
+      void openNotificationLink(router, n.link);
     }
   };
 
