@@ -38,6 +38,9 @@ async def test_apply_stores_application_and_admin_can_download_resume(async_clie
     assert pdf.status_code == 200 and pdf.content == PDF and pdf.headers["content-type"] == "application/pdf"
     up = await async_client.patch(f"{ADM}/{row.id}", json={"status": "shortlisted", "adminNote": "Great voice"}, headers=h)
     assert up.json()["data"]["status"] == "shortlisted"
+    assert up.json()["data"]["whatsappAt"] is None
+    wa = await async_client.patch(f"{ADM}/{row.id}", json={"whatsappSent": True}, headers=h)
+    assert wa.json()["data"]["whatsappAt"] is not None and wa.json()["data"]["status"] == "shortlisted"
     let = await async_client.get(f"{ADM}/{row.id}/letter", headers=h)
     d = let.json()["data"]
     assert let.status_code == 200 and "Hi Asha," in d["text"] and d["videoPage"] in d["text"] and d["to"] == "asha@example.com"

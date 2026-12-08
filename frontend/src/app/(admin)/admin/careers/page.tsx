@@ -123,7 +123,7 @@ function Application({ r }: { r: ApplicationRow }) {
   const [showLetter, setShowLetter] = useState(false);
   const letter = useQuery({ queryKey: ['admin', 'careers', 'letter', r.id], queryFn: () => getLetter(r.id), enabled: showLetter });
   const save = useMutation({
-    mutationFn: (body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>> }) => updateApplication(r.id, body),
+    mutationFn: (body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>>; whatsappSent?: boolean }) => updateApplication(r.id, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'careers'] }),
   });
   const resend = useMutation({
@@ -138,7 +138,7 @@ function Application({ r }: { r: ApplicationRow }) {
       <CardContent className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} {r.emailVerified && <span className="rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Google-verified email</span>} <FitBadge score={r.fitScore} label={r.fitLabel} /> {r.videoScore !== null && <span className="inline-flex items-center rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Video {r.videoScore}/25</span>} {r.videoUrl && r.videoScore === null && <span className="inline-flex items-center rounded-full bg-warning/15 px-2.5 py-1 text-caption font-bold text-text-primary">Video to watch</span>}</p>
+            <p className="flex flex-wrap items-center gap-2 font-semibold text-text-primary">{r.name} {r.emailVerified && <span className="rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Google-verified email</span>} <FitBadge score={r.fitScore} label={r.fitLabel} /> {r.videoScore !== null && <span className="inline-flex items-center rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">Video {r.videoScore}/25</span>} {r.videoUrl && r.videoScore === null && <span className="inline-flex items-center rounded-full bg-warning/15 px-2.5 py-1 text-caption font-bold text-text-primary">Video to watch</span>} {r.whatsappAt && <span className="inline-flex items-center rounded-full bg-success/15 px-2.5 py-1 text-caption font-bold text-success">WhatsApp sent {ago(r.whatsappAt)}</span>}</p>
             <p className="text-caption text-text-secondary">
               {r.roleTitle} · {r.city}{r.geo ? ` (connection: ${r.geo})` : ''} · {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               {r.source ? ` · ${r.source}` : ''}
@@ -169,7 +169,7 @@ function Application({ r }: { r: ApplicationRow }) {
             <FileText className="h-4 w-4" aria-hidden /> {opening ? 'Opening...' : 'View résumé (PDF)'}
           </button>
           <a href={`tel:${r.phone}`} className={chip}><Phone className="h-4 w-4" aria-hidden /> {r.phone}</a>
-          <a href={`https://wa.me/${phone}?text=${encodeURIComponent(`Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thanks for applying for ${r.roleTitle}. `)}`} target="_blank" rel="noopener noreferrer" className={chip}>
+          <a href={`https://wa.me/${phone}?text=${encodeURIComponent(`Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thanks for applying for ${r.roleTitle}. `)}`} target="_blank" rel="noopener noreferrer" onClick={() => save.mutate({ whatsappSent: true })} className={chip}>
             <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
           </a>
           <a href={`mailto:${r.email}`} className={chip}><Mail className="h-4 w-4" aria-hidden /> {r.email}</a>
@@ -216,10 +216,12 @@ function Application({ r }: { r: ApplicationRow }) {
               : `Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thanks for applying for ${r.roleTitle}. We have emailed you the next step (a short video task). Please check your email from abdullah@khel-o.com, also in Promotions or Spam, and follow the steps. Reply here if you need any help.`)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${chip} mt-2 bg-success/10 text-success border-success/40`}
+            onClick={() => save.mutate({ whatsappSent: true })}
+            className={`${chip} mt-2 ${r.whatsappAt ? 'bg-warning/10 text-text-primary border-warning/50' : 'bg-success/10 text-success border-success/40'}`}
           >
-            <MessageCircle className="h-4 w-4" aria-hidden /> {r.videoUrl ? 'WhatsApp: video received' : 'WhatsApp: ask them to check email'}
+            <MessageCircle className="h-4 w-4" aria-hidden /> {r.whatsappAt ? `Already messaged ${ago(r.whatsappAt)}. Send again` : r.videoUrl ? 'WhatsApp: video received' : 'WhatsApp: ask them to check email'}
           </a>}
+          {r.whatsappAt && <p className="mt-1 text-caption font-semibold text-text-primary">You already sent them a WhatsApp {ago(r.whatsappAt)}. Only send again if they have not replied.</p>}
           {r.videoUrl && (
             <>
               <a href={r.videoUrl} target="_blank" rel="noopener noreferrer" className={`${chip} mt-2 bg-primary text-white border-primary`}><ExternalLink className="h-4 w-4" aria-hidden /> Watch the video</a>
@@ -282,6 +284,8 @@ const STAGE_INFO: Record<Stage, { label: string; hint: string }> = {
 export default function AdminCareersPage() {
   const [tab, setTab] = useState<'applications' | 'visitors'>('applications');
   const [pick, setPick] = useState<Stage | null>(null);
+  const [sort, setSort] = useState<'smart' | 'newest' | 'oldest' | 'best'>('smart');
+  const [notMessaged, setNotMessaged] = useState(false);
   const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'careers'], queryFn: getApplications, staleTime: 30_000 });
 
   if (isLoading) return <PageSpinner label="Loading applications" />;
@@ -291,10 +295,16 @@ export default function AdminCareersPage() {
   // Opens on the first step that has someone in it, so the page always starts with what needs you.
   const stage: Stage = pick ?? (n('watch') ? 'watch' : n('waiting') ? 'waiting' : n('scored') ? 'scored' : 'all');
   const fit = (r: ApplicationRow) => r.fitScore ?? -1;
-  const rows = data.items
-    .filter((r) => stage === 'all' || stageOf(r) === stage)
+  const inStage = data.items.filter((r) => stage === 'all' || stageOf(r) === stage);
+  const unmessaged = inStage.filter((r) => !r.whatsappAt).length;
+  const best = (r: ApplicationRow) => (r.videoScore ?? -1) * 1000 + fit(r); // videos first, then résumé fit
+  const rows = inStage
+    .filter((r) => !notMessaged || !r.whatsappAt)
     .sort((a, b) =>
-      stage === 'watch' ? (a.videoAt ?? '').localeCompare(b.videoAt ?? '')
+      sort === 'newest' ? b.createdAt.localeCompare(a.createdAt)
+      : sort === 'oldest' ? a.createdAt.localeCompare(b.createdAt)
+      : sort === 'best' ? best(b) - best(a)
+      : stage === 'watch' ? (a.videoAt ?? '').localeCompare(b.videoAt ?? '')
       : stage === 'scored' ? (b.videoScore ?? 0) - (a.videoScore ?? 0) || fit(b) - fit(a)
       : fit(b) - fit(a));
 
@@ -331,6 +341,25 @@ export default function AdminCareersPage() {
         {STAGE_INFO[stage].hint}
         {n('rejected') > 0 && stage !== 'rejected' && <> <button onClick={() => setPick('rejected')} className="font-semibold text-primary underline">Rejected ({n('rejected')})</button></>}
       </p>
+      <div className="-mt-2 flex flex-wrap items-center gap-2 text-body">
+        <label className="flex items-center gap-2 font-semibold text-text-primary">
+          Sort by
+          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-10 rounded-lg border border-border bg-card px-3 font-semibold">
+            <option value="smart">Best for this step</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="best">Best score first</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={() => setNotMessaged((v) => !v)}
+          aria-pressed={notMessaged}
+          className={`h-10 rounded-lg border px-3 font-semibold ${notMessaged ? 'border-primary bg-primary text-white' : 'border-border text-text-secondary'}`}
+        >
+          Not messaged on WhatsApp yet ({unmessaged})
+        </button>
+      </div>
       {rows.length === 0 ? (
         <EmptyState title="Nothing here" description={stage === 'watch' ? 'No new videos to watch. They will show up here, and you get a bell alert.' : 'No applications in this step.'} />
       ) : (

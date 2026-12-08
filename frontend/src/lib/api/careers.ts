@@ -55,6 +55,7 @@ export interface ApplicationRow {
   videoAt: string | null;
   videoReview: Partial<Record<VideoKey, number>> | null;
   videoScore: number | null;
+  whatsappAt: string | null;
 }
 
 export type VideoKey = 'clarity' | 'confidence' | 'benefit' | 'natural' | 'language';
@@ -92,7 +93,7 @@ export async function getVisitors(): Promise<{ total: number; items: VisitorRow[
 
 export async function updateApplication(
   id: string,
-  body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>> },
+  body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>>; whatsappSent?: boolean },
 ): Promise<ApplicationRow> {
   return call(() => apiClient.patch(`/api/v1/admin/careers/${id}`, body));
 }

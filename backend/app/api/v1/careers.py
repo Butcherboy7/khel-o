@@ -98,6 +98,7 @@ class AdminUpdate(BaseModel):
     status: Optional[Status] = None
     admin_note: Optional[str] = Field(None, max_length=2000)
     video_review: Optional[dict[str, int]] = None
+    whatsapp_sent: Optional[bool] = None
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
@@ -411,6 +412,7 @@ def _row(r: JobApplication) -> dict:
         "videoUrl": r.video_url, "videoAt": r.video_at.isoformat() if r.video_at else None,
         "videoReview": json.loads(r.video_review) if r.video_review else None,
         "videoScore": career_assignment.review_total(r.video_review),
+        "whatsappAt": r.whatsapp_at.isoformat() if r.whatsapp_at else None,
     }
 
 
@@ -460,6 +462,8 @@ async def admin_update(application_id: str, payload: AdminUpdate, db: AsyncSessi
         row.status = payload.status
     if payload.admin_note is not None:
         row.admin_note = payload.admin_note.strip() or None
+    if payload.whatsapp_sent:
+        row.whatsapp_at = datetime.now(timezone.utc)
     if payload.video_review is not None:
         row.video_review = json.dumps({k: min(max(int(payload.video_review[k]), 1), 5)
                                        for k in career_assignment.REVIEW_KEYS if k in payload.video_review})

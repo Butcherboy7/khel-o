@@ -39,6 +39,7 @@ class JobApplication(Base):
     visitor: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # The video step: the letter with the guide goes out when they apply; they paste a Drive link back.
     assignment_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    whatsapp_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # last WhatsApp the founder sent from admin
     video_url: Mapped[str | None] = mapped_column(String(400), nullable=True)
     video_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     video_review: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON: five 1-5 ratings from the founders
