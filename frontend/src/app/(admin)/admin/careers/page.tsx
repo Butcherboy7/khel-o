@@ -173,12 +173,15 @@ function Application({ r }: { r: ApplicationRow }) {
             Video step:
             {r.videoUrl
               ? <span className="text-success">received {r.videoAt ? ago(r.videoAt) : ''}</span>
-              : r.assignmentSentAt ? <span className="text-text-secondary">letter sent {ago(r.assignmentSentAt)}, waiting for the link</span> : <span className="text-warning">letter not sent</span>}
+              : r.assignmentSentAt ? <span className="text-text-secondary">letter sent {ago(r.assignmentSentAt)}, waiting for the link</span> : <span className="text-warning">letter goes out about {new Date(new Date(r.createdAt).getTime() + 3600000).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} (1 hour after they applied)</span>}
             <button type="button" disabled={resend.isPending} onClick={() => resend.mutate()} className="h-8 rounded-lg border border-border px-3 font-semibold disabled:opacity-50">
               {resend.isPending ? 'Sending…' : r.assignmentSentAt ? 'Send the letter again' : 'Send the letter'}
             </button>
           </p>
-          <a
+          {!r.assignmentSentAt && !r.videoUrl && (
+            <p className="mt-2 text-caption text-text-secondary">The WhatsApp button appears here once the email has gone out.</p>
+          )}
+          {(r.assignmentSentAt || r.videoUrl) && <a
             href={`https://wa.me/${phone}?text=${encodeURIComponent(r.videoUrl
               ? `Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thank you for the video, we are watching it and will message you soon.`
               : `Hi ${r.name.split(' ')[0]}, it’s KHEL-O. Thanks for applying for ${r.roleTitle}. We have emailed you the next step (a short video task). Please check your email from abdullah@khel-o.com, also in Promotions or Spam, and follow the steps. Reply here if you need any help.`)}`}
@@ -187,7 +190,7 @@ function Application({ r }: { r: ApplicationRow }) {
             className={`${chip} mt-2 bg-success/10 text-success border-success/40`}
           >
             <MessageCircle className="h-4 w-4" aria-hidden /> {r.videoUrl ? 'WhatsApp: video received' : 'WhatsApp: ask them to check email'}
-          </a>
+          </a>}
           {r.videoUrl && (
             <>
               <a href={r.videoUrl} target="_blank" rel="noopener noreferrer" className={`${chip} mt-2 bg-primary text-white border-primary`}><ExternalLink className="h-4 w-4" aria-hidden /> Watch the video</a>
@@ -241,7 +244,7 @@ function stageOf(r: ApplicationRow): Exclude<Stage, 'all'> {
 
 const STAGE_INFO: Record<Stage, { label: string; hint: string }> = {
   watch: { label: 'Videos to watch', hint: 'These people sent their video. Watch it, then give the five scores. Oldest first.' },
-  waiting: { label: 'Waiting for video', hint: 'They applied and have the email. Use the green WhatsApp button to remind them to check their email. Best résumé fit first.' },
+  waiting: { label: 'Waiting for video', hint: 'They applied. The email goes out an hour after they apply; once it has, a green WhatsApp button appears to remind them to check it. Best résumé fit first.' },
   scored: { label: 'Scored', hint: 'You have scored their video. Best video score first. Change the status to Shortlisted or Interview for the ones you want to talk to.' },
   rejected: { label: 'Rejected', hint: 'Marked as rejected.' },
   all: { label: 'Everyone', hint: 'Every application, best résumé fit first.' },

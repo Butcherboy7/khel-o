@@ -203,7 +203,7 @@ export function ApplyForm({ roleSlug, roleTitle }: { roleSlug: string; roleTitle
           Thanks for applying for {roleTitle}. You are through to the next step.
         </p>
         <p className="mt-4 rounded-xl bg-primary/10 px-4 py-3 text-body font-semibold text-text-primary">
-          Check your email now. We have sent you the guide and a short video task. If you do not see it in a minute, look in Spam or Promotions.
+          Keep an eye on your email. In about an hour we will send you the guide and a short video task. If you do not see it, look in Spam or Promotions.
         </p>
         <a href="/careers/KHELO-intern-guide.pdf" target="_blank" rel="noopener" className="mt-4 inline-block text-body font-semibold text-primary underline">
           Open the intern guide (PDF)

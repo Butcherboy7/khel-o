@@ -236,7 +236,15 @@ async def test_video_link_is_saved_after_apply(async_client, db_session):
     r = await async_client.post(URL, json=body(email="video-step@gmail.com"))
     assert r.status_code == 201, r.text
     row = (await db_session.execute(select(JobApplication).where(JobApplication.email == "video-step@gmail.com"))).scalar_one()
-    assert row.assignment_sent_at is not None  # the letter went out (held outside production, recorded the same)
+    assert row.assignment_sent_at is None  # the letter goes out an hour later, not at once
+    from datetime import datetime, timedelta, timezone
+    assert await ca.send_due(db_session) == 0  # too soon
+    row.created_at = datetime.now(timezone.utc) - timedelta(minutes=61)
+    await db_session.commit()
+    assert await ca.send_due(db_session) == 1  # an hour has passed (held outside production, recorded the same)
+    assert await ca.send_due(db_session) == 0  # never twice
+    await db_session.refresh(row)
+    assert row.assignment_sent_at is not None
     tok = ca.token_for(row.id)
     ok = await async_client.post("/api/v1/careers/video", json={"token": tok, "url": "drive.google.com/file/d/xyz/view"})
     assert ok.status_code == 200, ok.text

@@ -14,7 +14,7 @@ import hmac
 import html
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlparse
 
@@ -140,6 +140,27 @@ async def send_and_record(db, app: JobApplication, *, earlier: bool = False) -> 
         app.assignment_sent_at = datetime.now(timezone.utc)
         await db.commit()
     return ok
+
+
+LETTER_DELAY = timedelta(hours=1)
+
+
+async def send_due(db) -> int:
+    """Send the letter to everyone who applied at least an hour ago and has not had it yet."""
+    from sqlalchemy import select
+    cutoff = datetime.now(timezone.utc) - LETTER_DELAY
+    rows = (await db.execute(
+        select(JobApplication).where(
+            JobApplication.assignment_sent_at.is_(None),
+            JobApplication.created_at <= cutoff,
+            JobApplication.status != "rejected",
+        ).order_by(JobApplication.created_at)
+    )).scalars().all()
+    sent = 0
+    for r in rows:
+        if await send_and_record(db, r):
+            sent += 1
+    return sent
 
 
 def review_total(raw: Optional[str]) -> Optional[int]:

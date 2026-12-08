@@ -1,0 +1,5 @@
+# /etc/cron.d/khelo-career-letters: the intern video-step letter, one hour after someone applies (server clock is UTC)
+#
+# Source of truth for /etc/cron.d/khelo-career-letters on the production box. Not applied automatically.
+# Every 5 minutes. flock skips a run if the previous one is still going.
+*/5 * * * * root flock -n /tmp/khelo-career-letters.lock docker exec -e PYTHONPATH=/app khel_o_backend python scripts/run_career_letters.py >> /var/log/khelo-career-letters.log 2>&1

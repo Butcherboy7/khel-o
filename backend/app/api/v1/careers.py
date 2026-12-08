@@ -156,12 +156,7 @@ async def apply(payload: ApplyRequest, request: Request, db: AsyncSession = Depe
         FOUNDER_EMAIL, title, payload.name, email, payload.phone,
         f"{settings.FRONTEND_URL.rstrip('/')}/admin/careers",
     )
-    # The letter with the guide and the video brief. Never lets a mail problem fail the application.
-    try:
-        await db.refresh(row)
-        await career_assignment.send_and_record(db, row)
-    except Exception:
-        pass
+    # The video-step letter is not sent here: it goes out an hour later (scripts/run_career_letters.py).
     return {"success": True, "data": {"received": True}}
 
 
