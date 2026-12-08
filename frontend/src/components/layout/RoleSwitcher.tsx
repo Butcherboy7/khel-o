@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore, markRoleSwitch, type UserActiveRole } from '@/store/authStore';
 import { Gamepad2, Store, Shield, Headset, RefreshCw, AlertCircle, ArrowLeftRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { rememberMode } from '@/components/layout/ResumeLastMode';
 
 const ROLE_META: Record<
   UserActiveRole,
@@ -77,6 +78,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
     setError(null);
     setIsSwitching(true);
     markRoleSwitch();
+    rememberMode(role);
     try {
       if (role !== activeRole) await switchActiveRole(role);
       router.push(ROLE_META[role].route);

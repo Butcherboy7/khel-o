@@ -503,6 +503,14 @@ async def admin_assignment_resend(application_id: str, db: AsyncSession = Depend
     return {"success": True, "data": {"sent": ok}}
 
 
+@admin_router.get("/{application_id}/letter")
+async def admin_assignment_letter(application_id: str, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """The exact email (as text) this person gets, with their own video-page link, so the founder can see and copy it."""
+    row = await _get(db, application_id)
+    subject, _html, text = career_assignment.render(row)
+    return {"success": True, "data": {"to": row.email, "subject": subject, "text": text, "videoPage": career_assignment.video_page(row.id)}}
+
+
 @admin_router.get("/visitors")
 async def admin_visitors(limit: int = 200, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
     """Everyone who opened a role, newest first, with where from and how far they got."""

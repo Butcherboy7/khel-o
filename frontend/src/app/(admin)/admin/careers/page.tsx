@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, FileText, Mail, MessageCircle, Phone } from 'lucide-react';
-import { getApplications, getVisitors, openResume, resendAssignment, updateApplication, VIDEO_ITEMS, type ApplicationRow, type ApplicationStatus, type VideoKey, type VisitorRow } from '@/lib/api/careers';
+import { getApplications, getLetter, getVisitors, openResume, resendAssignment, updateApplication, VIDEO_ITEMS, type ApplicationRow, type ApplicationStatus, type VideoKey, type VisitorRow } from '@/lib/api/careers';
 import { openLinkedIn } from '@/lib/linkedinLink';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
@@ -21,6 +21,14 @@ function FitBadge({ score, label }: { score: number | null; label: string | null
 }
 
 const STAGE: Record<VisitorRow['stage'], string> = { opened: 'Opened only', started: 'Started the form', lead: 'Gave contact details', left: 'Left half-way', applied: 'Applied' };
+
+function nextStep(r: ApplicationRow): string {
+  if (r.status === 'rejected') return 'Nothing. This person is rejected.';
+  if (r.videoUrl) return r.videoScore === null ? 'Watch the video, then give the five scores below.' : 'Scored. Set the status below (Shortlisted, Interview or Rejected), then WhatsApp them.';
+  if (!r.assignmentSentAt) return 'Wait. The email goes out an hour after they applied.';
+  const hours = (Date.now() - new Date(r.assignmentSentAt).getTime()) / 3600000;
+  return hours >= 24 ? 'No video after a day. Send the WhatsApp reminder (green button).' : 'Waiting for their video. If they have not sent it by tomorrow, send the WhatsApp reminder.';
+}
 
 function ago(iso: string): string {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -112,6 +120,8 @@ function Application({ r }: { r: ApplicationRow }) {
   const qc = useQueryClient();
   const [note, setNote] = useState(r.adminNote ?? '');
   const [opening, setOpening] = useState(false);
+  const [showLetter, setShowLetter] = useState(false);
+  const letter = useQuery({ queryKey: ['admin', 'careers', 'letter', r.id], queryFn: () => getLetter(r.id), enabled: showLetter });
   const save = useMutation({
     mutationFn: (body: { status?: ApplicationStatus; adminNote?: string; videoReview?: Partial<Record<VideoKey, number>> }) => updateApplication(r.id, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'careers'] }),
@@ -178,6 +188,25 @@ function Application({ r }: { r: ApplicationRow }) {
               {resend.isPending ? 'Sending…' : r.assignmentSentAt ? 'Send the letter again' : 'Send the letter'}
             </button>
           </p>
+          <p className="mt-2 rounded-lg bg-primary/10 px-3 py-2 text-caption font-semibold text-text-primary">
+            Next: {nextStep(r)}
+          </p>
+          <button type="button" onClick={() => setShowLetter((v) => !v)} className="mt-2 text-caption font-semibold text-primary underline">
+            {showLetter ? 'Hide the email they get' : 'See the email they get (and their video link)'}
+          </button>
+          {showLetter && (
+            <div className="mt-2 rounded-lg border border-border bg-card p-3 text-caption text-text-secondary">
+              {letter.isLoading && 'Loading…'}
+              {letter.data && (
+                <>
+                  <p className="font-bold text-text-primary">To: {letter.data.to}</p>
+                  <p className="font-bold text-text-primary">Subject: {letter.data.subject}</p>
+                  <p className="mt-2 whitespace-pre-wrap break-words">{letter.data.text}</p>
+                  <p className="mt-2 text-text-secondary">Replies to this email go to founder@khel-o.com and uzair042005@gmail.com. They are not shown in this app.</p>
+                </>
+              )}
+            </div>
+          )}
           {!r.assignmentSentAt && !r.videoUrl && (
             <p className="mt-2 text-caption text-text-secondary">The WhatsApp button appears here once the email has gone out.</p>
           )}

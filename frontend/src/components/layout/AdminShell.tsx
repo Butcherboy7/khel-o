@@ -49,6 +49,7 @@ import { AdminFindProvider, useAdminFind } from '@/components/admin/AdminFind';
 import { AdminAlertsBell, AdminAlertsStrip } from '@/components/admin/AdminAlerts';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
+import { rememberMode } from '@/components/layout/ResumeLastMode';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { NavSheet, initialsOf, useBarLifted, BAR_ABOVE_SHEET } from '@/components/layout/NavSheet';
 
@@ -626,6 +627,7 @@ function AdminSheetBody({ onNavigate }: { onNavigate: () => void }) {
 /* ── Exported Shell ──────────────────────────────────────────────── */
 
 export function AdminShell({ children }: { children: ReactNode }) {
+  useEffect(() => rememberMode('admin'), []);
   return (
     <AdminFindProvider>
     <div className="min-h-screen bg-surface">

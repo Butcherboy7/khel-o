@@ -18,6 +18,7 @@ import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { usePageLoaded } from '@/hooks/usePageLoaded';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
+import { ResumeLastMode } from '@/components/layout/ResumeLastMode';
 import { RedBadge } from '@/components/customer/RedBadge';
 import { CampaignBadgeClaimer } from '@/components/customer/CampaignBadgeClaimer';
 import { ChallengePopup } from '@/components/customer/ChallengePopup';
@@ -288,6 +289,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-surface/40">
+      <ResumeLastMode />
       {!skipGlobalHeader && <CustomerHeader />}
 
       <main

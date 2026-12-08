@@ -38,6 +38,10 @@ async def test_apply_stores_application_and_admin_can_download_resume(async_clie
     assert pdf.status_code == 200 and pdf.content == PDF and pdf.headers["content-type"] == "application/pdf"
     up = await async_client.patch(f"{ADM}/{row.id}", json={"status": "shortlisted", "adminNote": "Great voice"}, headers=h)
     assert up.json()["data"]["status"] == "shortlisted"
+    let = await async_client.get(f"{ADM}/{row.id}/letter", headers=h)
+    d = let.json()["data"]
+    assert let.status_code == 200 and "Hi Asha," in d["text"] and d["videoPage"] in d["text"] and d["to"] == "asha@example.com"
+    assert (await async_client.get(f"{ADM}/{row.id}/letter")).status_code in (401, 403)
 
 
 async def test_rejects_non_pdf_oversize_and_duplicates(async_client):

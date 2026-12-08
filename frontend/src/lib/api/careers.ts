@@ -125,6 +125,10 @@ export function reportApplyActivity(body: ActivityBody): void {
   } catch { /* old browser */ }
 }
 
+export async function getLetter(id: string): Promise<{ to: string; subject: string; text: string; videoPage: string }> {
+  return call(() => apiClient.get(`/api/v1/admin/careers/${id}/letter`));
+}
+
 export async function resendAssignment(id: string): Promise<{ sent: boolean }> {
   return call(() => apiClient.post(`/api/v1/admin/careers/${id}/assignment`, {}));
 }
