@@ -31,12 +31,26 @@ base64 -d /tmp/kprod$N.b64 > /tmp/kprod$N.bundle
 git bundle verify /tmp/kprod$N.bundle >/dev/null 2>&1 && echo bundle_ok
 cd /opt/khelo-prod
 git fetch /tmp/kprod$N.bundle prod$N:refs/remotes/origin/prod$N
+# Another session may have deployed since you last rebased: resetting would silently undo its work.
+# Stop unless what is running on the server is already part of this deploy (FORCE=1 to override on purpose).
+if ! git merge-base --is-ancestor HEAD origin/prod$N; then
+  echo "deploy_ABORTED: the server is running \$(git log -1 --oneline) which is not in this deploy."
+  echo "Rebase onto it (git fetch; git rebase <that commit>) and run again. Nothing was changed."
+  [ "$FORCE" = "1" ] || exit 1
+fi
 git reset --hard origin/prod$N
 git log -1 --oneline
 bash scripts/deploy_remote.sh prod > /tmp/prod-deploy.log 2>&1 && echo deploy_ok || { echo deploy_FAILED; grep -n -i error /tmp/prod-deploy.log | tr -cd '[:print:]\n' | head -8; }
 rm -f /tmp/kprod*.b64 /tmp/kprod*.bundle
 sleep 5
 for u in / /login /admin/bookings; do echo "\$u \$(curl -s -o /dev/null -w '%{http_code}' https://khel-o.com\$u)"; done
+# The page checks above only prove the website answers. A crashed API (a Python error on startup) shows here.
+API=down
+for t in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  [ "\$(curl -s -o /dev/null -w '%{http_code}' https://khel-o.com/api/v1/reviews/settings)" = "200" ] && { API=up; break; }
+  sleep 5
+done
+if [ "\$API" = "up" ]; then echo "api_OK"; else echo "!!! api_DOWN: the API does not answer after this deploy !!!"; docker logs --tail 25 khel_o_backend 2>&1 | tail -25; fi
 docker exec khel_o_postgres sh -c 'psql -U "\$POSTGRES_USER" -d "\$POSTGRES_DB" -tAc "select version_num from alembic_version"'
 EOF
 bash $OPS/ssm.sh $W/send.sh
