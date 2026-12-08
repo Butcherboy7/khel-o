@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { recordAdminVisit } from '@/lib/adminUsage';
 import {
   Search,
   ShieldCheck,
@@ -628,6 +629,8 @@ function AdminSheetBody({ onNavigate }: { onNavigate: () => void }) {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => rememberMode('admin'), []);
+  const here = usePathname();
+  useEffect(() => recordAdminVisit(here), [here]);
   return (
     <AdminFindProvider>
     <div className="min-h-screen bg-surface">

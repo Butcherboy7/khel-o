@@ -280,6 +280,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
                   datePublished: r.createdAt.slice(0, 10),
                   reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
                   reviewBody: r.comment,
+                  ...(r.photos && r.photos.length > 0 ? { image: r.photos } : {}),
                 })),
             }
           : {}),

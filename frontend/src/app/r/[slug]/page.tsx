@@ -6,6 +6,8 @@ import { Star } from 'lucide-react';
 import { CustomerShell } from '@/components/layout/CustomerShell';
 import { EventPhotoRotator } from '@/components/reviews/EventPhotoRotator';
 import { ReviewComposer } from '@/components/reviews/ReviewComposer';
+import { ReviewPhotos } from '@/components/reviews/ReviewPhotos';
+import { AdminContextBar } from '@/components/admin/AdminContextBar';
 import { getCafe, cafePath } from '@/lib/api/cafes';
 import { listCafeReviews, listSubjectReviews } from '@/lib/api/reviews';
 import { ApiError } from '@/lib/api/errors';
@@ -74,6 +76,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
   } : null;
   return (
     <CustomerShell>
+      <AdminContextBar cafeId={d.kind === 'cafe' ? d.id : undefined} label={d.heading} count={d.count} />
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pb-24 pt-6 md:pb-12">
         {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />}
         {d.kind === 'event' && <EventPhotoRotator caption="Remember this? Saturday 5 December at XQZ" />}
@@ -100,14 +103,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
               <article key={r.id} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2"><span className="font-bold text-text-primary">{r.gamerName}</span><Stars n={r.rating} /></div>
                 {r.comment && <p className="text-body text-text-primary">{r.comment}</p>}
-                {r.photos && r.photos.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {r.photos.map((u) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={u} src={u} alt={`Photo of ${d.name} from ${r.gamerName}`} loading="lazy" className="h-28 w-28 rounded-xl object-cover" />
-                    ))}
-                  </div>
-                )}
+                {r.photos && r.photos.length > 0 && <ReviewPhotos photos={r.photos} alt={`${d.name}, photo from ${r.gamerName}`} />}
                 {r.ownerReply && <p className="rounded-xl bg-surface p-3 text-caption text-text-secondary"><span className="font-bold">Owner replied:</span> {r.ownerReply}</p>}
               </article>
             ))}

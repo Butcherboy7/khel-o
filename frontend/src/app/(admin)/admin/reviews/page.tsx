@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Star,
@@ -44,6 +44,14 @@ export default function AdminReviewsPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'all' | 'cafe'>('all');
+  const [cafeFromLink, setCafeFromLink] = useState<string | undefined>();
+  // An admin who opened a customer link lands here already on that café.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('view') === 'cafe') setView('cafe');
+    const c = q.get('cafe');
+    if (c) setCafeFromLink(c);
+  }, []);
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'visible' | 'hidden'>('all');
 
   const { data, isLoading, isError, error, refetch } = useQuery<{ items: Review[]; total: number }>({
@@ -88,7 +96,7 @@ export default function AdminReviewsPage() {
       <div className="flex flex-col gap-6 pb-12">
         <h1 className="font-heading text-h2 text-text-primary lg:text-h1">Reviews</h1>
         {tabBar}
-        <ByCafe />
+        <ByCafe initialCafeId={cafeFromLink} />
       </div>
     );
   }

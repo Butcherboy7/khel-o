@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
@@ -15,8 +16,12 @@ import {
 import { getAdminActionItems, listPendingCafes } from '@/lib/api/admin';
 import { MoneyOverview } from '@/components/admin/MoneyOverview';
 import { queryKeys } from '@/hooks/queries/keys';
+import { topAdminPlaces } from '@/lib/adminUsage';
 
 export default function AdminOverviewPage() {
+  // What this admin opens most (kept on this device); the usual four until there is history.
+  const [places, setPlaces] = useState(() => topAdminPlaces(4).slice(0, 4));
+  useEffect(() => setPlaces(topAdminPlaces(4)), []);
   // "Needs attention" aggregate — failed transfers, failed refunds, stuck
   // payments, open tickets, pending KYC — the things Payments/Payouts/Support
   // would otherwise require separately checking to notice.
@@ -60,6 +65,15 @@ export default function AdminOverviewPage() {
         <h1 className="font-heading text-h2 text-text-primary lg:text-h1">Overview</h1>
         <p className="text-body text-text-secondary">What needs you, then the money and growth.</p>
       </div>
+
+      <nav aria-label="Your shortcuts" className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {places.map((p) => (
+          <Link key={p.href} href={p.href} className="flex min-h-[56px] flex-col justify-center rounded-2xl border border-border bg-card px-3 py-2 transition-colors hover:border-primary">
+            <span className="font-heading text-body font-bold text-text-primary">{p.label}</span>
+            <span className="text-caption text-text-secondary">{p.hint}</span>
+          </Link>
+        ))}
+      </nav>
 
       {/* Needs you: a short list of things to act on. */}
       <section className="flex flex-col gap-2" aria-labelledby="todo-title">

@@ -69,6 +69,8 @@ import { optimizedImg, fallBackToOriginal } from '@/lib/imageUrl';
 import { offerUrgency, offerLabelWithMode, hourlyOffer } from '@/lib/offers';
 
 import { useAuthStore } from '@/store/authStore';
+import { ReviewPhotos } from '@/components/reviews/ReviewPhotos';
+import { AdminContextBar } from '@/components/admin/AdminContextBar';
 import { CafeDropBanner } from '@/components/customer/CafeDropBanner';
 import { useLocationStore } from '@/store/locationStore';
 import { calculateDistance, formatDistance, isCafeOpenNow, isOpen24h, hoursText, formatTime, titleCaseCity, noBreakHyphens, customerPrice } from '@/lib/format';
@@ -452,6 +454,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
     // shortest, on some viewports — this was reported as unreadable overlap
     // on ordinary bookable cafés too, not just the lead-listing variant).
     <div className="grid grid-cols-1 gap-6 max-w-6xl mx-auto pb-40 md:pb-20 lg:grid-cols-2 lg:gap-x-10">
+      <div className="lg:col-span-2 [&:empty]:hidden"><AdminContextBar cafeId={cafe.id} label={cafe.name} count={cafe.totalReviews} /></div>
       {/* Hero Header Image with Gallery Arrows */}
       <div ref={heroRef} className="relative h-40 sm:h-64 md:h-96 lg:col-span-2 lg:h-[26rem] w-full overflow-hidden rounded-3xl bg-secondary shadow-float group scroll-mt-4" style={photoBg(photoIndex)}>
         {photosList.length > 0 ? (
@@ -1170,6 +1173,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                   </div>
                 </div>
                 {rev.comment && <p className="text-caption text-text-secondary">{rev.comment}</p>}
+                {rev.photos && rev.photos.length > 0 && <ReviewPhotos photos={rev.photos} alt={`${cafe.name}, photo from ${rev.gamerName || 'a gamer'}`} />}
                 {rev.ownerReply && (
                   <div className="mt-1 rounded-xl bg-surface px-3 py-2">
                     <span className="text-[11px] font-bold text-text-primary">Reply from {cafe.name}</span>

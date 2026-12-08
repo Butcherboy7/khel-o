@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Star } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
@@ -24,10 +24,11 @@ function waLink(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 }
 
-export function ByCafe() {
+export function ByCafe({ initialCafeId }: { initialCafeId?: string } = {}) {
   const qc = useQueryClient();
   const [choice, setChoice] = useState<string>(EVENT);
   const [sentiment, setSentiment] = useState<Sentiment | undefined>();
+  useEffect(() => { if (initialCafeId) setChoice(initialCafeId); }, [initialCafeId]);
   const [copied, setCopied] = useState(false);
   const target = choice === EVENT ? { subject: 'valorant-5v5-xqz' } : { cafeId: choice };
 
