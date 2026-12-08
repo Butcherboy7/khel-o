@@ -109,7 +109,7 @@ def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = Fal
 
 def render(app: JobApplication, *, earlier: bool = False, again: bool = False) -> tuple[str, str, str]:
     first = (app.name or "there").split()[0].title()
-    deadline = f"by {deadline_in(48, getattr(app, "created_at", None))}"
+    deadline = f"by {deadline_in(48, getattr(app, 'created_at', None))}"
     page = video_page(app.id)
     parts = [ln.replace("{PAGE}", page) for ln in lines(first, app.role_title, deadline, earlier, again)]
     text = "\n\n".join(parts)
