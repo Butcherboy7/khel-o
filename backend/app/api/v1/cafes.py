@@ -104,6 +104,12 @@ async def list_activities(
     return {"success": True, "data": await CafeRepository(db).activity_counts(city)}
 
 
+@router.get("/gta6", status_code=status.HTTP_200_OK)
+async def list_gta6_cafes(db: AsyncSession = Depends(get_db)):
+    """Every café whose setups run GTA 6, with the lowest GTA 6 setup price. Drives the GTA 6 café lists."""
+    return {"success": True, "data": await CafeRepository(db).gta6_cafes()}
+
+
 @router.get("/games", status_code=status.HTTP_200_OK)
 async def list_games(db: AsyncSession = Depends(get_db)):
     """Which cafés list which games (only cafés that list any). Small and cacheable: drives the game search."""

@@ -34,6 +34,15 @@ export async function listGameCafes(): Promise<GameCafe[]> {
   return call(() => apiClient.get('/api/v1/cafes/games'));
 }
 
+/** A café whose setups run GTA 6 (PS5, PS5 Pro, Xbox Series), with its lowest GTA 6 setup price. */
+export interface Gta6ApiCafe {
+  id: string; slug: string | null; name: string; addressLine2: string | null; address: string | null; city: string;
+  isLeadListing: boolean; price: number; openingTime: string | null; closingTime: string | null; photo: string | null;
+}
+export async function listGta6ApiCafes(): Promise<Gta6ApiCafe[]> {
+  return call(() => apiClient.get('/api/v1/cafes/gta6'));
+}
+
 /** Activities on offer in a city (all cities when omitted), gaming first. */
 export async function listActivities(city?: string): Promise<ActivityFacet[]> {
   return call(() => apiClient.get('/api/v1/cafes/activities', { params: { city } }));

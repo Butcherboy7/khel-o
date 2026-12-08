@@ -25,7 +25,7 @@ import { CafeCard } from '@/components/customer/CafeCard';
 import { cafePath } from '@/lib/api/cafes';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
 import { KonamiEgg } from '@/components/customer/KonamiEgg';
-import { LatestResultCard } from '@/components/valorant/LatestResultCard';
+import { HomeBannerRotator } from '@/components/customer/HomeBannerRotator';
 import { HomeTabRow, ChallengesPanel, CommunityPanel, type HomeTab } from '@/components/customer/HomeTabs';
 import { getThisWeek } from '@/lib/api/community';
 import { MessageCircle } from 'lucide-react';
@@ -718,7 +718,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           </a>
         }
       />
-      {tab === 'cafes' && <LatestResultCard />}
+      {tab === 'cafes' && <HomeBannerRotator />}
       {tab === 'cafes' && styleRow}
       {filterSheet}
 

@@ -17,6 +17,7 @@ import { getAdminActionItems, listPendingCafes } from '@/lib/api/admin';
 import { MoneyOverview } from '@/components/admin/MoneyOverview';
 import { queryKeys } from '@/hooks/queries/keys';
 import { topAdminPlaces } from '@/lib/adminUsage';
+import { getMoneyOverview } from '@/lib/api/adminAnalytics';
 
 export default function AdminOverviewPage() {
   // What this admin opens most (kept on this device); the usual four until there is history.
@@ -41,6 +42,9 @@ export default function AdminOverviewPage() {
         { label: 'Owner KYC pending', value: actionItems.ownersKycPending, href: '/admin/cafe-payouts', icon: Landmark, critical: false, tooltip: "Café owners who haven't completed Razorpay payout KYC yet" },
       ]
     : [];
+  // Net profit up front (same request the money section below makes, so it costs nothing extra).
+  const profit = useQuery({ queryKey: ['admin', 'money', '30d', '', '', 2.36], queryFn: () => getMoneyOverview({ range: '30d', razorpayRate: 2.36 }), staleTime: 60_000 });
+  const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const hasUrgentItems = actionCards.some((c) => c.critical && c.value > 0);
 
   // Pending café verification queue count — for the link card below, now that
@@ -65,6 +69,19 @@ export default function AdminOverviewPage() {
         <h1 className="font-heading text-h2 text-text-primary lg:text-h1">Overview</h1>
         <p className="text-body text-text-secondary">What needs you, then the money and growth.</p>
       </div>
+
+      <section aria-label="Net profit" className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border">
+        <div className="flex flex-col gap-0.5 bg-primary p-4 text-white">
+          <span className="text-caption font-semibold uppercase tracking-wider text-white/80">Net profit, all time</span>
+          <span className="font-data text-[26px] font-bold leading-tight tabular-nums md:text-[34px]">{profit.data ? inr(profit.data.allTime.revenue) : '…'}</span>
+          <span className="text-caption text-white/80">In our pocket, after cafés, Razorpay and rewards</span>
+        </div>
+        <div className="flex flex-col gap-0.5 bg-secondary p-4 text-white">
+          <span className="text-caption font-semibold uppercase tracking-wider text-white/70">Last 30 days</span>
+          <span className="font-data text-[26px] font-bold leading-tight tabular-nums md:text-[34px]">{profit.data ? inr(profit.data.totals.revenue) : '…'}</span>
+          <span className="text-caption text-white/70">Running costs not counted</span>
+        </div>
+      </section>
 
       <nav aria-label="Your shortcuts" className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {places.map((p) => (

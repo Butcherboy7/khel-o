@@ -309,3 +309,16 @@ async def test_the_same_player_tapping_pay_again_keeps_their_held_seat_and_the_p
         assert first.json()["data"]["bookingId"] == again.json()["data"]["bookingId"]
         assert (await c.post(f"/api/v1/gta6-requests/offers/{token}/claim", headers=_h(p2), json={})).status_code == 422
         assert "bookingId" not in (await c.get(f"/api/v1/gta6-requests/offers/{token}")).json()["data"]["offer"]
+
+
+@pytest.mark.asyncio
+async def test_gta6_cafe_list_and_game_search_include_a_café_whose_setup_runs_it():
+    owner, cafe, ps5 = await _cafe_with_rig(total=2)
+    async with _client() as c:
+        gta6 = (await c.get("/api/v1/cafes/gta6")).json()["data"]
+        mine = [g for g in gta6 if g["id"] == str(cafe.id)]
+        assert mine and mine[0]["price"] > 0 and mine[0]["isLeadListing"] is False
+        # The owner never typed "GTA 6" as a game, yet the game search lists the café under it.
+        games = (await c.get("/api/v1/cafes/games")).json()["data"]
+        listed = [g for g in games if g["id"] == str(cafe.id)]
+        assert listed and "GTA 6" in listed[0]["games"]

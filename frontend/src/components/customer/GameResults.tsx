@@ -31,7 +31,7 @@ export function GameResults({ matches, onPick, showPage = true }: { matches: Gam
                   <span className="block truncate text-body font-bold text-text-primary">{page.title}</span>
                   <span className="block truncate text-caption text-text-secondary">{page.subtitle}</span>
                 </span>
-                <span className="flex-none rounded-full bg-primary px-3 py-1 text-[12px] font-bold text-white">{m.game === 'GTA 6' ? 'Reserve' : 'See'}</span>
+                <span className="flex-none rounded-full bg-primary px-3 py-1 text-[12px] font-bold text-white">See</span>
               </Link>
             )}
             {m.cafes.length === 0 ? (

@@ -151,6 +151,45 @@ class CafeRepository(BaseRepository[Cafe]):
             out.append({"key": key, "label": d.label, "group": d.group, "count": counts[key]})
         return out
 
+    async def gta6_cafes(self) -> List[Dict[str, Any]]:
+        """Every visible café with a setup that runs GTA 6 (PS5, PS5 Pro, Xbox Series), with the lowest price
+        among those setups. This is what "supports GTA 6" means everywhere: the owner does not have to type the game."""
+        rows = (await self.db.execute(self._visible_cafes())).scalars().all()
+        if not rows:
+            return []
+        tiers = (await self.db.execute(
+            select(HardwareTier).where(
+                HardwareTier.cafe_id.in_([c.id for c in rows]),
+                HardwareTier.is_active == True,
+                HardwareTier.tier_type == TierType.GAMING,
+            )
+        )).scalars().all()
+        best: Dict[UUID, float] = {}
+        for t in tiers:
+            if tier_runs_gta6(t):
+                price = float(t.price_per_hour)
+                best[t.cafe_id] = min(price, best.get(t.cafe_id, price))
+        out: List[Dict[str, Any]] = []
+        for c in rows:
+            if c.id not in best:
+                continue
+            photos = list(c.photos) if isinstance(c.photos, list) else []
+            first = photos[0] if photos else None
+            out.append({
+                "id": str(c.id),
+                "slug": c.slug,
+                "name": c.name,
+                "addressLine2": c.address_line2,
+                "address": c.address_line1,
+                "city": c.city,
+                "isLeadListing": bool(c.is_lead_listing),
+                "price": best[c.id],
+                "openingTime": str(c.opening_time)[:5] if c.opening_time else None,
+                "closingTime": str(c.closing_time)[:5] if c.closing_time else None,
+                "photo": (first.get("url") if isinstance(first, dict) else first) if first else None,
+            })
+        return out
+
     async def games_by_cafe(self) -> List[Dict[str, Any]]:
         """Every visible café that LISTS games, with the titles it lists.
 
@@ -158,6 +197,7 @@ class CafeRepository(BaseRepository[Cafe]):
         guessed from PC / PS5, so a game search never names the wrong café.
         """
         rows = (await self.db.execute(self._visible_cafes())).scalars().all()
+        gta6_ids = {g["id"] for g in await self.gta6_cafes()}
         out: List[Dict[str, Any]] = []
         for c in rows:
             raw = c.supported_games if isinstance(c.supported_games, dict) else {}
@@ -173,6 +213,8 @@ class CafeRepository(BaseRepository[Cafe]):
                     if t and t.lower() not in seen:
                         seen.add(t.lower())
                         titles.append(t)
+            if str(c.id) in gta6_ids and "gta 6" not in seen and not any(t.lower() in ("gta6", "gta vi") for t in titles):
+                titles.append("GTA 6")
             if titles:
                 out.append({
                     "id": str(c.id),

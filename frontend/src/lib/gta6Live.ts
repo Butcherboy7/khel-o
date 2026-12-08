@@ -1,6 +1,7 @@
 import { customerPrice } from '@/lib/format';
 import { cache } from 'react';
 import { listDrops, type DropListItem } from '@/lib/api/drops';
+import { listGta6ApiCafes, type Gta6ApiCafe } from '@/lib/api/cafes';
 import { PREORDERED_CAFE_IDS, GTA6_PINNED_ORDER, GTA6_CARD_PHOTOS } from '@/constants/gta6';
 import { cleanName } from '@/lib/venueKind';
 
@@ -58,19 +59,37 @@ const pinRank = (id: string) => {
   return i < 0 ? GTA6_PINNED_ORDER.length : i;
 };
 
-/** Cafés taking GTA 6 bookings right now, read from the live listings (never typed in by hand). */
+function fromCafe(c: Gta6ApiCafe): Gta6Cafe {
+  return {
+    id: c.id,
+    name: cleanName(c.name),
+    area: areaFrom(c.address ?? c.addressLine2 ?? '', c.city) ?? c.addressLine2 ?? null,
+    city: c.city,
+    photo: GTA6_CARD_PHOTOS[c.id] ?? c.photo ?? null,
+    price: customerPrice(Math.round(c.price)),
+    opens: hhmm(c.openingTime),
+    closes: hhmm(c.closingTime),
+    href: `/cafe/${c.slug || c.id}`,
+    cafeHref: `/cafe/${c.slug || c.id}`,
+    preordered: PREORDERED_CAFE_IDS.has(c.id),
+  };
+}
+
+/**
+ * Every bookable café with a setup that runs GTA 6 (PS5, PS5 Pro, Xbox Series), read from the live setups, never typed
+ * in by hand. A café with a GTA 6 listing uses that listing's price and link; the rest use their cheapest GTA 6 setup.
+ */
 export const getGta6Cafes = cache(async (): Promise<Gta6Cafe[]> => {
-  try {
-    const drops = await listDrops();
-    const seen = new Set<string>();
-    return drops
-      .filter((d) => /gta\s*6/i.test(d.game) && (d.state === 'open' || d.state === 'early'))
-      .map(toCafe)
-      .filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)))
-      .sort((a, b) => pinRank(a.id) - pinRank(b.id) || Number(b.preordered) - Number(a.preordered) || a.price - b.price);
-  } catch {
-    return [];
+  const [apiCafes, drops] = await Promise.all([
+    listGta6ApiCafes().catch(() => [] as Gta6ApiCafe[]),
+    listDrops().catch(() => [] as DropListItem[]),
+  ]);
+  const byId = new Map<string, Gta6Cafe>();
+  for (const c of apiCafes) if (!c.isLeadListing) byId.set(c.id, fromCafe(c));
+  for (const d of drops) {
+    if (/gta\s*6/i.test(d.game) && (d.state === 'open' || d.state === 'early')) byId.set(d.cafe.id, toCafe(d));
   }
+  return Array.from(byId.values()).sort((a, b) => pinRank(a.id) - pinRank(b.id) || Number(b.preordered) - Number(a.preordered) || a.price - b.price);
 });
 
 /** "10:00"-"23:00" -> "10 AM – 11 PM"; a café open round the clock says so. */
