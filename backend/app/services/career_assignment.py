@@ -73,13 +73,16 @@ def clean_video_url(raw: str) -> str:
     return url
 
 
-def lines(first: str, role: str, deadline: str, earlier: bool) -> list[str]:
+def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = False) -> list[str]:
     """One link only: the page below holds the guide and the brief. Fewer links keeps Gmail
     from filing the letter under Promotions."""
     page = "{PAGE}"
     opening = (f"Thank you for applying for the {role} role at KHEL-O. You applied a little while ago, and here is your next step."
                if earlier else
                f"Thank you for applying for the {role} role at KHEL-O. Your application is in, and you are through to the next step.")
+    if again:
+        opening = (f"Sending this again in plain text, because the first copy may have gone to Promotions or Spam. "
+                   f"Thank you for applying for the {role} role at KHEL-O. You are through to the next step.")
     return [
         f"Hi {first},",
         opening,
@@ -91,11 +94,11 @@ def lines(first: str, role: str, deadline: str, earlier: bool) -> list[str]:
     ]
 
 
-def render(app: JobApplication, *, earlier: bool = False) -> tuple[str, str, str]:
+def render(app: JobApplication, *, earlier: bool = False, again: bool = False) -> tuple[str, str, str]:
     first = (app.name or "there").split()[0].title()
     deadline = "in the next 3 days" if earlier else "within 48 hours"
     page = video_page(app.id)
-    parts = [ln.replace("{PAGE}", page) for ln in lines(first, app.role_title, deadline, earlier)]
+    parts = [ln.replace("{PAGE}", page) for ln in lines(first, app.role_title, deadline, earlier, again)]
     text = "\n\n".join(parts)
     paras = []
     for ln in parts:
@@ -111,13 +114,13 @@ def render(app: JobApplication, *, earlier: bool = False) -> tuple[str, str, str
     return "Your next step for the KHEL-O internship (a short video)", body, text
 
 
-async def send(app: JobApplication, *, earlier: bool = False, to: Optional[str] = None, test: bool = False, plain: bool = False) -> bool:
+async def send(app: JobApplication, *, earlier: bool = False, to: Optional[str] = None, test: bool = False, plain: bool = True, again: bool = False) -> bool:
     """One letter. `to` + `test` sends the real letter to someone else, marked [Test], recording nothing."""
     from app.services.notification_service import NotificationService
     target = (to or app.email or "").strip().lower()
     if not can_email(target):
         return False
-    subject, body, text = render(app, earlier=earlier)
+    subject, body, text = render(app, earlier=earlier, again=again)
     return await NotificationService().send_rich_email(
         target, f"[Test] {subject}" if test else subject, "" if plain else body, text,
         from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO,
@@ -148,3 +151,25 @@ def review_total(raw: Optional[str]) -> Optional[int]:
     except (ValueError, TypeError):
         return None
     return sum(vals) if len(vals) == len(REVIEW_KEYS) else None
+
+
+NUDGE_SUBJECT = "Your KHEL-O internship application was not finished"
+
+
+def nudge_text(first: str, role: str, url: str) -> str:
+    return "\n\n".join([
+        f"Hi {first},",
+        f"You started applying for the {role} role at KHEL-O, but the form was not submitted. If you still want it, it takes about 2 minutes: {url}",
+        "As soon as you apply, you get the next step: a short video of you, 60 to 90 seconds, no script. Everything is explained on the page.",
+        "If something stopped you (the form, the resume upload, anything), just reply to this email and tell us. We read every reply.",
+        "Abdullah\nFounder, KHEL-O",
+    ])
+
+
+async def send_nudge(to: str, first: str, role: str, url: str) -> bool:
+    from app.services.notification_service import NotificationService
+    if not can_email(to):
+        return False
+    return await NotificationService().send_rich_email(
+        to.strip().lower(), NUDGE_SUBJECT, "", nudge_text(first, role, url),
+        from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO, unsubscribe_url="", ref="career-nudge")
