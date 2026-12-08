@@ -50,15 +50,6 @@ SEGMENTS: dict[str, dict[str, Any]] = {
             "and we'll switch it on for you 🎮"
         ),
     },
-    "visited": {
-        "label": "Played at a café",
-        "description": "Everyone who has played at a café through KHEL-O (a paid booking whose day has passed).",
-        "message": (
-            "Hi {name}, this is Abdullah from KHEL-O 🙏 You played at {cafe} through KHEL-O. How was it? "
-            "Reply with anything about the café or the app, good or bad, it helps us a lot. Next game: {link}"
-        ),
-        "noAccountMessage": None,
-    },
 }
 
 
@@ -280,7 +271,7 @@ async def people(segment: str, db: AsyncSession = Depends(get_db), _admin=Depend
         "items": rows, "withoutPhone": sum(1 for r in rows if not r["phone"]),
         "message": seg["message"], "noAccountMessage": seg["noAccountMessage"],
         "link": f"/cafe/{OFFER_CAFE_SLUG}?promoCode={OFFER_CODE}&utm_source=whatsapp&utm_campaign=xqz-thanks" if segment == "tournament"
-        else "/?utm_source=whatsapp&utm_campaign=visited",
+        else "/",
     }
     if segment == "tournament":
         data["offer"] = await _offer_state(db, rows)

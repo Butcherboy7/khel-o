@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional, List
 from uuid import UUID
 from datetime import datetime
@@ -21,6 +21,20 @@ class ReviewCreate(ReviewBase):
     booking_id: Optional[UUID] = None
     # An event the review is about (e.g. 'valorant-5v5-xqz'); the review is kept apart from the café's own.
     subject: Optional[str] = Field(default=None, max_length=60)
+    # Photos uploaded through /reviews/photos/presign (our bucket, reviews/ folder only).
+    photos: Optional[List[str]] = Field(default=None, max_length=3)
+
+    @field_validator("photos")
+    @classmethod
+    def _own_photos(cls, v):
+        if not v:
+            return None
+        from app.services.storage_service import key_from_url
+        for u in v:
+            key = key_from_url(u)
+            if not key or not key.startswith("reviews/"):
+                raise ValueError("Photos must be uploaded through KHEL-O")
+        return v
 
 ReviewCreateRequest = ReviewCreate
 
@@ -72,6 +86,7 @@ class ReviewResponse(ReviewBase):
     is_visible: bool
     sentiment: Optional[str] = None
     subject: Optional[str] = None
+    photos: List[str] = []
     owner_reply: Optional[str] = None
     owner_replied_at: Optional[datetime] = None
     edited_at: Optional[datetime] = None

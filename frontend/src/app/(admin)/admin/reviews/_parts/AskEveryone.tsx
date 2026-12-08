@@ -4,10 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { reviewAsksAll, markAsked, type AskAllRow } from '@/lib/api/adminReviews';
 import { reviewPageLink } from '@/lib/api/reviews';
+import { ReplyNote } from './ReplyNote';
 
 /** A founder's note, not a form letter. {name}, {cafe} and {link} are filled in. */
 const MESSAGE =
-  'Hi {name}, this is Abdullah, founder of KHEL-O 🙏 You played at {cafe} using KHEL-O. Could you give me your honest feedback on the KHEL-O app and on {cafe}? You can rate the café here: {link} And just reply to this message with anything about the app, good or bad. Thank you a lot, it helps us more than you know.';
+  'Hi {name}, this is Abdullah from KHEL-O. You booked {cafe} through KHEL-O, and thank you for trusting us. We are a small startup, so your honest review really helps us. It takes a minute, and you can add a few photos of the café if you like: {link} And if you enjoyed it, please share KHEL-O with your friends too. Thank you so much for helping us out!';
 
 function waLink(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
@@ -42,7 +43,8 @@ export function AskEveryone() {
       {data?.items.length === 0 && <p className="text-body text-text-secondary">Nobody yet.</p>}
       <div className="flex max-h-[420px] flex-col gap-2 overflow-auto">
         {data?.items.map((row) => (
-          <div key={`${row.userId}-${row.cafeId}`} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3">
+          <div key={`${row.userId}-${row.cafeId}`} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate font-bold text-text-primary">{row.name} <span className="font-normal text-text-secondary">· {row.cafeName}</span></p>
               <p className="text-caption text-text-secondary">{row.phone ?? 'No phone number'}{row.lastVisit ? ` · played ${row.lastVisit.slice(0, 10)}` : ''}</p>
@@ -57,6 +59,10 @@ export function AskEveryone() {
                 </button>
               </div>
             )}
+           </div>
+           {row.phone && row.status !== 'new' && (
+             <ReplyNote target={{ cafeId: row.cafeId }} phone={row.phone} note={row.replyNote} onSaved={() => qc.invalidateQueries({ queryKey: ['admin', 'review-asks-all'] })} />
+           )}
           </div>
         ))}
       </div>

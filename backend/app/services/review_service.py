@@ -33,6 +33,7 @@ class ReviewService:
             "is_visible": review.is_visible,
             "sentiment": review.sentiment,
             "subject": review.subject,
+            "photos": review.photos or [],
             "owner_reply": review.owner_reply,
             "owner_replied_at": review.owner_replied_at,
             "edited_at": review.edited_at,
@@ -113,6 +114,7 @@ class ReviewService:
             "is_visible": True,
             "sentiment": sentiment_of(review_in.rating, review_in.comment),
             "subject": subject,
+            "photos": review_in.photos or None,
         }
 
         created = await self.review_repo.create(review_dict)

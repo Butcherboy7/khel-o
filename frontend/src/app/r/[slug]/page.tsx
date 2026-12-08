@@ -69,6 +69,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
     review: d.reviews.filter((r) => r.comment).slice(0, 10).map((r) => ({
       '@type': 'Review', author: { '@type': 'Person', name: r.gamerName }, datePublished: r.createdAt.slice(0, 10),
       reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 }, reviewBody: r.comment,
+      ...(r.photos?.length ? { image: r.photos } : {}),
     })),
   } : null;
   return (
@@ -99,6 +100,14 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
               <article key={r.id} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2"><span className="font-bold text-text-primary">{r.gamerName}</span><Stars n={r.rating} /></div>
                 {r.comment && <p className="text-body text-text-primary">{r.comment}</p>}
+                {r.photos && r.photos.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {r.photos.map((u) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={u} src={u} alt={`Photo of ${d.name} from ${r.gamerName}`} loading="lazy" className="h-28 w-28 rounded-xl object-cover" />
+                    ))}
+                  </div>
+                )}
                 {r.ownerReply && <p className="rounded-xl bg-surface p-3 text-caption text-text-secondary"><span className="font-bold">Owner replied:</span> {r.ownerReply}</p>}
               </article>
             ))}

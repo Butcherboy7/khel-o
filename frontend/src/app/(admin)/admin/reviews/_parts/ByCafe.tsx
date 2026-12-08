@@ -9,13 +9,14 @@ import { reviewAsks, reviewInsights, markAsked, type AskRow, type Sentiment } fr
 import { reviewPageLink } from '@/lib/api/reviews';
 import { cn } from '@/lib/cn';
 import { AskEveryone } from './AskEveryone';
+import { ReplyNote } from './ReplyNote';
 
 const EVENT = 'event:valorant-5v5-xqz';
 const TONE: Record<Sentiment, string> = { positive: 'bg-success/15 text-success', neutral: 'bg-border/60 text-text-secondary', negative: 'bg-error/15 text-error' };
 
 /** Message wording per kind of ask. {name} and {link} are filled in. */
 const TEMPLATES = {
-  cafe: 'Hi {name}, thanks for playing at {place}! If you had a good time, a quick review helps the next gamer find us. Takes 30 seconds: {link}',
+  cafe: 'Hi {name}, this is Abdullah from KHEL-O. You booked {place} through KHEL-O, and thank you for trusting us. We are a small startup, so your honest review really helps us. It takes a minute, and you can add a few photos if you like: {link} And if you enjoyed it, please share KHEL-O with your friends too. Thank you so much for helping us out!',
   event: 'Hi {name}, thank you for playing the Valorant 5v5 at XQZ! Would you leave a quick review of the day? It helps the café and our community: {link}',
 };
 
@@ -94,6 +95,16 @@ export function ByCafe() {
                   {!r.isVisible && <span className="text-[11px] font-bold text-text-secondary">hidden</span>}
                 </div>
                 {r.comment && <p className="mt-1 text-body text-text-primary">{r.comment}</p>}
+                {r.photos.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {r.photos.map((u) => (
+                      <a key={u} href={u} target="_blank" rel="noopener noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={u} alt={`Photo from ${r.name}`} className="h-20 w-20 rounded-lg object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </article>
             ))}
           </section>
@@ -105,7 +116,8 @@ export function ByCafe() {
         <p className="text-caption text-text-secondary">Tap WhatsApp to open a ready message. They are marked Asked so nobody is asked twice.{asks.data?.withoutPhone ? ` ${asks.data.withoutPhone} have no phone number.` : ''}</p>
         {asks.data?.items.length === 0 && <p className="text-body text-text-secondary">Nobody to ask yet.</p>}
         {asks.data?.items.map((row, i) => (
-          <div key={`${row.userId}-${i}`} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
+          <div key={`${row.userId}-${i}`} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate font-bold text-text-primary">{row.name}</p>
               <p className="text-caption text-text-secondary">{row.phone ?? 'No phone number'}{row.lastVisit ? ` · ${row.lastVisit.slice(0, 10)}` : ''}</p>
@@ -118,6 +130,10 @@ export function ByCafe() {
                 </button>
               </div>
             )}
+           </div>
+           {row.phone && row.status !== 'new' && (
+             <ReplyNote target={target} phone={row.phone} note={row.replyNote} onSaved={() => qc.invalidateQueries({ queryKey: ['admin', 'review-asks', choice] })} />
+           )}
           </div>
         ))}
       </section>

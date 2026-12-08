@@ -14,6 +14,8 @@ export interface Review {
   /** positive | neutral | negative, read from the stars and the words. */
   sentiment?: 'positive' | 'neutral' | 'negative' | null;
   subject?: string | null;
+  /** Photos the reviewer added (up to 3). */
+  photos?: string[];
   ownerReply: string | null;
   ownerRepliedAt: string | null;
   /** Set when the reviewer changed their rating or text; shows "Edited". */
@@ -30,6 +32,8 @@ export interface ReviewCreateRequest {
   cafeId?: string;
   /** An event the review is about, e.g. 'valorant-5v5-xqz'. */
   subject?: string;
+  /** URLs from uploadReviewPhoto, up to 3. */
+  photos?: string[];
   rating: number;
   comment?: string;
 }

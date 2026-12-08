@@ -92,7 +92,7 @@ async def review_insights(
         "blockedAttempts": int(blocked),
         "items": [{
             "id": str(r.id), "name": name, "rating": r.rating, "comment": r.comment, "sentiment": r.sentiment,
-            "isVisible": r.is_visible, "createdAt": r.created_at.isoformat(),
+            "isVisible": r.is_visible, "photos": r.photos or [], "createdAt": r.created_at.isoformat(),
         } for r, name in rows],
     }}
 
@@ -197,3 +197,30 @@ async def mark_asked(payload: AskIn, db: AsyncSession = Depends(get_db), admin=D
         db.add(ReviewAsk(cafe_id=cafe.id, subject=subject, user_id=payload.user_id, phone=phone, asked_by=admin.id))
         await db.commit()
     return {"success": True, "data": {"asked": True, "at": datetime.now(timezone.utc).isoformat()}}
+
+
+class ReplyIn(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    cafe_id: Optional[UUID] = None
+    subject: Optional[str] = Field(default=None, max_length=60)
+    phone: str = Field(max_length=20)
+    note: str = Field(default="", max_length=2000)
+
+
+@router.patch("/review-asks/reply")
+async def save_reply(payload: ReplyIn, db: AsyncSession = Depends(get_db), admin=Depends(require_admin)):
+    """WhatsApp replies never reach the app, so the admin pastes what the person wrote back and it is kept beside their name."""
+    cafe, subject = await _target(db, payload.cafe_id, payload.subject)
+    phone = e164(payload.phone)
+    if not phone:
+        raise BadRequestException(message="That number does not look right.", error_code="BAD_PHONE")
+    row = (await db.execute(select(ReviewAsk).where(
+        ReviewAsk.cafe_id == cafe.id, ReviewAsk.phone == phone,
+        ReviewAsk.subject == subject if subject else ReviewAsk.subject.is_(None)))).scalars().first()
+    if row is None:
+        raise NotFoundException(message="Send them the message first, then save their reply.", error_code="ASK_NOT_FOUND")
+    note = payload.note.strip()
+    row.reply_note = note or None
+    row.replied_at = datetime.now(timezone.utc) if note else None
+    await db.commit()
+    return {"success": True, "data": {"replyNote": row.reply_note}}

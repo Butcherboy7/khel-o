@@ -1,9 +1,19 @@
+import axios from 'axios';
 import { apiClient, call } from './client';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 import type { Review, ReviewCreateRequest, PaginatedResponse } from '@/types';
 
 export async function createReview(body: ReviewCreateRequest): Promise<{ review: Review }> {
   return call(() => apiClient.post('/api/v1/reviews', body));
+}
+
+/** Uploads one review photo straight to storage and returns its address (JPEG, PNG or WebP). */
+export async function uploadReviewPhoto(file: File): Promise<string> {
+  const { uploadUrl, publicUrl } = await call<{ uploadUrl: string; publicUrl: string }>(() =>
+    apiClient.post('/api/v1/reviews/photos/presign', { contentType: file.type }),
+  );
+  await axios.put(uploadUrl, file, { headers: { 'Content-Type': file.type } });
+  return publicUrl;
 }
 
 /** Temporary admin toggle — see PlatformSetting.reviews_require_booking.

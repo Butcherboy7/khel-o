@@ -49,6 +49,18 @@ async def create_review(
         }
     }
 
+class PhotoPresignIn(BaseModel):
+    content_type: str = Field(alias="contentType", max_length=40)
+    model_config = {"populate_by_name": True}
+
+
+@router.post("/photos/presign", status_code=status.HTTP_200_OK)
+async def presign_review_photo(payload: PhotoPresignIn, current_user: User = Depends(get_current_user)):
+    """A one-time upload address for a review photo (JPEG, PNG or WebP). Signed-in people only."""
+    from app.services.storage_service import create_presigned_upload_at
+    return {"success": True, "data": create_presigned_upload_at("reviews", payload.content_type)}
+
+
 class KindnessCheckIn(BaseModel):
     text: str = Field(default="", max_length=3000)
 

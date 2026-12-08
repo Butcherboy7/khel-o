@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import {
   waMarkSent, waPeople, waSegments, waTurnOnOffer, waUnmarkSent,
@@ -122,6 +123,7 @@ export default function AdminWhatsappPage() {
         <h1 className="font-heading text-h2 font-bold text-text-primary">WhatsApp</h1>
         <p className="text-caption text-text-secondary">
           Pick a list, check the message, tap WhatsApp next to a name. It opens WhatsApp with the note ready, and the person is marked Messaged so nobody gets it twice.
+          Asking people who played at a café for a review now lives in <Link href="/admin/reviews" className="font-bold text-primary hover:underline">Reviews</Link>, where their replies are kept too.
         </p>
       </div>
 
