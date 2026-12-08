@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   Home,
@@ -282,8 +282,24 @@ function hasContextualHeader(pathname: string): boolean {
   return pathname.startsWith('/cafe/') || pathname === '/bookings/new';
 }
 
+// An admin who opens the app (a fresh tab or a cold start of the installed app) lands in the Admin Panel, not on the
+// gamer Home. Switching to Gamer Mode on purpose sets the same flag, so that choice is never overridden.
+function useAdminLanding() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const user = useAuthStore((s) => s.user);
+  useEffect(() => {
+    if (!user) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem('khelo_landed') === '1'; sessionStorage.setItem('khelo_landed', '1'); } catch { /* private mode: still land once per page load */ }
+    if (seen || pathname !== '/') return;
+    if ((user.roles || []).includes('admin')) router.replace('/admin');
+  }, [user, pathname, router]);
+}
+
 export function CustomerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useAdminLanding();
   const skipGlobalHeader = hasContextualHeader(pathname);
 
   return (

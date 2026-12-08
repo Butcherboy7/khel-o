@@ -77,6 +77,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
     setError(null);
     setIsSwitching(true);
     markRoleSwitch();
+    try { sessionStorage.setItem('khelo_landed', '1'); } catch { /* ignore */ }
     try {
       if (role !== activeRole) await switchActiveRole(role);
       router.push(ROLE_META[role].route);
