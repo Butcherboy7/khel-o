@@ -44,7 +44,7 @@ export function HomeBannerRotator() {
       onMouseLeave={() => { paused.current = false; }}
       onTouchStart={() => { paused.current = true; }}
       onTouchEnd={() => { window.setTimeout(() => { paused.current = false; }, 4000); }}
-      className="flex flex-col gap-1.5"
+      className="relative"
     >
       <div className="relative">
         <div
@@ -71,11 +71,10 @@ export function HomeBannerRotator() {
         <button type="button" aria-label="Previous highlight" onClick={() => go(i - 1)} className={`${arrow} left-1.5`}><ChevronLeft className="h-5 w-5" aria-hidden /></button>
         <button type="button" aria-label="Next highlight" onClick={() => go(i + 1)} className={`${arrow} right-1.5`}><ChevronRight className="h-5 w-5" aria-hidden /></button>
       </div>
-      <div className="flex justify-center gap-1.5">
+      {/* Dots sit on the banner itself so they take no row of their own; the arrows and a swipe do the turning. */}
+      <div aria-hidden className="pointer-events-none absolute bottom-1.5 left-1/2 flex -translate-x-1/2 gap-1">
         {Array.from({ length: N }, (_, n) => (
-          <button key={n} type="button" aria-label={n === 0 ? 'Show GTA 6' : 'Show the champions'} aria-current={i === n} onClick={() => go(n)} className="flex h-6 w-6 items-center justify-center">
-            <span className={`h-1.5 rounded-full bg-text-tertiary transition-all ${i === n ? 'w-5 opacity-100' : 'w-1.5 opacity-40'}`} />
-          </button>
+          <span key={n} className={`h-1 rounded-full bg-white transition-all ${i === n ? 'w-4 opacity-90' : 'w-1 opacity-40'}`} />
         ))}
       </div>
     </div>

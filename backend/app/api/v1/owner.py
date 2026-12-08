@@ -248,6 +248,7 @@ class OnboardingSubmitRequest(BaseModel):
     account_holder_name: Optional[str] = None
     bank_name: Optional[str] = Field(None, max_length=100)
     account_type: Optional[str] = None
+    payment_qr_url: Optional[str] = Field(None, max_length=600)
 
     cancellation_policy: Optional[str] = None
     house_rules: List[str] = Field(default_factory=list)
@@ -742,6 +743,7 @@ async def get_onboarding_draft(
     }
     if payout_account:
         snapshot["upiVpa"] = payout_account.upi_vpa or ""
+        snapshot["paymentQrUrl"] = payout_account.payment_qr_url or ""
         snapshot["confirmUpiVpa"] = payout_account.upi_vpa or ""
         snapshot["accountHolderName"] = payout_account.account_holder_name or ""
         snapshot["bankIfsc"] = payout_account.bank_ifsc or ""
@@ -989,6 +991,11 @@ async def submit_onboarding_application(
         business_pan=payload.business_pan,
         default_holder_name=current_user.full_name,
     )
+    if payload.payment_qr_url:
+        from app.services.storage_service import key_from_url
+        qr_key = key_from_url(payload.payment_qr_url)
+        if qr_key and qr_key.startswith(f"cafes/{current_user.id}/"):
+            (await payout_repo.get_by_owner_id(current_user.id)).payment_qr_url = payload.payment_qr_url
 
     # Create Hardware Tiers if provided
     if payload.hardware_tiers:

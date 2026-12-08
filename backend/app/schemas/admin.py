@@ -45,6 +45,7 @@ class AdminCafeDetailResponse(CafeResponse):
     bank_ifsc: Optional[str] = None
     account_holder_name: Optional[str] = None
     upi_vpa: Optional[str] = None
+    payment_qr_url: Optional[str] = None
     payout_verification_status: Optional[str] = None
     verified_name: Optional[str] = None
     cancellation_policy: Optional[str] = None

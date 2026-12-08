@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { apiClient, call } from './client';
 import type {
   OwnerDashboard,
@@ -216,6 +217,7 @@ export interface OwnerInsights {
 
 export interface PayoutDestination {
   upiVpa: string | null;
+  paymentQrUrl?: string | null;
   bankAccountNumberMasked: string | null;
   bankIfsc: string | null;
   accountHolderName: string | null;
@@ -232,6 +234,22 @@ export interface PayoutDestinationUpdateRequest {
   bankName?: string | null;
   accountType?: string | null;
   businessPan?: string | null;
+}
+
+/** Uploads the owner's payment QR as it is (no recompression, so it still scans) and returns its address. */
+export async function uploadPaymentQr(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Use a JPEG, PNG or WebP picture of the QR.');
+  if (file.size > 6 * 1024 * 1024) throw new Error('That picture is too big. Use one under 6 MB.');
+  const { uploadUrl, publicUrl } = await call<{ uploadUrl: string; publicUrl: string }>(() =>
+    apiClient.post('/api/v1/owner/payouts/payout-qr/presign', { contentType: file.type }),
+  );
+  await axios.put(uploadUrl, file, { headers: { 'Content-Type': file.type } });
+  return publicUrl;
+}
+
+/** Saves (or clears, with null) the QR on the owner's payout account. */
+export async function savePaymentQr(url: string | null): Promise<{ paymentQrUrl: string | null }> {
+  return call(() => apiClient.put('/api/v1/owner/payouts/payout-qr', { url }));
 }
 
 export async function getPayoutDestination(): Promise<{ destination: PayoutDestination | null }> {

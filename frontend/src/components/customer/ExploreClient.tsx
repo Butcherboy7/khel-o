@@ -625,7 +625,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
       {/* The one visible h1: names KHEL-O and says what it is in a single short line, so people and
           search engines read the same brand. The longer "What is KHEL-O?" explanation sits under the
           café list (HomeSections). Kept small so search and the café grid stay on the first screen. */}
-      <h1 className="font-heading text-body-emphasis leading-snug text-text-primary text-balance">
+      <h1 className="-mb-1 font-heading text-[13px] font-semibold leading-tight text-text-secondary text-balance">
         <span className="text-primary-dark">KHEL-O</span>: discover gaming cafés and pre‑book them, just like BookMyShow
       </h1>
 

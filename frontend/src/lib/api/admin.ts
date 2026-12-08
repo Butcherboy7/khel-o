@@ -333,6 +333,7 @@ export interface CafePayoutDestinationSummary {
 
 export interface RevealedCafePayoutDestination {
   upiVpa: string | null;
+  paymentQrUrl?: string | null;
   bankAccountNumber: string | null;
   bankIfsc: string | null;
   accountHolderName: string | null;

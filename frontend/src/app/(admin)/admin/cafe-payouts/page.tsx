@@ -390,6 +390,13 @@ export default function AdminCafePayoutsPage() {
               <div className="text-caption">
                 UPI: <span className="font-mono text-text-primary">{breakdownQuery.data?.destination?.upiVpa || 'not set'}</span>
               </div>
+              {revealed?.paymentQrUrl && (
+                <a href={revealed.paymentQrUrl} target="_blank" rel="noopener noreferrer" className="flex w-fit flex-col gap-1 text-caption">
+                  Payment QR
+                  {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded image */}
+                  <img src={revealed.paymentQrUrl} alt="Owner payment QR" className="h-40 w-40 rounded-xl border border-border bg-white object-contain" />
+                </a>
+              )}
               <div className="text-caption">
                 Bank: <span className="font-mono text-text-primary">
                   {revealed?.bankAccountNumber

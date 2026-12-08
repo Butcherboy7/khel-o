@@ -173,6 +173,8 @@ class CafeService:
                 resp.account_holder_name = payout_acc.account_holder_name
                 if hasattr(resp, "upi_vpa"):
                     resp.upi_vpa = payout_acc.upi_vpa
+                if hasattr(resp, "payment_qr_url"):
+                    resp.payment_qr_url = payout_acc.payment_qr_url
                 if hasattr(resp, "payout_verification_status"):
                     resp.payout_verification_status = payout_acc.payout_verification_status
                 if hasattr(resp, "verified_name"):

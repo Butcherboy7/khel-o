@@ -2,7 +2,10 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +41,7 @@ def _destination_response(account) -> dict | None:
         return None
     return {
         "upiVpa": account.upi_vpa,
+        "paymentQrUrl": account.payment_qr_url,
         "bankAccountNumberMasked": account.bank_account_number_masked,
         "bankIfsc": account.bank_ifsc,
         "accountHolderName": account.account_holder_name,
@@ -115,6 +119,40 @@ def _next_payout_date():
     days_ahead = (settings.WEEKLY_PAYOUT_WEEKDAY - today.weekday()) % 7
     days_ahead = days_ahead or 7  # today is payout day -> next one is next week, not "today"
     return today + timedelta(days=days_ahead)
+
+
+class PaymentQrRequest(BaseModel):
+    url: Optional[str] = Field(None, max_length=600)
+    content_type: Optional[str] = Field(None, alias="contentType")
+    model_config = ConfigDict(populate_by_name=True)
+
+
+@router.post("/payout-qr/presign", status_code=status.HTTP_200_OK)
+async def presign_payment_qr(payload: PaymentQrRequest, current_owner: User = Depends(require_cafe_owner)):
+    """An upload address for the owner's payment QR. Works before the café exists, so onboarding can use it."""
+    from app.services.storage_service import create_presigned_upload
+    return {"success": True, "data": create_presigned_upload(current_owner.id, payload.content_type or "image/jpeg")}
+
+
+@router.put("/payout-qr", status_code=status.HTTP_200_OK)
+async def save_payment_qr(
+    payload: PaymentQrRequest,
+    current_owner: User = Depends(require_cafe_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Save (or clear, with url null) the QR. Only an image uploaded through KHEL-O for this owner is accepted."""
+    from app.services.storage_service import key_from_url
+    repo = OwnerPayoutRepository(db)
+    account = await repo.get_by_owner_id(current_owner.id)
+    if not account:
+        raise BadRequestException("Add your UPI ID first, then the QR")
+    if payload.url:
+        key = key_from_url(payload.url)
+        if not key or not key.startswith(f"cafes/{current_owner.id}/"):
+            raise BadRequestException("Upload the QR through KHEL-O first")
+    account.payment_qr_url = payload.url or None
+    await db.commit()
+    return {"success": True, "data": {"paymentQrUrl": account.payment_qr_url}}
 
 
 @router.get("/destination", status_code=status.HTTP_200_OK)

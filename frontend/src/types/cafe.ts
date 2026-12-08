@@ -101,6 +101,7 @@ export interface Cafe {
   bankIfsc?: string;
   accountHolderName?: string;
   upiVpa?: string;
+  paymentQrUrl?: string;
   payoutVerificationStatus?: 'unverified' | 'test_sent' | 'verified';
   verifiedName?: string;
   draftData?: any;

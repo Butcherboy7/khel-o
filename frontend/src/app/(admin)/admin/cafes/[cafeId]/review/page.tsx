@@ -163,6 +163,13 @@ export default function AdminCafeReviewPage() {
               <Field label="Account Number" value={cafe.bankAccountNumber ? `••••${cafe.bankAccountNumber.slice(-4)}` : null} />
               <Field label="IFSC" value={cafe.bankIfsc} />
             </div>
+            {cafe.paymentQrUrl && (
+              <a href={cafe.paymentQrUrl} target="_blank" rel="noopener noreferrer" className="flex w-fit flex-col gap-1">
+                <span className="text-xs font-semibold text-text-secondary">Payment QR (tap to open)</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded image */}
+                <img src={cafe.paymentQrUrl} alt="Owner payment QR" className="h-40 w-40 rounded-xl border border-border bg-white object-contain" />
+              </a>
+            )}
           </section>
 
           {cafe.tiers.length > 0 && (

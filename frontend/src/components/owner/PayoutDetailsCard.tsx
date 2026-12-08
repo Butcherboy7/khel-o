@@ -3,7 +3,8 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Landmark, AlertCircle, Pencil } from 'lucide-react';
 import { Card, CardContent, Button, Input, Badge } from '@/components/ui';
-import { getPayoutDestination, updatePayoutDestination } from '@/lib/api/owner';
+import { getPayoutDestination, updatePayoutDestination, savePaymentQr } from '@/lib/api/owner';
+import { PaymentQrField } from '@/components/owner/PaymentQrField';
 import type { PayoutDestination } from '@/lib/api/owner';
 
 export function PayoutDetailsCard() {
@@ -113,6 +114,15 @@ export function PayoutDetailsCard() {
               </div>
             ) : (
               <p className="text-caption text-text-secondary">No payout details on file yet.</p>
+            )}
+            {destination && (
+              <PaymentQrField
+                value={destination.paymentQrUrl}
+                onChange={async (url) => {
+                  const r = await savePaymentQr(url);
+                  setDestination((d) => (d ? { ...d, paymentQrUrl: r.paymentQrUrl } : d));
+                }}
+              />
             )}
             <Button variant="secondary" onClick={startEdit} className="gap-2 self-start">
               <Pencil className="h-4 w-4" />

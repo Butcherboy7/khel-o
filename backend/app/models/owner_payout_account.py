@@ -20,6 +20,8 @@ class OwnerPayoutAccount(Base):
 
     # --- Manual payout fields (Razorpay Route replacement) ---
     upi_vpa: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # The owner's own payment QR (an image in our bucket), kept next to the UPI ID so the team can pay either way.
+    payment_qr_url: Mapped[str | None] = mapped_column(String(600), nullable=True)
     bank_account_number_encrypted: Mapped[str | None] = mapped_column(String(500), nullable=True)
     bank_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     account_type: Mapped[str | None] = mapped_column(String(20), nullable=True)

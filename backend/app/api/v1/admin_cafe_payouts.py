@@ -269,6 +269,7 @@ async def reveal_cafe_payout_destination(
         "success": True,
         "data": {
             "upiVpa": account.upi_vpa,
+            "paymentQrUrl": account.payment_qr_url,
             "bankAccountNumber": bank_account_number,
             "bankIfsc": account.bank_ifsc,
             "accountHolderName": account.account_holder_name,

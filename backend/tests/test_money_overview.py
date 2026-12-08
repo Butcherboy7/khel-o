@@ -21,7 +21,7 @@ async def test_ranges_and_bad_dates_do_not_crash(db_session):
 
 @pytest.mark.asyncio
 async def test_razorpay_cut_is_zero_before_4_dec_and_charged_after(db_session, async_client):
-    """Razorpay charged nothing until the payments of 4 Dec 2026 (IST); tournament entries count as revenue."""
+    """Razorpay charged nothing until the payments of 4 Dec 2026 (IST); tournament entries are pass-through, never profit."""
     import uuid
     from datetime import datetime, timezone
     from app.models.challenge import ChallengePayment
@@ -40,5 +40,5 @@ async def test_razorpay_cut_is_zero_before_4_dec_and_charged_after(db_session, a
     a = r["allTime"]
     assert a["tournamentEntries"] == 2000
     assert a["tournamentRazorpay"] == 23.6          # only the 6 Dec payment: 1000 x 2.36%
-    assert a["revenue"] == round(a["bookingsPocket"] + 2000 - 23.6, 2)
+    assert a["revenue"] == a["bookingsPocket"]      # entry money went out as prizes and venue costs
     assert r["totals"]["tournamentNet"] == 1976.4

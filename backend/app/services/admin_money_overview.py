@@ -141,7 +141,8 @@ async def money_overview(
     t["tournamentRazorpay"] = _r(t_rz)
     t["tournamentNet"] = _r(t_entries - t_rz)
     t["tournamentPayments"] = len(tcur)
-    t["revenue"] = _r(t["pocket"] + t_entries - t_rz)
+    # Entry fees were paid back out as prizes and venue costs, so they are not profit. Shown on their own only.
+    t["revenue"] = _r(t["pocket"])
     t["pocketPerBooking"] = _r(t["pocket"] / t["bookings"]) if t["bookings"] else 0.0
     t["avgBooking"] = _r(t["customerPaid"] / t["bookings"]) if t["bookings"] else 0.0
     gamers = {}
@@ -217,7 +218,7 @@ async def money_overview(
     all_b = sum(r["pocket"] for r in recs)
     all_time = {
         "bookingsPocket": _r(all_b), "tournamentEntries": _r(all_t), "tournamentRazorpay": _r(all_t_rz),
-        "revenue": _r(all_b + all_t - all_t_rz), "razorpayCharged": _r(sum(r["rz"] for r in recs) + all_t_rz),
+        "revenue": _r(all_b), "razorpayCharged": _r(sum(r["rz"] for r in recs) + all_t_rz),
         "playersPaid": _r(sum(r["paid"] for r in recs) + all_t), "bookings": len(recs), "tournamentPayments": len(tour),
         "firstDay": first_day.isoformat(),
     }

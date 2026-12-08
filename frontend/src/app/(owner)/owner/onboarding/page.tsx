@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { getOnboardingDraft, saveOnboardingDraft, submitOnboardingApplication } from '@/lib/api/owner';
 import { ONBOARDING_STEP_TITLES } from '@/lib/onboardingSteps';
+import { PaymentQrField } from '@/components/owner/PaymentQrField';
 import { uploadCafePhoto, uploadMenuPhoto, deleteCafePhoto, deleteMenuPhoto } from '@/lib/api/settings';
 import { useAuthStore } from '@/store/authStore';
 import { Button, Input, NumericField, Textarea, Card, CardContent, Badge } from '@/components/ui';
@@ -54,6 +55,7 @@ interface OnboardingState {
   legalDocumentUrl: string;
   upiVpa: string;
   confirmUpiVpa: string;
+  paymentQrUrl: string;
   bankAccountNumber: string;
   confirmBankAccountNumber: string;
   bankAccountNumberMasked: string;
@@ -95,6 +97,7 @@ const INITIAL_STATE: OnboardingState = {
   legalDocumentUrl: '',
   upiVpa: '',
   confirmUpiVpa: '',
+  paymentQrUrl: '',
   bankAccountNumber: '',
   confirmBankAccountNumber: '',
   bankAccountNumberMasked: '',
@@ -536,6 +539,7 @@ export default function OnboardingWizardPage() {
         legalDocumentUrl: formData.legalDocumentUrl || undefined,
         upiVpa: formData.upiVpa,
         confirmUpiVpa: formData.confirmUpiVpa,
+        paymentQrUrl: formData.paymentQrUrl || undefined,
         hasGst: formData.hasGst,
         bankName: formData.bankAccountNumber ? (formData.bankName || undefined) : undefined,
         accountType: formData.bankAccountNumber ? (formData.accountType || undefined) : undefined,
@@ -1039,6 +1043,8 @@ export default function OnboardingWizardPage() {
                     required
                   />
                 </div>
+
+                <PaymentQrField value={formData.paymentQrUrl} onChange={(url) => updateField('paymentQrUrl', url ?? '')} />
 
                 <button
                   type="button"

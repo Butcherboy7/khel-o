@@ -93,11 +93,11 @@ export function MoneyOverview() {
             <span className="text-caption font-semibold uppercase tracking-wider text-white/80">Net profit in KHEL-O’s pocket, all time</span>
             <span className="mt-1 font-data text-[40px] font-bold leading-tight tabular-nums md:text-[48px]">{rs2(data.allTime.revenue)}</span>
             <span className="text-body text-white/90">
-              Booking fees after the cafés, price drops and rewards ({rs2(data.allTime.bookingsPocket)}) plus tournament entries ({rs2(data.allTime.tournamentEntries)}), less Razorpay’s cut ({rs2(data.allTime.razorpayCharged)}).
+              Booking fees after the cafés, price drops, rewards and Razorpay’s cut on bookings. Tournament entry money ({rs2(data.allTime.tournamentEntries)}) is not counted: it went back out as prizes and venue costs.
               Players have paid {rs(data.allTime.playersPaid)} in total since {new Date(data.allTime.firstDay).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.
             </span>
             <span className="text-caption text-white/80">
-              Razorpay charged nothing before {new Date(data.razorpayFeesFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, so earlier payments have no cut taken off. This is what is left after the cafés, Razorpay and rewards. Tournament prizes, venue costs and running costs are not taken off.
+              Razorpay charged nothing before {new Date(data.razorpayFeesFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, so earlier payments have no cut taken off. Running costs are not taken off.
             </span>
           </div>
 
@@ -105,7 +105,7 @@ export function MoneyOverview() {
             <span className="text-caption font-semibold uppercase tracking-wider text-white/70">Net profit in this period</span>
             <span className="mt-1 font-data text-[40px] font-bold leading-tight tabular-nums md:text-[48px]">{rs2(t.revenue)}</span>
             <span className="text-body text-white/80">
-              Bookings {rs2(t.pocket)}{t.bookings > 0 && <> (about {rs2(t.pocketPerBooking)} on each of {num(t.bookings)})</>} plus tournament entries {rs2(t.tournamentNet)} after Razorpay.
+              Bookings {rs2(t.pocket)}{t.bookings > 0 && <> (about {rs2(t.pocketPerBooking)} on each of {num(t.bookings)})</>}. Tournament entries are not counted.
             </span>
             {t.revenue < 0 && (
               <span className="text-body font-semibold text-[#FFB4AB]">
@@ -125,9 +125,7 @@ export function MoneyOverview() {
                   { label: 'Razorpay cut on bookings', value: t.razorpay, kind: 'cost', note: `${data.razorpayRatePct}% of payments from 4 Dec on; nothing before` },
                   { label: 'Rewards KHEL-O funds', value: t.rewards, kind: 'cost', note: 'Challenge prizes paid back to cafés' },
                   { label: 'Bookings, in your pocket', value: t.pocket, kind: 'result' },
-                  { label: 'Tournament entries', value: t.tournamentEntries, kind: 'gain', note: `${num(t.tournamentPayments)} paid entries, before prizes and venue costs` },
-                  { label: 'Razorpay cut on entries', value: t.tournamentRazorpay, kind: 'cost', note: 'Only entries paid from 4 Dec on' },
-                  { label: 'Net profit', value: t.revenue, kind: 'result' },
+                  { label: 'Net profit', value: t.revenue, kind: 'result', note: `Not counted: ${rs(t.tournamentEntries)} of tournament entries (${num(t.tournamentPayments)} paid), paid out as prizes and venue costs` },
                 ]}
               />
               <div className="rounded-xl bg-surface p-3 text-caption text-text-secondary">
