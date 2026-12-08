@@ -180,7 +180,7 @@ class NotificationService:
                         "Destination": {"ToAddresses": [to_email]},
                         "Content": {"Simple": {
                             "Subject": {"Data": subject, "Charset": "UTF-8"},
-                            "Body": {"Html": {"Data": html_body, "Charset": "UTF-8"}, "Text": {"Data": text_body, "Charset": "UTF-8"}},
+                            "Body": ({"Html": {"Data": html_body, "Charset": "UTF-8"}, "Text": {"Data": text_body, "Charset": "UTF-8"}} if html_body else {"Text": {"Data": text_body, "Charset": "UTF-8"}}),
                             "Headers": headers,
                         }},
                     }
@@ -203,7 +203,7 @@ class NotificationService:
                     response = await client.post(
                         "https://api.resend.com/emails",
                         headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
-                        json={"from": from_email, "to": [to_email], "subject": subject, "html": html_body, "text": text_body,
+                        json={"from": from_email, "to": [to_email], "subject": subject, **({"html": html_body} if html_body else {}), "text": text_body,
                               "reply_to": [a.strip() for a in reply_to.split(",") if a.strip()] if reply_to else None, "headers": {h["Name"]: h["Value"] for h in headers}},
                     )
                 return response.status_code in (200, 201)

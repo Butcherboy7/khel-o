@@ -111,7 +111,7 @@ def render(app: JobApplication, *, earlier: bool = False) -> tuple[str, str, str
     return "Your next step for the KHEL-O internship (a short video)", body, text
 
 
-async def send(app: JobApplication, *, earlier: bool = False, to: Optional[str] = None, test: bool = False) -> bool:
+async def send(app: JobApplication, *, earlier: bool = False, to: Optional[str] = None, test: bool = False, plain: bool = False) -> bool:
     """One letter. `to` + `test` sends the real letter to someone else, marked [Test], recording nothing."""
     from app.services.notification_service import NotificationService
     target = (to or app.email or "").strip().lower()
@@ -119,7 +119,7 @@ async def send(app: JobApplication, *, earlier: bool = False, to: Optional[str] 
         return False
     subject, body, text = render(app, earlier=earlier)
     return await NotificationService().send_rich_email(
-        target, f"[Test] {subject}" if test else subject, body, text,
+        target, f"[Test] {subject}" if test else subject, "" if plain else body, text,
         from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO,
         unsubscribe_url="", ref="career-video-step")
 
