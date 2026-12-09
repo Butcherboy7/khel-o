@@ -154,7 +154,7 @@ export interface StartBody {
 }
 
 export interface Upcoming {
-  reservations: { id: string; tier_id: string; date: string; from: string; to: string; minutes: number | null; machine: string; setup: string; name: string | null; phone: string | null; reserved_for: ReserveLabel | null; paid: number; pay: { state: 'paying' | 'paid'; reference: string; amount: number; booking_id: string } | null; ref?: string; link_expires_at?: string | null; ids: string[]; count: number }[];
+  reservations: { id: string; tier_id: string; date: string; from: string; to: string; minutes: number | null; machine: string; setup: string; name: string | null; phone: string | null; reserved_for: ReserveLabel | null; paid: number; pay: { state: 'paying' | 'paid'; reference: string; amount: number; booking_id: string; started_at?: string | null } | null; ref?: string; link_expires_at?: string | null; ids: string[]; count: number }[];
   /** Paid Khelo bookings coming up that are not behind one of the café's own reservations. */
   bookings: { id: string; ref: string; date: string; from: string; to: string; minutes: number; setup: string; seats: number; name: string | null; phone: string | null; amount: number; status: string }[];
   events: { id: string; reason: string; show_public: boolean; date: string; from: string; to: string; setups: { name: string; machines: string; seats: number }[] }[];

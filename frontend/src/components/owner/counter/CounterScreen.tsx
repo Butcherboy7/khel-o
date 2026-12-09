@@ -523,6 +523,7 @@ function UpcomingView({ cafeId, cafeName, say, data, loading, onHold, onRemoveRe
   onRemoveRes: (id: string) => void; onCancelEvent: (id: string) => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
+  useTick(30000);   // so "Clear it" appears by itself once a payment has been stuck for 10 minutes
   if (loading) return <p className="mt-4 text-text-secondary">Loading…</p>;
   const res = data?.reservations || [];
   const ev = data?.events || [];
@@ -542,14 +543,23 @@ function UpcomingView({ cafeId, cafeName, say, data, loading, onHold, onRemoveRe
     const ok = await shareLink(url, how, `${hi ? `Hi ${hi}! ` : ''}Your ${dayLabel(r.date)} ${fmt12(r.from)} slot is held for you. Pay here and it is confirmed:`, r.phone);
     say(ok ? (how === 'copy' ? 'Pay link copied. Send it to the customer.' : 'WhatsApp opened with the pay link.') : `Copy this pay link: ${url}`);
   };
+  const stuckMins = (r: typeof res[number]) => (r.pay?.started_at ? Math.max(0, Math.floor((Date.now() - new Date(r.pay.started_at).getTime()) / 60000)) : 0);
   const unpaidCard = (r: typeof res[number]) => (
     <div key={r.id} className="mt-2 rounded-2xl border border-dashed border-amber-600/60 bg-card p-3.5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0"><b className="block truncate">{r.name || 'No name'}{r.phone ? <small className="ml-2 font-medium text-text-secondary">{phoneFmt(r.phone)}</small> : null}</b>
           <small className="text-text-secondary">{dayLabel(r.date)} · {fmt12(r.from)} – {fmt12(r.to)} · {r.machine}{r.reserved_for && !r.link_expires_at ? ` · ${r.reserved_for === 'owner' ? 'owner' : r.reserved_for}` : ''}</small></div>
-        {r.pay ? <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-950">Paying now</span>
+        {r.pay ? <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-950">{stuckMins(r) >= 10 ? 'Not paid yet' : 'Paying now'}</span>
           : <button className="h-11 shrink-0 rounded-xl bg-surface px-3 font-semibold text-primary-dark" onClick={async () => { for (const id of r.ids) await onRemoveRes(id); }}>Remove</button>}
       </div>
+      {r.pay?.state === 'paying' && (stuckMins(r) >= 10 ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <p className="text-xs text-text-secondary">Started {stuckMins(r)} minutes ago and no money has come in. If it failed and they have not tried again, clear it.</p>
+          <button type="button" className="h-11 rounded-xl border border-border bg-surface px-3 text-sm font-bold text-primary-dark" onClick={async () => {
+            try { for (const id of r.ids) await counterApi.cancelPayLink(id, false); say('Cleared. The machine is free for Khelo again.'); } catch (e) { say(counterError(e)); }
+          }}>Payment failed? Clear this slot</button>
+        </div>
+      ) : <p className="mt-1 text-xs text-text-secondary">They are paying now. You can clear it if nothing comes in after 10 minutes.</p>)}
       {!r.pay && r.link_expires_at && <p className="mt-1 text-xs text-text-secondary">Waiting for them to pay. {leftText(r.link_expires_at)} Not paid by then, the machine goes back to Khelo by itself.</p>}
       {!r.pay && !r.link_expires_at && <p className="mt-1 text-xs text-text-secondary">No money taken. It goes back to Khelo 15 minutes after the start time.</p>}
       {!r.pay && r.minutes && cafeId && (

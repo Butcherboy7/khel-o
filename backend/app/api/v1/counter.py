@@ -339,7 +339,17 @@ async def cancel_pay_link(sid: UUID, body: CancelLinkIn, user: User = Depends(re
     if st and st[0] == "paid":
         raise BadRequestException("This customer has already paid. Cancel it from Bookings so they are refunded.", "ALREADY_PAID")
     if st and st[0] == "paying":
-        raise BadRequestException("The customer is paying right now. Wait a minute, or let the link run out.", "ALREADY_PAYING")
+        # A payment that failed or was abandoned: after 10 minutes the café may clear it. Never if any money was taken.
+        from app.models.payment import Payment, PaymentStatus
+        b = st[1]
+        age = datetime.now(timezone.utc) - cs._utc(b.created_at)
+        if age < timedelta(minutes=10):
+            raise BadRequestException("The customer may still be paying. You can clear it after 10 minutes without payment.", "ALREADY_PAYING")
+        took = (await db.execute(select(Payment.id).where(
+            Payment.booking_id == b.id, Payment.status == PaymentStatus.CAPTURED).limit(1))).first()
+        if took:
+            raise BadRequestException("Money was taken for this one. Check Bookings before clearing it.", "ALREADY_PAYING")
+        b.status = BookingStatus.CANCELLED
     s.pay_link_expires_at = None
     if not body.keep:
         s.status = "cancelled"   # same soft delete as Remove: the seat is free for Khelo at once

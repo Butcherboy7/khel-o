@@ -428,7 +428,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming 
       )}
       <ComingUp items={coming || []} />
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-        {onBookLater && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={onBookLater}>Book this machine for later</button>}
+        {onBookLater && <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-[15px] font-bold text-primary-dark" onClick={onBookLater}><CalendarClock size={17} />Book this machine for later</button>}
         {free.length > 0 && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={() => setMoving(!moving)}>Move to another machine</button>}
         <Hint id="move" />
       </div>
@@ -492,7 +492,7 @@ export function KheloSheet({ info, machine, setup, onClose, onDone, onBookLater,
         <p className="mt-1 text-text-secondary">Reference {info.reference}. Already paid online, nothing to collect.</p>
         {info.checked_in && <p className="mt-2 font-semibold text-green-700">Checked in.</p>}
       </div>
-      {onBookLater && <button type="button" className="h-11 self-start rounded-xl bg-surface px-4 text-sm font-semibold" onClick={onBookLater}>Book this machine for later</button>}
+      {onBookLater && <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-[15px] font-bold text-primary-dark" onClick={onBookLater}><CalendarClock size={17} />Book this machine for later</button>}
       <ComingUp items={coming || []} />
       {info.checked_in && (
         <div data-tour="khelo-extend" className="flex flex-col gap-3 rounded-2xl border border-border p-3.5">
