@@ -336,6 +336,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [moving, setMoving] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const d = Math.max(0, Number(disc) || 0);
   const bill = Math.max(0, session.bill - d);
   const owes = Math.max(0, bill - session.paid);
@@ -434,8 +435,20 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming 
       {moving && (
         <div className="flex flex-wrap gap-2">{free.map((m) => <Opt key={m.no} onClick={async () => { try { await counterApi.move(session.id, m.no); onDone(`Moved to ${m.label}`); onClose(); } catch (e) { setErr(counterError(e)); } }}>{m.label}</Opt>)}</div>
       )}
-      <div className="border-t border-border pt-2 text-center">
-        <button type="button" className="h-11 px-4 text-sm font-semibold text-primary-dark" onClick={async () => { try { await counterApi.remove(session.id); onDone('Entry deleted', () => counterApi.restore(session.id)); onClose(); } catch (e) { setErr(counterError(e)); } }}>Entered by mistake? Delete this entry</button>
+      <div className="border-t border-border pt-3">
+        {!clearing ? (
+          <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-semibold text-primary-dark" onClick={() => setClearing(true)}>
+            <Trash2 size={15} />Clear this slot
+          </button>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-xl bg-surface p-3">
+            <p className="text-sm">Remove this entry and free the machine?{session.paid > 0 ? ` They already paid ${rs(session.paid)}: give it back yourself.` : ''} You can Undo for 10 seconds.</p>
+            <div className="flex gap-2">
+              <button type="button" className="h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-white" onClick={async () => { try { await counterApi.remove(session.id); onDone('Slot cleared. The machine is free.', () => counterApi.restore(session.id)); onClose(); } catch (e) { setErr(counterError(e)); setClearing(false); } }}>Yes, clear it</button>
+              <button type="button" className="h-11 flex-1 rounded-xl bg-card text-sm font-semibold" onClick={() => setClearing(false)}>Keep it</button>
+            </div>
+          </div>
+        )}
       </div>
     </Sheet>
   );
