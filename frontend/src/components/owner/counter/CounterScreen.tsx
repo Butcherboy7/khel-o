@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Check, Download, Lock, MessageCircle, ChevronDown, MoreHorizontal, Pencil, Phone, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Download, GraduationCap, Lock, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
 import { counterApi, counterError, counterErrorCode, type CounterMachine, type CounterSession, type CounterSetup, type DayRow } from '@/lib/api/counter';
 import { downloadDayWorkbook } from './counterExcel';
 import { EditSheet, EndSheet, HeldSheet, HoldSheet, KheloSheet, OffSheet, RenameSheet, SaleSheet, StartSheet } from './Sheets';
@@ -11,7 +11,8 @@ import { Hint, HintContext } from './Hint';
 import { AlertsPrompt } from './AlertsPrompt';
 import { KheloAlerts } from './KheloAlerts';
 import { HalfWayCheck } from './HalfWayCheck';
-import { KBadge, Opt, SetupIcon, dayLabel, dur, fmt12, confirmMessage, inputCls, payLinkUrl, phoneFmt, rs, shareLink, addDaysIso, todayIso, waUrl } from './ui';
+import { LeaveCheck } from './LeaveCheck';
+import { KBadge, type ComingItem, Opt, SetupIcon, dayLabel, dur, fmt12, confirmMessage, inputCls, payLinkUrl, phoneFmt, rs, shareLink, addDaysIso, todayIso, waUrl } from './ui';
 
 type View = 'floor' | 'upcoming' | 'list' | 'close';
 type SheetState =
@@ -128,6 +129,16 @@ export function CounterScreen() {
   useEffect(() => { try { if (!localStorage.getItem('counter_welcome_v1')) setWelcome(true); } catch { /* private window */ } }, []);
   const hideWelcome = () => { setWelcome(false); try { localStorage.setItem('counter_welcome_v1', '1'); } catch { /* ignore */ } };
 
+  /** Everything booked on this machine (and paid Khelo bookings on its setup) from now on, soonest first. */
+  function comingFor(s: CounterSetup, m: CounterMachine): ComingItem[] {
+    const u = upcoming.data;
+    const out: ComingItem[] = [];
+    (u?.reservations || []).filter((r) => r.tier_id === s.tier_id && r.machine === m.label).forEach((r) => out.push({ key: `r${r.id}`, khelo: r.pay?.state === 'paid', name: r.name, date: r.date, from: r.from, to: r.to, note: r.pay?.state === 'paid' ? 'paid on Khelo' : 'reserved' }));
+    (u?.bookings || []).filter((b) => b.setup === s.name).forEach((b) => out.push({ key: `b${b.id}`, khelo: true, name: b.name, date: b.date, from: b.from, to: b.to, note: `${b.seats} seat${b.seats > 1 ? 's' : ''}, any ${s.name}` }));
+    if (s.upcoming_khelo.length) s.upcoming_khelo.forEach((k) => { if (!out.some((o) => o.key === `b${k.id}`) && !out.some((o) => o.from === k.from && o.name === k.name)) out.push({ key: `k${k.id}`, khelo: true, name: k.name, date: today, from: k.from, to: k.to, note: `any ${s.name}` }); });
+    return out.sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from));
+  }
+
   function tapMachine(s: CounterSetup, m: CounterMachine) {
     if (selecting) {
       if (!['free', 'playing', 'timeup', 'held'].includes(m.state)) return;   // busy ones can still be reserved for later
@@ -213,12 +224,14 @@ export function CounterScreen() {
       <KheloAlerts />
 
       {welcome && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 p-3.5">
-          <p className="min-w-0 flex-1 text-[15px]"><b>New here?</b> Take the 1-minute tour. You can also tap the small ⓘ anywhere.</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { hideWelcome(); learn('tour'); }} className="h-11 rounded-xl bg-primary px-4 font-bold text-white">Start the tour</button>
-            <button type="button" onClick={hideWelcome} className="h-11 rounded-xl border border-border bg-card px-4 font-semibold">Not now</button>
+        <div className="mt-3 flex items-center gap-2.5 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-dark"><GraduationCap size={18} aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15px] font-bold leading-tight">New here?</p>
+            <p className="text-[13px] leading-snug text-text-secondary">Take the tour.</p>
           </div>
+          <button type="button" onClick={() => { hideWelcome(); learn('tour'); }} className="h-11 shrink-0 rounded-xl bg-primary px-4 font-bold text-white">Start</button>
+          <button type="button" onClick={hideWelcome} aria-label="Not now" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-secondary hover:bg-surface"><X size={18} aria-hidden /></button>
         </div>
       )}
 
@@ -235,22 +248,22 @@ export function CounterScreen() {
 
       {view === 'floor' && (
         <>
-          <div data-tour="chips" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-full bg-green-100 px-3 py-1 font-semibold text-green-900">{free} free</span>
-            <span className="rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary-dark">{playing} playing</span>
-            <Hint id="colours" className="-ml-1" />
-            {tally && tally.still_to_collect > 0 && <button type="button" onClick={() => setView('close')} className="rounded-full bg-amber-100 px-3 py-1 font-semibold text-amber-950">{rs(tally.still_to_collect)} to collect</button>}
-            {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="ml-auto rounded-full px-2 py-1 font-semibold underline decoration-dotted underline-offset-4">Today {rs(tally.total)}</button>}
+          <div data-tour="chips" className="mt-3 flex flex-wrap gap-2 text-sm">
+            <span className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 rounded-xl bg-green-100 px-3 font-semibold text-green-900"><b className="mr-1 text-base">{free}</b> free</span>
+            <span className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 gap-1 rounded-xl bg-primary/10 px-3 font-semibold text-primary-dark"><b className="mr-0.5 text-base">{playing}</b> playing<Hint id="colours" /></span>
+            {tally && tally.still_to_collect > 0 && <button type="button" onClick={() => setView('close')} className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 rounded-xl bg-amber-100 px-3 font-semibold text-amber-950"><b className="mr-1 text-base">{rs(tally.still_to_collect)}</b> to collect</button>}
+            {tally && <button type="button" aria-label="See today's money, cash UPI and card" onClick={() => setView('list')} className="flex min-h-11 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center sm:basis-0 rounded-xl border border-border bg-card px-3 font-semibold"><span className="mr-1 text-text-secondary">Today</span><b className="text-base">{rs(tally.total)}</b></button>}
           </div>
           <HalfWayCheck setups={setups} say={say} />
+          <LeaveCheck setups={setups} say={say} />
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button><Hint id="sale" className="absolute right-0 top-0" /></div>
-            <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl bg-surface px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button><Hint id="event" className="absolute right-0 top-0" /></div>
-            <div className="relative"><button data-tour="group-btn" aria-label={selecting ? 'Cancel group' : 'Start several machines'} className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[13px] font-semibold leading-tight ${selecting ? 'bg-primary text-white' : 'bg-surface'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel' : 'Several at once'}</button><Hint id="group" className="absolute right-0 top-0" /></div>
+            <div className="relative"><button data-tour="sale-btn" aria-label="Food / other sale" className="flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'sale' })}><Plus size={16} />Food / sale</button></div>
+            <div className="relative"><button data-tour="hold-btn" aria-label="Hold for an event" className="flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-border bg-card px-1 text-[13px] font-semibold leading-tight" onClick={() => setSheet({ t: 'hold' })}><CalendarClock size={16} />Event hold</button></div>
+            <div className="relative"><button data-tour="group-btn" aria-label={selecting ? 'Cancel group' : 'Start several machines'} className={`flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[13px] font-semibold leading-tight ${selecting ? 'bg-primary text-white' : 'border border-border bg-card'}`} onClick={() => { setSelecting(!selecting); setPicked([]); }}><Users size={16} />{selecting ? 'Cancel' : 'Several at once'}</button></div>
           </div>
           {comingToday.length > 0 && (
             <div className="mt-3 rounded-2xl border border-green-600/50 bg-green-50 p-3 text-green-950">
-              <div className="flex items-center justify-between gap-2 text-sm font-bold"><span className="flex items-center">Paid and coming up<Hint id="coming" /></span><button type="button" onClick={() => setView('upcoming')} className="text-xs font-semibold underline decoration-dotted underline-offset-4">See all, call or WhatsApp</button></div>
+              <div className="flex items-center justify-between gap-2 text-sm font-bold"><span className="flex items-center">Paid and coming up<Hint id="coming" /></span><button type="button" onClick={() => setView('upcoming')} className="text-xs font-semibold underline decoration-dotted underline-offset-4">See all</button></div>
               <ul className="mt-1.5 space-y-1.5">
                 {comingToday.slice(0, 3).map((c) => (
                   <li key={c.key} className="flex items-center justify-between gap-2 text-sm">
@@ -398,10 +411,10 @@ export function CounterScreen() {
         </div>
       )}
 
-      {sheet?.t === 'start' && <StartSheet setup={sheet.setup} machines={sheet.machines} nowMin={nowMin} cafeId={floor.data!.cafe.id} initialReserve={!!sheet.later} busyNote={sheet.later?.note} onClose={() => setSheet(null)} onDone={say} />}
-      {sheet?.t === 'end' && <EndSheet setup={sheet.setup} session={sheet.session} onClose={() => setSheet(null)} onDone={say}
+      {sheet?.t === 'start' && <StartSheet coming={sheet.machines.length === 1 ? comingFor(sheet.setup, sheet.machines[0]) : undefined} setup={sheet.setup} machines={sheet.machines} nowMin={nowMin} cafeId={floor.data!.cafe.id} initialReserve={!!sheet.later} busyNote={sheet.later?.note} onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'end' && <EndSheet coming={(() => { const m = sheet.setup.machines.find((x) => x.no === sheet.session.machine_no); return m ? comingFor(sheet.setup, m) : []; })()} setup={sheet.setup} session={sheet.session} onClose={() => setSheet(null)} onDone={say}
         onBookLater={() => { const m = sheet.setup.machines.find((x) => x.no === sheet.session.machine_no); if (m) setSheet({ t: 'start', setup: sheet.setup, machines: [m], later: { note: `${m.label} is in use until ${fmt12(sheet.session.to)}. Pick a time after that.` } }); }} />}
-      {sheet?.t === 'khelo' && sheet.machine.khelo && <KheloSheet info={sheet.machine.khelo} machine={sheet.machine.label} setup={sheet.setup} onClose={() => setSheet(null)} onDone={say} />}
+      {sheet?.t === 'khelo' && sheet.machine.khelo && <KheloSheet coming={comingFor(sheet.setup, sheet.machine)} onBookLater={sheet.machine.khelo.checked_in ? undefined : () => setSheet({ t: 'start', setup: sheet.setup, machines: [sheet.machine], later: { note: `${sheet.machine.label} is held for ${sheet.machine.khelo!.name || 'a Khelo customer'} at ${fmt12(sheet.machine.khelo!.from)}. Pick a time after ${fmt12(sheet.machine.khelo!.to)}.` } })} info={sheet.machine.khelo} machine={sheet.machine.label} setup={sheet.setup} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'held' && <HeldSheet session={sheet.session} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'off' && <OffSheet setup={sheet.setup} machine={sheet.machine} onClose={() => setSheet(null)} onDone={say} />}
       {sheet?.t === 'edit' && <EditSheet row={sheet.row} sessionId={sheet.row.id} onClose={() => setSheet(null)} onDone={say} />}
@@ -531,6 +544,7 @@ function UpcomingView({ cafeId, cafeName, say, data, loading, onHold, onRemoveRe
   onRemoveRes: (id: string) => void; onCancelEvent: (id: string) => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
+  useTick(30000);   // so "Clear it" appears by itself once a payment has been stuck for 10 minutes
   if (loading) return <p className="mt-4 text-text-secondary">Loading…</p>;
   const res = data?.reservations || [];
   const ev = data?.events || [];
@@ -550,14 +564,23 @@ function UpcomingView({ cafeId, cafeName, say, data, loading, onHold, onRemoveRe
     const ok = await shareLink(url, how, `${hi ? `Hi ${hi}! ` : ''}Your ${dayLabel(r.date)} ${fmt12(r.from)} slot is held for you. Pay here and it is confirmed:`, r.phone);
     say(ok ? (how === 'copy' ? 'Pay link copied. Send it to the customer.' : 'WhatsApp opened with the pay link.') : `Copy this pay link: ${url}`);
   };
+  const stuckMins = (r: typeof res[number]) => (r.pay?.started_at ? Math.max(0, Math.floor((Date.now() - new Date(r.pay.started_at).getTime()) / 60000)) : 0);
   const unpaidCard = (r: typeof res[number]) => (
     <div key={r.id} className="mt-2 rounded-2xl border border-dashed border-amber-600/60 bg-card p-3.5">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0"><b className="block truncate">{r.name || 'No name'}{r.phone ? <small className="ml-2 font-medium text-text-secondary">{phoneFmt(r.phone)}</small> : null}</b>
           <small className="text-text-secondary">{dayLabel(r.date)} · {fmt12(r.from)} – {fmt12(r.to)} · {r.machine}{r.reserved_for && !r.link_expires_at ? ` · ${r.reserved_for === 'owner' ? 'owner' : r.reserved_for}` : ''}</small></div>
-        {r.pay ? <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-950">Paying now</span>
+        {r.pay ? <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-950">{stuckMins(r) >= 10 ? 'Not paid yet' : 'Paying now'}</span>
           : <button className="h-11 shrink-0 rounded-xl bg-surface px-3 font-semibold text-primary-dark" onClick={async () => { for (const id of r.ids) await onRemoveRes(id); }}>Remove</button>}
       </div>
+      {r.pay?.state === 'paying' && (stuckMins(r) >= 10 ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <p className="text-xs text-text-secondary">Started {stuckMins(r)} minutes ago and no money has come in. If it failed and they have not tried again, clear it.</p>
+          <button type="button" className="h-11 rounded-xl border border-border bg-surface px-3 text-sm font-bold text-primary-dark" onClick={async () => {
+            try { for (const id of r.ids) await counterApi.cancelPayLink(id, false); say('Cleared. The machine is free for Khelo again.'); } catch (e) { say(counterError(e)); }
+          }}>Payment failed? Clear this slot</button>
+        </div>
+      ) : <p className="mt-1 text-xs text-text-secondary">They are paying now. You can clear it if nothing comes in after 10 minutes.</p>)}
       {!r.pay && r.link_expires_at && <p className="mt-1 text-xs text-text-secondary">Waiting for them to pay. {leftText(r.link_expires_at)} Not paid by then, the machine goes back to Khelo by itself.</p>}
       {!r.pay && !r.link_expires_at && <p className="mt-1 text-xs text-text-secondary">No money taken. It goes back to Khelo 15 minutes after the start time.</p>}
       {!r.pay && r.minutes && cafeId && (

@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Banknote, CalendarClock, CreditCard, Copy, Smartphone, Clock, Play, Check, Pencil, Plus, Minus, Trash2, Search } from 'lucide-react';
 import { counterApi, counterError, type CounterMachine, type CounterSession, type CounterSetup, type Mode, type KheloInfo, type DayRow, type ReserveLabel, type MenuItem } from '@/lib/api/counter';
+import { LengthPicker } from './LengthPicker';
 import { Hint } from './Hint';
-import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, dayLabel, dur, fmt12, hhmmOf, inputCls, payLinkUrl, phoneFmt, rs, shareLink, todayIso } from './ui';
+import { DateRow, Field, Opt, Sheet, SetupIcon, TimeStrip, KBadge, ComingUp, type ComingItem, dayLabel, dur, fmt12, hhmmOf, inputCls, payLinkUrl, phoneFmt, rs, shareLink, todayIso } from './ui';
 
 export type Done = (msg: string, undo?: () => Promise<unknown>) => void;
 
@@ -37,7 +38,8 @@ function setupLine(setup: CounterSetup): string {
   return `${setup.name}${model} · ${rs(setup.price_per_hour)}/hr`;
 }
 
-export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, initialReserve, busyNote }: {
+export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, initialReserve, busyNote, coming }: {
+  coming?: ComingItem[];
   setup: CounterSetup; machines: CounterMachine[]; nowMin: number; cafeId: string; onClose: () => void; onDone: Done;
   /** Opened from a machine that is in use: start on Reserve, and say until when it is busy. */
   initialReserve?: boolean; busyNote?: string | null;
@@ -70,7 +72,6 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const reserve = modeSel ? modeSel === 'reserve' : isFuture;
   const startMin = from === 'now' ? nowMin : from;
   const endMin = startMin + mins;
-  const lengths: [number | 'open' | 'day', string][] = [['open', 'Until they leave'], [30, '30 min'], [60, '1 hr'], [120, '2 hr'], [180, '3 hr'], ['day', 'Day pass']];
   const rateNum = Number(rate) || 0;
   const special = rateNum > 0 && Math.abs(rateNum - setup.price_per_hour) > 0.001 ? rateNum : null;
   const price = Math.round((quote.data?.price ?? 0) * (special ? special / (setup.price_per_hour || 1) : 1));
@@ -94,12 +95,13 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const tooLong = (v: number | 'open' | 'day') => limit !== null && from === 'now' && nowMin + lenMin(v) > limit;
   const lenOff = (v: number | 'open' | 'day') => (v === 'open' && (isPast || reserve)) || tooLong(v);
 
+  // Walk-in now with something booked after: the slider stops where that starts.
+  const cap = limit !== null && from === 'now' && !reserve ? Math.max(15, Math.floor((limit - nowMin) / 5) * 5) : 480;
   useEffect(() => {
-    if (!tooLong(len)) return;
-    const best = [180, 120, 60, 30].find((v) => !tooLong(v));
-    if (best) setLen(best);
+    if (typeof len === 'number' && len > cap) setLen(cap);
+    else if (len === 'day' && tooLong('day')) setLen(Math.min(cap, setup.default_minutes || 60));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limit, from]);
+  }, [limit, from, cap]);
   useEffect(() => {
     if (reserve && from === 'now' && slots.data) { const f = slots.data.find((s) => s.ok && s.minute > nowMin); if (f) setFrom(f.minute); }
   }, [reserve, from, slots.data, nowMin]);
@@ -218,6 +220,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
       }
     >
       {busyNote && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">{busyNote}</p>}
+      <ComingUp items={coming || []} />
       <span className="-mb-2 block text-sm font-semibold text-text-secondary">Here now, or coming later?<Hint id="mode" /></span>
       <div role="group" aria-label="Walk-in or reserve" className="grid grid-cols-2 gap-2">
         {([['walkin', 'Walk-in', 'Playing now', Play], ['reserve', 'Reserve', 'Coming later', CalendarClock]] as const).map(([k, t, sub, I]) => {
@@ -240,14 +243,12 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
       )}
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">{reserve ? 'From what time?' : 'Started at'}<Hint id="time" /></span>
-        <TimeStrip slots={slots.data || []} loading={slots.isLoading} value={from} onPick={pickTime} hideNow={reserve} />
+        <TimeStrip slots={(reserve && !later ? (slots.data || []).filter((s) => s.minute > nowMin) : slots.data) || []} loading={slots.isLoading} value={from} onPick={pickTime} hideNow={reserve} />
         {!reserve && from !== 'now' && isPast && <p className="mt-1.5 text-sm text-text-secondary">This customer already finished. It goes into today’s money and the Excel.</p>}
       </div>
       <div>
         <span className="mb-1.5 block text-sm font-semibold text-text-secondary">How long?<Hint id="length" /></span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="How long" data-tour="length">
-          {lengths.map(([v, l]) => <Opt key={String(v)} on={len === v} disabled={lenOff(v)} onClick={() => setLen(v)}>{l}</Opt>)}
-        </div>
+        <LengthPicker value={len} onChange={setLen} min={setup.min_minutes || 15} cap={cap} defaultMinutes={setup.default_minutes || 60} openOff={lenOff('open')} dayOff={lenOff('day')} />
         {limit !== null && from === 'now' && !reserve && <p className="mt-1.5 text-sm text-text-secondary">Free until <b>{fmt12(hhmmOf(limit))}</b>. Longer would run into what is booked after that.</p>}
       </div>
       <div data-tour="who" className="flex flex-col gap-2">
@@ -354,7 +355,7 @@ export function OffSheet({ setup, machine, onClose, onDone }: { setup: CounterSe
 }
 
 /* ------------------------------------------------------------------ End and collect (also: still playing? / move / fix) */
-export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { session: CounterSession; setup: CounterSetup; onClose: () => void; onDone: Done; onBookLater?: () => void }) {
+export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming }: { coming?: ComingItem[]; session: CounterSession; setup: CounterSetup; onClose: () => void; onDone: Done; onBookLater?: () => void }) {
   const [mode, setMode] = useState<Mode | 'split' | ''>('');
   const [cash, setCash] = useState('');
   const [upi, setUpi] = useState('');
@@ -364,6 +365,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { ses
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [moving, setMoving] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const d = Math.max(0, Number(disc) || 0);
   const bill = Math.max(0, session.bill - d);
   const owes = Math.max(0, bill - session.paid);
@@ -405,6 +407,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { ses
         {session.paid > 0 && <div className="flex justify-between text-[15px] text-text-secondary"><span>Already paid</span><span>−{rs(session.paid)}</span></div>}
         <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2"><span className="font-semibold">To collect</span><b className="font-display text-3xl">{rs(owes)}</b></div>
       </div>
+      {onBookLater && <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-[15px] font-bold text-primary-dark" onClick={onBookLater}><CalendarClock size={17} />Book this machine for later</button>}
       {owes > 0 && (
         <div>
           <span className="mb-1.5 block text-sm font-semibold text-text-secondary">How did they pay?<Hint id="howpaid" /></span>
@@ -454,23 +457,35 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { ses
           <p className="text-xs text-text-secondary">Only time that has not been played yet can come off. If they paid for it already, you are told how much to give back.</p>
         </div>
       )}
+      <ComingUp items={coming || []} />
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-        {onBookLater && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={onBookLater}>Book this machine for later</button>}
         {free.length > 0 && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={() => setMoving(!moving)}>Move to another machine</button>}
         <Hint id="move" />
       </div>
       {moving && (
         <div className="flex flex-wrap gap-2">{free.map((m) => <Opt key={m.no} onClick={async () => { try { await counterApi.move(session.id, m.no); onDone(`Moved to ${m.label}`); onClose(); } catch (e) { setErr(counterError(e)); } }}>{m.label}</Opt>)}</div>
       )}
-      <div className="border-t border-border pt-2 text-center">
-        <button type="button" className="h-11 px-4 text-sm font-semibold text-primary-dark" onClick={async () => { try { await counterApi.remove(session.id); onDone('Entry deleted', () => counterApi.restore(session.id)); onClose(); } catch (e) { setErr(counterError(e)); } }}>Entered by mistake? Delete this entry</button>
+      <div className="border-t border-border pt-3">
+        {!clearing ? (
+          <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-sm font-semibold text-primary-dark" onClick={() => setClearing(true)}>
+            <Trash2 size={15} />Clear this slot
+          </button>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-xl bg-surface p-3">
+            <p className="text-sm">Remove this entry and free the machine?{session.paid > 0 ? ` They already paid ${rs(session.paid)}: give it back yourself.` : ''} You can Undo for 10 seconds.</p>
+            <div className="flex gap-2">
+              <button type="button" className="h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-white" onClick={async () => { try { await counterApi.remove(session.id); onDone('Slot cleared. The machine is free.', () => counterApi.restore(session.id)); onClose(); } catch (e) { setErr(counterError(e)); setClearing(false); } }}>Yes, clear it</button>
+              <button type="button" className="h-11 flex-1 rounded-xl bg-card text-sm font-semibold" onClick={() => setClearing(false)}>Keep it</button>
+            </div>
+          </div>
+        )}
       </div>
     </Sheet>
   );
 }
 
 /* ------------------------------------------------------------------ A Khelo booking (amber tile) */
-export function KheloSheet({ info, machine, setup, onClose, onDone }: { info: KheloInfo; machine: string; setup: CounterSetup; onClose: () => void; onDone: Done }) {
+export function KheloSheet({ info, machine, setup, onClose, onDone, onBookLater, coming }: { onBookLater?: () => void; coming?: ComingItem[]; info: KheloInfo; machine: string; setup: CounterSetup; onClose: () => void; onDone: Done }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [mins, setMins] = useState(30);
@@ -507,6 +522,8 @@ export function KheloSheet({ info, machine, setup, onClose, onDone }: { info: Kh
         <p className="mt-1 text-text-secondary">Reference {info.reference}. Already paid online, nothing to collect.</p>
         {info.checked_in && <p className="mt-2 font-semibold text-green-700">Checked in.</p>}
       </div>
+      {onBookLater && <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-[15px] font-bold text-primary-dark" onClick={onBookLater}><CalendarClock size={17} />Book this machine for later</button>}
+      <ComingUp items={coming || []} />
       {info.checked_in && (
         <div data-tour="khelo-extend" className="flex flex-col gap-3 rounded-2xl border border-border p-3.5">
           <span className="text-sm font-semibold text-text-secondary">Playing longer?<Hint id="kextend" /></span>

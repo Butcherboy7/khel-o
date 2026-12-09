@@ -192,7 +192,8 @@ async def upcoming_for_cafe(db: AsyncSession, cafe_id: UUID, today: date) -> dic
             row["ref"] = b.booking_reference
             row.update({"date": b.session_date.isoformat(), "from": b.start_time.strftime("%H:%M"), "to": b.end_time.strftime("%H:%M"),
                         "minutes": int(round(float(b.duration_hours) * 60)), "machine": f"{b.seats_count or 1} seat" + ("s" if (b.seats_count or 1) > 1 else ""),
-                        "pay": {"state": st, "reference": b.booking_reference, "amount": float(b.total_amount), "booking_id": str(b.id)}})
+                        "pay": {"state": st, "reference": b.booking_reference, "amount": float(b.total_amount), "booking_id": str(b.id),
+                                "started_at": b.created_at.isoformat() if b.created_at else None}})
         reservations.append(row)
     reservations = _collapse_groups(reservations)
     # Paid Khelo bookings coming up that are not behind one of the café's own reservations: who, when, how to reach them.

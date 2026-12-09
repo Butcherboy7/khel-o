@@ -25,6 +25,8 @@ export interface CounterSession {
   time_up: boolean;
   half_way?: boolean;          // past half its time: ask if they will play longer
   room?: number;               // minutes that can still be added (0, 15, 30, 60)
+  ask_leave?: boolean;         // no end time and nobody has said when they leave: ask
+  leave_by?: string | null;    // "HH:MM" they said they would leave
   blocked?: string | null;     // why no time can be added
   discount: number;
   rate?: number | null;           // an agreed price per hour for this customer
@@ -157,7 +159,7 @@ export interface StartBody {
 }
 
 export interface Upcoming {
-  reservations: { id: string; tier_id: string; date: string; from: string; to: string; minutes: number | null; machine: string; setup: string; name: string | null; phone: string | null; reserved_for: ReserveLabel | null; paid: number; pay: { state: 'paying' | 'paid'; reference: string; amount: number; booking_id: string } | null; ref?: string; link_expires_at?: string | null; ids: string[]; count: number }[];
+  reservations: { id: string; tier_id: string; date: string; from: string; to: string; minutes: number | null; machine: string; setup: string; name: string | null; phone: string | null; reserved_for: ReserveLabel | null; paid: number; pay: { state: 'paying' | 'paid'; reference: string; amount: number; booking_id: string; started_at?: string | null } | null; ref?: string; link_expires_at?: string | null; ids: string[]; count: number }[];
   /** Paid Khelo bookings coming up that are not behind one of the café's own reservations. */
   bookings: { id: string; ref: string; date: string; from: string; to: string; minutes: number; setup: string; seats: number; name: string | null; phone: string | null; amount: number; status: string }[];
   events: { id: string; reason: string; show_public: boolean; date: string; from: string; to: string; setups: { name: string; machines: string; seats: number }[] }[];
@@ -189,6 +191,7 @@ export const counterApi = {
   start: (b: StartBody) => call<{ id: string; status: string }>(() => apiClient.post(`${base}/sessions`, b)),
   begin: (id: string) => call<unknown>(() => apiClient.post(`${base}/sessions/${id}/begin`)),
   /** minutes > 0 adds time, minutes < 0 takes accidental time back off. */
+  leaveBy: (id: string, body: { at?: string; minutes?: number }) => call<{ leave_by: string | null }>(() => apiClient.post(`${base}/sessions/${id}/leave-by`, body)),
   extend: (id: string, minutes = 30) => call<{ to: string; planned_minutes: number; bill: number; paid: number; overpaid: number }>(() => apiClient.post(`${base}/sessions/${id}/extend`, { minutes })),
   end: (id: string, body: { payments: { mode: Mode; amt: number }[]; discount?: number; reason?: string }) =>
     call<{ bill: number }>(() => apiClient.post(`${base}/sessions/${id}/end`, body)),

@@ -211,7 +211,7 @@ export function TimeStrip({ slots, value, onPick, loading, hideNow }: {
   );
 }
 
-/** K badge: booked and paid on Khelo. */
+/** Khelo mark: booked and paid on Khelo. The real logo, never a letter. */
 export function KBadge({ withText }: { withText?: string }) {
   return (
     <span className="inline-flex items-center gap-1">
@@ -219,6 +219,32 @@ export function KBadge({ withText }: { withText?: string }) {
       <img src="/brand/khelo-logo-32.png" width={16} height={16} alt="" title="Booked and paid on Khelo" className="h-4 w-4 shrink-0 rounded-[5px]" />
       {withText}
     </span>
+  );
+}
+
+export interface ComingItem { key: string; khelo: boolean; name: string | null; date: string; from: string; to: string; note?: string }
+
+/** Everything booked on this machine or setup from now on (today, tomorrow, next week), folded away until tapped. */
+export function ComingUp({ items, title = 'Coming up' }: { items: ComingItem[]; title?: string }) {
+  if (!items.length) return null;
+  return (
+    <details className="group rounded-2xl border border-border bg-card px-3.5 py-2.5">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+        <span>{title} · {items.length}</span>
+        <ChevronRight size={16} className="transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
+      <ul className="mt-1 divide-y divide-border">
+        {items.map((i) => (
+          <li key={i.key} className="flex items-start gap-2 py-2 text-sm">
+            <span className="mt-0.5 shrink-0">{i.khelo ? <KBadge /> : <span className="inline-block h-4 w-4 rounded-full bg-surface ring-1 ring-border" aria-hidden />}</span>
+            <span className="min-w-0">
+              <b className="block truncate">{i.name || 'Customer'}</b>
+              <span className="text-text-secondary">{dayLabel(i.date)} · {fmt12(i.from)} – {fmt12(i.to)}{i.note ? ` · ${i.note}` : ''}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

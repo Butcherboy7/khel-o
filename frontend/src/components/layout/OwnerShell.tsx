@@ -492,8 +492,11 @@ function OwnerTopBar({ isStaff }: { isStaff: boolean }) {
       <div className="flex shrink-0 items-center gap-2">
         <QuickFindTrigger />
         <OwnerNotificationBell />
-        {/* On phones the switcher lives in the menu drawer: here it squeezed the
-            page name down to "Launch d…". */}
+        {/* One small icon on phones (a full-width pill squeezed the page name down to "Launch d…");
+            the full pills on desktop. Both switch in a single tap. */}
+        <div className="lg:hidden">
+          <RoleSwitcher compact />
+        </div>
         <div className="hidden lg:block">
           <RoleSwitcher />
         </div>
