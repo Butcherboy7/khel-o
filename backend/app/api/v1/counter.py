@@ -74,6 +74,7 @@ class StartIn(BaseModel):
     pay_mode: Optional[Mode] = None
     pay_amount: Optional[float] = Field(default=None, gt=0)
     reserved_for: Optional[Literal["owner", "friend", "regular", "other"]] = None
+    rate: Optional[float] = Field(default=None, gt=0, le=100000)    # agreed price per hour for this customer; None = the setup's price
     pay_link_minutes: Optional[int] = Field(default=None, ge=5, le=60 * 24 * 7)   # a pay link will be sent: free the seat if unpaid after this long
     pay_link_hours: Optional[int] = Field(default=None, ge=1, le=720)   # a pay link will be sent: free the seat if unpaid after this long
 
@@ -295,7 +296,7 @@ async def start(body: StartIn, user: User = Depends(require_staff_or_owner), db:
         db, cafe.id, user, tier_id=body.tier_id, machine_no=body.machine_no, kind=body.kind, minutes=body.minutes,
         from_minute=_tmin(body.from_time), day=_pdate(body.date) if body.date else None, name=body.name, phone=body.phone,
         controllers=body.controllers, pay_mode=body.pay_mode, pay_amount=body.pay_amount, past_end_minute=_tmin(body.to_time),
-        reserved_for=body.reserved_for)
+        reserved_for=body.reserved_for, rate=body.rate)
     if (body.pay_link_minutes or body.pay_link_hours) and s.status == "held":
         s.pay_link_expires_at = datetime.now(timezone.utc) + timedelta(minutes=body.pay_link_minutes or body.pay_link_hours * 60)
     await db.commit()

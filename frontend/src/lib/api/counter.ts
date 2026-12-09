@@ -134,6 +134,8 @@ export interface SlotChip {
 }
 
 export interface StartBody {
+  /** An agreed price per hour for this customer; left out = the setup's own price. */
+  rate?: number;
   tier_id: string;
   machine_no: number;
   kind?: 'timed' | 'open' | 'day';

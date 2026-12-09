@@ -76,6 +76,15 @@ def bill_for_minutes(tier: HardwareTier, minutes: int, controllers: int = 1) -> 
     return pricing_service.base_price_for_minutes(tier, int(minutes), players=players, is_coop=coop, seats=1)
 
 
+def _rated(tier: HardwareTier, s: CounterSession, base: Decimal) -> Decimal:
+    """The same bill at this customer's agreed hourly price (every length and extra time scales with it)."""
+    rate = getattr(s, "rate_per_hour", None)
+    full = Decimal(str(tier.price_per_hour or 0))
+    if rate is None or full <= 0:
+        return base
+    return (base * Decimal(str(rate)) / full).quantize(Decimal("1"))
+
+
 def _utc(dt: datetime) -> datetime:
     """Timestamps are stored in UTC; SQLite (tests) hands them back naive."""
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
@@ -92,19 +101,19 @@ def bill_now(tier: HardwareTier, s: CounterSession, at: datetime) -> Decimal:
     """What this customer owes right now (after discount). Timed = the price they chose, and
     longer if they stayed past it. Open = time played, rounded up to 15 min. Day = the day pass."""
     if s.status == "held":
-        base = bill_for_minutes(tier, s.planned_minutes or 60, s.controllers)
+        base = _rated(tier, s, bill_for_minutes(tier, s.planned_minutes or 60, s.controllers))
     elif s.status == "finished" and s.bill_amount is not None:
         return Decimal(str(s.bill_amount))
     elif s.kind == "day":
-        base = bill_for_minutes(tier, DAY_PASS_MIN, s.controllers)
+        base = _rated(tier, s, bill_for_minutes(tier, DAY_PASS_MIN, s.controllers))
     elif s.kind == "open":
-        base = bill_for_minutes(tier, round_up_minutes(played_minutes(s, at)), s.controllers)
+        base = _rated(tier, s, bill_for_minutes(tier, round_up_minutes(played_minutes(s, at)), s.controllers))
     else:
         planned = s.planned_minutes or 60
         # Staying a few minutes over is free; past the grace the bill moves up in 15 minute steps.
         actual = played_minutes(s, at) if s.status in ("playing", "finished") else 0
         minutes = round_up_minutes(actual) if actual > planned + OVERSTAY_GRACE_MIN else planned
-        base = bill_for_minutes(tier, max(planned, minutes), s.controllers)
+        base = _rated(tier, s, bill_for_minutes(tier, max(planned, minutes), s.controllers))
     return max(Decimal("0"), base - Decimal(str(s.discount_amount or 0)))
 
 
@@ -464,7 +473,8 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
                         kind: str = "timed", minutes: Optional[int] = None, from_minute: Optional[int] = None,
                         day: Optional[date] = None, name: Optional[str] = None, phone: Optional[str] = None,
                         controllers: int = 1, pay_mode: Optional[str] = None, pay_amount: Optional[float] = None,
-                        past_end_minute: Optional[int] = None, reserved_for: Optional[str] = None) -> CounterSession:
+                        past_end_minute: Optional[int] = None, reserved_for: Optional[str] = None,
+                        rate: Optional[float] = None) -> CounterSession:
     now = now_ist()
     tier = await lock_tier(db, tier_id)
     if tier.cafe_id != cafe_id:
@@ -558,18 +568,19 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
         cafe_id=cafe_id, tier_id=tier.id, machine_no=machine_no, guest_name=(name or "").strip()[:80] or None,
         guest_phone=_clean_phone(phone), session_date=day, start_time=to_time(start_min), end_time=to_time(end_min),
         kind=kind, status=status, planned_minutes=mins, controllers=max(1, int(controllers or 1)),
-        discount_amount=0, payments=[], created_by=user.id, reserved_for=reserved_for)
+        discount_amount=0, payments=[], created_by=user.id, reserved_for=reserved_for,
+        rate_per_hour=(rate if rate is not None and abs(float(rate) - float(tier.price_per_hour or 0)) > 0.001 else None))
     local = datetime.combine(day, to_time(start_min)).replace(tzinfo=IST)
     if status == "playing":
         s.started_at = now.astimezone(timezone.utc)
     elif status == "finished":
         s.started_at = local.astimezone(timezone.utc)
         s.ended_at = datetime.combine(day, to_time(end_min)).replace(tzinfo=IST).astimezone(timezone.utc)
-        s.bill_amount = bill_for_minutes(tier, mins, s.controllers)
+        s.bill_amount = _rated(tier, s, bill_for_minutes(tier, mins, s.controllers))
     db.add(s)
     await db.flush()
     if pay_mode:
-        due = bill_now(tier, s, now) if status != "held" else bill_for_minutes(tier, mins, s.controllers)
+        due = bill_now(tier, s, now) if status != "held" else _rated(tier, s, bill_for_minutes(tier, mins, s.controllers))
         amt = Decimal(str(pay_amount)) if pay_amount is not None else due
         add_payment(s, _check_mode(pay_mode), amt, "start", user.id)
     return s

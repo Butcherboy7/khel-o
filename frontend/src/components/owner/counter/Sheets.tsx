@@ -55,6 +55,8 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
+  const [rate, setRate] = useState('');   // an agreed price per hour for this customer (influencer code, friend); '' = the setup's price
   const [linkMins, setLinkMins] = useState<number | null>(15);   // how long the seat is kept for an unpaid pay link
   // Walk-in (playing now) or Reserve (for later). Left alone, it follows the day and time: a later time means Reserve.
   const [modeSel, setModeSel] = useState<'walkin' | 'reserve' | null>(initialReserve ? 'reserve' : null);
@@ -68,7 +70,9 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const startMin = from === 'now' ? nowMin : from;
   const endMin = startMin + mins;
   const lengths: [number | 'open' | 'day', string][] = [['open', 'Until they leave'], [30, '30 min'], [60, '1 hr'], [120, '2 hr'], [180, '3 hr'], ['day', 'Day pass']];
-  const price = quote.data?.price ?? 0;
+  const rateNum = Number(rate) || 0;
+  const special = rateNum > 0 && Math.abs(rateNum - setup.price_per_hour) > 0.001 ? rateNum : null;
+  const price = Math.round((quote.data?.price ?? 0) * (special ? special / (setup.price_per_hour || 1) : 1));
   const total = price * machines.length;
   const phoneBad = phone.length > 0 && phone.replace(/\D/g, '').length !== 10;
   const [focus, setFocus] = useState<'phone' | 'name' | null>(null);
@@ -111,6 +115,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
     minutes: typeof len === 'number' ? len : undefined, from_time: from === 'now' ? undefined : hhmmOf(from),
     date: later ? date : undefined, reserved_for: reserve ? 'other' as ReserveLabel : undefined,
     name: name || undefined, phone: phone || undefined, controllers: setup.controllers ? ctrl : 1, pay_mode: reserve ? undefined : pay || undefined,
+    rate: !reserve && special ? special : undefined,
   });
 
   // Reserve the slot and hand the customer a Khelo link for exactly this time: they only have to pay.
@@ -166,7 +171,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setErr(`Your Khelo link: ${url}`); }
   }
 
-  const summary = len === 'open' ? `Until they leave. Billed by time played, rounded up to the next 15 min, at ${rs(setup.price_per_hour)}/hr.` : len === 'day' ? 'Day pass' : `${dur(mins)} · ${isPast ? 'was' : 'ends'} ${fmt12(hhmmOf(endMin % 1440))}`;
+  const summary = len === 'open' ? `Until they leave. Billed by time played, rounded up to the next 15 min, at ${rs(special ?? setup.price_per_hour)}/hr.` : len === 'day' ? 'Day pass' : `${dur(mins)} · ${isPast ? 'was' : 'ends'} ${fmt12(hhmmOf(endMin % 1440))}`;
   return (
     <Sheet
       help="start"
@@ -176,6 +181,19 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
       footer={
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
+          {!reserve && (rateOpen ? (
+            <div className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2">
+              <label htmlFor="rate-in" className="text-sm font-semibold">Price per hour ₹</label>
+              <input id="rate-in" autoFocus className={`${inputCls} !h-11 w-28`} inputMode="numeric" value={rate} placeholder={String(setup.price_per_hour)} onChange={(e) => setRate(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+              <button type="button" className="ml-auto h-11 rounded-xl px-3 text-sm font-semibold text-primary-dark" onClick={() => { setRate(''); setRateOpen(false); }}>Back to {rs(setup.price_per_hour)}</button>
+              <button type="button" className="h-11 rounded-xl bg-primary px-4 text-sm font-bold text-white" onClick={() => setRateOpen(false)}>OK</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setRateOpen(true)} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-sm font-semibold ${special ? 'border-green-600/50 bg-green-50 text-green-900' : 'border-border bg-card'}`}>
+              <span>{special ? `Special price ${rs(special)}/hr (usual ${rs(setup.price_per_hour)})` : `${rs(setup.price_per_hour)}/hr`}</span>
+              <span className="inline-flex items-center gap-1 text-primary-dark"><Pencil size={14} />Change price</span>
+            </button>
+          ))}
           <div className="flex items-baseline justify-between gap-3"><span className="text-sm font-medium">{summary}</span><b className="font-display text-2xl">{len === 'open' ? 'by time' : rs(total)}</b></div>
           {!reserve && (
             <button type="button" data-tour="start-btn" disabled={busy || !canGo} onClick={() => go(false)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">
