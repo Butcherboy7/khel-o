@@ -211,9 +211,8 @@ function OwnerSidebar({ isStaff }: { isStaff: boolean }) {
       {/* Brand + Venue */}
       <div className="border-b border-white/10 px-5 py-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent">
-            <span className="font-heading text-body-emphasis text-white">K</span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/khelo-logo-64.png" width={32} height={32} alt="" className="h-8 w-8 rounded-xl" />
           <span className="font-heading text-h3 text-white">KHEL-O</span>
         </div>
         <div className="mt-2">

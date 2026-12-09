@@ -215,7 +215,8 @@ export function TimeStrip({ slots, value, onPick, loading, hideNow }: {
 export function KBadge({ withText }: { withText?: string }) {
   return (
     <span className="inline-flex items-center gap-1">
-      <span title="Booked and paid on Khelo" className="inline-grid h-4 w-4 place-items-center rounded-full bg-primary text-[10px] font-extrabold leading-none text-white">K</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/khelo-logo-32.png" width={16} height={16} alt="" title="Booked and paid on Khelo" className="h-4 w-4 shrink-0 rounded-[5px]" />
       {withText}
     </span>
   );
