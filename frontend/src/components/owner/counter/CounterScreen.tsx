@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, Check, Download, Lock, MessageCircle, MoreHorizontal, Pencil, Phone, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Check, Download, Lock, MessageCircle, ChevronDown, MoreHorizontal, Pencil, Phone, Plus, Search, Tag, Undo2, Users, X } from 'lucide-react';
 import { counterApi, counterError, counterErrorCode, type CounterMachine, type CounterSession, type CounterSetup, type DayRow } from '@/lib/api/counter';
 import { downloadDayWorkbook } from './counterExcel';
 import { EditSheet, EndSheet, HeldSheet, HoldSheet, KheloSheet, OffSheet, RenameSheet, SaleSheet, StartSheet } from './Sheets';
@@ -87,6 +87,18 @@ export function CounterScreen() {
   }, [refresh]);
 
   const setups = floor.data?.setups || [];
+  // Consoles first, big PC rooms last: a café with 20 PCs should not push its PS5s off the screen.
+  const isPcSetup = (x: CounterSetup) => (x.platform || '').toLowerCase() === 'pc' || /(pc|rtx)|gaming pc/i.test(x.name);
+  const shown = useMemo(() => [...setups.filter((x) => !isPcSetup(x)), ...setups.filter(isPcSetup)], [setups]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each setup folds away. A big PC room (6+) starts folded; the choice is remembered on this device.
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
+  useEffect(() => { try { setOpenMap(JSON.parse(localStorage.getItem('counter_open_setups_v1') || '{}')); } catch { /* ignore */ } }, []);
+  const isOpen = (x: CounterSetup) => openMap[x.tier_id] ?? !(isPcSetup(x) && x.machines.length >= 6);
+  const toggleOpen = (x: CounterSetup) => setOpenMap((m) => {
+    const n = { ...m, [x.tier_id]: !isOpen(x) };
+    try { localStorage.setItem('counter_open_setups_v1', JSON.stringify(n)); } catch { /* ignore */ }
+    return n;
+  });
   const nowMin = floor.data?.now_min ?? 0;
   const allMachines = useMemo(() => setups.flatMap((s) => s.machines.map((m) => ({ s, m }))), [setups]);
   const firstOf = (state: string) => allMachines.find((x) => x.m.state === state);
@@ -256,15 +268,18 @@ export function CounterScreen() {
             </div>
           )}
           {selecting && <button disabled={!picked.length} className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 font-bold text-white disabled:opacity-50" onClick={startGroup}>{picked.length ? `Continue with ${picked.length} machine${picked.length > 1 ? 's' : ''}` : 'Tap the machines you want'}</button>}
-          {setups.map((s) => {
+          {shown.map((s) => {
             const fc = s.machines.filter((m) => m.state === 'free').length;
+            const open = isOpen(s);
+            const pcRoom = isPcSetup(s);
             return (
               <section key={s.tier_id} className="mt-5">
                 <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <button type="button" aria-expanded={open} aria-label={`${open ? 'Fold' : 'Open'} ${s.name}`} onClick={() => toggleOpen(s)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface text-text-secondary"><ChevronDown size={18} className={`transition-transform ${open ? '' : '-rotate-90'}`} /></button>
                   <SetupIcon setup={s} className="h-6 w-6 shrink-0 text-text-secondary" />
                   <h2 className="min-w-0 flex-1 basis-[9rem] font-display text-lg font-bold leading-tight">{s.name}{s.model && s.model.trim().toLowerCase() !== s.name.trim().toLowerCase() && <small className="ml-2 text-sm font-medium text-text-secondary">{s.model}</small>}</h2>
                   <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-sm font-semibold">{rs(s.price_per_hour)}<small className="font-medium text-text-secondary">/hr</small></span>
-                  {s === setups[0] && <Hint id="setup" />}
+                  {s === shown[0] && <Hint id="setup" />}
                   <span className="ml-auto shrink-0 text-sm text-text-secondary">{fc} free of {s.machines.length}</span>
                   <div className="relative shrink-0">
                     <button type="button" aria-label={`Options for ${s.name}`} aria-haspopup="menu" aria-expanded={menuFor === s.tier_id} onClick={() => setMenuFor(menuFor === s.tier_id ? null : s.tier_id)} className="grid h-11 w-11 place-items-center rounded-full bg-surface"><MoreHorizontal size={18} /></button>
@@ -280,7 +295,13 @@ export function CounterScreen() {
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {!open && (
+                  <button type="button" onClick={() => toggleOpen(s)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-2 text-left">
+                    <span className="font-semibold text-success">{pcRoom ? 'Always open for booking' : `${fc} free now`}</span>
+                    <span className="text-sm text-text-secondary">{pcRoom ? `${s.machines.length} PCs · tap to see each` : 'Tap to open'}</span>
+                  </button>
+                )}
+                <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 ${open ? '' : 'hidden'}`}>
                   {s.machines.map((m) => {
                     const chosen = picked.some((p) => p.tier === s.tier_id && p.no === m.no);
                     const kind = m.state === 'free' ? 'free' : m.state === 'playing' || m.state === 'timeup' ? 'playing' : m.state === 'khelo' ? 'khelo' : null;
