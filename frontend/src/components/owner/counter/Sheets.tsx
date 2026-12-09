@@ -377,6 +377,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming 
         {session.paid > 0 && <div className="flex justify-between text-[15px] text-text-secondary"><span>Already paid</span><span>−{rs(session.paid)}</span></div>}
         <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2"><span className="font-semibold">To collect</span><b className="font-display text-3xl">{rs(owes)}</b></div>
       </div>
+      {onBookLater && <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-[15px] font-bold text-primary-dark" onClick={onBookLater}><CalendarClock size={17} />Book this machine for later</button>}
       {owes > 0 && (
         <div>
           <span className="mb-1.5 block text-sm font-semibold text-text-secondary">How did they pay?<Hint id="howpaid" /></span>
@@ -428,7 +429,6 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater, coming 
       )}
       <ComingUp items={coming || []} />
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-        {onBookLater && <button type="button" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card text-[15px] font-bold text-primary-dark" onClick={onBookLater}><CalendarClock size={17} />Book this machine for later</button>}
         {free.length > 0 && <button type="button" className="h-11 rounded-xl bg-surface px-4 text-sm font-semibold" onClick={() => setMoving(!moving)}>Move to another machine</button>}
         <Hint id="move" />
       </div>
