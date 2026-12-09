@@ -27,6 +27,8 @@ export interface CounterSession {
   room?: number;               // minutes that can still be added (0, 15, 30, 60)
   blocked?: string | null;     // why no time can be added
   discount: number;
+  rate?: number | null;           // an agreed price per hour for this customer
+  rate_reason?: string | null;
   reserved_for: ReserveLabel | null;
 }
 
@@ -136,6 +138,7 @@ export interface SlotChip {
 export interface StartBody {
   /** An agreed price per hour for this customer; left out = the setup's own price. */
   rate?: number;
+  rate_reason?: string;
   tier_id: string;
   machine_no: number;
   kind?: 'timed' | 'open' | 'day';

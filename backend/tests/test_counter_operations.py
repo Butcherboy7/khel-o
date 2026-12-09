@@ -418,11 +418,19 @@ async def test_khelo_extension_is_refused_when_the_next_booking_needs_the_seat(d
 async def test_an_agreed_hourly_price_changes_the_bill_for_that_customer_only(db_session, clock):
     owner, cafe, tier = await _setup(db_session, seats=4, bookable=4)          # the setup costs ₹100 an hour
     async with _client() as c:
-        special = await _start(c, owner, tier, 1, 60, rate=80)
+        special = await _start(c, owner, tier, 1, 60, rate=80, rate_reason="Influencer")
         usual = await _start(c, owner, tier, 2, 60)
         same = await _start(c, owner, tier, 3, 60, rate=100)                   # typing the usual price changes nothing
     from sqlalchemy import select
     rows = {str(s.id): s for s in (await db_session.execute(select(CounterSession))).scalars().all()}
-    assert float(cs.bill_now(tier, rows[special], clock())) == 80
+    assert float(cs.bill_now(tier, rows[special], clock())) == 80 and rows[special].rate_reason == "Influencer"
     assert float(cs.bill_now(tier, rows[usual], clock())) == 100
     assert rows[same].rate_per_hour is None and float(cs.bill_now(tier, rows[same], clock())) == 100
+
+
+@pytest.mark.asyncio
+async def test_a_different_price_needs_a_reason(db_session, clock):
+    owner, cafe, tier = await _setup(db_session, seats=4, bookable=4)
+    async with _client() as c:
+        r = await c.post(f"{API}/sessions", headers=auth_headers(owner), json={"tier_id": str(tier.id), "machine_no": 1, "minutes": 60, "rate": 80})
+        assert r.status_code == 400 and "why" in r.text.lower()

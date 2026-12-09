@@ -15,7 +15,9 @@ depends_on = None
 
 def upgrade():
     op.add_column('counter_sessions', sa.Column('rate_per_hour', sa.Numeric(10, 2), nullable=True))
+    op.add_column('counter_sessions', sa.Column('rate_reason', sa.String(length=40), nullable=True))
 
 
 def downgrade():
+    op.drop_column('counter_sessions', 'rate_reason')
     op.drop_column('counter_sessions', 'rate_per_hour')

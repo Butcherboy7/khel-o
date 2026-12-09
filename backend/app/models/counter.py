@@ -39,6 +39,7 @@ class CounterSession(Base):
     bill_amount: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)  # final, after discount; set at end
     # An agreed price per hour for this customer (an influencer's code, a friend): null = the setup's own price.
     rate_per_hour: Mapped[float | None] = mapped_column(Numeric(10, 2), nullable=True)
+    rate_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)   # why: influencer, friend, coupon...
     discount_amount: Mapped[float] = mapped_column(Numeric(10, 2), default=0, server_default="0", nullable=False)
     discount_reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # [{"mode":"cash|upi|card","amt":150,"at":"iso","stage":"start|during|end|later"}]

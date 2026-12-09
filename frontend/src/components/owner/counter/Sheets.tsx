@@ -56,6 +56,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
   const [rateOpen, setRateOpen] = useState(false);
+  const [rateWhy, setRateWhy] = useState('');
   const [rate, setRate] = useState('');   // an agreed price per hour for this customer (influencer code, friend); '' = the setup's price
   const [linkMins, setLinkMins] = useState<number | null>(15);   // how long the seat is kept for an unpaid pay link
   // Walk-in (playing now) or Reserve (for later). Left alone, it follows the day and time: a later time means Reserve.
@@ -115,7 +116,7 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
     minutes: typeof len === 'number' ? len : undefined, from_time: from === 'now' ? undefined : hhmmOf(from),
     date: later ? date : undefined, reserved_for: reserve ? 'other' as ReserveLabel : undefined,
     name: name || undefined, phone: phone || undefined, controllers: setup.controllers ? ctrl : 1, pay_mode: reserve ? undefined : pay || undefined,
-    rate: !reserve && special ? special : undefined,
+    rate: !reserve && special ? special : undefined, rate_reason: !reserve && special ? rateWhy : undefined,
   });
 
   // Reserve the slot and hand the customer a Khelo link for exactly this time: they only have to pay.
@@ -182,22 +183,32 @@ export function StartSheet({ setup, machines, nowMin, cafeId, onClose, onDone, i
         <div className="flex flex-col gap-2">
           {err && <p role="alert" className="rounded-xl bg-primary/10 px-3 py-2 text-sm font-semibold text-primary-dark">{err}</p>}
           {!reserve && (rateOpen ? (
-            <div className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2">
+            <div className="flex flex-col gap-2 rounded-xl bg-surface px-3 py-2">
+             <div className="flex items-center gap-2">
               <label htmlFor="rate-in" className="text-sm font-semibold">Price per hour ₹</label>
               <input id="rate-in" autoFocus className={`${inputCls} !h-11 w-28`} inputMode="numeric" value={rate} placeholder={String(setup.price_per_hour)} onChange={(e) => setRate(e.target.value.replace(/\D/g, '').slice(0, 6))} />
               <button type="button" className="ml-auto h-11 rounded-xl px-3 text-sm font-semibold text-primary-dark" onClick={() => { setRate(''); setRateOpen(false); }}>Back to {rs(setup.price_per_hour)}</button>
-              <button type="button" className="h-11 rounded-xl bg-primary px-4 text-sm font-bold text-white" onClick={() => setRateOpen(false)}>OK</button>
+              <button type="button" className="h-11 rounded-xl bg-primary px-4 text-sm font-bold text-white" disabled={!!special && !rateWhy} onClick={() => setRateOpen(false)}>OK</button>
+             </div>
+             {special && (
+               <div role="group" aria-label="Why is the price different?">
+                 <span className="mb-1 block text-xs font-semibold text-text-secondary">Why is the price different?</span>
+                 <div className="flex flex-wrap gap-2">
+                   {['Influencer', 'Friend', 'Regular', 'Staff', 'Coupon', 'Other'].map((w) => <Opt key={w} on={rateWhy === w} onClick={() => setRateWhy(w)}>{w}</Opt>)}
+                 </div>
+               </div>
+             )}
             </div>
           ) : (
             <button type="button" onClick={() => setRateOpen(true)} className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 text-sm font-semibold ${special ? 'border-green-600/50 bg-green-50 text-green-900' : 'border-border bg-card'}`}>
-              <span>{special ? `Special price ${rs(special)}/hr (usual ${rs(setup.price_per_hour)})` : `${rs(setup.price_per_hour)}/hr`}</span>
+              <span>{special ? `Special price ${rs(special)}/hr${rateWhy ? ` · ${rateWhy}` : ''} (usual ${rs(setup.price_per_hour)})` : `${rs(setup.price_per_hour)}/hr`}</span>
               <span className="inline-flex items-center gap-1 text-primary-dark"><Pencil size={14} />Change price</span>
             </button>
           ))}
           <div className="flex items-baseline justify-between gap-3"><span className="text-sm font-medium">{summary}</span><b className="font-display text-2xl">{len === 'open' ? 'by time' : rs(total)}</b></div>
           {!reserve && (
-            <button type="button" data-tour="start-btn" disabled={busy || !canGo} onClick={() => go(false)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">
-              <Play size={18} />{isPast ? 'Save' : 'Start'}
+            <button type="button" data-tour="start-btn" disabled={busy || !canGo || (!!special && !rateWhy)} onClick={() => go(false)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-white shadow-[0_3px_0_var(--primary-dark)] disabled:opacity-60">
+              <Play size={18} />{special && !rateWhy ? 'Pick why the price changed' : isPast ? 'Save' : 'Start'}
             </button>
           )}
           {!reserve && from !== 'now' && machines.length === 1 && (
@@ -390,6 +401,7 @@ export function EndSheet({ session, setup, onClose, onDone, onBookLater }: { ses
       <div className="rounded-2xl bg-surface p-4" data-tour="bill">
         <div className="flex justify-between text-[15px]"><span className="flex items-center">Bill<Hint id="bill" /></span><b>{rs(bill)}</b></div>
         {session.kind === 'open' && <p className="text-xs text-text-secondary">Billed by time played, rounded up to the next 15 min.</p>}
+        {session.rate != null && <p className="text-xs font-semibold text-green-900">Special price {rs(session.rate)}/hr{session.rate_reason ? ` · ${session.rate_reason}` : ''}</p>}
         {session.paid > 0 && <div className="flex justify-between text-[15px] text-text-secondary"><span>Already paid</span><span>−{rs(session.paid)}</span></div>}
         <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2"><span className="font-semibold">To collect</span><b className="font-display text-3xl">{rs(owes)}</b></div>
       </div>

@@ -474,7 +474,7 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
                         day: Optional[date] = None, name: Optional[str] = None, phone: Optional[str] = None,
                         controllers: int = 1, pay_mode: Optional[str] = None, pay_amount: Optional[float] = None,
                         past_end_minute: Optional[int] = None, reserved_for: Optional[str] = None,
-                        rate: Optional[float] = None) -> CounterSession:
+                        rate: Optional[float] = None, rate_reason: Optional[str] = None) -> CounterSession:
     now = now_ist()
     tier = await lock_tier(db, tier_id)
     if tier.cafe_id != cafe_id:
@@ -563,13 +563,16 @@ async def start_session(db: AsyncSession, cafe_id: UUID, user: User, *, tier_id:
                 "That is a lot of reservations at once. Keep some machines open for Khelo bookings. To close a whole setup for an event, use Hold for an event.",
                 "TOO_MANY_RESERVED")
 
+    special_rate = rate if rate is not None and abs(float(rate) - float(tier.price_per_hour or 0)) > 0.001 else None
+    if special_rate is not None and not (rate_reason or '').strip():
+        raise BadRequestException("Pick why the price is different (influencer, friend, coupon...).", "RATE_REASON")
     status = "held" if is_future else ("finished" if is_past else "playing")
     s = CounterSession(
         cafe_id=cafe_id, tier_id=tier.id, machine_no=machine_no, guest_name=(name or "").strip()[:80] or None,
         guest_phone=_clean_phone(phone), session_date=day, start_time=to_time(start_min), end_time=to_time(end_min),
         kind=kind, status=status, planned_minutes=mins, controllers=max(1, int(controllers or 1)),
         discount_amount=0, payments=[], created_by=user.id, reserved_for=reserved_for,
-        rate_per_hour=(rate if rate is not None and abs(float(rate) - float(tier.price_per_hour or 0)) > 0.001 else None))
+        rate_per_hour=special_rate, rate_reason=((rate_reason or '').strip()[:40] or None) if special_rate is not None else None)
     local = datetime.combine(day, to_time(start_min)).replace(tzinfo=IST)
     if status == "playing":
         s.started_at = now.astimezone(timezone.utc)
