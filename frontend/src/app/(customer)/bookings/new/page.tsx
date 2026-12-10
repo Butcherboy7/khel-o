@@ -956,6 +956,14 @@ function BookingWizardContent() {
         setAppliedCode(null);
         queryClient.invalidateQueries({ queryKey: ['booking-quote'] });
         setError('That offer just ended, so the price has been updated. Check the new total and tap Pay again.');
+      } else if (err?.code === 'REWARD_LOCKED' || err?.code === 'CODE_NOT_FOUND') {
+        // A code carried over from an earlier link that this account can't use (a personal reward for someone else, or
+        // one that has ended). Drop it and re-price at the normal rate instead of showing a raw error.
+        codeClearedByUser.current = true;
+        setChosenOfferId(null);
+        setAppliedCode(null);
+        queryClient.invalidateQueries({ queryKey: ['booking-quote'] });
+        setError('That discount code is not for this account, so we removed it. Check the price and tap Pay again.');
       } else {
         setError(err?.message || 'Failed to create booking.');
       }
