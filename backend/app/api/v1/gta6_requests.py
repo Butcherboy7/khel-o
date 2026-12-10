@@ -5,12 +5,13 @@ straight away. The founder checks it with the café on WhatsApp, then taps Allow
 (pending-payment, 15 minutes) booking for the player, who pays it like any booking. Off = normal booking.
 """
 import random
+import re
 import string
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 from sqlalchemy import func, select, update
@@ -18,6 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.admin_alerts import alert_admins
 from app.api.deps import get_current_active_user, get_optional_user, get_user_roles, require_admin, require_gamer
+from app.api.v1.analytics import _BOT_UA, _device
+from app.models.analytics_event import AnalyticsEvent
 from app.models.counter import CounterSession
 from app.services.cafe_notifier import CafeNotifier
 from app.api.v1.owner_intros import normalise_phone
@@ -259,16 +262,81 @@ class LookingIn(BaseModel):
     hardware_tier_id: UUID
     session_date: date
     start_time: Optional[time] = None
+    session_id: Optional[str] = Field(None, max_length=64)   # the browser's analytics session: how they got here
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
 LOOKING_BUCKET_SECONDS = 20 * 60   # at most one "someone is looking" ping per café every 20 minutes
+LOOKING_EVENT = "slot_looking"     # the log: one analytics event per look, with the whole story in its metadata
+
+
+def _host(ref: str) -> str:
+    """'https://l.instagram.com/?u=...' -> 'instagram.com'; anything odd -> ''."""
+    h = re.sub(r"^https?://", "", (ref or "").strip().lower()).split("/")[0].split("?")[0]
+    return h[4:] if h.startswith("www.") else h
+
+
+def _source_label(utm: Optional[dict], ref: str, iab: Optional[str]) -> str:
+    """Plain words for "how did they find us": the campaign tag if the link had one, else where the click came from."""
+    if utm and utm.get("s"):
+        s = str(utm["s"])
+        bits = [{"meta": "a Meta ad", "ig": "Instagram", "instagram": "Instagram"}.get(s.lower(), s)]
+        if utm.get("c"):
+            bits.append(f"campaign {utm['c']}")
+        if utm.get("t"):
+            bits.append(f"ad {utm['t']}")
+        return " · ".join(bits)
+    h = _host(ref)
+    if h:
+        if "instagram" in h:
+            return "Instagram"
+        if "google" in h:
+            return "Google search"
+        if "whatsapp" in h or h.startswith("wa."):
+            return "WhatsApp"
+        return h
+    return {"instagram": "Instagram app", "facebook": "Facebook app"}.get(iab or "", "a direct link or saved app")
+
+
+async def _visitor_story(db: AsyncSession, session_id: Optional[str], viewer: Optional[User]) -> dict:
+    """What we know about this visitor, from their own browser's earlier events and their account. Never raises."""
+    story: dict = {"source": "unknown", "landed": None, "pages": 0, "device": None, "searched": None}
+    try:
+        if session_id:
+            from app.models.analytics_event import AnalyticsEvent
+            evs = list((await db.execute(
+                select(AnalyticsEvent).where(AnalyticsEvent.session_id == session_id)
+                .order_by(AnalyticsEvent.created_at.asc()).limit(150))).scalars().all())
+            utm, ref, iab, landed = None, "", None, None
+            for e in evs:
+                m = e.event_metadata or {}
+                utm = utm or m.get("utm")
+                iab = iab or m.get("iab")
+                story["device"] = story["device"] or m.get("dev")
+                if e.event_type == "page_view":
+                    story["pages"] += 1
+                    if landed is None:
+                        landed = m.get("path")
+                    ref = ref or str(m.get("ref") or "")
+                if e.event_type == "search_performed" and (m.get("activity") or m.get("game") or m.get("query")):
+                    story["searched"] = str(m.get("game") or m.get("query") or m.get("activity"))[:40]
+            story["source"] = _source_label(utm, ref, iab)
+            story["landed"] = landed
+        if viewer is not None:
+            story["bookings"] = (await db.execute(select(func.count()).select_from(Booking).where(
+                Booking.gamer_id == viewer.id, Booking.status.in_((BookingStatus.CONFIRMED, BookingStatus.COMPLETED))))).scalar() or 0
+    except Exception as e:  # noqa: BLE001 - extra detail only
+        logger.error("looking_story_failed", error=str(e))
+    return story
 
 
 @router.post("/looking")
-async def someone_is_looking(payload: LookingIn, viewer: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
-    """A player opened the time slots of a café's PS5. Tell the founder and the café (owner portal) once per 20 minutes,
-    so a busy café is not buzzed for every tap. Never fails the page that called it, and ignores the café's own people."""
+async def someone_is_looking(payload: LookingIn, request: Request, viewer: Optional[User] = Depends(get_optional_user),
+                             db: AsyncSession = Depends(get_db)):
+    """A player opened the time slots of a café's PS5. Tell the founder (who, how they found us, what they are after) once
+    per person per café per 20 minutes, and the café (owner portal) once per café per 20 minutes so a busy café is not
+    buzzed for every tap. Every look is also logged for the admin list. Never fails the page that called it, and
+    ignores the café's own people."""
     try:
         cafe = await CafeRepository(db).get_by_id(payload.cafe_id)
         tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
@@ -285,12 +353,36 @@ async def someone_is_looking(payload: LookingIn, viewer: Optional[User] = Depend
                 UserRoleMapping.user_id == viewer.id, UserRoleMapping.cafe_id == cafe.id).limit(1))).first()
             if staff:
                 return {"success": True, "data": {"sent": False}}
+        if _BOT_UA.search(request.headers.get("user-agent", "")):
+            return {"success": True, "data": {"sent": False}}   # link previewers and crawlers are not people
         bucket = int(datetime.now(timezone.utc).timestamp() // LOOKING_BUCKET_SECONDS)
         key = f"looking:{cafe.id}:{bucket}"
+        person = str(viewer.id) if viewer is not None else (payload.session_id or "anon")
         when = f"{payload.session_date:%a %d %b}" + (f" {_hhmm(payload.start_time)}" if payload.start_time else "")
         short_cafe = cafe.name.replace("Gaming Lounge", "").replace("Gaming Cafe", "").strip()
         who = (viewer.full_name or "").split(" (")[0].split()[0] if viewer is not None and viewer.full_name else "Someone"
-        await alert_admins(db, "Looking at a PS5 slot", f"{who} · {short_cafe} · {when}", "/admin/gta6-requests", dedupe=key)
+        story = await _visitor_story(db, payload.session_id, viewer)
+        if not story.get("device"):
+            story["device"] = _device(request.headers.get("user-agent", ""))[0]
+        # The log: every look, with who and how, so the admin can follow up or see which links bring people.
+        db.add(AnalyticsEvent(session_id=(payload.session_id or "none")[:64], user_id=viewer.id if viewer is not None else None,
+                              event_type=LOOKING_EVENT, cafe_id=cafe.id,
+                              event_metadata={"tier": tier.name, "date": str(payload.session_date), "time": _hhmm(payload.start_time) if payload.start_time else None,
+                                              **{k: v for k, v in story.items() if v not in (None, "", 0)}}))
+        await db.commit()
+        # The alert: line 1 = who and what, line 2 = how they found us.
+        who_line = who + (f" ({viewer.phone_number})" if viewer is not None and viewer.phone_number else "" if viewer is not None else " (not signed in)")
+        extra = [f"via {story['source']}"]
+        if story.get("landed"):
+            extra.append(f"landed on {story['landed']}")
+        if story.get("searched"):
+            extra.append(f"searched {story['searched']}")
+        if viewer is not None:
+            extra.append("first booking" if not story.get("bookings") else f"{story['bookings']} past bookings")
+        if story.get("device"):
+            extra.append(story["device"])
+        await alert_admins(db, "Looking at a PS5 slot", f"{who_line} · {short_cafe} · {tier.name} · {when}\n" + " · ".join(extra),
+                           "/admin/gta6-requests?tab=looking", dedupe=f"{key}:{person}")
         sent = await CafeNotifier().notify_cafe(
             db, cafe.id, "A player is looking at your PS5 slots",
             f"{who} is checking {when}. Keep your Counter up to date so they can book.", "system", "/owner/counter", dedupe_key=key)
@@ -390,6 +482,25 @@ async def put_settings(payload: SettingsIn, db: AsyncSession = Depends(get_db), 
     s.updated_by = admin.id
     await db.commit()
     return await get_settings(db, admin)
+
+
+@admin_router.get("/looking")
+async def looking_log(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """Who has been looking at PS5 slots (newest first): name and phone if signed in, how they found us, what they looked at."""
+    rows = (await db.execute(
+        select(AnalyticsEvent, User, Cafe.name).outerjoin(User, User.id == AnalyticsEvent.user_id)
+        .outerjoin(Cafe, Cafe.id == AnalyticsEvent.cafe_id)
+        .where(AnalyticsEvent.event_type == LOOKING_EVENT).order_by(AnalyticsEvent.created_at.desc()).limit(150))).all()
+    out = []
+    for e, u, cafe_name in rows:
+        m = e.event_metadata or {}
+        out.append({
+            "at": e.created_at.isoformat(), "cafe": cafe_name, "setup": m.get("tier"), "date": m.get("date"), "time": m.get("time"),
+            "name": (u.full_name if u is not None else None), "phone": (u.phone_number if u is not None else None),
+            "signedIn": u is not None, "source": m.get("source"), "landed": m.get("landed"), "searched": m.get("searched"),
+            "pages": m.get("pages", 0), "device": m.get("device"), "bookings": m.get("bookings"),
+        })
+    return {"success": True, "data": {"looks": out}}
 
 
 @admin_router.get("/waiting-count")

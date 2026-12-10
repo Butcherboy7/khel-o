@@ -338,7 +338,7 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
         assert str(cafe.id) not in (await c.get("/api/v1/gta6-requests/config")).json()["data"]["instantCafeIds"]
         look = {"cafeId": str(cafe.id), "hardwareTierId": str(ps5.id), "sessionDate": str(SOON)}
         assert (await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json=look)).json()["data"]["sent"] is True
-        again = await c.post("/api/v1/gta6-requests/looking", json=look)      # same 20 minutes: no second buzz
+        again = await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json=look)      # same person, same 20 minutes: no second buzz
         assert again.json()["data"]["sent"] is False
         async with AsyncSessionLocal() as db:
             rows = (await db.execute(select(Notification).where(Notification.user_id == owner.id,
@@ -346,7 +346,16 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
             assert len(rows) == 1 and rows[0].link == "/owner/counter"
             admin_rows = (await db.execute(select(Notification).where(Notification.user_id == admin.id,
                                                                       Notification.title == "Looking at a PS5 slot"))).scalars().all()
-            assert admin_rows
+            assert admin_rows and "via " in admin_rows[0].message and "first booking" in admin_rows[0].message
+        # Every look is logged for the admin list, with who it was and how they found us.
+        log = (await c.get("/api/v1/admin/gta6-requests/looking", headers=_h(admin))).json()["data"]["looks"]
+        assert log and log[0]["signedIn"] is True and log[0]["setup"] and log[0]["source"]
+        # Another visitor in the same 20 minutes is told too (the founder wants every person), the café is not buzzed twice.
+        other = await c.post("/api/v1/gta6-requests/looking", json={**look, "sessionId": "visitor-2"})
+        assert other.json()["data"]["sent"] is False
+        async with AsyncSessionLocal() as db:
+            assert len((await db.execute(select(Notification).where(
+                Notification.user_id == admin.id, Notification.title == "Looking at a PS5 slot"))).scalars().all()) == 2
         # The café's own owner browsing their page buzzes nobody.
         assert (await c.post("/api/v1/gta6-requests/looking", headers=_h(owner), json=look)).json()["data"]["sent"] is False
 

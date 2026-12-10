@@ -1,4 +1,5 @@
 import { apiClient, call } from './client';
+import { useAnalyticsStore } from '@/store/analyticsStore';
 
 /** GTA 6 launch: ask for a slot, the founder checks it with the café, Allow holds the seat.
  *  See backend app/api/v1/gta6_requests.py. */
@@ -56,7 +57,31 @@ export const getDemand = async (b: { cafeId: string; hardwareTierId: string; ses
 };
 
 export const tellLooking = (b: { cafeId: string; hardwareTierId: string; sessionDate: string; startTime?: string }): Promise<unknown> =>
-  apiClient.post('/api/v1/gta6-requests/looking', b).catch(() => null);
+  // The analytics session id lets the server say how this visitor found us (campaign, link, landing page).
+  apiClient.post('/api/v1/gta6-requests/looking', { ...b, sessionId: useAnalyticsStore.getState().sessionId }).catch(() => null);
+
+export interface AdminLook {
+  at: string;
+  cafe: string | null;
+  setup: string | null;
+  date: string | null;
+  time: string | null;
+  name: string | null;
+  phone: string | null;
+  signedIn: boolean;
+  source: string | null;
+  landed: string | null;
+  searched: string | null;
+  pages: number;
+  device: string | null;
+  bookings: number | null;
+}
+
+/** Admin: who has been looking at PS5 slots, newest first. */
+export const listAdminLooks = async (): Promise<AdminLook[]> => {
+  const r = await apiClient.get('/api/v1/admin/gta6-requests/looking');
+  return (r.data?.data?.looks ?? []) as AdminLook[];
+};
 
 export interface Gta6Settings {
   on: boolean;

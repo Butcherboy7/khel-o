@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, MessageCircle, Phone, X } from 'lucide-react';
 import {
@@ -8,6 +8,7 @@ import {
   declineGta6Request,
   getGta6Settings,
   listAdminGta6Requests,
+  listAdminLooks,
   putGta6Settings,
   suggestGta6Request,
   type Gta6Request,
@@ -15,11 +16,12 @@ import {
 import FreeSlotPanel from './FreeSlotPanel';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
-type Tab = 'waiting' | 'allowed' | 'declined';
+type Tab = 'waiting' | 'allowed' | 'declined' | 'looking';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'waiting', label: 'Waiting' },
   { value: 'allowed', label: 'Allowed' },
   { value: 'declined', label: 'Declined' },
+  { value: 'looking', label: 'Looking' },
 ];
 
 const digits = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '');
@@ -196,13 +198,70 @@ function RequestCard({ r, onDone }: { r: Gta6Request; onDone: () => void }) {
   );
 }
 
+const lookWhen = (iso: string) =>
+  new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+
+/** Everyone who opened a PS5's time slots: who they are, how they found us, what they looked at. */
+function LookingList() {
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'gta6-looks'], queryFn: listAdminLooks, refetchInterval: 30_000 });
+  if (isLoading) return <PageSpinner label="Loading" />;
+  if (isError || !data) return <ErrorState title="Couldn't load" message={(error as Error)?.message || 'Failed to fetch.'} onRetry={() => refetch()} />;
+  if (data.length === 0) return <EmptyState title="Nobody yet" description="When someone opens a PS5's time slots, they show up here." />;
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      {data.map((l, i) => {
+        const msg = `Hi${l.name ? ` ${l.name.split(' ')[0]}` : ''}, this is KHEL-O. We saw you checking ${l.setup ?? 'a PS5'} at ${l.cafe ?? 'a café'}${l.date ? ` for ${l.date}` : ''}. Want us to book it for you?`;
+        const link = wa(l.phone, msg);
+        return (
+          <Card key={`${l.at}-${i}`}>
+            <CardContent className="flex flex-col gap-1.5 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-heading text-body-emphasis font-bold text-text-primary">
+                  {l.signedIn ? l.name || 'Player' : 'Not signed in'}
+                  {l.signedIn && l.bookings === 0 ? ' · new' : ''}
+                </p>
+                <span className="shrink-0 text-caption text-text-secondary">{lookWhen(l.at)}</span>
+              </div>
+              <p className="text-body text-text-primary">{[l.cafe, l.setup, l.date, l.time].filter(Boolean).join(' · ')}</p>
+              <p className="text-caption text-text-secondary">
+                Found us through: <span className="font-semibold text-text-primary">{l.source ?? 'unknown'}</span>
+                {l.landed ? ` · opened ${l.landed}` : ''}
+                {l.searched ? ` · searched ${l.searched}` : ''}
+                {l.pages ? ` · ${l.pages} pages` : ''}
+                {l.device ? ` · ${l.device}` : ''}
+              </p>
+              {l.phone && (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  <a href={`tel:${l.phone}`} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border px-3 text-caption font-bold text-text-primary">
+                    <Phone className="h-4 w-4" aria-hidden="true" /> {l.phone}
+                  </a>
+                  {link && (
+                    <a href={link} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-success px-3 text-caption font-bold text-white">
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
+                    </a>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AdminGta6RequestsPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('waiting');
+  // The "Looking at a PS5 slot" alert opens this page on its own tab.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'looking') setTab('looking');
+  }, []);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'gta6-requests', tab],
-    queryFn: () => listAdminGta6Requests(tab),
+    queryFn: () => listAdminGta6Requests(tab as 'waiting' | 'allowed' | 'declined'),
     refetchInterval: 15_000,
+    enabled: tab !== 'looking',
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'gta6-requests'] });
 
@@ -212,7 +271,7 @@ export default function AdminGta6RequestsPage() {
         <h1 className="font-heading text-h2 font-bold text-text-primary">GTA 6 slot requests</h1>
         <p className="text-body text-text-secondary">Check each one with the café on WhatsApp, then Allow. Allow holds the seat for the player for 15 minutes.</p>
       </div>
-      <div className="flex gap-2" role="tablist" aria-label="Request status">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Request status">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -226,7 +285,9 @@ export default function AdminGta6RequestsPage() {
           </button>
         ))}
       </div>
-      {isLoading ? (
+      {tab === 'looking' ? (
+        <LookingList />
+      ) : isLoading ? (
         <PageSpinner label="Loading requests" />
       ) : isError || !data ? (
         <ErrorState title="Couldn't load requests" message={(error as Error)?.message || 'Failed to fetch.'} onRetry={() => refetch()} />
