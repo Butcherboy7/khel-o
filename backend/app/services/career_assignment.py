@@ -103,6 +103,7 @@ def lines(first: str, role: str, deadline: str, earlier: bool, again: bool = Fal
         f"Please send your video within 48 hours of applying, which means {deadline}. Two of us watch every video ourselves.",
         "Applications for this role close on 12 December, and we will not take any after that.",
         "If this email landed in Promotions or Spam, please move it to your Primary inbox so you do not miss our next message. You can also reply to it with any question.",
+        "Any doubt at all, about KHEL-O, how it works or the video? Text me on WhatsApp at +91 81421 28389. I answer as soon as I can.",
         "Abdullah\nFounder, KHEL-O",
     ]
 
@@ -208,6 +209,33 @@ async def send_nudge(to: str, first: str, role: str, url: str) -> bool:
         to.strip().lower(), NUDGE_SUBJECT, "", nudge_text(first, role, url),
         from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO, unsubscribe_url="", ref="career-nudge")
 
+
+
+FOUNDER_PHONE_TEXT = "+91 81421 28389"
+FOUNDER_WA = "918142128389"
+ALT_PHONE_TEXT = "+91 91001 90067"
+DOUBTS_SUBJECT = "Any doubts about KHEL-O? Text me on WhatsApp"
+
+
+def doubts_text(first: str) -> str:
+    return "\n\n".join([
+        f"Hi {first},",
+        "If you have any doubt about KHEL-O, how it works, the internship, the video, or literally anything else, you can text me directly on WhatsApp: "
+        f"{FOUNDER_PHONE_TEXT}",
+        f"Tap to open the chat: https://wa.me/{FOUNDER_WA}",
+        "Ask me anything. I will answer as soon as I can.",
+        f"If I am slow to reply, you can also text Sathvik from our team: {ALT_PHONE_TEXT}",
+        "Abdullah\nFounder, KHEL-O",
+    ])
+
+
+async def send_doubts(to: str, first: str) -> bool:
+    from app.services.notification_service import NotificationService
+    if not can_email(to):
+        return False
+    return await NotificationService().send_rich_email(
+        to.strip().lower(), DOUBTS_SUBJECT, "", doubts_text(first),
+        from_email=settings.COMMUNITY_EMAIL_FROM, reply_to=REPLY_TO, unsubscribe_url="", ref="career-doubts")
 
 
 REMINDER_SUBJECT = "Please send your KHEL-O video within 48 hours"

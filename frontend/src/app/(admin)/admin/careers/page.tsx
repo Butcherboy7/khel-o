@@ -221,6 +221,14 @@ function Application({ r }: { r: ApplicationRow }) {
           >
             <MessageCircle className="h-4 w-4" aria-hidden /> {r.whatsappAt ? `Already messaged ${ago(r.whatsappAt)}. Send again` : r.videoUrl ? 'WhatsApp: video received' : 'WhatsApp: ask them to check email'}
           </a>}
+          <a
+            href={`https://wa.me/${phone}?text=${encodeURIComponent(`Hi ${r.name.split(' ')[0]}, it’s Abdullah from KHEL-O. If you have any doubt about KHEL-O, how it works or the internship, ask me anything here and I will reply as soon as I can.`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${chip} mt-2 ml-2`}
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp: ask me anything
+          </a>
           {r.whatsappAt && <p className="mt-1 text-caption font-semibold text-text-primary">You already sent them a WhatsApp {ago(r.whatsappAt)}. Only send again if they have not replied.</p>}
           {r.videoUrl && (
             <>
