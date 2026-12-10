@@ -50,6 +50,15 @@ SEGMENTS: dict[str, dict[str, Any]] = {
             "and we'll switch it on for you 🎮"
         ),
     },
+    "unpaid": {
+        "label": "Didn't finish paying",
+        "description": "Players who opened payment (or whose payment failed) in the last 7 days and have not paid since. Newest first.",
+        "message": (
+            "Hi {name}, this is KHEL-O. You were booking {cafe} for {when} ({amount}) but the payment didn't go through. "
+            "Did something go wrong, or can we help? Your slot may still be free: {link}"
+        ),
+        "noAccountMessage": None,
+    },
 }
 
 
@@ -172,7 +181,51 @@ async def _visited_people(db: AsyncSession) -> list[dict]:
     return out
 
 
+async def _unpaid_people(db: AsyncSession) -> list[dict]:
+    """The newest payment each player started and never finished (left on the payment screen over 3 minutes, or failed),
+    unless they have paid for something since."""
+    from app.models.booking import BookingStatus
+    from app.models.hardware_tier import HardwareTier
+    from sqlalchemy import and_, or_
+    now = datetime.now(timezone.utc)
+    rows = (await db.execute(
+        select(Booking, User.full_name, User.phone_number, Cafe.name, Cafe.slug, HardwareTier.name)
+        .join(User, User.id == Booking.gamer_id).join(Cafe, Cafe.id == Booking.cafe_id)
+        .join(HardwareTier, HardwareTier.id == Booking.hardware_tier_id)
+        .where(not_demo_booking(), not_demo_user(), User.deleted_at.is_(None), Booking.created_at >= now - timedelta(days=7),
+               or_(and_(Booking.status == BookingStatus.PENDING_PAYMENT, Booking.created_at <= now - timedelta(minutes=3)),
+                   Booking.status == BookingStatus.FAILED))
+        .order_by(Booking.created_at.desc())
+    )).all()
+    paid = dict((await db.execute(
+        select(Booking.gamer_id, func.max(Booking.created_at)).where(Booking.status.in_(REDEEMED_STATUSES) | (Booking.status == BookingStatus.CONFIRMED))
+        .group_by(Booking.gamer_id))).all())
+    seen: set = set()
+    out = []
+    for b, name, raw, cafe, slug, tier in rows:
+        if b.gamer_id in seen:
+            continue
+        seen.add(b.gamer_id)
+        if paid.get(b.gamer_id) and paid[b.gamer_id] >= b.created_at:
+            continue    # they paid for something since
+        phone = e164(raw)
+        made = b.created_at if b.created_at.tzinfo else b.created_at.replace(tzinfo=timezone.utc)
+        mins = int((now - made).total_seconds() // 60)
+        ago = f"{mins} min ago" if mins < 90 else f"{mins // 60} hr ago" if mins < 2880 else f"{mins // 1440} days ago"
+        day = datetime.combine(b.session_date, b.start_time)
+        when = f"{day:%a} {day.day} {day:%b}, {day.hour % 12 or 12}:{day:%M} {'AM' if day.hour < 12 else 'PM'}"
+        state = "payment failed" if b.status == BookingStatus.FAILED else "left at payment"
+        out.append({
+            "key": phone or str(b.gamer_id), "userId": str(b.gamer_id), "name": _first(name), "phone": phone, "hasAccount": True,
+            "cafe": cafe, "when": when, "amount": f"Rs {int(b.total_amount)}", "link": f"/cafe/{slug}", "tournament": "",
+            "at": made.isoformat(), "detail": f"{cafe} · {tier} · {when} · Rs {int(b.total_amount)} · {state} {ago}",
+        })
+    return out
+
+
 async def _people(db: AsyncSession, segment: str) -> list[dict]:
+    if segment == "unpaid":
+        return await _unpaid_people(db)
     if segment == "tournament":
         return await _tournament_people(db)
     return await _visited_people(db)
@@ -263,6 +316,11 @@ async def people(segment: str, db: AsyncSession = Depends(get_db), _admin=Depend
     sent = await _sent_map(db, segment)
     for r in rows:
         when = sent.get(r["phone"]) if r["phone"] else None
+        if when is not None and r.get("at"):
+            # A new failed payment after the last message is a new reason to write.
+            at = datetime.fromisoformat(r["at"])
+            if (when if when.tzinfo else when.replace(tzinfo=timezone.utc)) < at:
+                when = None
         r["status"] = "sent" if when else "new"
         r["sentAt"] = when.isoformat() if when else None
     rows.sort(key=lambda r: (r["status"] != "new", not r["phone"], r["name"].lower()))

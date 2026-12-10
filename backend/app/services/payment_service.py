@@ -393,6 +393,7 @@ class PaymentService:
                 key_id=settings.RAZORPAY_KEY_ID
             )
 
+        await self._alert_admins_paying(booking)
         return PaymentCreateResponse(
             razorpay_order_id=created.razorpay_order_id,
             amount=float(created.amount),
@@ -414,6 +415,26 @@ class PaymentService:
                 "/admin/bookings")
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"admin paid alert failed: {exc}")
+
+    async def _alert_admins_paying(self, booking) -> None:
+        """Buzz the admin phones the moment someone opens the payment screen, so a stuck payer can be called. Once per booking."""
+        try:
+            from app.models.cafe import Cafe
+            from app.models.user import User
+            from app.services.admin_alerts import alert_admins
+            db = self.payment_repo.db
+            cafe = await db.get(Cafe, booking.cafe_id)
+            gamer = await db.get(User, booking.gamer_id)
+            if gamer is not None and (gamer.email or "").startswith("khelo.demo."):
+                return
+            who = ((gamer.full_name if gamer else "") or "A player").split(" (")[0].split()[0]
+            phone = f" · {gamer.phone_number}" if gamer and gamer.phone_number else ""
+            await alert_admins(
+                db, "Someone is paying",
+                f"{who} · {cafe.name if cafe else 'a café'} · Rs {int(booking.total_amount)}{phone}",
+                "/admin/whatsapp", dedupe=f"paying:{booking.id}")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"admin paying alert failed: {exc}")
 
     async def verify_payment(self, payload: PaymentVerifyRequest, gamer_id: UUID) -> PaymentResponse:
         payment = await self.payment_repo.get_by_razorpay_order_id(payload.razorpay_order_id)

@@ -21,7 +21,9 @@ function fill(template: string, p: WaPerson, vars: { link: string; date: string 
     .replace(/\{tournament\}/g, p.tournament || 'tournament')
     .replace(/\{cafe\}/g, p.cafe || 'the café')
     .replace(/\{date\}/g, vars.date)
-    .replace(/\{link\}/g, vars.link);
+    .replace(/\{when\}/g, p.when || 'your time')
+    .replace(/\{amount\}/g, p.amount || '')
+    .replace(/\{link\}/g, p.link ? vars.link.replace(/^(https?:\/\/[^/]+).*$/, '$1') + p.link : vars.link);
 }
 
 function OfferPanel({ offer, onTurnOn, busy, error }: { offer: WaOffer; onTurnOn: () => void; busy: boolean; error: boolean }) {
@@ -167,7 +169,7 @@ export default function AdminWhatsappPage() {
           </>
         )}
         <p className="text-caption text-text-secondary">
-          Filled in for each person: {'{name}'} {'{tournament}'} {'{cafe}'} {'{date}'} {'{link}'}. Your edits stay in this browser.
+          Filled in for each person: {'{name}'} {'{tournament}'} {'{cafe}'} {'{when}'} {'{amount}'} {'{date}'} {'{link}'}. Your edits stay in this browser.
         </p>
       </section>
 

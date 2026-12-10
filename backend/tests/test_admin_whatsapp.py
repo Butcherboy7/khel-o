@@ -164,3 +164,42 @@ async def test_a_teammate_with_no_account_is_listed_and_matched_once_they_sign_u
     listing = (await async_client.get(f"{W}/people", params={"segment": "tournament"}, headers=h)).json()["data"]
     row = next(x for x in listing["items"] if x["phone"] == "+919876500031")
     assert row["hasAccount"] is True and row["userId"] == str(user.id)
+
+
+@pytest.mark.asyncio
+async def test_payers_who_stall_show_up_with_a_ready_whatsapp_note_and_the_admin_hears_when_someone_starts_paying(async_client, db_session):
+    from datetime import datetime, timedelta, timezone
+    from app.models.notification import Notification
+    from tests.test_challenges import _admin
+
+    cafe, tier = await _xqz(db_session)
+    stalled, paid_later, fresh = await _player(db_session), await _player(db_session), await _player(db_session)
+    admin = await _admin(db_session)
+    old = datetime.now(timezone.utc) - timedelta(minutes=30)
+
+    async def book(user, status, created):
+        async with AsyncSessionLocal() as db:
+            b = Booking(id=uuid.uuid4(), booking_reference=f"T{uuid.uuid4().hex[:7].upper()}", gamer_id=user.id, cafe_id=cafe.id,
+                        hardware_tier_id=tier.id, seats_count=1, session_date=(datetime.now() + timedelta(days=1)).date(),
+                        start_time=datetime.strptime("19:00", "%H:%M").time(), end_time=datetime.strptime("20:00", "%H:%M").time(),
+                        duration_hours=1, base_amount=200, discount_amount=0, total_amount=207, status=status, created_at=created)
+            db.add(b)
+            await db.commit()
+            return b.id
+
+    bid = await book(stalled, BookingStatus.PENDING_PAYMENT, old)                       # left at the payment screen
+    await book(paid_later, BookingStatus.FAILED, old)                               # failed, then paid
+    await book(paid_later, BookingStatus.CONFIRMED, datetime.now(timezone.utc))
+    await book(fresh, BookingStatus.PENDING_PAYMENT, datetime.now(timezone.utc))   # still on the payment screen: not yet
+    r = await async_client.get(f"{W}/people", params={"segment": "unpaid"}, headers=auth_headers(admin))
+    assert r.status_code == 200, r.text
+    ids = [p["userId"] for p in r.json()["data"]["items"]]
+    assert str(stalled.id) in ids and str(paid_later.id) not in ids and str(fresh.id) not in ids
+
+    # Opening the payment screen buzzes the admin once (the bell keeps it), with who, where and how much.
+    r = await async_client.post("/api/v1/payments/create-order", json={"bookingId": str(bid)}, headers=auth_headers(stalled))
+    assert r.status_code == 200, r.text
+    await async_client.post("/api/v1/payments/create-order", json={"bookingId": str(bid)}, headers=auth_headers(stalled))
+    async with AsyncSessionLocal() as db:
+        rows = (await db.execute(select(Notification).where(Notification.user_id == admin.id, Notification.title == "Someone is paying"))).scalars().all()
+    assert len(rows) == 1 and "Rs 207" in rows[0].message

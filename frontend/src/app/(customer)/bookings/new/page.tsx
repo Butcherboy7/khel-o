@@ -863,8 +863,10 @@ function BookingWizardContent() {
     }
 
     // A pay link needs a number on file (Google sign-in gives none): the PayLinkPhone card above asks for it.
-    if (searchParams.get('hold') && !user?.phoneNumber) {
-      setError('Add your phone number above first, so the café can reach you about this slot.');
+    // Everyone who pays leaves a number: the café and KHEL-O reach them about the booking, and follow up if payment stalls.
+    if (!user?.phoneNumber) {
+      setError('Add your phone number below first, so the café and KHEL-O can reach you about this booking.');
+      document.querySelector('[data-testid="paylink-phone"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -1436,7 +1438,7 @@ function BookingWizardContent() {
       </div>
 
       {/* A café's pay link: the café is holding this slot, so it needs a number to reach the customer. */}
-      {isAuthenticated && searchParams.get('hold') && <PayLinkPhone />}
+      {isAuthenticated && <PayLinkPhone hold={Boolean(searchParams.get('hold'))} />}
 
       {/* The two optional extras, one quiet row: name your game, and the
           payment / cancellation promise (tap for the details). */}

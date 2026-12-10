@@ -9,7 +9,7 @@ import { updateMe } from '@/lib/api/auth';
  * On a café's pay link: the café is holding this slot for the customer, so it needs a number to reach them on.
  * Google sign-in never gives one. Shows only to a signed-in customer with no number on file; no OTP.
  */
-export function PayLinkPhone({ onSaved }: { onSaved?: () => void }) {
+export function PayLinkPhone({ onSaved, hold = false }: { onSaved?: () => void; hold?: boolean }) {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const [phone, setPhone] = useState('');
@@ -32,7 +32,7 @@ export function PayLinkPhone({ onSaved }: { onSaved?: () => void }) {
   return (
     <div data-testid="paylink-phone" className="rounded-2xl border border-[#F0D9A0] bg-[#FFF8E8] p-3.5">
       <p className="flex items-center gap-2 text-body font-bold text-text-primary"><Phone className="h-4 w-4" aria-hidden />Your phone number</p>
-      <p className="mt-0.5 text-caption text-text-secondary">The café is holding this slot for you and may need to reach you. Add it, then pay.</p>
+      <p className="mt-0.5 text-caption text-text-secondary">{hold ? 'The café is holding this slot for you and may need to reach you. Add it, then pay.' : 'So the café and KHEL-O can reach you about this booking. Add it, then pay.'}</p>
       <div className="mt-2.5 flex gap-2">
         <div className="relative flex-1">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-caption font-bold text-text-secondary">+91</span>

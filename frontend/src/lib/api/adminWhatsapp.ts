@@ -13,6 +13,10 @@ export interface WaPerson {
   detail: string;
   tournament: string;
   cafe?: string;
+  /** "Didn't finish paying" list: when they wanted to play, the amount, and the café page to send them back to. */
+  when?: string;
+  amount?: string;
+  link?: string;
 }
 
 export interface WaOffer {
