@@ -174,7 +174,7 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
         short_when = f"{req.session_date:%a %d} {_hhmm(req.start_time)} · {req.hours:g}h"
         short_cafe = cafe.name.replace("Gaming Lounge", "").strip()
         msg = f"{first} · {short_cafe} · {short_when}"
-        await alert_admins(db, "GTA 6 request", msg, "/admin/gta6-requests")
+        await alert_admins(db, "GTA 6 request" if (tier_runs_gta6(tier) and req.game == "gta6") else "Slot request: high demand", msg, "/admin/gta6-requests")
         platform = await _platform(db)
         await NotificationService().send_gta6_mail(
             platform.support_email, "GTA 6 slot request", "New GTA 6 slot request",
@@ -207,6 +207,53 @@ async def config(db: AsyncSession = Depends(get_db)):
         "instantCafeIds": await instant_cafe_ids(db)}}
 
 
+async def _contested(db: AsyncSession, tier_id, session_date: date, start: time, hours: float, me=None) -> bool:
+    """High demand on this time: another player already holds it (an unpaid hold under 15 minutes old) or has an open
+    request for it, on the same setup and an overlapping time. Two people after the same machine at once is the one
+    case where a café at the Counter is asked first."""
+    begin = start.hour * 60 + start.minute
+    finish = begin + int(round(hours * 60))
+    end_t = (datetime.combine(session_date, start) + timedelta(hours=hours)).time()
+    if end_t <= start:
+        end_t = time(23, 59, 59)    # runs past midnight: the evening part is what overlaps today's holds
+    fresh = datetime.now(timezone.utc) - timedelta(minutes=HOLD_MINUTES)
+    q = select(func.count()).select_from(Booking).where(
+        Booking.hardware_tier_id == tier_id, Booking.session_date == session_date,
+        Booking.status == BookingStatus.PENDING_PAYMENT, Booking.created_at >= fresh,
+        Booking.start_time < end_t, Booking.end_time > start)
+    if me is not None:
+        q = q.where(Booking.gamer_id != me)
+    if (await db.execute(q)).scalar_one() > 0:
+        return True
+    await _expire_stale(db)
+    rq = select(Gta6SlotRequest).where(
+        Gta6SlotRequest.tier_id == tier_id, Gta6SlotRequest.session_date == session_date, Gta6SlotRequest.status == "requested")
+    if me is not None:
+        rq = rq.where(Gta6SlotRequest.user_id != me)
+    for r in (await db.execute(rq)).scalars().all():
+        rs = r.start_time.hour * 60 + r.start_time.minute
+        if rs < finish and rs + int(round(r.hours * 60)) > begin:
+            return True
+    return False
+
+
+@router.get("/demand")
+async def demand(cafe_id: UUID = Query(..., alias="cafeId"), hardware_tier_id: UUID = Query(..., alias="hardwareTierId"),
+                 session_date: date = Query(..., alias="sessionDate"), start_time: time = Query(..., alias="startTime"),
+                 duration_hours: float = Query(1.0, alias="durationHours", ge=0.25, le=12.0),
+                 viewer: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+    """Is someone else already after this time? Drives "Ask for this slot (high demand)" at Counter cafés."""
+    try:
+        tier = await HardwareTierRepository(db).get_by_id(hardware_tier_id)
+        if not tier or str(tier.cafe_id) != str(cafe_id):
+            return {"success": True, "data": {"contested": False}}
+        return {"success": True, "data": {"contested": await _contested(
+            db, tier.id, session_date, start_time, duration_hours, viewer.id if viewer is not None else None)}}
+    except Exception as e:  # noqa: BLE001 - a hint, never a reason to block booking
+        logger.error("gta6_demand_failed", error=str(e))
+        return {"success": True, "data": {"contested": False}}
+
+
 class LookingIn(BaseModel):
     cafe_id: UUID
     hardware_tier_id: UUID
@@ -225,8 +272,10 @@ async def someone_is_looking(payload: LookingIn, viewer: Optional[User] = Depend
     try:
         cafe = await CafeRepository(db).get_by_id(payload.cafe_id)
         tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
-        if not cafe or not tier or str(tier.cafe_id) != str(cafe.id) or not tier_runs_gta6(tier):
+        if not cafe or not tier or str(tier.cafe_id) != str(cafe.id):
             return {"success": True, "data": {"sent": False}}
+        if not tier_runs_gta6(tier) and str(cafe.id) not in await instant_cafe_ids(db):
+            return {"success": True, "data": {"sent": False}}     # off the Counter, only PS5s are worth a ping
         if viewer is not None:
             roles = await get_user_roles(viewer.id, db)
             mine = viewer.id == cafe.owner_id
@@ -254,16 +303,23 @@ async def someone_is_looking(payload: LookingIn, viewer: Optional[User] = Depend
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_request(payload: RequestIn, user: User = Depends(require_gamer), db: AsyncSession = Depends(get_db)):
     s = await _platform(db)
-    if not effective(s):
-        raise ValidationException(message="GTA 6 requests are closed. You can book this slot normally.", error_code="GTA6_REQUESTS_OFF")
     cafe = await CafeRepository(db).get_by_id(payload.cafe_id)
     tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
     if not cafe or not cafe.is_active or not tier or str(tier.cafe_id) != str(cafe.id) or not tier.is_active:
         raise ValidationException(message="That café or console isn't available.", error_code="TIER_NOT_AVAILABLE")
-    if not tier_runs_gta6(tier):
-        raise ValidationException(message="That console can't run GTA 6. Book it normally.", error_code="NOT_A_GTA6_CONSOLE")
     if str(cafe.id) in await instant_cafe_ids(db):
-        raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
+        # A café running its Counter is booked and paid straight away. It is asked first only for a big group
+        # (more than 2 machines) or when another player is already after the same time: high demand.
+        if payload.seats_count <= 2 and not await _contested(
+                db, tier.id, payload.session_date, payload.start_time, payload.duration_hours, user.id):
+            raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
+        if not tier_runs_gta6(tier):
+            payload.game = "other"
+    else:
+        if not effective(s):
+            raise ValidationException(message="GTA 6 requests are closed. You can book this slot normally.", error_code="GTA6_REQUESTS_OFF")
+        if not tier_runs_gta6(tier):
+            raise ValidationException(message="That console can't run GTA 6. Book it normally.", error_code="NOT_A_GTA6_CONSOLE")
     if datetime.combine(payload.session_date, payload.start_time).replace(tzinfo=IST) <= datetime.now(IST):
         raise ValidationException(message="That start time has already passed. Pick a later time.", error_code="INVALID_START_TIME")
     if payload.session_date > datetime.now(IST).date() + timedelta(days=MAX_DAYS_AHEAD):

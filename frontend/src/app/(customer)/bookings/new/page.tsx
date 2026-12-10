@@ -35,7 +35,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Skeleton, ErrorState, BottomSheet, Modal } from '@/components/ui';
 import { CheckoutSignInSheet } from '@/components/auth/CheckoutSignInSheet';
 import { Gta6RequestSheet } from '@/components/gta6/Gta6RequestSheet';
-import { getGta6Config, gta6Asks, tellLooking } from '@/lib/api/gta6Requests';
+import { getGta6Config, gta6Asks, isInstantCafe, getDemand, tellLooking } from '@/lib/api/gta6Requests';
 import { claimGta6Offer, getGta6Offer } from '@/lib/api/gta6Offers';
 import { saveBookingIntent } from '@/lib/bookingIntent';
 import { TimelineRangePicker } from '@/components/customer/TimelineRangePicker';
@@ -311,12 +311,12 @@ function BookingWizardContent() {
   // also keeps it to one ping per café every 20 minutes and ignores the café's own people).
   const lookedAt = useRef<string>('');
   useEffect(() => {
-    if (!activeTier?.runsGta6 || !availabilityData || !cafeId || !selectedDate || offerToken) return;
+    if (!activeTier || (!activeTier.runsGta6 && !isInstantCafe(gta6Cfg, cafeId)) || !availabilityData || !cafeId || !selectedDate || offerToken) return;
     const key = `${activeTier.id}:${selectedDate}`;
     if (lookedAt.current === key) return;
     lookedAt.current = key;
     void tellLooking({ cafeId, hardwareTierId: activeTier.id, sessionDate: selectedDate });
-  }, [activeTier?.id, activeTier?.runsGta6, availabilityData, cafeId, selectedDate, offerToken]);
+  }, [activeTier?.id, activeTier?.runsGta6, availabilityData, cafeId, selectedDate, offerToken, gta6Cfg]);
   const { data: offerData } = useQuery({
     queryKey: ['gta6-offer', offerToken],
     queryFn: () => getGta6Offer(offerToken!),
@@ -394,6 +394,19 @@ function BookingWizardContent() {
   const canSeparate = !isRoom && seatsCount <= windowRemainingSeats;
   const isCoop = canCoop && (isRoom || coopChosen || !canSeparate);
   const consolesCount = isRoom || isCoop ? 1 : seatsCount;
+
+  // A café that runs its machines from the Counter is booked and paid straight away. It is asked first only on high
+  // demand: more than 2 machines in one booking, or another player already after the same machine at an overlapping time.
+  const instantCafe = isInstantCafe(gta6Cfg, cafeId);
+  const { data: contested = false } = useQuery({
+    queryKey: ['gta6-demand', cafeId, activeTier?.id, effectiveSessionDate, selectedTime, durationHours],
+    queryFn: () => getDemand({ cafeId, hardwareTierId: activeTier!.id, sessionDate: effectiveSessionDate, startTime: selectedTime, durationHours }),
+    enabled: Boolean(instantCafe && cafeId && activeTier?.id && selectedTime),
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    retry: false,
+  });
+  const askFirst = instantCafe ? consolesCount > 2 || contested : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6);
 
   // A confirmed-slot link from the founder (?offer=token): the slot is already chosen and confirmed free with the
   // café, so Pay takes the player straight to payment (no ask-first step). It only counts while the picks still match
@@ -857,7 +870,7 @@ function BookingWizardContent() {
 
     // Launch period: a console that runs GTA 6 is requested, not paid, until the café says yes. This holds for
     // any game on it (GTA 6 at the GTA 6 price, anything else at the normal price): the café may be full of GTA 6.
-    if (gta6Asks(gta6Cfg, cafeId) && activeTier.runsGta6 && !offerActive) {
+    if (askFirst && !offerActive) {
       setError(null);
       setGta6Open(true);
       trackAction('gta6_request_prompt', { tierId: activeTier.id }, cafeId);
@@ -1584,7 +1597,7 @@ function BookingWizardContent() {
               ? (isRoom ? 'Cabins full at this time' : 'Sold out')
               : windowRemainingSeats < consolesCount
               ? `Only ${windowRemainingSeats} left`
-              : !offerActive && gta6Asks(gta6Cfg, cafeId) && activeTier?.runsGta6
+              : !offerActive && askFirst
               ? 'Ask for this slot'
               : `Pay ₹${money(finalTotal)}`}
           </button>
@@ -1638,6 +1651,7 @@ function BookingWizardContent() {
       {activeTier && cafe && (
         <Gta6RequestSheet
           isOpen={gta6Open}
+          mode={instantCafe ? 'demand' : 'ask'}
           onClose={() => setGta6Open(false)}
           onSent={(r) => {
             trackAction('gta6_request_sent', { tierId: activeTier.id, ref: r.reference }, cafeId);

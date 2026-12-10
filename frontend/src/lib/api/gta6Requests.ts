@@ -43,6 +43,18 @@ export interface Gta6Config {
 export const gta6Asks = (cfg: Gta6Config | undefined, cafeId: string | undefined): boolean =>
   Boolean(cfg?.enabled && !(cafeId && cfg.instantCafeIds?.includes(cafeId)));
 
+/** A café that runs its machines from the Counter: players book and pay straight away there. */
+export const isInstantCafe = (cfg: Gta6Config | undefined, cafeId: string | undefined): boolean =>
+  Boolean(cafeId && cfg?.instantCafeIds?.includes(cafeId));
+
+/** Is another player already after this time (an unpaid hold or an open request)? Counter cafés are asked first only then. */
+export const getDemand = async (b: { cafeId: string; hardwareTierId: string; sessionDate: string; startTime: string; durationHours: number }): Promise<boolean> => {
+  try {
+    const r = await call<{ contested: boolean }>(() => apiClient.get('/api/v1/gta6-requests/demand', { params: b }));
+    return Boolean(r.contested);
+  } catch { return false; }
+};
+
 export const tellLooking = (b: { cafeId: string; hardwareTierId: string; sessionDate: string; startTime?: string }): Promise<unknown> =>
   apiClient.post('/api/v1/gta6-requests/looking', b).catch(() => null);
 

@@ -8,7 +8,7 @@ interface Gta6RequestSheetProps {
   isOpen: boolean;
   onClose: () => void;
   /** "ask": checkout asks "Are you playing GTA 6?" first. "direct": the GTA 6 page, they already said yes. */
-  mode?: 'ask' | 'direct';
+  mode?: 'ask' | 'direct' | 'demand';
   /** The request was saved. */
   onSent: (request: Gta6Request) => void;
   /** "AdamsDen · PS5 Pro · Fri 20 Nov, 11 PM · 2 hr": what is being asked for. */
@@ -25,9 +25,10 @@ interface Gta6RequestSheetProps {
  * price. The player then pays in full once the café says yes.
  */
 export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summary, body, defaultPhone }: Gta6RequestSheetProps) {
-  const direct = mode === 'direct';
+  const demand = mode === 'demand';
+  const direct = mode !== 'ask';
   const [step, setStep] = useState<'ask' | 'yes'>(direct ? 'yes' : 'ask');
-  const [game, setGame] = useState<'gta6' | 'other'>('gta6');
+  const [game, setGame] = useState<'gta6' | 'other'>(demand ? 'other' : 'gta6');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summar
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={close} ariaLabel="Are you playing GTA 6?" title={step === 'ask' ? 'Are you playing GTA 6?' : 'High demand for GTA 6'}>
+    <BottomSheet isOpen={isOpen} onClose={close} ariaLabel={demand ? 'High demand' : 'Are you playing GTA 6?'} title={demand ? 'This time is in high demand' : step === 'ask' ? 'Are you playing GTA 6?' : 'High demand for GTA 6'}>
       <p className="text-caption text-text-secondary">{summary}</p>
       {step === 'ask' ? (
         <div className="mt-4 flex flex-col gap-2.5">
@@ -82,7 +83,9 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summar
       ) : (
         <div className="mt-3 flex flex-col gap-3">
           <p className="text-body text-text-primary">
-            {game === 'gta6'
+            {demand
+              ? 'Many people want this time. We will check with the café that it is free and message you.'
+              : game === 'gta6'
               ? 'GTA 6 is in very high demand right now. We confirm with the café that this slot is really free, in 5 to 10 minutes.'
               : 'The PS5 may not be available right now because of GTA 6. We will confirm with the café whether it is free at your time. Add your number and send the request.'}{' '}
             When they say yes, you get a message and 15 minutes to pay the full amount. Then it is booked.
