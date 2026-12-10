@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     # of prod's users, so without this a test booking or reset emails a real
     # person. Comma-separated; an entry starting with "@" allows a whole domain.
     EMAIL_ALLOWLIST: str = ""
+    # Private founder feed (/admin/pulse): comma-separated user ids or emails. Unset = nobody.
+    PULSE_ALLOWED_USER_IDS: str = ""
 
     # Dev site gate (HTTP basic auth for the whole site). Set both on dev only;
     # empty = gate off. The frontend middleware reads the same two values, so a
