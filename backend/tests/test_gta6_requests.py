@@ -69,7 +69,8 @@ async def test_request_refused_when_off_or_not_a_gta6_console():
         r = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc))
         assert r.status_code == 422 and "NOT_A_GTA6_CONSOLE" in r.text
         cfg = (await c.get("/api/v1/gta6-requests/config")).json()["data"]
-        assert cfg == {"enabled": True, "whatsapp": "918142128389", "until": None}
+        assert (cfg["enabled"], cfg["whatsapp"], cfg["until"]) == (True, "918142128389", None)
+        assert str(cafe.id) not in cfg["instantCafeIds"]      # no Counter activity: still ask first
 
 
 @pytest.mark.asyncio
@@ -322,3 +323,38 @@ async def test_gta6_cafe_list_and_game_search_include_a_café_whose_setup_runs_i
         games = (await c.get("/api/v1/cafes/games")).json()["data"]
         listed = [g for g in games if g["id"] == str(cafe.id)]
         assert listed and "GTA 6" in listed[0]["games"]
+
+
+@pytest.mark.asyncio
+async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people_hear_when_someone_looks():
+    from datetime import time as dtime
+    from app.models.counter import CounterSession
+    from app.models.notification import Notification
+    owner, cafe, ps5 = await _cafe_with_rig(total=2)
+    await _switch()
+    u, admin = await _user(), await _user(UserRole.ADMIN)
+    async with _client() as c:
+        # Not on the Counter yet: asking is still the way, and a look is still told to the founder and the café.
+        assert str(cafe.id) not in (await c.get("/api/v1/gta6-requests/config")).json()["data"]["instantCafeIds"]
+        look = {"cafeId": str(cafe.id), "hardwareTierId": str(ps5.id), "sessionDate": str(SOON)}
+        assert (await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json=look)).json()["data"]["sent"] is True
+        again = await c.post("/api/v1/gta6-requests/looking", json=look)      # same 20 minutes: no second buzz
+        assert again.json()["data"]["sent"] is False
+        async with AsyncSessionLocal() as db:
+            rows = (await db.execute(select(Notification).where(Notification.user_id == owner.id,
+                                                                Notification.title.like("A player is looking%")))).scalars().all()
+            assert len(rows) == 1 and rows[0].link == "/owner/counter"
+            admin_rows = (await db.execute(select(Notification).where(Notification.user_id == admin.id,
+                                                                      Notification.title == "Looking at a PS5 slot"))).scalars().all()
+            assert admin_rows
+        # The café's own owner browsing their page buzzes nobody.
+        assert (await c.post("/api/v1/gta6-requests/looking", headers=_h(owner), json=look)).json()["data"]["sent"] is False
+
+        # The café starts using its Counter: slots are live, so no "ask for this slot".
+        async with AsyncSessionLocal() as db:
+            db.add(CounterSession(cafe_id=cafe.id, tier_id=ps5.id, machine_no=1, session_date=datetime.now().date(),
+                                  start_time=dtime(10, 0), end_time=dtime(11, 0)))
+            await db.commit()
+        assert str(cafe.id) in (await c.get("/api/v1/gta6-requests/config")).json()["data"]["instantCafeIds"]
+        r = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, ps5))
+        assert r.status_code == 422 and "GTA6_BOOK_DIRECT" in r.text

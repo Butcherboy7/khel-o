@@ -35,7 +35,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Skeleton, ErrorState, BottomSheet, Modal } from '@/components/ui';
 import { CheckoutSignInSheet } from '@/components/auth/CheckoutSignInSheet';
 import { Gta6RequestSheet } from '@/components/gta6/Gta6RequestSheet';
-import { getGta6Config } from '@/lib/api/gta6Requests';
+import { getGta6Config, gta6Asks, tellLooking } from '@/lib/api/gta6Requests';
 import { claimGta6Offer, getGta6Offer } from '@/lib/api/gta6Offers';
 import { saveBookingIntent } from '@/lib/bookingIntent';
 import { TimelineRangePicker } from '@/components/customer/TimelineRangePicker';
@@ -306,6 +306,17 @@ function BookingWizardContent() {
   });
 
   const offerToken = searchParams.get('offer');
+
+  // A player is looking at a PS5's time slots: tell the founder and the café (once per setup + day per visit; the server
+  // also keeps it to one ping per café every 20 minutes and ignores the café's own people).
+  const lookedAt = useRef<string>('');
+  useEffect(() => {
+    if (!activeTier?.runsGta6 || !availabilityData || !cafeId || !selectedDate || offerToken) return;
+    const key = `${activeTier.id}:${selectedDate}`;
+    if (lookedAt.current === key) return;
+    lookedAt.current = key;
+    void tellLooking({ cafeId, hardwareTierId: activeTier.id, sessionDate: selectedDate });
+  }, [activeTier?.id, activeTier?.runsGta6, availabilityData, cafeId, selectedDate, offerToken]);
   const { data: offerData } = useQuery({
     queryKey: ['gta6-offer', offerToken],
     queryFn: () => getGta6Offer(offerToken!),
@@ -846,7 +857,7 @@ function BookingWizardContent() {
 
     // Launch period: a console that runs GTA 6 is requested, not paid, until the café says yes. This holds for
     // any game on it (GTA 6 at the GTA 6 price, anything else at the normal price): the café may be full of GTA 6.
-    if (gta6Cfg?.enabled && activeTier.runsGta6 && !offerActive) {
+    if (gta6Asks(gta6Cfg, cafeId) && activeTier.runsGta6 && !offerActive) {
       setError(null);
       setGta6Open(true);
       trackAction('gta6_request_prompt', { tierId: activeTier.id }, cafeId);
@@ -1128,7 +1139,7 @@ function BookingWizardContent() {
         </div>
       ))}
       {/* While slot requests are on, GTA 6 goes through "Ask for this slot" only: no side door to the drop page. */}
-      {!offerOpenHere && !(gta6Cfg?.enabled && activeTier?.runsGta6) && (availabilityData?.keptForDrops || []).map((k) => (
+      {!offerOpenHere && !(gta6Asks(gta6Cfg, cafeId) && activeTier?.runsGta6) && (availabilityData?.keptForDrops || []).map((k) => (
         <a
           key={k.slug}
           href={`/drops/${k.slug}`}
@@ -1573,7 +1584,7 @@ function BookingWizardContent() {
               ? (isRoom ? 'Cabins full at this time' : 'Sold out')
               : windowRemainingSeats < consolesCount
               ? `Only ${windowRemainingSeats} left`
-              : !offerActive && gta6Cfg?.enabled && activeTier?.runsGta6
+              : !offerActive && gta6Asks(gta6Cfg, cafeId) && activeTier?.runsGta6
               ? 'Ask for this slot'
               : `Pay ₹${money(finalTotal)}`}
           </button>

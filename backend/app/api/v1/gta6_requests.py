@@ -17,7 +17,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.admin_alerts import alert_admins
-from app.api.deps import get_current_active_user, get_user_roles, require_admin, require_gamer
+from app.api.deps import get_current_active_user, get_optional_user, get_user_roles, require_admin, require_gamer
+from app.models.counter import CounterSession
+from app.services.cafe_notifier import CafeNotifier
 from app.api.v1.owner_intros import normalise_phone
 from app.config import settings as app_settings
 from app.core.exceptions import ForbiddenException, NotFoundException, ValidationException
@@ -184,12 +186,69 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
 
 
 # ------------------------------------------------------------------ player
+COUNTER_FRESH_DAYS = 2   # a café whose Counter saw a session in the last 2 days is keeping its machines up to date
+
+
+async def instant_cafe_ids(db: AsyncSession) -> list[str]:
+    """Cafés that run their machines from the Counter. The slots we show for them are the café's own live truth
+    (walk-ins, reservations and online bookings share one availability), so a player books and pays straight away:
+    nobody has to ask the café first. If a café stops using the Counter for 2 days it drops back to "ask for this slot"."""
+    since = datetime.now(IST).date() - timedelta(days=COUNTER_FRESH_DAYS)
+    rows = (await db.execute(select(CounterSession.cafe_id).where(CounterSession.session_date >= since).distinct())).scalars().all()
+    return [str(r) for r in rows]
+
+
 @router.get("/config")
 async def config(db: AsyncSession = Depends(get_db)):
     s = await _platform(db)
     return {"success": True, "data": {
         "enabled": effective(s), "whatsapp": s.gta6_whatsapp,
-        "until": s.gta6_requests_until.isoformat() if s.gta6_requests_until else None}}
+        "until": s.gta6_requests_until.isoformat() if s.gta6_requests_until else None,
+        "instantCafeIds": await instant_cafe_ids(db)}}
+
+
+class LookingIn(BaseModel):
+    cafe_id: UUID
+    hardware_tier_id: UUID
+    session_date: date
+    start_time: Optional[time] = None
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+LOOKING_BUCKET_SECONDS = 20 * 60   # at most one "someone is looking" ping per café every 20 minutes
+
+
+@router.post("/looking")
+async def someone_is_looking(payload: LookingIn, viewer: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+    """A player opened the time slots of a café's PS5. Tell the founder and the café (owner portal) once per 20 minutes,
+    so a busy café is not buzzed for every tap. Never fails the page that called it, and ignores the café's own people."""
+    try:
+        cafe = await CafeRepository(db).get_by_id(payload.cafe_id)
+        tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
+        if not cafe or not tier or str(tier.cafe_id) != str(cafe.id) or not tier_runs_gta6(tier):
+            return {"success": True, "data": {"sent": False}}
+        if viewer is not None:
+            roles = await get_user_roles(viewer.id, db)
+            mine = viewer.id == cafe.owner_id
+            if "admin" in roles or mine:
+                return {"success": True, "data": {"sent": False}}
+            staff = (await db.execute(select(UserRoleMapping.id).where(
+                UserRoleMapping.user_id == viewer.id, UserRoleMapping.cafe_id == cafe.id).limit(1))).first()
+            if staff:
+                return {"success": True, "data": {"sent": False}}
+        bucket = int(datetime.now(timezone.utc).timestamp() // LOOKING_BUCKET_SECONDS)
+        key = f"looking:{cafe.id}:{bucket}"
+        when = f"{payload.session_date:%a %d %b}" + (f" {_hhmm(payload.start_time)}" if payload.start_time else "")
+        short_cafe = cafe.name.replace("Gaming Lounge", "").replace("Gaming Cafe", "").strip()
+        who = (viewer.full_name or "").split(" (")[0].split()[0] if viewer is not None and viewer.full_name else "Someone"
+        await alert_admins(db, "Looking at a PS5 slot", f"{who} · {short_cafe} · {when}", "/admin/gta6-requests", dedupe=key)
+        sent = await CafeNotifier().notify_cafe(
+            db, cafe.id, "A player is looking at your PS5 slots",
+            f"{who} is checking {when}. Keep your Counter up to date so they can book.", "system", "/owner/counter", dedupe_key=key)
+        return {"success": True, "data": {"sent": bool(sent)}}
+    except Exception as e:  # noqa: BLE001 - a nudge, never a reason to break the booking page
+        logger.error("gta6_looking_failed", error=str(e))
+        return {"success": True, "data": {"sent": False}}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -203,6 +262,8 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
         raise ValidationException(message="That café or console isn't available.", error_code="TIER_NOT_AVAILABLE")
     if not tier_runs_gta6(tier):
         raise ValidationException(message="That console can't run GTA 6. Book it normally.", error_code="NOT_A_GTA6_CONSOLE")
+    if str(cafe.id) in await instant_cafe_ids(db):
+        raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
     if datetime.combine(payload.session_date, payload.start_time).replace(tzinfo=IST) <= datetime.now(IST):
         raise ValidationException(message="That start time has already passed. Pick a later time.", error_code="INVALID_START_TIME")
     if payload.session_date > datetime.now(IST).date() + timedelta(days=MAX_DAYS_AHEAD):

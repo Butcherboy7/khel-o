@@ -4,7 +4,7 @@
 import { PhotoViewer } from '@/components/customer/PhotoViewer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getGta6Config } from '@/lib/api/gta6Requests';
+import { getGta6Config, gta6Asks } from '@/lib/api/gta6Requests';
 import { overGoalLine } from '@/lib/voteHype';
 import Link from 'next/link';
 import { useParams, useRouter, usePathname } from 'next/navigation';
@@ -695,7 +695,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                         {((!isLead && tier.runsGta6) || (isLead && cafe.leadRigsConfirmedAt && cafe.leadGames?.gta6 === 'yes' && tier.runsGta6)) && (
                           <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-extrabold leading-4 text-white">Plays GTA 6</span>
                         )}
-                        {!isLead && gta6Cfg?.enabled && tier.runsGta6 && (
+                        {!isLead && gta6Asks(gta6Cfg, cafe.id) && tier.runsGta6 && (
                           <DemandNote
                             key={`${tier.id}-${tier.id === gta6NoteTierId ? 'a' : 'b'}`}
                             autoOpen={tier.id === gta6NoteTierId}

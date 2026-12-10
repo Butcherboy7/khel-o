@@ -35,7 +35,16 @@ export interface Gta6Config {
   enabled: boolean;
   whatsapp: string | null;
   until: string | null;
+  /** Cafés that run their machines from the Counter: their slots are live, so players book and pay straight away. */
+  instantCafeIds?: string[];
 }
+
+/** True while a café's GTA 6 slots must be asked for first (switch on, and the café is not on the live Counter). */
+export const gta6Asks = (cfg: Gta6Config | undefined, cafeId: string | undefined): boolean =>
+  Boolean(cfg?.enabled && !(cafeId && cfg.instantCafeIds?.includes(cafeId)));
+
+export const tellLooking = (b: { cafeId: string; hardwareTierId: string; sessionDate: string; startTime?: string }): Promise<unknown> =>
+  apiClient.post('/api/v1/gta6-requests/looking', b).catch(() => null);
 
 export interface Gta6Settings {
   on: boolean;
