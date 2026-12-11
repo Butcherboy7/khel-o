@@ -329,6 +329,7 @@ async def test_gta6_cafe_list_and_game_search_include_a_café_whose_setup_runs_i
 async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people_hear_when_someone_looks():
     from datetime import time as dtime
     from app.models.counter import CounterSession
+    from app.models.cafe import Cafe
     from app.models.notification import Notification
     owner, cafe, ps5 = await _cafe_with_rig(total=2)
     await _switch()
@@ -363,6 +364,11 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
         async with AsyncSessionLocal() as db:
             db.add(CounterSession(cafe_id=cafe.id, tier_id=ps5.id, machine_no=1, session_date=datetime.now().date(),
                                   start_time=dtime(10, 0), end_time=dtime(11, 0)))
+            await db.commit()
+        # Trying the Counter is not enough: only XQZ takes direct bookings, every other café is still asked first.
+        assert str(cafe.id) not in (await c.get("/api/v1/gta6-requests/config")).json()["data"]["instantCafeIds"]
+        async with AsyncSessionLocal() as db:
+            (await db.get(Cafe, cafe.id)).slug = "xqz-hyderabad-gachibowli"
             await db.commit()
         assert str(cafe.id) in (await c.get("/api/v1/gta6-requests/config")).json()["data"]["instantCafeIds"]
         r = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, ps5))

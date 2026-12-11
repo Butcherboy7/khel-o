@@ -189,7 +189,8 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
 
 
 # ------------------------------------------------------------------ player
-COUNTER_FRESH_DAYS = 2   # a café whose Counter saw a session in the last 2 days is keeping its machines up to date
+INSTANT_CAFE_SLUGS = ("xqz-hyderabad-gachibowli", "khelo-demo-xqz-gaming-cafe")   # the real XQZ and its demo twin
+COUNTER_FRESH_DAYS = 2  # a café whose Counter saw a session in the last 2 days is keeping its machines up to date
 
 
 async def instant_cafe_ids(db: AsyncSession) -> list[str]:
@@ -197,7 +198,10 @@ async def instant_cafe_ids(db: AsyncSession) -> list[str]:
     (walk-ins, reservations and online bookings share one availability), so a player books and pays straight away:
     nobody has to ask the café first. If a café stops using the Counter for 2 days it drops back to "ask for this slot"."""
     since = datetime.now(IST).date() - timedelta(days=COUNTER_FRESH_DAYS)
-    rows = (await db.execute(select(CounterSession.cafe_id).where(CounterSession.session_date >= since).distinct())).scalars().all()
+    # Only XQZ runs the Counter for real, so only XQZ takes direct bookings. Every other café is asked first for
+    # a PS5, Xbox or GTA 6 slot, even if someone there tries the Counter out. Add a slug here when a café goes live on it.
+    rows = (await db.execute(select(CounterSession.cafe_id).join(Cafe, Cafe.id == CounterSession.cafe_id).where(
+        CounterSession.session_date >= since, Cafe.slug.in_(INSTANT_CAFE_SLUGS)).distinct())).scalars().all()
     return [str(r) for r in rows]
 
 
