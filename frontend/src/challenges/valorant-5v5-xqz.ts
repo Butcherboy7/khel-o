@@ -47,6 +47,7 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
 
   // Rewards come from XQZ and Team Khelo (a partnership). No sponsor logos yet; the page names them in text.
   sponsors: [],
+  nextEditionSlug: 'valorant-5v5-xqz-2',
 
   dates: {
     registrationCloses: '2026-12-04T22:00:00+05:30',

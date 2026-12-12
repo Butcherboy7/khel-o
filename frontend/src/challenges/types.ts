@@ -33,6 +33,8 @@ export interface TeamChallengeConfig {
     supportPhone?: string | null;
     supportEmail?: string | null;
   };
+  /** Set when a next edition is planned: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
+  nextEditionSlug?: string;
   sponsors: { name: string; logo: string; url: string | null }[];
   dates: {
     registrationCloses: string;

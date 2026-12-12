@@ -13,6 +13,7 @@ import { FollowUps } from './FollowUpQueue';
 import { RefundNeeded } from './RefundNeeded';
 import { Arranger } from './Arranger';
 import { WaitlistMessages } from './WaitlistMessages';
+import { InviteToNext } from './InviteToNext';
 import { TeamEditor } from './TeamEditor';
 import { FairDrawPanel } from './FairDrawPanel';
 import { SoloTeams } from './SoloTeams';
@@ -120,6 +121,15 @@ export default function TeamDeskPage() {
 
       <FollowUps id={id} link={`https://khel-o.com/challenge/${c.slug}`} closes="Fri 4 Dec, 10 PM" />
       <FunnelPanel id={id} />
+      {teamChallengeConfig(c.slug)?.nextEditionSlug && (
+        <InviteToNext
+          desk={desk}
+          slug={c.slug}
+          text={(name) =>
+            `Hi ${name}, this is KHEL-O. Thanks for playing the Valorant 5v5 at XQZ. We are planning a 2-day Valorant tournament at XQZ on Sat 2 and Sun 3 Jan: 16 teams, ₹350 per player, bigger than the last one. Would you be down to join us? Reply YES and we will send you the details.`
+          }
+        />
+      )}
 
       {desk.practiceAllowed && (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-primary/40 p-3">
