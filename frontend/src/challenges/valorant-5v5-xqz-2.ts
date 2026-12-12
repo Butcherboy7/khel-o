@@ -18,7 +18,7 @@ export const valorantOpen2: TeamChallengeConfig = {
   nextEditionSlug: undefined,
   title: 'Khelo x XQZ Valorant 5v5 Open #2',
   titleTop: 'Valorant',
-  titleBottom: '5v5 Open #2',
+  titleBottom: 'Open 2.0',
   subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹5,000.',
   mode: 'Standard 5v5',
   prizeTotal: 5000,
@@ -38,10 +38,10 @@ export const valorantOpen2: TeamChallengeConfig = {
   launch: {
     opensAt: '2026-12-14T00:00:00+05:30',
     recap: {
-      video: '/challenges/valorant-5v5-xqz-2/recap-last-time.mp4',
-      poster: '/challenges/valorant-5v5-xqz-2/recap-last-time-poster.webp',
-      label: 'Open #1 · 5 Dec',
-      caption: 'This was Open #1 at XQZ. Open #2 is bigger: 16 teams, two days.',
+      video: '/challenges/valorant-5v5-xqz-2/film-1-0.mp4',
+      poster: '/challenges/valorant-5v5-xqz-2/film-1-0-poster.webp',
+      label: 'KHEL-O × VALO 1.0',
+      caption: 'This was 1.0, at XQZ on 5 Dec. 2.0 is bigger: 16 teams, two days, and only 16 spots.',
     },
     field: [
       { value: '16', label: 'teams' },
@@ -50,7 +50,7 @@ export const valorantOpen2: TeamChallengeConfig = {
       { value: '2', label: 'days' },
     ],
     lastTime: 'Team NHK won Open #1.',
-    hero: { badge: 'Open #2 · Round 2', line: 'We already ran Open #1 at XQZ on 5 Dec. Now it is back, bigger, over two days.' },
+    hero: { badge: 'KHEL-O × VALO 2.0', line: '1.0 happened at XQZ on 5 Dec. You missed it? 2.0 is bigger: 16 teams, two days.' },
     days: [
       {
         day: 'Saturday', date: '2 Jan', checkIn: '10:00',

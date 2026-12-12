@@ -67,7 +67,7 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
   const [reduced, setReduced] = useState(false);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
-    try { setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { /* fine */ }
+    try { const r = window.matchMedia('(prefers-reduced-motion: reduce)').matches; setReduced(r); if (r) setPaused(true); } catch { /* fine */ }
   }, []);
   // The clip only plays while it is on screen (saves data and battery on phones).
   useEffect(() => {
@@ -80,67 +80,97 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
     io.observe(el);
     return () => io.disconnect();
   }, [reduced]);
+  const [sound, setSound] = useState(false);
   const toggle = () => {
     const el = vid.current;
     if (!el) return;
     if (el.paused) { el.play().catch(() => undefined); setPaused(false); } else { el.pause(); setPaused(true); }
     trackAction('challenge_recap_toggle', { challenge: cfg.slug });
   };
+  const toggleSound = () => {
+    const el = vid.current;
+    if (!el) return;
+    const next = !sound;
+    el.muted = !next;
+    if (next) { el.volume = 1; el.play().catch(() => undefined); setPaused(false); }
+    setSound(next);
+    trackAction('challenge_recap_sound', { challenge: cfg.slug, on: next });
+  };
+  const fullscreen = () => {
+    const el = vid.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!el) return;
+    try {
+      if (el.requestFullscreen) void el.requestFullscreen();
+      else el.webkitEnterFullscreen?.();
+    } catch { /* fine */ }
+  };
+  const pill = 'inline-flex min-h-[44px] items-center gap-2 bg-black/70 px-3.5 text-[13px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80';
 
   return (
     <section className="relative border-t border-[#2A2530] bg-[#0A0809] px-4 py-8 md:py-12" aria-labelledby="lasttime-h">
-      <div className="mx-auto max-w-xl md:max-w-6xl md:px-4">
-        <div className="grid gap-6 md:grid-cols-[minmax(0,330px)_1fr] md:items-start md:gap-12">
-          <div className="relative mx-auto w-full max-w-[300px] overflow-hidden bg-black ring-1 ring-white/15 vx-corner md:max-w-none">
-            <div className="relative aspect-[9/16] w-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={L.recap.poster} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
-              {!reduced && (
-                <video
-                  ref={vid}
-                  src={L.recap.video}
-                  poster={L.recap.poster}
-                  muted
-                  loop
-                  playsInline
-                  preload="none"
-                  aria-label="Highlights from Open #1 at XQZ"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              )}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/85 to-transparent" aria-hidden />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-2 bg-black/65 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.14em] backdrop-blur">
-                <span className="vx-live-dot h-2 w-2 rounded-full bg-[#FF4A4A]" aria-hidden /> {L.recap.label}
-              </span>
-              <span className="pointer-events-none absolute inset-x-3 bottom-3 text-[12.5px] font-semibold text-white/85">
-                {paused ? 'Tap to play' : 'Tap to pause'}
-              </span>
-              {['left-2.5 top-2.5 border-l-2 border-t-2', 'right-2.5 top-2.5 border-r-2 border-t-2', 'left-2.5 bottom-2.5 border-b-2 border-l-2', 'right-2.5 bottom-2.5 border-b-2 border-r-2'].map((c) => (
-                <span key={c} className={`pointer-events-none absolute h-4 w-4 border-[#F2C94C] ${c}`} aria-hidden />
-              ))}
-              {!reduced && (
-                <button
-                  type="button"
-                  onClick={toggle}
-                  aria-label={paused ? 'Play the Open #1 clip' : 'Pause the Open #1 clip'}
-                  className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
-                />
-              )}
-            </div>
-          </div>
+      <div className="mx-auto max-w-3xl md:max-w-6xl md:px-4">
+        <Eyebrow>KHEL-O × VALO 1.0</Eyebrow>
+        <h2 id="lasttime-h" className={H2}>
+          You missed <span className="text-[#FF4655]">1.0.</span> Don&apos;t miss <span className="text-[#FF4655]">2.0.</span>
+        </h2>
 
-          <div>
-            <Eyebrow>You missed this</Eyebrow>
-            <h2 id="lasttime-h" className={H2}>
-              Open #1 was <span className="text-[#E8675D]">packed.</span><br className="hidden md:block" /> #2 is bigger.
-            </h2>
-            <p className="mt-3 max-w-[52ch] text-[15.5px] leading-snug text-[#DCD7E0]">{L.recap.caption} {L.lastTime}</p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold />
-              <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} />
+        {/* The film: wide (16:9) on every screen, with sound on tap. */}
+        <div className="relative mt-4 w-full overflow-hidden bg-black ring-1 ring-white/15 vx-corner">
+          <div className="relative aspect-video w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={L.recap.poster} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+            <video
+              ref={vid}
+              src={L.recap.video}
+              poster={L.recap.poster}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="Film of KHEL-O × VALO 1.0 at XQZ"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={paused ? 'Play the film' : 'Pause the film'}
+              className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+            />
+            {paused && (
+              <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/30">
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FF4655] text-white" aria-hidden>
+                  <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7 fill-current"><path d="M8 5v14l11-7z" /></svg>
+                </span>
+              </span>
+            )}
+            <div className="absolute bottom-2.5 right-2.5 flex gap-2">
+              <button type="button" onClick={toggleSound} aria-pressed={sound} className={`${pill} ${sound ? '' : 'animate-pulse'}`}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M11 5 6 9H3v6h3l5 4z" />
+                  {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6m0-6-5 6" />}
+                </svg>
+                {sound ? 'Sound on' : 'Tap for sound'}
+              </button>
+              <button type="button" onClick={fullscreen} aria-label="Full screen" className={`${pill} !px-3`}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                </svg>
+              </button>
             </div>
-            <RegisterBlock cfg={cfg} st={st} where="lasttime" />
+            {['left-2.5 top-2.5 border-l-2 border-t-2', 'right-2.5 top-2.5 border-r-2 border-t-2'].map((c) => (
+              <span key={c} className={`pointer-events-none absolute h-4 w-4 border-[#FF4655] ${c}`} aria-hidden />
+            ))}
           </div>
+        </div>
+
+        <p className="mt-3 max-w-[60ch] text-[15.5px] leading-snug text-[#DCD7E0]">{L.recap.caption} {L.lastTime}</p>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-8">
+          <div className="grid grid-cols-2 gap-2.5">
+            <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold />
+            <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} />
+          </div>
+          <RegisterBlock cfg={cfg} st={st} where="lasttime" />
         </div>
 
         <ThumbGrid photos={VALORANT_PHOTOS} label="Open #1 photos" limit={6} cols="grid-cols-3 md:grid-cols-6" className="mt-5" />
