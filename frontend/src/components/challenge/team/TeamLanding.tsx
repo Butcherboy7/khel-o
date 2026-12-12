@@ -14,6 +14,7 @@ import { ShareModal } from '@/components/customer/ShareModal';
 import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { LiveBackdrop } from './LiveBackdrop';
+import { HeroReel } from './HeroReel';
 import { BracketBand } from './BracketBand';
 import { DayCards, LastTime, TheField, type RecapState } from './RecapBand';
 import { Opener, SoundToggle, TeamFooter, TeamIconGlyph, countdownParts, instaUrl, istDay, istTime, rupees, useNow, useVxClickSounds } from './ui';
@@ -306,7 +307,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             )}
           </div>
 
-          <LiveFeed cfg={cfg} />
+          {cfg.launch ? <HeroReel /> : <LiveFeed cfg={cfg} />}
         </div>
         {cfg.launch && (
           <button

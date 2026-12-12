@@ -40,14 +40,14 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
   }, []);
 
   useEffect(() => {
-    if (film ? !(mode === 'video' && phase === 'photos') : mode !== 'photos') return;
+    if (film ? wide || !(mode === 'video' && phase === 'photos') : mode !== 'photos') return;
     const t = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       if (film && idx >= photos.length - 1) { setPhase('film'); setIdx(0); return; }
       setIdx((i) => (i + 1) % photos.length);
     }, film ? 2600 : 6000);
     return () => window.clearInterval(t);
-  }, [mode, phase, idx, film, photos.length]);
+  }, [mode, phase, idx, film, wide, photos.length]);
 
   // Back to the film: start it from the top.
   useEffect(() => {
@@ -88,16 +88,16 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
           poster={cfg.media.heroPoster}
           autoPlay
           muted
-          loop={!film}
-          onEnded={film ? () => { setIdx(0); setPhase('photos'); } : undefined}
+          loop={!film || wide}
+          onEnded={film && !wide ? () => { setIdx(0); setPhase('photos'); } : undefined}
           playsInline
           preload="auto"
           onCanPlay={() => setVideoReady(true)}
-          className={`vx-fade absolute inset-0 h-full w-full object-cover ${videoReady && (!film || phase === 'film') ? 'opacity-100' : 'opacity-0'}`}
+          className={`vx-fade absolute inset-0 h-full w-full object-cover ${videoReady && (!film || wide || phase === 'film') ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
 
-      {(film ? mode === 'video' && phase === 'photos' : mode === 'photos') &&
+      {(film ? !wide && mode === 'video' && phase === 'photos' : mode === 'photos') &&
         photos.map((p, i) => (
           <img
             key={p.src}
@@ -112,9 +112,11 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
         ))}
 
       {/* Readability: dark top-to-bottom (≈40% → 75%), a warm brand tint, a vignette and a little grain. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/45 to-[#0A0809] md:from-black/60 md:via-black/55" />
+      <div className={`absolute inset-0 bg-gradient-to-b from-black/45 via-black/45 to-[#0A0809] ${film ? 'md:from-black/20 md:via-black/15' : 'md:from-black/60 md:via-black/55'}`} />
       {/* Wide screens: the text sits on the left, so the left is darkest. */}
-      <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(10,8,9,0.88)_0%,rgba(10,8,9,0.55)_45%,rgba(10,8,9,0.1)_80%)] md:block" />
+      <div className={`absolute inset-0 hidden md:block ${film
+        ? 'bg-[linear-gradient(90deg,rgba(10,8,9,0.45)_0%,rgba(10,8,9,0.84)_20%,rgba(10,8,9,0.8)_52%,rgba(10,8,9,0.12)_70%,rgba(10,8,9,0.1)_100%)]'
+        : 'bg-[linear-gradient(90deg,rgba(10,8,9,0.88)_0%,rgba(10,8,9,0.55)_45%,rgba(10,8,9,0.1)_80%)]'}`} />
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_20%_100%,rgba(208,70,60,0.28),transparent_60%)]" />
       <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_50%_40%,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
       <div className="vx-grain absolute inset-0" />

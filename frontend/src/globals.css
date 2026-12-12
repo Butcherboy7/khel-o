@@ -911,3 +911,9 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 /* Invisible extra tap area for small text links: the box a finger can hit grows, the layout does not move. */
 .hit-area { position: relative; }
 .hit-area::after { content: ""; position: absolute; inset: -12px -6px; }
+
+/* Hero photo reel (Open 2.0): the active tick fills over one slide; the caption slides up. */
+@keyframes vx-reel-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes vx-reel-line { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.vx-reel-line { animation: vx-reel-line .45s cubic-bezier(.16, 1, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .vx-reel-line { animation: none; } }
