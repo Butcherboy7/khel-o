@@ -41,7 +41,7 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
   }, []);
 
   useEffect(() => {
-    if (film ? wide || !(mode === 'video' && phase === 'photos') : mode !== 'photos') return;
+    if (film || mode !== 'photos') return;
     const t = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       if (film && idx >= photos.length - 1) { setPhase('film'); setIdx(0); return; }
@@ -132,16 +132,15 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
           poster={cfg.media.heroPoster}
           autoPlay
           muted
-          loop={!film || wide}
-          onEnded={film && !wide ? () => { setIdx(0); setPhase('photos'); } : undefined}
-          playsInline
+          loop
+                    playsInline
           preload="auto"
           onCanPlay={() => setVideoReady(true)}
           className={`vx-fade absolute inset-0 h-full w-full object-cover ${videoReady && (!film || wide || phase === 'film') ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
 
-      {(film ? !wide && mode === 'video' && phase === 'photos' : mode === 'photos') &&
+      {(!film && mode === 'photos') &&
         photos.map((p, i) => (
           <img
             key={p.src}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Check, ChevronRight } from 'lucide-react';
 import { fightFont } from '@/components/challenge/ChallengeHero';
-import { ThumbGrid } from '@/components/community/EventPhotos';
+import { PhotoViewer } from '@/components/customer/PhotoViewer';
 import { VALORANT_PHOTOS, VALORANT_RESULT } from '@/challenges/valorant-5v5-xqz-result';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import type { TeamChallengeConfig } from '@/challenges/types';
@@ -81,6 +81,7 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
     return () => io.disconnect();
   }, [reduced]);
   const [sound, setSound] = useState(false);
+  const [podiumOpen, setPodiumOpen] = useState<number | null>(null);
   const toggle = () => {
     const el = vid.current;
     if (!el) return;
@@ -167,13 +168,14 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
 
         <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-8">
           <div className="grid grid-cols-2 gap-2.5">
-            <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold />
-            <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} />
+            <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold tilt={-2.5} onOpen={() => setPodiumOpen(0)} />
+            <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} tilt={2.5} onOpen={() => setPodiumOpen(1)} />
+            {podiumOpen !== null && <PhotoViewer images={[VALORANT_RESULT.champions.photo, VALORANT_RESULT.runnersUp.photo]} index={podiumOpen} onIndex={setPodiumOpen} onClose={() => setPodiumOpen(null)} label="Open #1 podium" />}
           </div>
           <RegisterBlock cfg={cfg} st={st} where="lasttime" />
         </div>
 
-        <ThumbGrid photos={VALORANT_PHOTOS} label="Open #1 photos" limit={6} cols="grid-cols-3 md:grid-cols-6" className="mt-5" />
+        <PolaroidWall />
         <Link
           href="/community/recap/valorant-5v5-xqz"
           onClick={() => trackAction('challenge_recap_open', { challenge: cfg.slug })}
@@ -186,17 +188,59 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
   );
 }
 
-function Podium({ label, name, photo, alt, gold = false }: { label: string; name: string; photo: string; alt: string; gold?: boolean }) {
+const TILT = [-3, 2.5, -2, 3, -2.5, 2];
+
+function Podium({ label, name, photo, alt, gold = false, onOpen, tilt = 0 }: { label: string; name: string; photo: string; alt: string; gold?: boolean; onOpen: () => void; tilt?: number }) {
   return (
-    <figure className="relative aspect-[4/3] overflow-hidden bg-[#141017] ring-1 ring-white/10 vx-corner-sm">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={photo} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" aria-hidden />
-      <figcaption className="absolute inset-x-2.5 bottom-2 flex flex-col">
-        <span className={`text-[11px] font-bold uppercase tracking-[0.16em] ${gold ? 'text-[#F2C94C]' : 'text-white/70'}`}>{label}</span>
-        <span className={`${fightFont.className} text-[clamp(22px,6vw,30px)] font-bold uppercase leading-none`}>{name}</span>
-      </figcaption>
-    </figure>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`Open the photo of ${name}`}
+      style={{ transform: `rotate(${tilt}deg)` }}
+      className="group bg-[#ECE8E1] p-2 pb-0 text-left shadow-[0_14px_26px_-10px_rgba(0,0,0,0.85)] transition-transform duration-200 hover:!rotate-0 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655]"
+    >
+      <span className="relative block aspect-[4/3] overflow-hidden bg-[#0F1923]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      </span>
+      <span className="relative block px-0.5 pb-2 pt-2">
+        <span className={`absolute left-0.5 top-0 h-[3px] w-8 ${gold ? 'bg-[#F2C94C]' : 'bg-[#FF4655]'}`} aria-hidden />
+        <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#5A4A44]">{label}</span>
+        <span className={`${fightFont.className} block text-[clamp(22px,6vw,28px)] font-bold uppercase leading-none text-[#0F1923]`}>{name}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Open #1 photos as Polaroids. Tap one to open it big (swipe on a phone, arrows and keys on a computer). */
+function PolaroidWall() {
+  const [open, setOpen] = useState<number | null>(null);
+  const shown = VALORANT_PHOTOS.slice(0, 12);
+  return (
+    <>
+      <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4">
+        {shown.map((p, i) => (
+          <button
+            key={p.full}
+            type="button"
+            onClick={() => { setOpen(i); trackAction('challenge_polaroid_open', { n: i + 1 }); }}
+            aria-label={`Open photo ${i + 1} of ${VALORANT_PHOTOS.length}`}
+            style={{ transform: `rotate(${TILT[i % TILT.length]}deg)` }}
+            className="group bg-[#ECE8E1] p-1.5 pb-0 shadow-[0_12px_22px_-10px_rgba(0,0,0,0.85)] transition-transform duration-200 hover:z-10 hover:!rotate-0 hover:scale-[1.06] focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655]"
+          >
+            <span className="block aspect-square overflow-hidden bg-[#0F1923]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.thumb} alt={p.alt} loading="lazy" width={640} height={640} className="h-full w-full object-cover" />
+            </span>
+            <span className="flex h-8 items-center justify-between px-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#0F1923]">
+              <span>VALO 1.0</span>
+              <span className="text-[#FF4655]">{String(i + 1).padStart(2, '0')}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {open !== null && <PhotoViewer images={VALORANT_PHOTOS.map((p) => p.full)} index={open} onIndex={setOpen} onClose={() => setOpen(null)} label="Open #1 photos" />}
+    </>
   );
 }
 

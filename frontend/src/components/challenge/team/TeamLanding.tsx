@@ -321,6 +321,14 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
           </button>
         )}
       </section>
+      {cfg.launch && (
+        <section className="relative overflow-hidden border-t border-[#2A2530] bg-[#0A0809] px-4 py-8 md:hidden" aria-label="Photos from Open 1.0">
+          <h2 className={`${fightFont.className} mb-5 text-center text-[clamp(30px,9vw,40px)] font-bold uppercase leading-[0.95]`}>
+            Look who showed up <span className="text-[#FF4655]">at 1.0</span>
+          </h2>
+          <HeroReel variant="band" />
+        </section>
+      )}
 
       {!cfg.launch && (
       <BracketBand

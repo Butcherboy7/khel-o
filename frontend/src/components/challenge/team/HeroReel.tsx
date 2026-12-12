@@ -24,7 +24,9 @@ const TILTS = [-5, 4, -3, 6, -6, 3];
 
 type Card = { id: number; k: number };
 
-export function HeroReel() {
+export function HeroReel({ variant = 'side' }: { variant?: 'side' | 'band' }) {
+  const box = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
   const [cards, setCards] = useState<Card[]>([{ id: 0, k: 0 }]);
   const [still, setStill] = useState(false);
   const [jolt, setJolt] = useState(false);
@@ -36,8 +38,17 @@ export function HeroReel() {
     SLIDES.forEach((s) => { const im = new Image(); im.src = `/community/valorant-5v5-xqz/p${s.n}.webp`; });
   }, []);
 
+  // Only the copy that is on screen runs (the other is display:none), so sound and battery are not wasted.
   useEffect(() => {
-    if (still) return;
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (still || !seen) return;
     const t = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       idRef.current += 1;
@@ -48,14 +59,17 @@ export function HeroReel() {
       sfx('hit');
     }, HOLD);
     return () => window.clearInterval(t);
-  }, [still]);
+  }, [still, seen]);
 
   const top = cards[cards.length - 1];
   const s = SLIDES[top.k];
 
   return (
     <figure
-      className={`relative ml-auto hidden h-[440px] w-[340px] flex-shrink-0 md:block lg:h-[480px] lg:w-[380px] ${jolt ? 'vx-jolt' : ''}`}
+      ref={box}
+      className={`relative flex-shrink-0 ${variant === 'side'
+        ? 'ml-auto hidden h-[440px] w-[340px] md:block lg:h-[480px] lg:w-[380px]'
+        : 'mx-auto h-[400px] w-[min(300px,82vw)] md:hidden'} ${jolt ? 'vx-jolt' : ''}`}
       aria-label="Photos from KHEL-O × VALO 1.0 at XQZ"
     >
       {cards.map((c, idx) => {
