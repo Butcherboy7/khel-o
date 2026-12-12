@@ -11,7 +11,7 @@ const KEY = (slug: string) => `khelo-invite-next-${slug}`;
  * Everyone who played, waited or asked about the next one is listed once (by WhatsApp number). A tick shows who
  * you already messaged (kept in this browser only). Nothing is sent from here and nobody's status changes.
  */
-export function InviteToNext({ desk, slug, nextLink, text }: { desk: TeamDesk; slug: string; nextLink: string; text: (firstName: string, link: string) => string }) {
+export function InviteToNext({ desk, slug, text }: { desk: TeamDesk; slug: string; text: (firstName: string) => string }) {
   const [sent, setSent] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -50,7 +50,7 @@ export function InviteToNext({ desk, slug, nextLink, text }: { desk: TeamDesk; s
         Invite everyone to the next one · {done} of {people.length} messaged
       </summary>
       <p className="mt-2 text-body-sm text-text-secondary">One tap opens WhatsApp with this message ready to send:</p>
-      <p className="mt-1 whitespace-pre-line rounded-xl bg-surface p-3 text-body-sm text-text-primary">{text('Name', nextLink)}</p>
+      <p className="mt-1 whitespace-pre-line rounded-xl bg-surface p-3 text-body-sm text-text-primary">{text('Name')}</p>
       <button
         type="button"
         onClick={() => { navigator.clipboard?.writeText(people.map((p) => `${p.name}: +${p.phone}`).join('\n')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => undefined); }}
@@ -67,7 +67,7 @@ export function InviteToNext({ desk, slug, nextLink, text }: { desk: TeamDesk; s
                 <b>{p.name}</b> <span className="text-text-secondary">· {p.riotId} · {p.where}</span>
               </span>
               <a
-                href={`https://wa.me/${p.phone}?text=${encodeURIComponent(text(first(p.name), nextLink))}`}
+                href={`https://wa.me/${p.phone}?text=${encodeURIComponent(text(first(p.name)))}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => mark(p.key)}

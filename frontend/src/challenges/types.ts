@@ -57,6 +57,7 @@ export interface TeamChallengeConfig {
     lastTime: string;
   };
   /** The next edition's slug: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
+  /** Set when a next edition is planned: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
   nextEditionSlug?: string;
   sponsors: { name: string; logo: string; url: string | null }[];
   dates: {

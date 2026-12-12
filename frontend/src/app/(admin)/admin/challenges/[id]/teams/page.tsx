@@ -125,9 +125,8 @@ export default function TeamDeskPage() {
         <InviteToNext
           desk={desk}
           slug={c.slug}
-          nextLink={`https://khel-o.com/challenge/${teamChallengeConfig(c.slug)!.nextEditionSlug}?utm_source=whatsapp&utm_medium=direct&utm_campaign=open2-invite`}
-          text={(name, link) =>
-            `Hi ${name}, this is KHEL-O. Thanks for playing the Valorant 5v5 at XQZ. We are planning a 2-day Valorant tournament at XQZ on Sat 2 and Sun 3 Jan: 16 teams, ₹350 per player, bigger than the last one. Would you be down to join us? Sign-ups open 14 Dec. Details here: ${link}`
+          text={(name) =>
+            `Hi ${name}, this is KHEL-O. Thanks for playing the Valorant 5v5 at XQZ. We are planning a 2-day Valorant tournament at XQZ on Sat 2 and Sun 3 Jan: 16 teams, ₹350 per player, bigger than the last one. Would you be down to join us? Reply YES and we will send you the details.`
           }
         />
       )}
