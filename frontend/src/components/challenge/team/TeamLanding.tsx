@@ -203,7 +203,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             {cfg.launch && (
               <p className="vx-rise mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="vx-corner-sm inline-flex bg-[#F2C94C] px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#1A1306]">{cfg.launch.hero.badge}</span>
-                <span className="text-[13px] font-semibold leading-snug text-white/85 [@media(max-height:700px)]:hidden">{cfg.launch.hero.line}</span>
+                <span className="text-[13px] font-semibold leading-snug text-white/85 [@media(max-height:860px)]:hidden">{cfg.launch.hero.line}</span>
               </p>
             )}
             <h1 className={`${fightFont.className} relative mt-1 uppercase`}>
@@ -245,7 +245,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               />
             </dl>
 
-            <div className="vx-rise mt-2.5 [animation-delay:.62s] [@media(max-height:700px)]:hidden">
+            <div className="vx-rise mt-2.5 [animation-delay:.62s] [@media(max-height:900px)]:hidden">
               <ProvidedCard cfg={cfg} hero />
             </div>
 
@@ -726,7 +726,7 @@ const TABS_LAUNCH = [
   { key: 'last', label: 'Last time' },
   { key: 'field', label: 'Register' },
   { key: 'rewards', label: 'Rewards' },
-  { key: 'how', label: 'The 2 days' },
+  { key: 'how', label: 'Schedule' },
   { key: 'rules', label: 'Rules' },
   { key: 'where', label: 'Venue & PCs' },
   { key: 'faq', label: 'Questions' },
