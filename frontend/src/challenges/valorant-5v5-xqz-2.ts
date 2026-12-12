@@ -51,6 +51,7 @@ export const valorantOpen2: TeamChallengeConfig = {
     ],
     lastTime: 'Team NHK won Open #1.',
     hero: { badge: 'KHEL-O × VALO 2.0', line: '1.0 happened at XQZ on 5 Dec. You missed it? 2.0 is bigger: 16 teams, two days.' },
+    heroFilm: { wide: '/challenges/valorant-5v5-xqz-2/hero-wide.mp4', tall: '/challenges/valorant-5v5-xqz-2/hero-tall.mp4' },
     days: [
       {
         day: 'Saturday', date: '2 Jan', checkIn: '10:00',

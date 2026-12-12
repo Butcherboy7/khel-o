@@ -18,12 +18,18 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
   const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const photos = cfg.media.photos;
+  const film = cfg.launch?.heroFilm;
+  // Edition 2: the film plays once on the first screen, then the photos run one after another, then it loops.
+  const [phase, setPhase] = useState<'film' | 'photos'>('film');
+  const [wide, setWide] = useState(false);
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (reduce || saveData) return;
-    const start = () => setMode(window.matchMedia('(min-width: 768px)').matches ? 'photos' : 'video');
+    const isWide = window.matchMedia('(min-width: 768px)').matches;
+    setWide(isWide);
+    const start = () => setMode(film ? 'video' : isWide ? 'photos' : 'video');
     // After the page has painted and is usable: the LCP stays the still image.
     if (document.readyState === 'complete') {
       const t = window.setTimeout(start, 350);
@@ -34,12 +40,21 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
   }, []);
 
   useEffect(() => {
-    if (mode !== 'photos') return;
+    if (film ? !(mode === 'video' && phase === 'photos') : mode !== 'photos') return;
     const t = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setIdx((i) => (i + 1) % photos.length);
-    }, 6000);
+      if (document.visibilityState !== 'visible') return;
+      if (film && idx >= photos.length - 1) { setPhase('film'); setIdx(0); return; }
+      setIdx((i) => (i + 1) % photos.length);
+    }, film ? 2600 : 6000);
     return () => window.clearInterval(t);
-  }, [mode, photos.length]);
+  }, [mode, phase, idx, film, photos.length]);
+
+  // Back to the film: start it from the top.
+  useEffect(() => {
+    if (!film || phase !== 'film') return;
+    const v = videoRef.current;
+    if (v) { v.currentTime = 0; v.play().catch(() => undefined); }
+  }, [film, phase]);
 
   // Pause the clip when the tab is hidden (battery), play again when back.
   useEffect(() => {
@@ -69,19 +84,20 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
       {mode === 'video' && (
         <video
           ref={videoRef}
-          src={cfg.media.heroVideo}
+          src={film ? (wide ? film.wide : film.tall) : cfg.media.heroVideo}
           poster={cfg.media.heroPoster}
           autoPlay
           muted
-          loop
+          loop={!film}
+          onEnded={film ? () => { setIdx(0); setPhase('photos'); } : undefined}
           playsInline
           preload="auto"
           onCanPlay={() => setVideoReady(true)}
-          className={`vx-fade absolute inset-0 h-full w-full object-cover ${videoReady ? 'opacity-100' : 'opacity-0'}`}
+          className={`vx-fade absolute inset-0 h-full w-full object-cover ${videoReady && (!film || phase === 'film') ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
 
-      {mode === 'photos' &&
+      {(film ? mode === 'video' && phase === 'photos' : mode === 'photos') &&
         photos.map((p, i) => (
           <img
             key={p.src}

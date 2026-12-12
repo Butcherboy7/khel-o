@@ -57,6 +57,8 @@ export interface TeamChallengeConfig {
     lastTime: string;
     /** The badge and line in the hero that say this is not the first one. */
     hero: { badge: string; line: string };
+    /** Silent film for the first screen: plays once, then the photos run, then it loops. */
+    heroFilm?: { wide: string; tall: string };
   };
   /** The next edition's slug: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
   /** Set when a next edition is planned: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
