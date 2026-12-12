@@ -2,12 +2,19 @@
 
 import Link from 'next/link';
 import { use, useState } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDiff, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
+import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
+import { ago } from '@/lib/acquisition/words';
 import { Bar, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { Checklist } from '@/components/acquisition/SidePanel';
 import { cn } from '@/lib/cn';
+
+const UNIT: Record<string, string> = { per_setup_hour: 'per setup per hour', per_person_hour: 'per person per hour', per_hour: 'per hour', per_session: 'per session', per_game: 'per game', per_person_session: 'per person per session' };
+const phoneDigits = (raw?: string | null) => { const d = (raw || '').replace(/\D/g, ''); return d.length === 10 ? `91${d}` : d; };
+const Row = ({ k, v }: { k: string; v?: string | number | null }) => <div className="flex gap-3 text-body"><dt className="w-32 flex-shrink-0 text-text-secondary">{k}</dt><dd className="min-w-0 break-words">{v || v === 0 ? v : <span className="text-text-secondary">not given</span>}</dd></div>;
 
 const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['other', 'Something else']] as const;
 
@@ -26,11 +33,24 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent back to the intern'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
+  const live = useMutation({ mutationFn: (on: boolean) => setCafeLive(cafeId, on), onSuccess: (r) => { toast(r.live ? 'Live: players can book this café now' : 'Back to Booking soon'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+
   if (!ws.data || !diff.data) return <div className="space-y-3"><Skeleton className="h-10 w-72" /><Skeleton className="h-64" /></div>;
   const w = ws.data;
   const state = w.record.reviewState;
   const photos = w.effective.photos;
   const canAct = state === 'submitted' || state === 'approved';
+  const eff = w.effective;
+  const prof = eff.profile;
+  const owner = w.internal;
+  const isLive = !w.cafe.isLeadListing;
+  const area = prof.area || w.cafe.area || w.cafe.city;
+  const ownerFirst = (owner.ownerName || '').split(' ')[0] || 'there';
+  const waPhone = phoneDigits(owner.ownerPhone || prof.whatsapp || prof.phone);
+  const honest = `To be honest with you, we cannot guarantee you customers or a number of bookings. What we do promise is that we will show ${w.cafe.name} to people who search for gaming cafés near ${area}.`;
+  const waText = isLive
+    ? `Hi ${ownerFirst}, this is Abdullah from KHEL-O. ${w.cafe.name} is now live on KHEL-O and players can book it. ${honest} If anything in your listing looks wrong, tell me here and I will fix it right away.`
+    : `Hi ${ownerFirst}, this is Abdullah from KHEL-O. Thank you for sharing the details of ${w.cafe.name}, your café is now listed on KHEL-O as "Booking soon". ${honest} If you would like to start taking bookings, reply here and we will set it up together. Any question, ask me anything.`;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -50,6 +70,49 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 <li key={i} className="flex gap-2 text-body"><span className={cn('mt-0.5 w-14 flex-shrink-0 text-caption font-bold uppercase', l.kind === 'add' ? 'text-success' : l.kind === 'remove' ? 'text-error' : l.kind === 'note' ? 'text-warning' : 'text-primary')}>{l.kind}</span><span><b className="text-caption text-text-secondary">{l.section} </b>{l.text}</span></li>
               ))}</ul>
             )}
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Owner and sales">
+            <h2 className="mb-3 text-h3">Owner and sales</h2>
+            <dl className="space-y-1.5">
+              <Row k="Owner" v={owner.ownerName} /><Row k="Owner phone" v={owner.ownerPhone} /><Row k="Café phone" v={prof.phone} />
+              <Row k="WhatsApp" v={prof.whatsapp} /><Row k="Instagram" v={owner.instagram ? `${owner.instagram}${owner.followers ? ` · ${owner.followers} followers` : ''}` : null} />
+              <Row k="Website" v={owner.website} /><Row k="Owner email" v={w.record.research.onboarding?.ownerEmail} />
+              <Row k="Ops contact" v={[w.record.research.onboarding?.opsName, w.record.research.onboarding?.opsPhone].filter(Boolean).join(' · ')} />
+              <Row k="Interest" v={w.record.interest} /><Row k="Wants bookings" v={w.record.research.onboarding?.wantsBookings == null ? null : w.record.research.onboarding.wantsBookings ? 'Yes' : 'No'} />
+              <Row k="Founder spoke" v={w.record.research.onboarding?.founderSpoke == null ? null : w.record.research.onboarding.founderSpoke ? 'Yes' : 'Not yet'} />
+              <Row k="Player demand" v={`${w.demand.votes} votes · ${w.demand.requests30} slot requests (30 days)`} />
+              <Row k="Intern notes" v={owner.notes || w.record.research.notes} />
+            </dl>
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Café details">
+            <h2 className="mb-3 text-h3">Café details</h2>
+            <dl className="space-y-1.5">
+              <Row k="Address" v={[prof.addressLine1, prof.area, prof.city, prof.state, prof.pincode].filter(Boolean).join(', ')} />
+              <Row k="Map link" v={prof.googleMapsUrl} />
+              <Row k="Hours" v={prof.open24h ? 'Open 24 hours' : prof.openingTime && prof.closingTime ? `${prof.openingTime} to ${prof.closingTime}` : null} />
+              <Row k="Weekly off" v={prof.weeklyOff} /><Row k="Amenities" v={prof.amenities?.join(', ')} /><Row k="Description" v={prof.description} />
+            </dl>
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Setups and prices">
+            <h2 className="mb-3 text-h3">Setups and prices</h2>
+            {eff.setups.length === 0 && eff.activities.length === 0 ? <p className="text-body text-text-secondary">No setups added yet.</p> : (
+              <ul className="space-y-2">{eff.setups.map((st) => (
+                <li key={st.key} className="rounded-xl border border-border p-3 text-body">
+                  <p className="font-semibold">{st.quantity} × {st.name} <span className="text-caption font-normal text-text-secondary">{st.kind.replace(/_/g, ' ')}</span></p>
+                  <p>{st.price.amount != null ? `₹${st.price.amount} ${st.price.unit ? UNIT[st.price.unit] : ''}` : 'No price'}{st.price.confirmed ? ' · owner confirmed' : ' · not confirmed by owner'}</p>
+                  {st.packages.length > 0 && <p className="text-caption text-text-secondary">Packages: {st.packages.map((k) => `${k.minutes} min ₹${k.amount}`).join(' · ')}</p>}
+                  {st.games.length > 0 && <p className="text-caption text-text-secondary">Games: {st.games.join(', ')}</p>}
+                </li>))}
+                {eff.activities.map((a) => <li key={a.key} className="rounded-xl border border-border p-3 text-body"><b>{a.quantity} × {a.customName || a.taxonomyKey.replace(/_/g, ' ')}</b></li>)}
+              </ul>
+            )}
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Call history">
+            <h2 className="mb-3 text-h3">What the intern did</h2>
+            {w.history.length === 0 ? <p className="text-body text-text-secondary">Nothing logged yet.</p> : (
+              <ul className="space-y-1.5">{w.history.map((h) => <li key={h.id} className="text-body"><b>{h.kind.replace(/_/g, ' ')}</b>{h.note ? `: ${h.note}` : ''} <span className="text-caption text-text-secondary">· {h.by || 'system'} · {ago(h.createdAt)}</span></li>)}</ul>
+            )}
+            {w.record.ownerFeedback.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="mb-1 text-caption font-semibold">What the owner said</p><ul className="space-y-1">{w.record.ownerFeedback.map((f, i) => <li key={i} className="text-body">{f.text} <span className="text-caption text-text-secondary">({f.tag})</span></li>)}</ul></div>}
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Photos">
             <h2 className="mb-3 text-h3">Photos</h2>
@@ -91,6 +154,18 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                   <div className="flex gap-2"><button className={btnSoft} onClick={() => setReject(null)}>Cancel</button><button className={cn(btnPrimary, 'flex-1 !bg-error')} disabled={!reject.reason.trim() || rj.isPending} onClick={() => rj.mutate()}>Confirm: don’t publish</button></div></div>
               ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!canAct} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
             </div>
+          </section>
+          <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="After approval">
+            <h2 className="text-h3">Status on KHEL-O: <span className={isLive ? 'text-success' : 'text-warning'}>{isLive ? 'Live' : 'Booking soon'}</span></h2>
+            <p className="text-caption text-text-secondary">{isLive ? 'Players can book this café now.' : 'Players can find and follow this café, but not book yet. Demand is being collected.'}</p>
+            {isLive
+              ? <button className={cn(btnSoft, 'w-full')} disabled={live.isPending} onClick={() => { if (window.confirm('Take this café back to Booking soon? Players will not be able to book it.')) live.mutate(false); }}>Back to Booking soon</button>
+              : <button className={cn(btnPrimary, 'w-full')} disabled={live.isPending || state !== 'published'} onClick={() => { if (window.confirm(`Go live: players will be able to book ${w.cafe.name}. Continue?`)) live.mutate(true); }} data-testid="go-live">{live.isPending ? 'Going live…' : 'Go live (bookable)'}</button>}
+            {!isLive && state !== 'published' && <p className="text-caption text-text-secondary">Publish the details first. Going live is a separate step, after that.</p>}
+            {waPhone
+              ? <a href={`https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" className={cn(btnSoft, 'flex w-full items-center justify-center gap-2')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner ({isLive ? 'now live' : 'booking soon'})</a>
+              : <p className="text-caption text-text-secondary">No owner phone on file, so there is no WhatsApp button.</p>}
+            <p className="text-caption text-text-secondary">The message is honest: no guaranteed customers, but we will show the café to people searching near {area}. You can edit it in WhatsApp before sending.</p>
           </section>
           <div className="rounded-2xl border border-border bg-card p-4"><p className="mb-1 text-caption font-semibold">Basic {w.readiness.levels.basic.pct}% · Verified {w.readiness.levels.verified.pct}%</p><Bar pct={w.readiness.levels.verified.pct} /></div>
         </div>
