@@ -97,7 +97,12 @@ async def main() -> None:
     if "--yes" not in sys.argv:
         print("Dry run. Add --yes to write.")
     async with AsyncSessionLocal() as db:
-        cafes = (await db.execute(select(Cafe).where(Cafe.name.ilike("XQZ%")))).scalars().all()
+        # Same cafe as Open #1 when that row exists (dev has two XQZ cafes); otherwise exactly one XQZ cafe.
+        first = (await db.execute(select(Challenge).where(Challenge.slug == "valorant-5v5-xqz"))).scalar_one_or_none()
+        if first is not None:
+            cafes = [c for c in [await db.get(Cafe, first.cafe_id)] if c is not None]
+        else:
+            cafes = (await db.execute(select(Cafe).where(Cafe.name.ilike("XQZ%")))).scalars().all()
         if len(cafes) != 1:
             raise SystemExit(f"Expected exactly one XQZ cafe, found {len(cafes)}. Nothing written.")
         cafe = cafes[0]
