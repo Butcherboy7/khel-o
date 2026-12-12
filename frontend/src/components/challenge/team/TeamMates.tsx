@@ -36,7 +36,7 @@ export function TeamMates({ cfg, token }: { cfg: TeamChallengeConfig; token: str
               <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-[#E8675D]">Your team</p>
               <h1 className={`${fightFont.className} mt-1 text-[clamp(40px,12vw,60px)] font-bold uppercase leading-[0.9]`}>{data.teamName}</h1>
               <p className="mt-2 text-[15px] text-[#DCD7E0]">
-                Valorant 5v5 · Sat 5 Dec · {cfg.venue.name}. This is your final team.
+                Valorant 5v5 · {cfg.edition.dateShort} · {cfg.venue.name}. This is your final team.
                 {captain && <> Your captain is <b>{captain.fullName}</b>, the highest ranked in your team.</>}
               </p>
             </section>

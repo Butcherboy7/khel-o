@@ -33,6 +33,29 @@ export interface TeamChallengeConfig {
     supportPhone?: string | null;
     supportEmail?: string | null;
   };
+  /** Wording that changes with every edition (dates, format, prices before the API answers). */
+  edition: {
+    dateShort: string;
+    whenValue: string;
+    whenSub: string;
+    checkInNote: string;
+    matchDayTitle: string;
+    formatNote: string;
+    practiceNote: string | null;
+    waitlistNote: string;
+    fallbackPrice: { team: number; solo: number };
+  };
+  /** Second and later editions: the "last time" video, the field, the two-day plan. Absent for the first edition. */
+  launch?: {
+    /** When sign-ups open, ISO. The page shows "opens <date>" before this. */
+    opensAt: string;
+    recap: { video: string; poster: string; label: string; caption: string };
+    /** "16 teams", "80 players": facts of this edition. */
+    field: { value: string; label: string }[];
+    days: { day: string; date: string; checkIn: string; steps: { time: string; text: string }[] }[];
+    /** What the last edition did: a line shown with the recap (only true facts). */
+    lastTime: string;
+  };
   sponsors: { name: string; logo: string; url: string | null }[];
   dates: {
     registrationCloses: string;

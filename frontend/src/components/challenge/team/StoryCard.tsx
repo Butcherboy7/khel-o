@@ -126,7 +126,7 @@ async function draw(cfg: TeamChallengeConfig, teamName: string | null): Promise<
 
   g.fillStyle = '#F4F1EC';
   g.font = `700 46px system-ui, sans-serif`;
-  g.fillText(`Sat 5 Dec · ${cfg.venue.shortName}, Gachibowli`, 80, H - 190);
+  g.fillText(`${cfg.edition.dateShort} · ${cfg.venue.shortName}, Gachibowli`, 80, H - 190);
   g.fillStyle = '#B4B0B8';
   g.font = `500 38px system-ui, sans-serif`;
   g.fillText(`khel-o.com/challenge/${cfg.slug}`, 80, H - 125);

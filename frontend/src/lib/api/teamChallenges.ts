@@ -20,6 +20,9 @@ export interface TeamInfo {
   minTeams: number;
   holdMinutes: number;
   registrationClosesAt: string | null;
+  /** Before this the page says "opens <date>" and the server refuses sign-ups. */
+  registrationOpensAt?: string | null;
+  notOpenYet?: boolean;
   signupsOpen: boolean;
   teams: number;
   spotsLeft: number | null;
@@ -35,6 +38,8 @@ export interface PlayerForm {
   phone: string;
   riotId: string;
   rank: string;
+  /** Highest rank reached. Asked on sign-up, not checked. */
+  peakRank: string;
   instagram: string;
   college: string;
   playStyle?: string;

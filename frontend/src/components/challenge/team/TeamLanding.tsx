@@ -15,6 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { LiveBackdrop } from './LiveBackdrop';
 import { BracketBand } from './BracketBand';
+import { RecapBand, type RecapState } from './RecapBand';
 import { Opener, SoundToggle, TeamFooter, TeamIconGlyph, countdownParts, instaUrl, istDay, istTime, rupees, useNow, useVxClickSounds } from './ui';
 
 const REFRESH_MS = 30_000;
@@ -94,7 +95,9 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   // Before the counts arrive (or if the API is down) the page assumes open: the join page re-checks.
   const open = team ? team.signupsOpen : ch ? ch.status === 'open' : true;
   const full = open && left <= 0;
-  const perPlayer = team ? Math.round(team.priceTeam / team.size) : 250;
+  const notOpenYet = !!team?.notOpenYet;
+  const fb = cfg.edition.fallbackPrice;
+  const perPlayer = team ? Math.round(team.priceTeam / team.size) : Math.round(fb.team / 5);
   const inIt = !!mine?.player && (mine.player.status === 'active' || mine.player.status === 'waitlist');
   const joinHref = `/challenge/${cfg.slug}/join`;
 
@@ -103,7 +106,9 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   const second = drawn
     ? inIt ? { href: `/challenge/${cfg.slug}/me`, label: 'Open my entry' } : open && full ? { href: `${joinHref}?waitlist=1`, label: 'Join the free waitlist' } : null
     : null;
-  const cta = drawn
+  const cta = notOpenYet && !inIt
+    ? { href: `/challenge/${cfg.slug}/next`, label: 'Tell me when it opens' }
+    : drawn
     ? { href: `/challenge/${cfg.slug}/bracket`, label: 'See the live bracket' }
     : inIt
     ? { href: `/challenge/${cfg.slug}/me`, label: 'Open my entry' }
@@ -116,8 +121,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   // While spots are open, every big button offers the two real choices with their prices.
   const choice: Choice = open && !full && !inIt
     ? {
-        team: { href: `${joinHref}?kind=team`, price: team?.priceTeam ?? 1250, note: `${rupees(perPlayer)} per player · friends join free` },
-        solo: { href: `${joinHref}?kind=solo`, price: team?.priceSolo ?? 250 },
+        team: { href: `${joinHref}?kind=team`, price: team?.priceTeam ?? fb.team, note: `${rupees(perPlayer)} per player · friends join free` },
+        solo: { href: `${joinHref}?kind=solo`, price: team?.priceSolo ?? fb.solo },
       }
     : null;
 
@@ -194,7 +199,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
 
             {/* The facts as a readout, not a row of pills. */}
             <dl className="vx-rise mt-3 grid grid-cols-3 border-y border-white/15 [animation-delay:.55s]">
-              <Readout label="When" value={istDay(cfg.dates.firstMatch).replace(',', '')} sub={`${istTime(cfg.dates.reportingTime).replace(':00', '')} check-in`} />
+              <Readout label="When" value={cfg.edition.whenValue} sub={cfg.edition.whenSub} />
               {/* The venue tile opens the map, on every phone size. The café's own page is linked lower down. */}
               <Readout
                 label="Where"
@@ -225,6 +230,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             <div className="vx-rise mt-2.5 [animation-delay:.65s]">
               <StatusPanel
                 open={open}
+                notOpenYet={notOpenYet}
+                opensAt={team?.registrationOpensAt ?? cfg.launch?.opensAt ?? null}
                 full={full}
                 max={max}
                 joined={joined}
@@ -241,7 +248,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                   {second.label}
                 </Link>
               )}
-              {!open && !inIt && (
+              {!open && !inIt && !notOpenYet && (
                 <Link href={`/challenge/${cfg.slug}/next`} onClick={() => trackAction('challenge_next_open', { challenge: cfg.slug, where: 'hero' })}
                   className="mt-2 flex min-h-[44px] items-center justify-center rounded-xl border border-[#D0463C]/60 px-3 text-[14px] font-bold text-white hover:bg-[#D0463C]/15">
                   Get the next Valorant challenge first
@@ -281,13 +288,28 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         </div>
       </section>
 
+      {cfg.launch && (
+        <RecapBand
+          cfg={cfg}
+          st={{
+            notOpenYet, open, full, inIt,
+            max: max ?? 16, teams: joined, everyone: (team?.players ?? 0) + solos, solos,
+            opensAt: team?.registrationOpensAt ?? cfg.launch.opensAt,
+            closesAt: team?.registrationClosesAt ?? cfg.dates.registrationCloses,
+            perPlayer, teamPrice: team?.priceTeam ?? fb.team, soloPrice: team?.priceSolo ?? fb.solo,
+            teamHref: `${joinHref}?kind=team`, soloHref: `${joinHref}?kind=solo`, remindHref: `/challenge/${cfg.slug}/next`,
+            myHref: `/challenge/${cfg.slug}/me`,
+          } satisfies RecapState}
+        />
+      )}
+
       <BracketBand
         cfg={cfg}
         drawn={!!ch?.drawnAt}
         finished={ch?.status === 'finished'}
         waitlistOpen={open && full}
         onWaitlist={mine?.player?.status === 'waitlist'}
-        signupsClosed={!open}
+        signupsClosed={!open && !notOpenYet}
       />
 
       {/* ── Tabs: one short page instead of a long scroll ───────── */}
@@ -355,7 +377,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                     All teams are full for now.
                   </p>
                   <p className="mt-2 text-[15px] leading-snug text-[#DCD7E0]">
-                    We&apos;re deciding whether to open more spots. Join the waitlist, it&apos;s free, it stays open till Friday 4 Dec, 10 PM, and we&apos;ll tell you as soon as we decide. Teams that drop out are replaced from the waitlist first.
+                    We&apos;re deciding whether to open more spots. Join the waitlist, it&apos;s free, {cfg.edition.waitlistNote} Teams that drop out are replaced from the waitlist first.
                   </p>
                   <Link href={`${joinHref}?waitlist=1`} onClick={() => trackAction('challenge_signup_started', { challenge: cfg.slug, where: 'rewards_waitlist', kind: '' })}
                     className="vx-corner mt-4 flex min-h-[52px] items-center justify-center bg-[#D0463C] px-5 text-[16px] font-bold text-white hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80">
@@ -368,7 +390,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                   href={open ? (full ? `${joinHref}?waitlist=1&kind=team` : `${joinHref}?kind=team`) : undefined}
                   badge="Best value"
                   title="Team of 5"
-                  price={team?.priceTeam ?? 1250}
+                  price={team?.priceTeam ?? fb.team}
                   line={`Just ${rupees(perPlayer)} per player`}
                   note="One person books. Your 4 teammates join free with your link."
                   strong
@@ -376,7 +398,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                 <PriceCard
                   href={open ? (full ? `${joinHref}?waitlist=1&kind=solo` : `${joinHref}?kind=solo`) : undefined}
                   title="Solo"
-                  price={team?.priceSolo ?? 250}
+                  price={team?.priceSolo ?? fb.solo}
                   line="We put you in a team with other solo players."
                   note="Come on your own and play as part of a team."
                 />
@@ -412,7 +434,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             </div>
 
             <div>
-              <PanelTitle>{`Match day · ${istDay(cfg.dates.firstMatch).replace(',', '')}`}</PanelTitle>
+              <PanelTitle>{cfg.edition.matchDayTitle}</PanelTitle>
               {/* Phones: a strip you slide sideways. Wide screens: the full timeline. */}
               <ol className="-mx-4 grid auto-cols-[104px] grid-flow-col gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] md:hidden">
                 {cfg.timeline.map((t) => (
@@ -434,7 +456,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               </ol>
 
               <PanelTitle className="mt-7">How the matches work</PanelTitle>
-              <p className="text-[15px] text-[#DCD7E0]">Quarterfinals are short, fast Swift Play games. Semifinals and final are full Standard Competitive games.</p>
+              <p className="text-[15px] text-[#DCD7E0]">{cfg.edition.formatNote}</p>
               <ul className="mt-3 grid border-t border-[#2A2530]">
                 {cfg.skirmish.map((sk) => (
                   <li key={sk.text} className="flex items-start gap-3 border-b border-[#2A2530] py-2.5">
@@ -498,14 +520,14 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               >
                 <MapPin className="h-5 w-5 text-[#D0463C]" aria-hidden /> Open in Google Maps
               </a>
-              {cfg.venue.bookingSlug && (
+              {cfg.venue.bookingSlug && cfg.edition.practiceNote && (
                 <Link
                   href={`/cafe/${cfg.venue.bookingSlug}`}
                   className="mt-2 flex min-h-[52px] items-center gap-3 rounded-xl border border-[#2A2530] px-4 transition-colors hover:border-[#4A4352] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
                   <Gamepad2 className="h-5 w-5 flex-shrink-0 text-[#E8675D]" aria-hidden />
                   <span className="flex-1 text-[14.5px] leading-snug">
-                    <b>Want practice first?</b> Book a scrim at {cfg.venue.shortName}, 1 to 4 Dec.
+                    <b>Want practice first?</b> {cfg.edition.practiceNote}
                   </span>
                   <ChevronRight className="h-5 w-5 text-[#B4B0B8]" aria-hidden />
                 </Link>
@@ -589,7 +611,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
         heading="Share the Valorant challenge"
-        message="Valorant 5v5 in person at XQZ Gaming Cafe, Hyderabad on Sat 5 Dec. Teams of 5, rewards worth ₹5,000. Sign up here:"
+        message={`Valorant 5v5 in person at XQZ Gaming Cafe, Hyderabad, ${cfg.edition.dateShort}. Teams of 5, ${rupees(perPlayer)} per player, rewards worth ₹5,000. Sign up here:`}
         path={`/challenge/${cfg.slug}`}
         context="campaign"
         campaign="valorant-share"
@@ -605,7 +627,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       >
         <div className="mx-auto flex max-w-xl items-center gap-3 md:max-w-6xl md:px-4">
           <p className="min-w-0 flex-1 text-[14px] font-semibold leading-tight md:text-[16px]">
-            {inIt ? "You're signed up" : !open ? 'Sign-ups are closed' : full ? 'All spots are full. Join the free waitlist.' : (
+            {inIt ? "You're signed up" : notOpenYet ? <>Sign-ups open soon<span className="block text-[#F2C94C] md:ml-2 md:inline">{rupees(perPlayer)} per player</span></> : !open ? 'Sign-ups are closed' : full ? 'All spots are full. Join the free waitlist.' : (
               <>
                 <span className="hidden md:inline">{cfg.title} · </span>
                 {rupees(perPlayer)} per player
@@ -630,7 +652,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             onClick={() => trackAction('challenge_signup_started', { challenge: cfg.slug, where: 'sticky', kind: choice ? 'team' : '' })}
             className="vx-corner-sm flex h-12 items-center justify-center gap-1.5 bg-[#D0463C] px-5 text-[16px] font-bold text-white transition-colors hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
-            {inIt ? 'My entry' : !open ? 'Bracket' : full ? 'Join waitlist' : <>Sign up · {rupees(choice?.team.price ?? 750)}</>}
+            {inIt ? 'My entry' : notOpenYet ? 'Remind me' : !open ? 'Bracket' : full ? 'Join waitlist' : <>Sign up · {rupees(choice?.team.price ?? fb.team)}</>}
           </Link>
         </div>
       </div>
@@ -757,17 +779,17 @@ function Readout({ label, value, sub, href, onClick, external = false, pin = fal
 }
 
 /** Countdown and the 16 slots in one panel: how long, and how many are left. */
-function StatusPanel({ open, full, max, joined, solos, players, closesAt }: { open: boolean; full: boolean; max: number | null; joined: number; solos: number; players: number; closesAt: string }) {
+function StatusPanel({ open, notOpenYet, opensAt, full, max, joined, solos, players, closesAt }: { open: boolean; notOpenYet: boolean; opensAt: string | null; full: boolean; max: number | null; joined: number; solos: number; players: number; closesAt: string }) {
   const now = useNow();
-  const { d, h, m, s, over, ready } = countdownParts(closesAt, now);
+  const { d, h, m, s, over, ready } = countdownParts(notOpenYet && opensAt ? opensAt : closesAt, now);
   const filled = max === null ? joined : Math.min(joined, max);
   const everyone = players + solos; // real count: players seated in teams plus solos waiting for a team
   const few = open && !full && max !== null && max - filled <= 3;
   return (
     <div className="rounded-xl bg-black/55 px-3 py-2.5 ring-1 ring-inset ring-white/10 backdrop-blur-md" aria-live="polite">
-      {open ? (
+      {open || notOpenYet ? (
         <p className="flex items-baseline justify-between gap-2 text-[13px] font-semibold text-white/75">
-          <span>{over ? 'Sign-ups are closing' : 'Sign-ups close in'}</span>
+          <span>{notOpenYet ? 'Sign-ups open in' : over ? 'Sign-ups are closing' : 'Sign-ups close in'}</span>
           <span className={`${fightFont.className} text-[22px] font-bold leading-none tabular-nums text-white`} role="timer" aria-live="off">
             {ready ? `${String(d).padStart(2, '0')}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s` : '--'}
           </span>
@@ -785,8 +807,8 @@ function StatusPanel({ open, full, max, joined, solos, players, closesAt }: { op
         ))}
       </div>}
       <p className="mt-1.5 flex justify-between text-[13.5px] font-semibold">
-        <span>{max === null ? (filled + solos > 0 ? 'People are registering' : 'Sign-ups are open') : full ? 'All teams are full for now' : `${filled} of ${max} teams in`}</span>
-        <span className={`text-[#F2C94C] ${few ? 'animate-pulse motion-reduce:animate-none' : ''}`}>{max === null ? 'Your team can join' : full ? 'Waitlist open' : few ? `Only ${max - filled} left` : `${max - filled} spots left`}</span>
+        <span>{notOpenYet ? `${max ?? 16} team slots` : max === null ? (filled + solos > 0 ? 'People are registering' : 'Sign-ups are open') : full ? 'All teams are full for now' : filled === 0 && solos === 0 ? `${max} team slots open` : `${filled} of ${max} teams in`}</span>
+        <span className={`text-[#F2C94C] ${few ? 'animate-pulse motion-reduce:animate-none' : ''}`}>{notOpenYet ? 'Opens soon' : max === null ? 'Your team can join' : full ? 'Waitlist open' : few ? `Only ${max - filled} left` : `${max - filled} spots left`}</span>
       </p>
       {everyone > 0 && (
         <p className="mt-1 text-[13px] text-white/80">

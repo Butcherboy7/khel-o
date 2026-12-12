@@ -24,7 +24,7 @@ import { TapButton, TeamFooter, Tick, field, instaUrl, istDay, rupees } from './
 type Step = 'account' | 'kind' | 'details' | 'agree';
 type Kind = 'team' | 'solo';
 
-const EMPTY: PlayerForm = { fullName: '', phone: '', riotId: '', rank: '', instagram: '', college: '', playStyle: '' };
+const EMPTY: PlayerForm = { fullName: '', phone: '', riotId: '', rank: '', peakRank: '', instagram: '', college: '', playStyle: '' };
 const DRAFT_KEY = (slug: string) => `khelo-team-draft:${slug}`;
 
 /** Which step a server error belongs to, so the person lands on the box to fix. */
@@ -122,7 +122,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
   };
 
   const detailErrors = useMemo((): PlayerErrors => {
-    const e = checkPlayer(me);
+    const e = checkPlayer(me, { needPeak: true });
     if (kind === 'team' && !TEAM_NAME_RE.test(teamName.trim().replace(/\s+/g, ' '))) e.teamName = 'Team name: 3 to 20 letters, numbers or spaces.';
     if (kind === 'team' && withSub) {
       if (sub.fullName.trim().length < 2 || !RIOT_RE.test(cleanRiot(sub.riotId)) || !/^[6-9]\d{9}$/.test(phoneDigits(sub.phone))) {
@@ -244,7 +244,8 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
   };
 
   const stepNo = { account: 1, kind: 2, details: 3, agree: 4 }[step];
-  const signupsClosed = info && !info.signupsOpen;
+  const notOpenYet = !!info?.notOpenYet;
+  const signupsClosed = info && !info.signupsOpen && !notOpenYet;
 
   return (
     <div className="min-h-screen bg-[#0A0809] text-[#F4F1EC] selection:bg-[#D0463C] selection:text-white">
@@ -269,7 +270,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <span className="block text-[30px] font-semibold tracking-[0.04em] text-[#E8675D]">{cfg.titleBottom}</span>
           </h1>
           <p className="mt-2 text-[15px] font-semibold text-[#DCD7E0]">
-            {cfg.venue.name} · Sat 5 Dec · {info ? (info.maxTeams === null ? 'Sign-ups open' : `${info.spotsLeft} of ${info.maxTeams} team spots left`) : 'Checking…'}
+            {cfg.venue.name} · {cfg.edition.dateShort} · {info ? (info.maxTeams === null ? 'Sign-ups open' : `${info.spotsLeft} of ${info.maxTeams} team spots left`) : 'Checking…'}
           </p>
           <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label={`Step ${stepNo} of 4`}>
             {['Log in', 'Choose', 'Details', waitlist ? 'Join' : 'Pay'].map((label, i) => (
@@ -283,6 +284,11 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
       </div>
 
       <div ref={topRef} className="mx-auto max-w-xl scroll-mt-4 px-4 pb-16">
+        {notOpenYet && (
+          <p className="mb-4 rounded-2xl border border-[#F2C94C]/45 bg-[#F2C94C]/10 p-4 text-[15px] text-[#FFE59A]">
+            <b className="text-[#FFF1C2]">Sign-ups are not open yet.</b> They open on {info?.registrationOpensAt ? new Date(info.registrationOpensAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : 'Monday 14 Dec'}. <Link className="font-bold text-[#E8675D] underline" href={`/challenge/${cfg.slug}`}>Go back to the page</Link>
+          </p>
+        )}
         {signupsClosed && (
           <p className="mb-4 rounded-2xl border border-[#3A3340] bg-[#141017] p-4 text-[15px]">
             Sign-ups are closed. <Link className="font-bold text-[#E8675D] underline" href={`/challenge/${cfg.slug}/bracket`}>See the bracket</Link>
@@ -293,7 +299,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <Hourglass className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#F2C94C]" aria-hidden />
             <span>
               <b className="text-[#FFF1C2]">All teams are full for now.</b>{' '}
-              We&apos;re deciding whether to open more. Join the waitlist, it&apos;s free, it stays open till Friday 4 Dec, 10 PM, and we&apos;ll tell you as soon as we decide. If a team drops out, we
+              We&apos;re deciding whether to open more. Join the waitlist, it&apos;s free, {cfg.edition.waitlistNote} If a team drops out, we
               message waitlisted players first.
             </span>
           </div>

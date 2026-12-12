@@ -410,3 +410,66 @@ async def test_solo_team_player_link_shows_teammates_numbers_without_login(async
     data = res.json()["data"]
     assert len(data["members"]) == 3 and all(m["phone"].endswith("98765" + m["phone"][-5:]) for m in data["members"])
     assert (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/mates/nope")).status_code == 404
+
+
+# ── Open #2: opens date, BO3 final, fixed two-day times, peak rank ─────────
+
+
+@pytest.mark.asyncio
+async def test_signups_are_refused_before_the_opening_time_and_say_when_they_open(async_client, db_session):
+    soon = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    ch, _ = await _team_challenge(async_client, db_session, registrationOpensAt=soon)
+    pub = (await async_client.get(f"/api/v1/challenges/{ch['slug']}")).json()["data"]["team"]
+    assert pub["notOpenYet"] is True and pub["signupsOpen"] is False and pub["registrationOpensAt"]
+    user = await _player(db_session)
+    res = await _pay(async_client, ch["slug"], user, _entry())
+    assert res.status_code >= 400
+    # Once the time has passed it is a normal open challenge.
+    row = (await db_session.execute(select(Challenge).where(Challenge.id == uuid.UUID(ch["id"])))).scalar_one()
+    row.plan_config = {"team": {**row.plan_config["team"], "registrationOpensAt": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}}
+    await db_session.commit()
+    pub = (await async_client.get(f"/api/v1/challenges/{ch['slug']}")).json()["data"]["team"]
+    assert pub["notOpenYet"] is False and pub["signupsOpen"] is True
+
+
+@pytest.mark.asyncio
+async def test_only_the_grand_final_is_a_best_of_3_and_match_times_follow_the_two_day_plan(async_client, db_session):
+    def at(day, h, mm, lobby):
+        return {"t": datetime(2027, 1, day, h, mm, tzinfo=IST).isoformat(), "lobby": lobby}
+
+    plan = {
+        "4": [at(2, 11, 0, "A"), at(2, 11, 0, "B"), at(2, 11, 55, "A"), at(2, 11, 55, "B"), at(2, 12, 50, "A"), at(2, 12, 50, "B"), at(2, 13, 45, "A"), at(2, 13, 45, "B")],
+        "3": [at(2, 14, 40, "A"), at(2, 14, 40, "B"), at(2, 15, 35, "A"), at(2, 15, 35, "B")],
+        "2": [at(3, 11, 0, "A"), at(3, 11, 55, "A")],
+        "1": [at(3, 13, 5, "A")],
+    }
+    ch, admin = await _team_challenge(async_client, db_session, max_teams=16, finalBestOf=3, lateRoundsLeft=0, gameTo=13, matchPlan=plan)
+    for _ in range(16):
+        await _paid_team(async_client, db_session, ch["slug"])
+    h = auth_headers(admin, is_admin=True)
+    res = await async_client.post(f"/api/v1/admin/challenges/{ch['id']}/teams/draw", json={"earlyOk": True}, headers=h)
+    assert res.status_code == 200, res.text
+    bk = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/bracket")).json()["data"]
+    assert [len(r["matches"]) for r in bk["rounds"]] == [8, 4, 2, 1]
+    assert [r["matches"][0]["bestOf"] for r in bk["rounds"]] == [1, 1, 1, 3]
+    rows = (await db_session.execute(select(ChallengeMatch).where(ChallengeMatch.challenge_id == uuid.UUID(ch["id"]))
+                                     .execution_options(populate_existing=True))).scalars().all()
+
+    def when(r, p):
+        m = next(x for x in rows if x.round == r and x.position == p)
+        t = m.starts_at  # the test database keeps the clock time without its zone; Postgres keeps both
+        wall = t if t.tzinfo is None else t.astimezone(IST)
+        return wall.strftime("%d %H:%M"), m.lobby
+
+    assert when(0, 0) == ("02 11:00", "A") and when(0, 1) == ("02 11:00", "B") and when(0, 7) == ("02 13:45", "B")
+    assert when(1, 0) == ("02 14:40", "A") and when(1, 3) == ("02 15:35", "B")
+    assert when(2, 0) == ("03 11:00", "A") and when(2, 1) == ("03 11:55", "A")
+    assert when(3, 0) == ("03 13:05", "A")
+
+
+def test_peak_rank_is_checked_and_kept():
+    p = teams.clean_player({"fullName": "Asha Rao", "phone": "9876543210", "riotId": "Asha#KH1", "rank": "Gold", "peakRank": "Diamond"})
+    assert p["rank"] == "Gold" and p["peak_rank"] == "Diamond"
+    assert teams.clean_player({"fullName": "Asha Rao", "phone": "9876543210", "riotId": "Asha#KH1", "rank": "Gold"})["peak_rank"] is None
+    with pytest.raises(teams.TeamError):
+        teams.clean_player({"fullName": "Asha Rao", "phone": "9876543210", "riotId": "Asha#KH1", "rank": "Gold", "peakRank": "Champion"})

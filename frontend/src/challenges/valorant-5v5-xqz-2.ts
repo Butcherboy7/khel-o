@@ -1,0 +1,182 @@
+import type { TeamChallengeConfig } from './types';
+import { valorant3v3Xqz as first } from './valorant-5v5-xqz';
+
+/**
+ * KHEL-O x XQZ Gaming Cafe Valorant 5v5 Open #2, Sat 2 and Sun 3 Jan 2027.
+ *
+ * The second edition of the same system: it reuses the venue, links, photos and PC specs of the first
+ * (valorant-5v5-xqz.ts) and replaces the dates, format, rules and the page's "last time" section.
+ * What the server enforces (price, 16 slots, opens/closes, BO3 final, match times) lives on the challenge row:
+ * backend/scripts/seed_valorant_open2.py.
+ *
+ * Words: same rules as the first edition. "Rewards" (never prize/cash/win), nothing about PC price per hour,
+ * XQZ's share or any money split, no refund wording, no sponsor promises. Very simple English.
+ */
+export const valorantOpen2: TeamChallengeConfig = {
+  ...first,
+  slug: 'valorant-5v5-xqz-2',
+  title: 'Khelo x XQZ Valorant 5v5 Open #2',
+  titleTop: 'Valorant',
+  titleBottom: '5v5 Open #2',
+  subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹5,000.',
+  mode: 'Standard 5v5',
+  prizeTotal: 5000,
+
+  edition: {
+    dateShort: 'Sat 2 & Sun 3 Jan',
+    whenValue: '2 & 3 Jan',
+    whenSub: 'Sat + Sun',
+    checkInNote: 'Check in at 10:00 AM on Sat 2 Jan',
+    matchDayTitle: 'Two days · 2 and 3 Jan',
+    formatNote: 'Every match is one standard 5v5 game, first to 13 rounds. Only the Grand Final is a best of 3.',
+    practiceNote: null,
+    waitlistNote: "it stays open until sign-ups close, and we'll tell you as soon as a spot opens.",
+    fallbackPrice: { team: 1750, solo: 350 },
+  },
+
+  launch: {
+    opensAt: '2026-12-14T00:00:00+05:30',
+    recap: {
+      video: '/challenges/valorant-5v5-xqz-2/recap-placeholder.mp4',
+      poster: '/challenges/valorant-5v5-xqz-2/recap-placeholder-poster.webp',
+      label: 'Open #1 · 5 Dec',
+      caption: 'This was Open #1 at XQZ. Open #2 is bigger: 16 teams, two days.',
+    },
+    field: [
+      { value: '16', label: 'teams' },
+      { value: '80', label: 'players' },
+      { value: '15', label: 'matches' },
+      { value: '2', label: 'days' },
+    ],
+    lastTime: 'Team NHK won Open #1.',
+    days: [
+      {
+        day: 'Saturday', date: '2 Jan', checkIn: '10:00',
+        steps: [
+          { time: '10:00', text: 'Check-in' },
+          { time: '11:00', text: 'Round of 16 · waves 1 to 4' },
+          { time: '14:40', text: 'Quarter-finals · waves 5 and 6' },
+          { time: '16:30', text: 'Semi-finalists known' },
+        ],
+      },
+      {
+        day: 'Sunday', date: '3 Jan', checkIn: '10:30',
+        steps: [
+          { time: '10:30', text: 'Check-in' },
+          { time: '11:00', text: 'Semi-final 1' },
+          { time: '11:55', text: 'Semi-final 2' },
+          { time: '13:05', text: 'Grand Final · best of 3' },
+        ],
+      },
+    ],
+  },
+
+  dates: {
+    registrationCloses: '2026-12-28T23:59:00+05:30',
+    bracketDraw: '2026-12-30T19:00:00+05:30',
+    reportingTime: '2027-01-02T10:00:00+05:30',
+    checkInCloses: '2027-01-02T10:45:00+05:30',
+    firstMatch: '2027-01-02T11:00:00+05:30',
+  },
+
+  prizeExtra: 'Other players and semi-finalists get a discount at XQZ.',
+
+  skirmish: [
+    { icon: 'crosshair', text: 'Standard 5v5. No Swiftplay.' },
+    { icon: 'users', text: 'Single elimination: lose and you are out.' },
+    { icon: 'timer', text: 'First to 13 rounds wins the game. Every match is one game, except the Grand Final (best of 3).' },
+  ],
+
+  timeline: [
+    { time: 'Sat 10:00', text: 'Check-in' },
+    { time: 'Sat 11:00', text: 'Round of 16 starts' },
+    { time: 'Sat 2:40 PM', text: 'Quarter-finals' },
+    { time: 'Sun 11:00', text: 'Semi-final 1' },
+    { time: 'Sun 11:55', text: 'Semi-final 2' },
+    { time: 'Sun 1:05 PM', text: 'Grand Final (best of 3)' },
+  ],
+
+  howItWorks: [
+    { icon: 'card', text: 'Sign up on Khelo. It is ₹350 per player.' },
+    { icon: 'whatsapp', text: 'Join the Khelo community and the Valorant group, and follow us on Instagram.' },
+    { icon: 'instagram', text: 'We draw the 16-team bracket live on Instagram and send your match time.' },
+    { icon: 'pin', text: 'Saturday 2 Jan: come to XQZ by 10:00 AM and check in.' },
+    { icon: 'trophy', text: 'Win and play on. The Grand Final is on Sunday 3 Jan.' },
+  ],
+
+  instagramReasons: [
+    'The bracket draw goes live here',
+    'Your match time is posted here first',
+    'Live scores on both days',
+    'Best plays become reels. You get tagged',
+    'Top teams announced here',
+  ],
+
+  lateRule: 'Matches start on time. If your team is not ready 10 minutes after your wave starts, you lose the match.',
+
+  rules: [
+    { group: 'Teams', items: [
+      'Each team has 5 players, plus 1 free substitute.',
+      'The substitute must be declared with their details. If they are not declared, they do not count.',
+      'Solo players are welcome. We add you and make you into a team.',
+      'Any rank can play. We do not check ranks.',
+      'The players who play must be the ones who signed up. We check names at check-in.',
+    ] },
+    { group: 'Accounts', items: [
+      'Use your own Riot account.',
+      'The gaming PCs and peripherals are provided. Do not bring your own PC or laptop. Bring your phone and your Valorant ID.',
+      'Keep your phone with you. Riot may send a login code to your email.',
+      'Log in before your match time. Login problems do not stop the clock.',
+    ] },
+    { group: 'Match format', items: [
+      'Single elimination, standard 5v5. No Swiftplay.',
+      'Every match is 1 game (BO1), first team to win 13 rounds. At 12-12, play on until one team leads by 2 rounds.',
+      'The Grand Final is a best of 3. Map 3 is played only if it is 1-1.',
+      'Round of 16: no map ban. The team that wins the coin toss picks the map. The other team picks the side (attack or defence).',
+      'Quarter-finals onward: a map ban is allowed only if both teams agree and there is enough time. Otherwise the coin toss decides.',
+      'A captain who wants a map ban must come early and speak to the organisers and the other captain.',
+    ] },
+    { group: 'Time', items: [
+      'Saturday 2 Jan: check-in at 10:00 AM. The Round of 16 and quarter-finals run in 6 waves of 2 matches at the same time, from about 11:00 AM to 4:30 PM.',
+      'Sunday 3 Jan: check-in at 10:30 AM. Semi-final 1 at 11:00 AM, Semi-final 2 at 11:55 AM, Grand Final from 1:05 PM.',
+      'Your match starts at the time in the bracket. If your team is not ready 10 minutes after your wave starts, you lose the match.',
+      'If only 4 players are there, you can play 4 vs 5 or use your substitute. You cannot wait.',
+    ] },
+    { group: 'Conduct at the cafe', items: [
+      'XQZ is a public place. Keep it clean: no cursing, no abuse, no shouting, in the cafe or in game chat.',
+      'Anyone who breaks this is disqualified. No warnings.',
+      'Wear your wristband for the whole day.',
+      'No outside food or drinks inside the cafe. Food and drinks are on sale at the cafe.',
+    ] },
+    { group: 'During the game', items: [
+      'Each team gets 1 pause per game, up to 5 minutes, only for a PC or internet problem.',
+      'If a player disconnects in the first 2 rounds, the game restarts. After that, the game continues. If they cannot come back in 5 minutes, the team plays 4 vs 5.',
+      'If the power or internet goes off for everyone, the game is played again from 0-0.',
+      'No cheats, scripts, macros or changing cafe PC settings. You are disqualified.',
+      "The organisers' decision is final.",
+    ] },
+    { group: 'Rewards', items: [
+      'Rewards go to the team captain on the same day. The team shares them.',
+      'Other players and semi-finalists get a discount at XQZ. The exact amount is shared after the event.',
+    ] },
+  ],
+
+  faq: [
+    { q: 'How much is it?', a: '₹350 per player. A captain pays once for the team (₹1,750 for 5 players) and the teammates join free with the captain\'s link. Solo players pay ₹350. The substitute is free.' },
+    { q: 'When do sign-ups open and close?', a: 'Sign-ups open on Monday 14 Dec and close on Monday 28 Dec.' },
+    { q: 'Do I need to bring my own PC or laptop?', a: 'No. We provide top-spec gaming PCs at XQZ. Every seat is the same build and the peripherals are provided. Just come with your phone and your Valorant ID, log in and play.' },
+    { q: 'What game mode is played?', a: 'Standard 5v5, first to 13 rounds. No Swiftplay. Every match is one game, except the Grand Final, which is a best of 3.' },
+    { q: 'Is it online?', a: 'No. Everyone plays in person, on gaming PCs at XQZ Gaming Cafe, Gachibowli, Hyderabad. Your whole team needs to be there on Sat 2 Jan, and the teams still in need to be there on Sun 3 Jan.' },
+    { q: 'I do not have a team.', a: 'Sign up as solo for ₹350. We add you and make you into a team with other solo players.' },
+    { q: 'My team has fewer than 5 players.', a: 'Sign up as a team and share your link. You can add 1 free substitute. Declare them with their details or they do not count.' },
+    { q: 'What rank do I need?', a: 'Any rank can play. You may play against much stronger players.' },
+    { q: 'Do you check my Valorant ID or photo ID?', a: 'No. We ask for your rank and Valorant ID for the bracket and the reels.' },
+    { q: 'Can we ban a map?', a: 'In the Round of 16, no. From the quarter-finals, only if both teams agree and there is time. Otherwise the coin toss decides. The captain who wants a ban must come early and speak to the organisers and the other captain.' },
+    { q: 'What if my team is late?', a: 'You lose that match. Matches do not wait.' },
+  ],
+
+  agreeLine: 'I joined the Khelo community and the Valorant group, I follow Khelo and XQZ on Instagram, I read the rules (if my team is late, we lose the match), and I am OK with my photos and videos from the event being posted on Instagram.',
+
+  shareText: 'I signed us up for the Khelo x XQZ Valorant 5v5 Open #2, in person at XQZ Gaming Cafe, Hyderabad on 2 and 3 Jan. We provide the gaming PCs, so just bring your phone and Valorant ID. Tap this link, log in, and fill your details: {link}',
+  storyLine: "I'm playing the Khelo x XQZ Valorant 5v5 Open #2",
+};

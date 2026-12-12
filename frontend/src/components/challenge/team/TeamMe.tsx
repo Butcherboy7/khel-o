@@ -224,7 +224,7 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
                 <p className="mt-2 text-[16px] font-bold">{p.fullName}</p>
                 <p className="text-[14px] text-[#4A4450]">{p.riotId}</p>
                 <p className={`mt-3 rounded-full px-3 py-1 text-[13px] font-bold ${p.checkedIn ? 'bg-[#13221A] text-[#7FE0A0]' : 'bg-[#0A0809] text-[#F2C94C]'}`}>
-                  {p.checkedIn ? 'Checked in' : 'Check in by 11:45 AM on Sat 5 Dec'}
+                  {p.checkedIn ? 'Checked in' : cfg.edition.checkInNote}
                 </p>
               </section>
             )}

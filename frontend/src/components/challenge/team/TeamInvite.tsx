@@ -15,7 +15,7 @@ import { AccountStep } from './AccountStep';
 import { PlayerFields, checkPlayer, cleanInsta, cleanRiot, phoneDigits, type PlayerErrors } from './PlayerFields';
 import { TapButton, TeamShell, Tick, instaUrl } from './ui';
 
-const EMPTY: PlayerForm = { fullName: '', phone: '', riotId: '', rank: '', instagram: '', college: '' };
+const EMPTY: PlayerForm = { fullName: '', phone: '', riotId: '', rank: '', peakRank: '', instagram: '', college: '' };
 
 /** A teammate opens the captain's link: log in, fill your details, one tick, done. Free. */
 export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: string }) {
@@ -52,7 +52,7 @@ export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: stri
       .catch((e) => setLoadError((e as Error).message || 'This invite link isn’t working.'));
   }, [cfg.slug, code, isHydrated, isAuthenticated, router, user]);
 
-  const errs = checkPlayer(me);
+  const errs = checkPlayer(me, { needPeak: true });
   const asSub = !!info?.mainFull;
 
   const submit = async () => {
@@ -90,7 +90,7 @@ export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: stri
           <p className="mt-3 text-[15px] font-semibold text-[#DCD7E0]">{(info ?? peek)?.captain ? `${(info ?? peek)!.captain} added you to` : 'You’re invited to'}</p>
           <h1 className={`${fightFont.className} text-[50px] font-bold uppercase leading-[0.85]`}>{(info ?? peek)?.teamName ?? 'a team'}</h1>
           <p className="mt-2 text-[15px] text-[#DCD7E0]">
-            {cfg.title} · {cfg.venue.shortName} · Sat 5 Dec. <b className="text-white">Free for you.</b> Your captain paid.
+            {cfg.title} · {cfg.venue.shortName} · {cfg.edition.dateShort}. <b className="text-white">Free for you.</b> Your captain paid.
           </p>
           {(info ?? peek) && (
             <p className="mt-3 text-[14px] font-semibold text-[#F2C94C]">

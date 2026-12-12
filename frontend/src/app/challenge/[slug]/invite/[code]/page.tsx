@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const cfg = teamChallengeConfig((await params).slug);
   const title = cfg ? `Join my team · ${cfg.title.replace(/^Khelo\s+/i, '')}` : 'Join your team';
   const description = cfg
-    ? `Your captain already paid for the team. Tap to join free: add your name and Riot ID. ${cfg.venue.name}, Sat 5 Dec.`
+    ? `Your captain already paid for the team. Tap to join free: add your name and Riot ID. ${cfg.venue.name}, ${cfg.edition.dateShort}.`
     : undefined;
   return {
     title,

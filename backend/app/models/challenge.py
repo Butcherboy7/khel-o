@@ -197,6 +197,7 @@ class ChallengePlayer(Base):
     riot_id: Mapped[str] = mapped_column(String(30), nullable=False)
     riot_key: Mapped[str] = mapped_column(String(30), nullable=False)
     rank: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    peak_rank: Mapped[str | None] = mapped_column(String(20), nullable=True)
     instagram: Mapped[str | None] = mapped_column(String(30), nullable=True)
     college: Mapped[str | None] = mapped_column(String(80), nullable=True)
     play_style: Mapped[str | None] = mapped_column(String(20), nullable=True)

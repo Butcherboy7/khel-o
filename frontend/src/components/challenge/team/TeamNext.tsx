@@ -12,7 +12,7 @@ import { AccountStep } from './AccountStep';
 import { Labelled, PlayerFields, checkPlayer, cleanRiot, phoneDigits } from './PlayerFields';
 import { TeamShell, field } from './ui';
 
-const EMPTY: PlayerForm = { fullName: '', phone: '', riotId: '', rank: '', instagram: '', college: '', playStyle: '' };
+const EMPTY: PlayerForm = { fullName: '', phone: '', riotId: '', rank: '', peakRank: '', instagram: '', college: '', playStyle: '' };
 
 /** Sign-ups are over. One short form: leave your details and we tell you first about the next Valorant challenge. */
 export function TeamNext({ cfg }: { cfg: TeamChallengeConfig }) {

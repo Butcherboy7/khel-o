@@ -88,6 +88,9 @@ DEFAULTS: dict[str, Any] = {
     "gameTo": 10,           # rounds a team must win to take one game (Swift Play: 5)
     "lobbies": 2,           # games that run at the same time (PCs for 2 teams each)
     "registrationClosesAt": None,
+    "registrationOpensAt": None,  # before this, the page shows "opens <date>" and nobody can register
+    "finalBestOf": 1,       # the Grand Final only: 3 = best of 3
+    "matchPlan": None,      # {"<rounds from the end: 1=final>": [{"t": ISO time, "lobby": "A"}, ...]}, one entry per match slot
     "teammatesBy": None,    # after this the captain may type teammates in by hand
 }
 
@@ -133,11 +136,23 @@ def closes_at(ch: Challenge) -> Optional[datetime]:
     return _parse(cfg.get("registrationClosesAt"))
 
 
+def opens_at(ch: Challenge) -> Optional[datetime]:
+    cfg = config(ch) or {}
+    return _parse(cfg.get("registrationOpensAt"))
+
+
+def not_open_yet(ch: Challenge, at: Optional[datetime] = None) -> bool:
+    opn = opens_at(ch)
+    return opn is not None and (at or now()) < opn
+
+
 def signups_open(ch: Challenge, at: Optional[datetime] = None) -> bool:
     """Open for the free waitlist (and for paid teams while a spot is free). An early draw sets the
     challenge live; the waitlist then stays open until the closing time, but no new paid team can
     come in (see _room), because the bracket is already made."""
     if ch.checkin_closed_at is not None:
+        return False
+    if not_open_yet(ch, at):
         return False
     close = closes_at(ch)
     if ch.status == "live" and ch.drawn_at is not None:
@@ -199,6 +214,9 @@ def clean_player(raw: dict, *, solo: bool = False, by_someone_else: bool = False
     rank = raw.get("rank") or ("Unrated" if by_someone_else else None)
     if rank not in RANKS:
         raise TeamError("Pick your current rank.", "BAD_RANK")
+    peak = raw.get("peakRank") or None
+    if peak is not None and peak not in RANKS:
+        raise TeamError("Pick your peak rank.", "BAD_RANK")
     college = re.sub(r"\s+", " ", str(raw.get("college") or "").strip())[:80] or None
     out = {
         "full_name": name,
@@ -206,6 +224,7 @@ def clean_player(raw: dict, *, solo: bool = False, by_someone_else: bool = False
         "riot_id": riot,
         "riot_key": key,
         "rank": rank,
+        "peak_rank": peak,
         "instagram": clean_insta(raw.get("instagram"), required=False),
         "college": college,
         "play_style": None,
@@ -654,7 +673,7 @@ async def _tell_admins(db: AsyncSession, p: ChallengePayment, what: str) -> None
 
 
 def _player_cols(d: dict) -> dict:
-    keys = ("full_name", "phone", "riot_id", "riot_key", "rank", "instagram", "college", "play_style")
+    keys = ("full_name", "phone", "riot_id", "riot_key", "rank", "peak_rank", "instagram", "college", "play_style")
     return {k: d.get(k) for k in keys}
 
 
@@ -803,7 +822,7 @@ async def join_team(db: AsyncSession, ch: Challenge, user: Optional[User], code:
         sub = clean_sub(payload.get("player") or {})
         if sub is None:
             raise TeamError("Add the substitute's name, Riot ID and WhatsApp number.", "BAD_SUB")
-        person = {**sub, "rank": None, "instagram": None, "college": None, "play_style": None}
+        person = {**sub, "rank": None, "peak_rank": None, "instagram": None, "college": None, "play_style": None}
     taps = _taps(payload.get("taps")) if by == "self" else {}
     if by == "self" and not payload.get("agreed"):
         raise TeamError("Tick the box to agree first.", "NOT_AGREED")
@@ -959,7 +978,7 @@ async def edit_player(db: AsyncSession, ch: Challenge, player_id: UUID, raw: dic
     p = await db.get(ChallengePlayer, player_id)
     if p is None or p.challenge_id != ch.id:
         raise TeamError("No such player.", "BAD_PLAYER", 404)
-    merged = {"fullName": p.full_name, "phone": p.phone, "riotId": p.riot_id, "rank": p.rank, "instagram": p.instagram, "college": p.college}
+    merged = {"fullName": p.full_name, "phone": p.phone, "riotId": p.riot_id, "rank": p.rank, "peakRank": p.peak_rank, "instagram": p.instagram, "college": p.college}
     merged.update({k: v for k, v in (raw or {}).items() if v is not None})
     c = clean_player(merged, by_someone_else=True)
     if c["riot_key"] != p.riot_key:
@@ -1119,8 +1138,17 @@ def schedule(ch: Challenge, rows: list[ChallengeMatch]) -> None:
         for m in ms:
             if m.bye:
                 m.starts_at, m.lobby = None, None
+        lobbies = max(int(cfg.get("lobbies") or 2), 1)
+        plan = (cfg.get("matchPlan") or {}).get(str(total - r))  # keyed from the end: 1 = final, 2 = semis, 3 = quarters, 4 = round of 16
+        if plan:
+            # Fixed times for this round (two days, set waves). A bye keeps its slot, so times never move.
+            for idx, m in enumerate(ms):
+                if m.bye or idx >= len(plan):
+                    continue
+                m.starts_at = _parse(plan[idx].get("t"))
+                m.lobby = plan[idx].get("lobby") if plan[idx].get("lobby") in ("A", "B", "C", "D") else None
+            continue
         for i, m in enumerate(real):
-            lobbies = max(int(cfg.get("lobbies") or 2), 1)
             m.starts_at = t + step * (i // lobbies)
             m.lobby = "ABCD"[(i % lobbies) % 4]
         t = t + step * ((len(real) + lobbies - 1) // lobbies)
@@ -1131,7 +1159,11 @@ def rounds_of(rows: list[ChallengeMatch]) -> int:
 
 
 def best_of(ch: Challenge, rounds: int, m: ChallengeMatch) -> int:
-    return 1  # every match is one game now
+    """One game everywhere, except the Grand Final when the challenge sets finalBestOf = 3."""
+    cfg = config(ch) or {}
+    if int(cfg.get("finalBestOf") or 1) == 3 and m.round == rounds - 1 and not m.is_third_place:
+        return 3
+    return 1
 
 
 def game_to(ch: Challenge, rounds: int, m: ChallengeMatch) -> int:

@@ -48,6 +48,18 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
   // Rewards come from XQZ and Team Khelo (a partnership). No sponsor logos yet; the page names them in text.
   sponsors: [],
 
+  edition: {
+    dateShort: 'Sat 5 Dec',
+    whenValue: 'Sat 5 Dec',
+    whenSub: '11 AM check-in',
+    checkInNote: 'Check in by 11:45 AM on Sat 5 Dec',
+    matchDayTitle: 'Match day · Sat 5 Dec',
+    formatNote: 'Quarterfinals are short, fast Swift Play games. Semifinals and final are full Standard Competitive games.',
+    practiceNote: 'Book a scrim at XQZ, 1 to 4 Dec.',
+    waitlistNote: "it stays open till Friday 4 Dec, 10 PM, and we'll tell you as soon as we decide.",
+    fallbackPrice: { team: 1250, solo: 250 },
+  },
+
   dates: {
     registrationCloses: '2026-12-04T22:00:00+05:30',
     bracketDraw: '2026-12-04T16:00:00+05:30',

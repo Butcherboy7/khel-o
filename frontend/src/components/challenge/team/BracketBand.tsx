@@ -56,7 +56,7 @@ export function BracketBand({
           {finished ? 'Results' : live ? 'The bracket is live' : 'Bracket'}
         </p>
         <h2 className={`${fightFont.className} mt-1 text-[clamp(30px,8vw,44px)] font-bold uppercase leading-[0.95]`}>
-          {finished ? 'See how it ended' : live ? 'Follow every match' : `Bracket drops ${drawAt}`}
+          {finished ? 'See how it ended' : live ? 'Follow every match' : cfg.launch ? 'Bracket drops after sign-ups close' : `Bracket drops ${drawAt}`}
         </h2>
 
         {!live && (drawn || finished) && (
@@ -64,7 +64,7 @@ export function BracketBand({
         )}
         {!drawn && !finished && (
           <p className="mt-2 max-w-[56ch] text-[15px] leading-snug text-[#C4BFC8]">
-            Registrations are done. The bracket shows up right here as soon as it is drawn, and your match time with it.
+            {signupsClosed ? "Registrations are done. The" : "Once sign-ups close, the"} bracket shows up right here as soon as it is drawn, and your match time with it.
           </p>
         )}
         {waitlistOpen && !finished && (

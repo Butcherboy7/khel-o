@@ -1466,6 +1466,8 @@ async def team_public(db: AsyncSession, ch: Challenge) -> dict:
         "holdMinutes": cfg["holdMinutes"],
         "registrationClosesAt": _iso(teams.closes_at(ch)),
         "signupsOpen": teams.signups_open(ch),
+        "registrationOpensAt": _iso(teams.opens_at(ch)),
+        "notOpenYet": teams.not_open_yet(ch),
         "teams": st["teams"],
         "spotsLeft": st["spotsLeft"],
         "holding": st["holding"],

@@ -75,6 +75,7 @@ def _player_out(p: ChallengePlayer, *, private: bool, show_phone: bool = False) 
         "fullName": p.full_name,
         "riotId": p.riot_id,
         "rank": p.rank,
+        "peakRank": p.peak_rank,
         "joined": p.user_id is not None or p.added_by in ("captain", "admin"),
         "checkedIn": p.checked_in_at is not None,
     }
@@ -158,6 +159,7 @@ class PlayerIn(_Camel):
     phone: str = Field("", max_length=20)
     riot_id: str = Field("", max_length=40)
     rank: Optional[str] = Field(None, max_length=20)
+    peak_rank: Optional[str] = Field(None, max_length=20)
     instagram: Optional[str] = Field(None, max_length=80)
     college: Optional[str] = Field(None, max_length=100)
     play_style: Optional[str] = Field(None, max_length=20)
@@ -767,7 +769,7 @@ async def admin_csv(challenge_id: UUID, db: AsyncSession = Depends(get_db), _adm
     entries = {e.id: e for e in await teams.team_entries(db, ch.id)}
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["team #", "team", "team status", "role", "status", "name", "phone", "email", "riot id", "rank", "instagram",
+    w.writerow(["team #", "team", "team status", "role", "status", "name", "phone", "email", "riot id", "rank", "peak rank", "instagram",
                 "college", "play style", "community tapped", "insta khelo tapped", "insta venue tapped", "checked in",
                 "team paid (Rs)", "paid at", "payment id"])
     numbers = teams.team_numbers(ch, list(entries.values()))
@@ -782,7 +784,7 @@ async def admin_csv(challenge_id: UUID, db: AsyncSession = Depends(get_db), _adm
         e = entries.get(p.entry_id)
         pay = pay_by_entry.get(p.entry_id) if (e and p.role == "captain") else pay_by_player.get(p.id)
         w.writerow([numbers.get(str(e.id), "") if e else "", e.name if e else "(solo, no team)", e.status if e else "", p.role, p.status,
-                    p.full_name, p.phone, emails.get(p.user_id, ""), p.riot_id, p.rank or "", p.instagram or "", p.college or "",
+                    p.full_name, p.phone, emails.get(p.user_id, ""), p.riot_id, p.rank or "", p.peak_rank or "", p.instagram or "", p.college or "",
                     teams.PLAY_STYLES.get(p.play_style or "", ""),
                     "yes" if p.tapped_community_at else "", "yes" if p.tapped_insta_khelo_at else "",
                     "yes" if p.tapped_insta_venue_at else "", "yes" if p.checked_in_at else "",
@@ -962,7 +964,7 @@ async def admin_draw_preview(challenge_id: UUID, body: DrawPreviewIn, db: AsyncS
 @admin_router.patch("/{challenge_id}/teams/players/{player_id}")
 async def admin_edit_player(challenge_id: UUID, player_id: UUID, body: dict, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
     ch = await _admin_challenge(db, challenge_id)
-    raw = {k: body.get(k) for k in ("fullName", "riotId", "rank", "phone", "college", "instagram") if k in body}
+    raw = {k: body.get(k) for k in ("fullName", "riotId", "rank", "peakRank", "phone", "college", "instagram") if k in body}
     try:
         await teams.edit_player(db, ch, player_id, raw, make_captain=bool(body.get("makeCaptain")))
     except teams.TeamError as e:
