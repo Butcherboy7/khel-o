@@ -143,7 +143,7 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
                 </span>
               </span>
             )}
-            <div className="absolute bottom-2.5 right-2.5 flex gap-2">
+            <div className="absolute right-2.5 top-2.5 flex gap-2">
               <button type="button" onClick={toggleSound} aria-pressed={sound} className={`${pill} ${sound ? '' : 'animate-pulse'}`}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M11 5 6 9H3v6h3l5 4z" />
@@ -157,7 +157,7 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
                 </svg>
               </button>
             </div>
-            {['left-2.5 top-2.5 border-l-2 border-t-2', 'right-2.5 top-2.5 border-r-2 border-t-2'].map((c) => (
+            {['left-2.5 bottom-2.5 border-b-2 border-l-2', 'right-2.5 bottom-2.5 border-b-2 border-r-2'].map((c) => (
               <span key={c} className={`pointer-events-none absolute h-4 w-4 border-[#FF4655] ${c}`} aria-hidden />
             ))}
           </div>
