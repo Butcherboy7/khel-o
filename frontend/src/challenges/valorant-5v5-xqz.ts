@@ -49,7 +49,6 @@ export const valorant3v3Xqz: TeamChallengeConfig = {
   sponsors: [],
   nextEditionSlug: 'valorant-5v5-xqz-2',
 
-  nextEditionSlug: 'valorant-5v5-xqz-2',
 
   edition: {
     dateShort: 'Sat 5 Dec',
