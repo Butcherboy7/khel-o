@@ -15,6 +15,7 @@ import { valorant3v3Xqz as first } from './valorant-5v5-xqz';
 export const valorantOpen2: TeamChallengeConfig = {
   ...first,
   slug: 'valorant-5v5-xqz-2',
+  nextEditionSlug: undefined,
   title: 'Khelo x XQZ Valorant 5v5 Open #2',
   titleTop: 'Valorant',
   titleBottom: '5v5 Open #2',

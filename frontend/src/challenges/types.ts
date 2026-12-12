@@ -56,6 +56,8 @@ export interface TeamChallengeConfig {
     /** What the last edition did: a line shown with the recap (only true facts). */
     lastTime: string;
   };
+  /** The next edition's slug: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
+  nextEditionSlug?: string;
   sponsors: { name: string; logo: string; url: string | null }[];
   dates: {
     registrationCloses: string;
