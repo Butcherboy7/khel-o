@@ -12,6 +12,7 @@ Sign-ups open Mon 14 Dec 2026 (00:00 IST) and close Mon 28 Dec 2026 (23:59 IST).
 says "opens 14 Dec" and the server refuses sign-ups.
 """
 import asyncio
+import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -28,7 +29,8 @@ from app.models.challenge import Challenge  # noqa: E402
 
 IST = timezone(timedelta(hours=5, minutes=30))
 SLUG = "valorant-5v5-xqz-2"
-TEST_PRICE = "--test-price" in sys.argv
+TEST_PRICE = "--test-price" in sys.argv or bool(os.environ.get("TEST_PRICE"))
+YES = "--yes" in sys.argv or bool(os.environ.get("YES"))
 
 RULES_MD = """**Teams**
 1. Each team has 5 players, plus 1 free substitute. The substitute must be declared with their details, or they do not count.
@@ -94,7 +96,7 @@ def team_config() -> dict:
 
 
 async def main() -> None:
-    if "--yes" not in sys.argv:
+    if not YES:
         print("Dry run. Add --yes to write.")
     async with AsyncSessionLocal() as db:
         # Same cafe as Open #1 when that row exists (dev has two XQZ cafes); otherwise exactly one XQZ cafe.
@@ -131,7 +133,7 @@ async def main() -> None:
             cfg["team"] = {**team_config(), **keep}
             ch.plan_config = cfg
             print("will refresh challenge", SLUG)
-        if "--yes" in sys.argv:
+        if YES:
             await db.commit()
             print("written. challenge", ch.id)
         else:
