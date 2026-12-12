@@ -50,12 +50,14 @@ RULES_MD = """**Teams**
 11. If your team is not ready 10 minutes after your wave starts, you lose the match.
 
 **During the game**
-12. No cheats, scripts, macros or changing cafe PC settings.
-13. No abuse of players or staff.
-14. The organisers' decision is final.
+12. If a round has to be stopped because of a technical or internet error, only that round is played again. The match is not reset.
+13. You may bring your own mouse, keyboard, headset and mousepad. No own PC or laptop.
+14. No cheats, scripts, macros or changing cafe PC settings.
+15. No abuse of players or staff.
+16. The organisers' decision is final.
 
 **Rewards**
-15. Top team and second team get rewards. Everyone else who plays can get a discount at XQZ.
+17. Top team and second team get rewards. Everyone else who plays can get a discount at XQZ.
 """
 
 

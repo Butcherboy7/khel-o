@@ -15,7 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { LiveBackdrop } from './LiveBackdrop';
 import { BracketBand } from './BracketBand';
-import { RecapBand, type RecapState } from './RecapBand';
+import { DayCards, LastTime, TheField, type RecapState } from './RecapBand';
 import { Opener, SoundToggle, TeamFooter, TeamIconGlyph, countdownParts, instaUrl, istDay, istTime, rupees, useNow, useVxClickSounds } from './ui';
 
 const REFRESH_MS = 30_000;
@@ -35,19 +35,20 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   const { isAuthenticated, isHydrated } = useAuthStore();
   const heroCta = useRef<HTMLAnchorElement>(null);
   const [heroGone, setHeroGone] = useState(false);
-  const [tab, setTab] = useState<TabKey>('rewards');
+  const TABS = cfg.launch ? TABS_LAUNCH : TABS_PLAIN;
+  const [tab, setTab] = useState<TabKey>(cfg.launch ? 'last' : 'rewards');
   const tabsRef = useRef<HTMLDivElement>(null);
 
   // A link like /challenge/<slug>#rules opens that tab.
   useEffect(() => {
     const fromHash = () => {
       const h = window.location.hash.replace('#', '');
-      if (TABS.some((t) => t.key === h)) setTab(h as TabKey);
+      if ((cfg.launch ? TABS_LAUNCH : TABS_PLAIN).some((t) => t.key === h)) setTab(h as TabKey);
     };
     fromHash();
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
-  }, []);
+  }, [cfg.launch]);
 
   // The real counts, kept fresh while the page is open.
   useEffect(() => {
@@ -126,6 +127,21 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       }
     : null;
 
+  const recapState: RecapState = {
+    notOpenYet, open, full, inIt,
+    max: max ?? 16, teams: joined, everyone: (team?.players ?? 0) + solos, solos,
+    opensAt: team?.registrationOpensAt ?? cfg.launch?.opensAt ?? null,
+    closesAt: team?.registrationClosesAt ?? cfg.dates.registrationCloses,
+    perPlayer, teamPrice: team?.priceTeam ?? fb.team, soloPrice: team?.priceSolo ?? fb.solo,
+    teamHref: `${joinHref}?kind=team`, soloHref: `${joinHref}?kind=solo`, remindHref: `/challenge/${cfg.slug}/next`,
+    myHref: `/challenge/${cfg.slug}/me`,
+  };
+  const goHub = () => {
+    sfx('scroll');
+    trackAction('challenge_scroll_cue', { challenge: cfg.slug });
+    tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+
   useVxClickSounds();
   return (
     <div className="min-h-screen bg-[#0A0809] text-[#F4F1EC] selection:bg-[#D0463C] selection:text-white">
@@ -184,6 +200,12 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               <span>KHEL-O is <b className="text-[#F2C94C] underline decoration-[#F2C94C]/50 underline-offset-4">BookMyShow for gaming cafes</b></span>
               <ChevronRight className="h-4 w-4 text-[#F2C94C]" aria-hidden />
             </Link>
+            {cfg.launch && (
+              <p className="vx-rise mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="vx-corner-sm inline-flex bg-[#F2C94C] px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#1A1306]">{cfg.launch.hero.badge}</span>
+                <span className="text-[13px] font-semibold leading-snug text-white/85 [@media(max-height:700px)]:hidden">{cfg.launch.hero.line}</span>
+              </p>
+            )}
             <h1 className={`${fightFont.className} relative mt-1 uppercase`}>
               <span className="vx-scan absolute -left-2 top-[18%] h-[64%] w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent" aria-hidden />
               <span className="vx-cut block text-[clamp(64px,22vw,148px)] font-bold leading-[0.76] tracking-[0.01em] [text-shadow:0_10px_40px_rgba(0,0,0,0.55)] [@media(max-height:780px)]:text-[clamp(52px,17.5vw,120px)]">
@@ -286,23 +308,20 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
 
           <LiveFeed cfg={cfg} />
         </div>
+        {cfg.launch && (
+          <button
+            type="button"
+            onClick={goHub}
+            data-sfx="scroll"
+            className="relative z-10 mx-auto mb-2 flex min-h-[48px] flex-col items-center justify-center gap-0 text-[11.5px] font-bold uppercase tracking-[0.2em] text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          >
+            See what you missed
+            <ChevronDown className="h-6 w-6 animate-bounce text-[#F2C94C] motion-reduce:animate-none" aria-hidden />
+          </button>
+        )}
       </section>
 
-      {cfg.launch && (
-        <RecapBand
-          cfg={cfg}
-          st={{
-            notOpenYet, open, full, inIt,
-            max: max ?? 16, teams: joined, everyone: (team?.players ?? 0) + solos, solos,
-            opensAt: team?.registrationOpensAt ?? cfg.launch.opensAt,
-            closesAt: team?.registrationClosesAt ?? cfg.dates.registrationCloses,
-            perPlayer, teamPrice: team?.priceTeam ?? fb.team, soloPrice: team?.priceSolo ?? fb.solo,
-            teamHref: `${joinHref}?kind=team`, soloHref: `${joinHref}?kind=solo`, remindHref: `/challenge/${cfg.slug}/next`,
-            myHref: `/challenge/${cfg.slug}/me`,
-          } satisfies RecapState}
-        />
-      )}
-
+      {!cfg.launch && (
       <BracketBand
         cfg={cfg}
         drawn={!!ch?.drawnAt}
@@ -311,7 +330,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         onWaitlist={mine?.player?.status === 'waitlist'}
         signupsClosed={!open && !notOpenYet}
       />
-
+      )}
       {/* ── Tabs: one short page instead of a long scroll ───────── */}
       <div
         ref={tabsRef}
@@ -345,7 +364,26 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         </div>
       </div>
 
-      <main className="mx-auto min-h-[460px] max-w-xl px-4 pb-6 pt-6 md:max-w-6xl md:px-8 md:pt-9">
+      {cfg.launch && (
+        <>
+          <div role="tabpanel" id="panel-last" aria-labelledby="tab-last" hidden={tab !== 'last'}>
+            <LastTime cfg={cfg} st={recapState} />
+          </div>
+          <div role="tabpanel" id="panel-field" aria-labelledby="tab-field" hidden={tab !== 'field'}>
+            <TheField cfg={cfg} st={recapState} />
+            <BracketBand
+              cfg={cfg}
+              drawn={!!ch?.drawnAt}
+              finished={ch?.status === 'finished'}
+              waitlistOpen={open && full}
+              onWaitlist={mine?.player?.status === 'waitlist'}
+              signupsClosed={!open && !notOpenYet}
+            />
+          </div>
+        </>
+      )}
+
+      <main className={`mx-auto min-h-[460px] max-w-xl px-4 pb-6 pt-6 md:max-w-6xl md:px-8 md:pt-9 ${tab === 'last' || tab === 'field' ? 'hidden' : ''}`}>
         {/* ── Rewards + entry ─────────────────────────────────────── */}
         <div role="tabpanel" id="panel-rewards" aria-labelledby="tab-rewards" hidden={tab !== 'rewards'}>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[1.05fr_1fr] md:items-start md:gap-10">
@@ -435,6 +473,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
 
             <div>
               <PanelTitle>{cfg.edition.matchDayTitle}</PanelTitle>
+              {cfg.launch ? <DayCards cfg={cfg} /> : (<>
               {/* Phones: a strip you slide sideways. Wide screens: the full timeline. */}
               <ol className="-mx-4 grid auto-cols-[104px] grid-flow-col gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] md:hidden">
                 {cfg.timeline.map((t) => (
@@ -454,6 +493,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                   </li>
                 ))}
               </ol>
+              </>)}
 
               <PanelTitle className="mt-7">How the matches work</PanelTitle>
               <p className="text-[15px] text-[#DCD7E0]">{cfg.edition.formatNote}</p>
@@ -534,10 +574,24 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               )}
             </div>
           </div>
+                  {cfg.launch && (
+            <div className="mt-8">
+              <PanelTitle>What you play on</PanelTitle>
+            <p className="mt-2 max-w-[52ch] text-[15px] leading-snug text-[#C4BFC8]">{cfg.provided.headline} {cfg.provided.extras}</p>
+            <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+              {cfg.provided.specs.map((sp) => (
+                <li key={sp.label} className="rounded-2xl border border-[#2A2530] bg-[#141017] p-4">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#F2C94C]">{sp.label}</span>
+                  <span className="mt-1 block text-[17px] font-bold leading-snug">{sp.value}</span>
+                </li>
+              ))}
+            </ul>
+            </div>
+          )}
         </div>
 
         {/* ── PC specs: what every seat has ────────────────────────── */}
-        <div role="tabpanel" id="panel-specs" aria-labelledby="tab-specs" hidden={tab !== 'specs'}>
+        <div role="tabpanel" id="panel-specs" aria-labelledby="tab-specs" hidden={tab !== 'specs' || !!cfg.launch}>
           <PanelTitle>What you play on</PanelTitle>
           <p className="mt-2 max-w-[52ch] text-[15px] leading-snug text-[#C4BFC8]">{cfg.provided.headline} {cfg.provided.extras}</p>
           <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
@@ -660,7 +714,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
   );
 }
 
-const TABS = [
+const TABS_PLAIN = [
   { key: 'rewards', label: 'Rewards' },
   { key: 'how', label: 'How it works' },
   { key: 'rules', label: 'Rules' },
@@ -668,7 +722,16 @@ const TABS = [
   { key: 'specs', label: 'PC specs' },
   { key: 'faq', label: 'Questions' },
 ] as const;
-type TabKey = (typeof TABS)[number]['key'];
+const TABS_LAUNCH = [
+  { key: 'last', label: 'Last time' },
+  { key: 'field', label: 'Register' },
+  { key: 'rewards', label: 'Rewards' },
+  { key: 'how', label: 'The 2 days' },
+  { key: 'rules', label: 'Rules' },
+  { key: 'where', label: 'Venue & PCs' },
+  { key: 'faq', label: 'Questions' },
+] as const;
+type TabKey = (typeof TABS_PLAIN)[number]['key'] | (typeof TABS_LAUNCH)[number]['key'];
 
 function PanelTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
@@ -692,7 +755,7 @@ function ProvidedCard({ cfg, full = false, hero = false }: { cfg: TeamChallengeC
       <p className="flex items-start gap-2.5 text-[15px] font-bold leading-snug">
         <Gamepad2 className="mt-0.5 h-5 w-5 flex-none text-[#F2C94C]" aria-hidden />
         {hero ? (
-          <span><span className="text-[#F2C94C]">Your PC is already waiting.</span> We provide the gaming PCs and peripherals. Bring your phone and Riot ID.</span>
+          <span><span className="text-[#F2C94C]">Your PC is already waiting.</span> {p.heroLine ?? 'We provide the gaming PCs and peripherals. Bring your phone and Riot ID.'}</span>
         ) : (
           p.headline
         )}

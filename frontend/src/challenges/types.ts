@@ -55,6 +55,8 @@ export interface TeamChallengeConfig {
     days: { day: string; date: string; checkIn: string; steps: { time: string; text: string }[] }[];
     /** What the last edition did: a line shown with the recap (only true facts). */
     lastTime: string;
+    /** The badge and line in the hero that say this is not the first one. */
+    hero: { badge: string; line: string };
   };
   /** The next edition's slug: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
   /** Set when a next edition is planned: the admin desk then offers a one-tap WhatsApp invite to everyone from this one. */
@@ -77,7 +79,7 @@ export interface TeamChallengeConfig {
     photos: { src: string; srcSmall: string; alt: string }[];
   };
   /** What the cafe provides, so nobody brings their own setup. */
-  provided: { headline: string; line: string; specs: { label: string; value: string }[]; extras: string };
+  provided: { headline: string; line: string; specs: { label: string; value: string }[]; extras: string; /** Hero card text; defaults to "bring nothing" wording. */ heroLine?: string };
   skirmish: { icon: TeamIcon; text: string }[];
   howItWorks: { icon: TeamIcon; text: string }[];
   timeline: { time: string; text: string }[];

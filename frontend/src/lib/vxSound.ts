@@ -5,7 +5,7 @@
  * WebAudio (no sound files to download), quiet by default, off in one tap, and the choice is
  * remembered. Browsers only allow sound after a tap, so nothing plays before the first one.
  */
-export type Sfx = 'tap' | 'select' | 'next' | 'success' | 'error' | 'slash' | 'primary' | 'join' | 'share' | 'back' | 'reveal';
+export type Sfx = 'tap' | 'select' | 'next' | 'success' | 'error' | 'slash' | 'primary' | 'join' | 'share' | 'back' | 'reveal' | 'tab' | 'scroll' | 'hit';
 
 const KEY = 'khelo_vx_sound';
 const EVENT = 'khelo:vx-sound';
@@ -75,6 +75,7 @@ export function unlockAudio(): void {
   try {
     const c = audio();
     if (!c) return;
+    loadSamples(c);
     // A one-sample silent buffer is the usual way to finish the unlock.
     const b = c.createBuffer(1, 1, 22050);
     const s = c.createBufferSource();
@@ -122,6 +123,52 @@ function whoosh(c: AudioContext, at: number, dur: number, vol: number) {
   s.stop(at + dur + 0.02);
 }
 
+/**
+ * Real recorded sounds (CC0, about 30 KB in all, see /public/sfx/vx/CREDITS.txt). They load on the first
+ * tap; until then, or if a file is missing, the synthesized sound below plays instead.
+ */
+const SAMPLES: Partial<Record<Sfx, { file: string; gain: number; rate?: number }>> = {
+  tap: { file: 'tick', gain: 0.5 },
+  back: { file: 'tick', gain: 0.4, rate: 0.85 },
+  select: { file: 'click', gain: 0.55 },
+  tab: { file: 'click', gain: 0.6, rate: 1.1 },
+  next: { file: 'whoosh', gain: 0.45 },
+  scroll: { file: 'whoosh', gain: 0.55, rate: 0.9 },
+  share: { file: 'whoosh', gain: 0.4, rate: 1.15 },
+  reveal: { file: 'whoosh', gain: 0.3, rate: 1.2 },
+  join: { file: 'pop', gain: 0.6 },
+  success: { file: 'pop', gain: 0.7, rate: 1.2 },
+  primary: { file: 'impact', gain: 0.55 },
+  hit: { file: 'impact', gain: 0.5, rate: 0.9 },
+};
+const buffers: Record<string, AudioBuffer | 'loading' | 'failed'> = {};
+
+function loadSamples(c: AudioContext) {
+  for (const f of Array.from(new Set(Object.values(SAMPLES).map((x) => x!.file)))) {
+    if (buffers[f]) continue;
+    buffers[f] = 'loading';
+    fetch(`/sfx/vx/${f}.ogg`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('missing'))))
+      .then((ab) => new Promise<AudioBuffer>((res, rej) => c.decodeAudioData(ab, res, rej)))
+      .then((b) => { buffers[f] = b; })
+      .catch(() => { buffers[f] = 'failed'; });
+  }
+}
+
+function playSample(c: AudioContext, kind: Sfx): boolean {
+  const def = SAMPLES[kind];
+  const b = def && buffers[def.file];
+  if (!def || !b || typeof b === 'string') return false;
+  const s = c.createBufferSource();
+  s.buffer = b;
+  s.playbackRate.value = def.rate ?? 1;
+  const g = c.createGain();
+  g.gain.value = def.gain;
+  s.connect(g).connect(out(c));
+  s.start();
+  return true;
+}
+
 export function sfx(kind: Sfx): void {
   if (!soundOn()) return;
   // Two taps inside 40 ms are one gesture: play one sound, not a smear.
@@ -130,8 +177,19 @@ export function sfx(kind: Sfx): void {
   lastAt = now;
   const c = audio();
   if (!c) return;
+  loadSamples(c);
+  if (playSample(c, kind)) return;
   const t = c.currentTime + 0.005;
   switch (kind) {
+    case 'tab':
+      tone(c, 'triangle', 900, 1250, t, 0.07, 0.05);
+      break;
+    case 'scroll':
+      whoosh(c, t, 0.3, 0.04);
+      break;
+    case 'hit':
+      tone(c, 'sine', 140, 55, t, 0.18, 0.1);
+      break;
     // The main button (sign up): a low thump with a short bright confirm on top.
     case 'primary':
       tone(c, 'sine', 140, 55, t, 0.18, 0.13);

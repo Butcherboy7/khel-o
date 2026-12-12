@@ -38,8 +38,8 @@ export const valorantOpen2: TeamChallengeConfig = {
   launch: {
     opensAt: '2026-12-14T00:00:00+05:30',
     recap: {
-      video: '/challenges/valorant-5v5-xqz-2/recap-placeholder.mp4',
-      poster: '/challenges/valorant-5v5-xqz-2/recap-placeholder-poster.webp',
+      video: '/challenges/valorant-5v5-xqz-2/recap-last-time.mp4',
+      poster: '/challenges/valorant-5v5-xqz-2/recap-last-time-poster.webp',
       label: 'Open #1 · 5 Dec',
       caption: 'This was Open #1 at XQZ. Open #2 is bigger: 16 teams, two days.',
     },
@@ -50,6 +50,7 @@ export const valorantOpen2: TeamChallengeConfig = {
       { value: '2', label: 'days' },
     ],
     lastTime: 'Team NHK won Open #1.',
+    hero: { badge: 'Open #2 · Round 2', line: 'We already ran Open #1 at XQZ on 5 Dec. Now it is back, bigger, over two days.' },
     days: [
       {
         day: 'Saturday', date: '2 Jan', checkIn: '10:00',
@@ -78,6 +79,14 @@ export const valorantOpen2: TeamChallengeConfig = {
     reportingTime: '2027-01-02T10:00:00+05:30',
     checkInCloses: '2027-01-02T10:45:00+05:30',
     firstMatch: '2027-01-02T11:00:00+05:30',
+  },
+
+  provided: {
+    ...first.provided,
+    headline: 'We provide the gaming PCs. You can bring your own accessories.',
+    line: 'No laptop, no PC. Show up with your phone and your Valorant ID, log in and play. Want your own gear? Bring your mouse, keyboard or headset.',
+    extras: 'Every seat is the same build, with the same mouse, keyboard and headset. You are also allowed to bring and use your own mouse, keyboard, headset and mousepad. PCs and laptops are not allowed.',
+    heroLine: 'We provide the gaming PCs. You can bring your own mouse, keyboard or headset. Bring your phone and Valorant ID.',
   },
 
   prizeExtra: 'Other players and semi-finalists get a discount at XQZ.',
@@ -125,7 +134,7 @@ export const valorantOpen2: TeamChallengeConfig = {
     ] },
     { group: 'Accounts', items: [
       'Use your own Riot account.',
-      'The gaming PCs and peripherals are provided. Do not bring your own PC or laptop. Bring your phone and your Valorant ID.',
+      'The gaming PCs and peripherals are provided. You are allowed to bring your own accessories (mouse, keyboard, headset, mousepad). Do not bring your own PC or laptop. Bring your phone and your Valorant ID.',
       'Keep your phone with you. Riot may send a login code to your email.',
       'Log in before your match time. Login problems do not stop the clock.',
     ] },
@@ -151,8 +160,8 @@ export const valorantOpen2: TeamChallengeConfig = {
     ] },
     { group: 'During the game', items: [
       'Each team gets 1 pause per game, up to 5 minutes, only for a PC or internet problem.',
-      'If a player disconnects in the first 2 rounds, the game restarts. After that, the game continues. If they cannot come back in 5 minutes, the team plays 4 vs 5.',
-      'If the power or internet goes off for everyone, the game is played again from 0-0.',
+      'If a round has to be stopped because of a technical or internet error, only that round is played again. The match is not reset and the score before that round stays.',
+      'If a player disconnects and cannot come back in 5 minutes, the team plays 4 vs 5.',
       'No cheats, scripts, macros or changing cafe PC settings. You are disqualified.',
       "The organisers' decision is final.",
     ] },
@@ -173,6 +182,8 @@ export const valorantOpen2: TeamChallengeConfig = {
     { q: 'What rank do I need?', a: 'Any rank can play. You may play against much stronger players.' },
     { q: 'Do you check my Valorant ID or photo ID?', a: 'No. We ask for your rank and Valorant ID for the bracket and the reels.' },
     { q: 'Can we ban a map?', a: 'In the Round of 16, no. From the quarter-finals, only if both teams agree and there is time. Otherwise the coin toss decides. The captain who wants a ban must come early and speak to the organisers and the other captain.' },
+    { q: 'Can I bring my own mouse, keyboard or headset?', a: 'Yes. You can bring and use your own accessories: mouse, keyboard, headset and mousepad. The gaming PC is always provided by the cafe. Do not bring a PC or laptop.' },
+    { q: 'What if there is a PC or internet problem in a match?', a: 'Only the round that was stopped is played again. The match is not reset and the score before that round stays.' },
     { q: 'What if my team is late?', a: 'You lose that match. Matches do not wait.' },
   ],
 

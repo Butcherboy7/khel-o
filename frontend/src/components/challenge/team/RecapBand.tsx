@@ -42,7 +42,7 @@ export function RecapBand({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapStat
   if (!L) return null;
   return (
     <>
-      <LastTime cfg={cfg} />
+      <LastTime cfg={cfg} st={st} />
       <TheField cfg={cfg} st={st} />
       <TwoDays cfg={cfg} />
     </>
@@ -61,7 +61,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 const H2 = `${fightFont.className} mt-1 text-[clamp(32px,9vw,52px)] font-bold uppercase leading-[0.92]`;
 
 /* ── 1. What you missed ─────────────────────────────────────────────── */
-function LastTime({ cfg }: { cfg: TeamChallengeConfig }) {
+export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState }) {
   const L = cfg.launch!;
   const vid = useRef<HTMLVideoElement>(null);
   const [reduced, setReduced] = useState(false);
@@ -90,53 +90,60 @@ function LastTime({ cfg }: { cfg: TeamChallengeConfig }) {
   return (
     <section className="relative border-t border-[#2A2530] bg-[#0A0809] px-4 py-8 md:py-12" aria-labelledby="lasttime-h">
       <div className="mx-auto max-w-xl md:max-w-6xl md:px-4">
-        <Eyebrow>You missed this</Eyebrow>
-        <h2 id="lasttime-h" className={H2}>
-          Open #1 was <span className="text-[#E8675D]">packed.</span><br className="hidden md:block" /> #2 is bigger.
-        </h2>
-        <p className="mt-3 max-w-[52ch] text-[15.5px] leading-snug text-[#DCD7E0]">{L.recap.caption} {L.lastTime}</p>
+        <div className="grid gap-6 md:grid-cols-[minmax(0,330px)_1fr] md:items-start md:gap-12">
+          <div className="relative mx-auto w-full max-w-[300px] overflow-hidden bg-black ring-1 ring-white/15 vx-corner md:max-w-none">
+            <div className="relative aspect-[9/16] w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={L.recap.poster} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+              {!reduced && (
+                <video
+                  ref={vid}
+                  src={L.recap.video}
+                  poster={L.recap.poster}
+                  muted
+                  loop
+                  playsInline
+                  preload="none"
+                  aria-label="Highlights from Open #1 at XQZ"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/85 to-transparent" aria-hidden />
+              <span className="absolute left-3 top-3 inline-flex items-center gap-2 bg-black/65 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.14em] backdrop-blur">
+                <span className="vx-live-dot h-2 w-2 rounded-full bg-[#FF4A4A]" aria-hidden /> {L.recap.label}
+              </span>
+              <span className="pointer-events-none absolute inset-x-3 bottom-3 text-[12.5px] font-semibold text-white/85">
+                {paused ? 'Tap to play' : 'Tap to pause'}
+              </span>
+              {['left-2.5 top-2.5 border-l-2 border-t-2', 'right-2.5 top-2.5 border-r-2 border-t-2', 'left-2.5 bottom-2.5 border-b-2 border-l-2', 'right-2.5 bottom-2.5 border-b-2 border-r-2'].map((c) => (
+                <span key={c} className={`pointer-events-none absolute h-4 w-4 border-[#F2C94C] ${c}`} aria-hidden />
+              ))}
+              {!reduced && (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-label={paused ? 'Play the Open #1 clip' : 'Pause the Open #1 clip'}
+                  className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+                />
+              )}
+            </div>
+          </div>
 
-        <div className="relative mt-5 overflow-hidden bg-black ring-1 ring-white/15 vx-corner">
-          <div className="relative aspect-video w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={L.recap.poster} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
-            {!reduced && (
-              <video
-                ref={vid}
-                src={L.recap.video}
-                poster={L.recap.poster}
-                muted
-                loop
-                playsInline
-                preload="none"
-                aria-label="Highlights from Open #1 at XQZ"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            )}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent" aria-hidden />
-            <span className="absolute left-3 top-3 inline-flex items-center gap-2 bg-black/65 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.14em] backdrop-blur">
-              <span className="vx-live-dot h-2 w-2 rounded-full bg-[#FF4A4A]" aria-hidden /> {L.recap.label}
-            </span>
-            {['left-2.5 top-2.5 border-l-2 border-t-2', 'right-2.5 top-2.5 border-r-2 border-t-2', 'left-2.5 bottom-2.5 border-b-2 border-l-2', 'right-2.5 bottom-2.5 border-b-2 border-r-2'].map((c) => (
-              <span key={c} className={`pointer-events-none absolute h-4 w-4 border-[#F2C94C] ${c}`} aria-hidden />
-            ))}
-            {!reduced && (
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label={paused ? 'Play the Open #1 clip' : 'Pause the Open #1 clip'}
-                className="absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
-              />
-            )}
+          <div>
+            <Eyebrow>You missed this</Eyebrow>
+            <h2 id="lasttime-h" className={H2}>
+              Open #1 was <span className="text-[#E8675D]">packed.</span><br className="hidden md:block" /> #2 is bigger.
+            </h2>
+            <p className="mt-3 max-w-[52ch] text-[15.5px] leading-snug text-[#DCD7E0]">{L.recap.caption} {L.lastTime}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold />
+              <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} />
+            </div>
+            <RegisterBlock cfg={cfg} st={st} where="lasttime" />
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold />
-          <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} />
-        </div>
-
-        <ThumbGrid photos={VALORANT_PHOTOS} label="Open #1 photos" limit={6} cols="grid-cols-3 md:grid-cols-6" className="mt-3" />
+        <ThumbGrid photos={VALORANT_PHOTOS} label="Open #1 photos" limit={6} cols="grid-cols-3 md:grid-cols-6" className="mt-5" />
         <Link
           href="/community/recap/valorant-5v5-xqz"
           onClick={() => trackAction('challenge_recap_open', { challenge: cfg.slug })}
@@ -164,7 +171,7 @@ function Podium({ label, name, photo, alt, gold = false }: { label: string; name
 }
 
 /* ── 2. How big, and how many slots are left ────────────────────────── */
-function TheField({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState }) {
+export function TheField({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState }) {
   const L = cfg.launch!;
   const now = useNow();
   const target = st.notOpenYet && st.opensAt ? st.opensAt : st.closesAt;
@@ -317,7 +324,17 @@ function TwoDays({ cfg }: { cfg: TeamChallengeConfig }) {
       <div className="mx-auto max-w-xl md:max-w-6xl md:px-4">
         <Eyebrow>The plan</Eyebrow>
         <h2 id="days-h" className={H2}>Two days. <span className="text-[#E8675D]">One champion.</span></h2>
-        <div className="mt-5 grid gap-3 md:grid-cols-2 md:gap-5">
+        <DayCards cfg={cfg} />
+      </div>
+    </section>
+  );
+}
+
+export function DayCards({ cfg }: { cfg: TeamChallengeConfig }) {
+  const L = cfg.launch!;
+  return (
+    <>
+        <div className="mt-2 grid gap-3 md:grid-cols-2 md:gap-5">
           {L.days.map((day, di) => (
             <div key={day.day} className="vx-corner bg-[#141017] p-4 ring-1 ring-inset ring-[#2A2530] md:p-5">
               <p className="flex items-baseline gap-3">
@@ -341,7 +358,6 @@ function TwoDays({ cfg }: { cfg: TeamChallengeConfig }) {
           ))}
         </div>
         <p className="mt-3 text-[13.5px] text-[#A49EA9]">Times are when each wave starts. Two matches run at the same time on Saturday.</p>
-      </div>
-    </section>
+    </>
   );
 }
