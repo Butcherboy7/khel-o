@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fightFont } from '@/components/challenge/ChallengeHero';
+import { sfx } from '@/lib/vxSound';
 
 /**
- * Desktop first screen, right side: photos from Open #1 roll by themselves, each with one line that says
- * what the room was like. Valorant-style: angled corners, signal-red ticks, big condensed type.
- * Reduced motion: one still photo, no timer.
+ * Desktop first screen, right side: Polaroids from Open #1 get slapped down one after another.
+ * Each one lands with a hard slam (drops in big, hits, settles), a flash and a red shock ring, the stack
+ * jolts, and the impact sound plays when the page sound is on. Older prints stay underneath, turned.
+ * Reduced motion: one still print, no timer.
  */
 const SLIDES = [
   { n: '16', line: 'Radiant players were there.', sub: 'Top of the ladder, on a cafe PC.' },
@@ -16,73 +18,91 @@ const SLIDES = [
   { n: '08', line: 'Packed room.', sub: 'Everyone watched every round.' },
   { n: '09', line: 'You missed it.', sub: '2.0 is next. 16 spots only.' },
 ] as const;
-const HOLD = 3200;
+const HOLD = 3000;
+// A fixed set of tilts so prints look thrown, not placed. Same every load: no layout surprise.
+const TILTS = [-5, 4, -3, 6, -6, 3];
+
+type Card = { id: number; k: number };
 
 export function HeroReel() {
-  const [i, setI] = useState(0);
+  const [cards, setCards] = useState<Card[]>([{ id: 0, k: 0 }]);
   const [still, setStill] = useState(false);
+  const [jolt, setJolt] = useState(false);
+  const idRef = useRef(0);
 
   useEffect(() => {
     try { setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { /* fine */ }
+    // Load every print up front so each slap lands with its photo already there.
+    SLIDES.forEach((s) => { const im = new Image(); im.src = `/community/valorant-5v5-xqz/p${s.n}.webp`; });
   }, []);
+
   useEffect(() => {
     if (still) return;
     const t = window.setInterval(() => {
-      if (document.visibilityState === 'visible') setI((x) => (x + 1) % SLIDES.length);
+      if (document.visibilityState !== 'visible') return;
+      idRef.current += 1;
+      const id = idRef.current;
+      setCards((prev) => [...prev.slice(-3), { id, k: id % SLIDES.length }]);
+      setJolt(true);
+      window.setTimeout(() => setJolt(false), 380);
+      sfx('hit');
     }, HOLD);
     return () => window.clearInterval(t);
   }, [still]);
 
-  const s = SLIDES[i];
+  const top = cards[cards.length - 1];
+  const s = SLIDES[top.k];
+
   return (
     <figure
-      className="vx-corner relative ml-auto hidden aspect-[4/5] w-[340px] flex-shrink-0 overflow-hidden bg-[#0F1923] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/15 md:block lg:w-[380px]"
+      className={`relative ml-auto hidden h-[440px] w-[340px] flex-shrink-0 md:block lg:h-[480px] lg:w-[380px] ${jolt ? 'vx-jolt' : ''}`}
       aria-label="Photos from KHEL-O × VALO 1.0 at XQZ"
     >
-      {SLIDES.map((p, k) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={p.n}
-          src={`/community/valorant-5v5-xqz/p${p.n}.webp`}
-          alt=""
-          loading={k === 0 ? 'eager' : 'lazy'}
-          decoding="async"
-          className={`vx-fade absolute inset-0 h-full w-full object-cover ${k === i ? 'vx-kb opacity-100' : 'opacity-0'}`}
-          style={{ animationName: k === i && !still ? 'vx-kb' : 'none' }}
-        />
-      ))}
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,25,35,0.55)_0%,transparent_28%,transparent_45%,rgba(10,8,9,0.94)_100%)]" aria-hidden />
-
-      {/* Progress ticks */}
-      <div className="absolute inset-x-3 top-3 flex gap-1.5" aria-hidden>
-        {SLIDES.map((p, k) => (
-          <span key={p.n} className="h-[3px] flex-1 overflow-hidden bg-white/25">
-            {k < i && <span className="block h-full w-full bg-[#FF4655]" />}
-            {k === i && (
-              <span
-                key={i}
-                className="block h-full w-full origin-left bg-[#FF4655]"
-                style={still ? undefined : { animation: `vx-reel-fill ${HOLD}ms linear forwards` }}
-              />
+      {cards.map((c, idx) => {
+        const depth = cards.length - 1 - idx; // 0 = on top
+        const tilt = TILTS[c.id % TILTS.length];
+        const isTop = depth === 0;
+        const p = SLIDES[c.k];
+        return (
+          <div
+            key={c.id}
+            className={`absolute left-1/2 top-1/2 w-[84%] bg-[#ECE8E1] p-[3.5%] pb-0 shadow-[0_18px_34px_-10px_rgba(0,0,0,0.85)] ${isTop && !still ? 'vx-slap' : ''}`}
+            style={{
+              ['--r' as string]: `${tilt}deg`,
+              ['--r0' as string]: `${tilt * -2.2}deg`,
+              transform: `translate(-50%, -50%) rotate(${tilt}deg) scale(${1 - depth * 0.035})`,
+              opacity: depth > 2 ? 0 : 1,
+              filter: depth === 0 ? 'none' : `brightness(${1 - depth * 0.2})`,
+              zIndex: idx,
+              transition: 'transform .35s cubic-bezier(.16,1,.3,1), filter .35s, opacity .35s',
+            }}
+          >
+            <div className="relative aspect-[4/3.3] w-full overflow-hidden bg-[#0F1923]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/community/valorant-5v5-xqz/p${p.n}.webp`} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(15,25,35,0.25),transparent_30%,rgba(15,25,35,0.35))]" aria-hidden />
+              <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 bg-black/65 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#ECE8E1]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF4655]" aria-hidden /> VALO 1.0
+              </span>
+            </div>
+            <div className="relative flex min-h-[86px] flex-col justify-center px-1 pb-2.5 pt-2">
+              <span className="absolute left-1 top-0 h-[3px] w-10 bg-[#FF4655]" aria-hidden />
+              <span className={`${fightFont.className} text-[clamp(26px,2.5vw,32px)] font-bold uppercase leading-[0.95] text-[#0F1923]`}>{p.line}</span>
+              <span className="mt-0.5 text-[12.5px] font-semibold leading-tight text-[#5A4A44]">{p.sub}</span>
+            </div>
+            {isTop && !still && (
+              <>
+                <span className="vx-flash pointer-events-none absolute inset-0 bg-white" aria-hidden />
+                <span className="vx-ring pointer-events-none absolute left-1/2 top-1/2 h-[120%] w-[120%] rounded-full border-[3px] border-[#FF4655]" aria-hidden />
+              </>
             )}
-          </span>
-        ))}
-      </div>
-      <span className="absolute left-3 top-7 inline-flex items-center gap-2 bg-black/60 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#ECE8E1]">
-        <span className="vx-live-dot h-2 w-2 rounded-full bg-[#FF4655]" aria-hidden /> KHEL-O × VALO 1.0
+          </div>
+        );
+      })}
+      <span className="absolute -bottom-1 right-1 text-[12px] font-bold tabular-nums tracking-[0.12em] text-white/60" aria-hidden>
+        {String((top.id % SLIDES.length) + 1).padStart(2, '0')}/{String(SLIDES.length).padStart(2, '0')}
       </span>
-
-      {/* Caption: the FOMO line */}
-      <figcaption className="absolute inset-x-4 bottom-4" aria-live="off">
-        <span className="mb-2 block h-[3px] w-14 bg-[#FF4655]" aria-hidden />
-        <span key={i} className={`${fightFont.className} vx-reel-line block text-[clamp(34px,3.4vw,46px)] font-bold uppercase leading-[0.92] text-[#ECE8E1]`}>
-          {s.line}
-        </span>
-        <span key={`s${i}`} className="vx-reel-line mt-1.5 block text-[14px] font-semibold text-[#F2C94C]">{s.sub}</span>
-      </figcaption>
-      <span className="absolute bottom-4 right-4 text-[12px] font-bold tabular-nums tracking-[0.12em] text-white/60" aria-hidden>
-        {String(i + 1).padStart(2, '0')}/{String(SLIDES.length).padStart(2, '0')}
-      </span>
+      <span className="sr-only">{s.line} {s.sub}</span>
     </figure>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { TeamChallengeConfig } from '@/challenges/types';
+import { onSoundChange, soundOn } from '@/lib/vxSound';
 
 /**
  * The café, live, behind the hero.
@@ -56,15 +57,58 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
     if (v) { v.currentTime = 0; v.play().catch(() => undefined); }
   }, [film, phase]);
 
-  // Pause the clip when the tab is hidden (battery), play again when back.
+  // The film's own sound: about half volume when people land, silent when they mute (the header speaker is the one switch).
+  // Browsers may refuse sound before a tap: then it starts silent and turns on at the first tap or key.
   useEffect(() => {
     if (mode !== 'video') return;
     const v = videoRef.current;
     if (!v) return;
-    const onVis = () => (document.hidden ? v.pause() : v.play().catch(() => undefined));
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [mode]);
+    const LEVEL = 0.5;
+    let armed = false;
+    const unmuteOnGesture = () => {
+      if (!soundOn()) return;
+      v.muted = false;
+      v.volume = LEVEL;
+      v.play().then(() => disarm()).catch(() => undefined);
+    };
+    const disarm = () => {
+      if (!armed) return;
+      armed = false;
+      window.removeEventListener('pointerdown', unmuteOnGesture);
+      window.removeEventListener('keydown', unmuteOnGesture);
+    };
+    const arm = () => {
+      if (armed) return;
+      armed = true;
+      window.addEventListener('pointerdown', unmuteOnGesture);
+      window.addEventListener('keydown', unmuteOnGesture);
+    };
+    const apply = () => {
+      v.volume = LEVEL;
+      if (!film || !soundOn()) { v.muted = true; return; }
+      v.muted = false;
+      v.play().catch(() => { v.muted = true; v.play().catch(() => undefined); arm(); });
+    };
+    apply();
+    const offSound = onSoundChange(() => { apply(); });
+    // Only while the first screen is on screen and the tab is open (battery, and no sound under the rest of the page).
+    let onScreen = true;
+    const sync = () => {
+      if (document.hidden || !onScreen) v.pause();
+      else if (v.paused && (!film || wide || phase === 'film')) v.play().catch(() => undefined);
+    };
+    const io = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }, { threshold: 0.2 })
+      : null;
+    io?.observe(v);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      disarm();
+      offSound();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [mode, film, wide, phase]);
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0A0809]" aria-hidden>
