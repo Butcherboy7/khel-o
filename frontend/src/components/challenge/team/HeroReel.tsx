@@ -18,7 +18,7 @@ const SLIDES = [
   { n: '08', line: 'Packed room.', sub: 'Everyone watched every round.' },
   { n: '09', line: 'You missed it.', sub: '2.0 is next. 16 spots only.' },
 ] as const;
-const HOLD = 3000;
+const HOLD = 1300;
 // A fixed set of tilts so prints look thrown, not placed. Same every load: no layout surprise.
 const TILTS = [-5, 4, -3, 6, -6, 3];
 
@@ -44,7 +44,7 @@ export function HeroReel() {
       const id = idRef.current;
       setCards((prev) => [...prev.slice(-3), { id, k: id % SLIDES.length }]);
       setJolt(true);
-      window.setTimeout(() => setJolt(false), 380);
+      window.setTimeout(() => setJolt(false), 300);
       sfx('hit');
     }, HOLD);
     return () => window.clearInterval(t);
