@@ -288,11 +288,10 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
     if (still || dealt < N || finished.current || !doneRef.current) return;
     finished.current = true;
     setLeaving(true);
-    const startedAt = Date.now();
     const t = window.setTimeout(() => {
       setLeaving(false);
-      const scrolledSince = lastScroll.current > startedAt + 300;
-      if (!stay.current && !scrolledSince && seenRef.current && document.visibilityState === 'visible') {
+      // Scrolling a little is normal on a phone; only scrolling the wall out of view (or Stay here) cancels.
+      if (!stay.current && seenRef.current && document.visibilityState === 'visible') {
         trackAction('challenge_wall_auto_next', {});
         doneRef.current?.();
       }
