@@ -17,7 +17,7 @@ import { LiveBackdrop } from './LiveBackdrop';
 import { HeroReel } from './HeroReel';
 import { BracketBand } from './BracketBand';
 import { DayCards, LastTime, TheField, type RecapState } from './RecapBand';
-import { Opener, SoundToggle, TeamFooter, TeamIconGlyph, countdownParts, instaUrl, istDay, istTime, rupees, useNow, useVxClickSounds } from './ui';
+import { MusicToggle, Opener, SoundGate, SoundToggle, TeamFooter, TeamIconGlyph, countdownParts, instaUrl, istDay, istTime, rupees, useNow, useVxClickSounds } from './ui';
 
 const REFRESH_MS = 30_000;
 
@@ -154,7 +154,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       {/* ── Hero: the café, live ──────────────────────────────────── */}
       <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
         <LiveBackdrop cfg={cfg} />
-        <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pt-4 md:px-8">
+        {cfg.launch?.heroFilm && <SoundGate />}
+        <header className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px]' : 'max-w-6xl'} items-center justify-between gap-3 px-4 pt-4 md:px-8`}>
           <span className="flex min-w-0 shrink-0 items-center gap-2">
           <Link
             href="/"
@@ -187,11 +188,11 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               <span className="sm:hidden">At {cfg.venue.shortName} Cafe</span>
               <span className="hidden sm:inline">At {cfg.venue.name}</span>
             </span>
-            <SoundToggle />
+            {cfg.launch?.heroFilm ? <MusicToggle /> : <SoundToggle />}
           </span>
         </header>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-end gap-12 px-4 pb-4 pt-4 md:items-center md:px-8 md:pb-16">
+        <div className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px] pb-14 md:pb-20' : 'max-w-6xl md:pb-16'} flex-1 items-end gap-12 px-4 pt-4 md:items-center md:px-8 ${cfg.launch ? '' : 'pb-4'}`}>
           <div className="w-full min-w-0 md:max-w-[620px]">
             <Link
               href="/"
@@ -246,7 +247,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               />
             </dl>
 
-            <div className="vx-rise mt-2.5 [animation-delay:.62s] [@media(max-height:900px)]:hidden">
+            <div className={`vx-rise mt-2.5 [animation-delay:.62s] ${cfg.launch ? '[@media(max-height:1040px)]:hidden' : '[@media(max-height:900px)]:hidden'}`}>
               <ProvidedCard cfg={cfg} hero />
             </div>
 
@@ -314,7 +315,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             type="button"
             onClick={goHub}
             data-sfx="scroll"
-            className="relative z-10 mx-auto mb-2 flex min-h-[48px] flex-col items-center justify-center gap-0 text-[11.5px] font-bold uppercase tracking-[0.2em] text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="absolute bottom-1 left-1/2 z-10 flex min-h-[48px] -translate-x-1/2 flex-col items-center justify-center gap-0 whitespace-nowrap text-[11.5px] font-bold uppercase tracking-[0.2em] text-white/90 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             See what you missed
             <ChevronDown className="h-6 w-6 animate-bounce text-[#F2C94C] motion-reduce:animate-none" aria-hidden />

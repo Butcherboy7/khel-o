@@ -928,3 +928,8 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 @keyframes vx-jolt { 0%, 100% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(5px, 7px, 0); } 35% { transform: translate3d(-4px, -3px, 0); } 60% { transform: translate3d(2px, 2px, 0); } }
 .vx-jolt { animation: vx-jolt .3s ease-out .17s; }
 @media (prefers-reduced-motion: reduce) { .vx-slap, .vx-flash, .vx-ring, .vx-jolt { animation: none !important; } }
+
+/* "Tap to hear the edit": a slow pulse so it reads as the thing to press. */
+@keyframes vx-gate { 0%, 100% { box-shadow: 0 14px 30px -10px rgba(255,70,85,.8), 0 0 0 0 rgba(255,70,85,.55); } 60% { box-shadow: 0 14px 30px -10px rgba(255,70,85,.8), 0 0 0 14px rgba(255,70,85,0); } }
+.vx-gate { animation: vx-gate 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .vx-gate { animation: none; } }

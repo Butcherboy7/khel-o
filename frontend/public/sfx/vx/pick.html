@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Pick the Polaroid slap</title>
+<style>body{margin:0;padding:24px 16px;background:#0A0809;color:#ECE8E1;font:16px/1.4 system-ui,sans-serif;max-width:480px}h1{font-size:22px}button{display:block;width:100%;min-height:64px;margin:12px 0;background:#FF4655;color:#fff;border:0;font:700 18px system-ui;text-transform:uppercase;letter-spacing:.08em}p{color:#B8B2AE}</style>
+<h1>Pick the Polaroid slap</h1><p>Tap each one a few times, with headphones, then tell me A, B or C. (Tap each at 1.3 s gaps to hear it as it will run.)</p>
+<button data-f="slap-a">A: sharp smack</button><button data-f="slap-b">B: smack + low thump</button><button data-f="slap-c">C: smack with a short tail</button>
+<button id="loop" style="background:#1F2A36">Loop the last one every 1.3 s</button>
+<script>
+const ctx=new (window.AudioContext||window.webkitAudioContext)();const bufs={};let last='slap-a',t=null;
+async function get(f){if(!bufs[f]){const r=await fetch('/sfx/vx/'+f+'.ogg');bufs[f]=await ctx.decodeAudioData(await r.arrayBuffer())}return bufs[f]}
+async function play(f){await ctx.resume();const s=ctx.createBufferSource();s.buffer=await get(f);const g=ctx.createGain();g.gain.value=.95;s.connect(g).connect(ctx.destination);s.start()}
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{last=b.dataset.f;play(last)});
+document.getElementById('loop').onclick=e=>{if(t){clearInterval(t);t=null;e.target.textContent='Loop the last one every 1.3 s'}else{play(last);t=setInterval(()=>play(last),1300);e.target.textContent='Stop'}};
+</script>

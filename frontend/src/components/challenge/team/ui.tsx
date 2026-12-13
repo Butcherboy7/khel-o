@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, CreditCard, Crosshair, Instagram, LifeBuoy, MapPin, Timer, Trophy, Users, Volume2, VolumeX, Phone, Mail } from 'lucide-react';
-import { onSoundChange, setSound, sfx, soundOn, unlockAudio, type Sfx } from '@/lib/vxSound';
+import { ArrowLeft, Check, CreditCard, Crosshair, Instagram, LifeBuoy, MapPin, Timer, Trophy, Users, Volume2, VolumeX, Phone, Mail, MousePointerClick, Play } from 'lucide-react';
+import { musicOn, onMusicChange, onSoundChange, setMusic, setSound, sfx, soundOn, unlockAudio, type Sfx } from '@/lib/vxSound';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import type { TeamChallengeConfig, TeamIcon } from '@/challenges/types';
 
@@ -91,6 +91,76 @@ export function SoundToggle() {
       className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur hover:bg-black/80"
     >
       {on ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
+    </button>
+  );
+}
+
+/**
+ * Edition 2 header: the speaker is the film's music only; the small pointer button is the UI sounds
+ * (slaps, taps, tabs). Two switches, because people want one without the other.
+ */
+export function MusicToggle() {
+  const [music, setMusicState] = useState(false);
+  const [fx, setFx] = useState(true);
+  useEffect(() => {
+    const syncM = () => setMusicState(musicOn());
+    const syncF = () => setFx(soundOn());
+    syncM(); syncF();
+    const a = onMusicChange(syncM);
+    const b = onSoundChange(syncF);
+    return () => { a(); b(); };
+  }, []);
+  const btn = 'inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+  return (
+    <span className="flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => setSound(!fx)}
+        aria-pressed={fx}
+        aria-label={fx ? 'UI sounds on. Tap to turn off' : 'UI sounds off. Tap to turn on'}
+        title={fx ? 'UI sounds on' : 'UI sounds off'}
+        className={`${btn} ${fx ? '' : 'text-white/45'}`}
+      >
+        <span className="relative inline-flex">
+          <MousePointerClick className="h-5 w-5" aria-hidden />
+          {!fx && <span className="absolute left-1/2 top-1/2 h-[2px] w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-[#FF4655]" aria-hidden />}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setMusic(!music)}
+        aria-pressed={music}
+        aria-label={music ? 'Music on. Tap to mute' : 'Music muted. Tap to turn on'}
+        className={btn}
+      >
+        {music ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
+      </button>
+    </span>
+  );
+}
+
+/**
+ * First screen of edition 2: the film plays muted, and one big tap turns on the music (50%) and wakes the sounds.
+ * Browsers will not play sound before a tap, so this is that tap. Any other tap on the page also counts and hides it.
+ */
+export function SoundGate() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!musicOn()) return;
+    setShow(true);
+    const done = () => setShow(false);
+    window.addEventListener('pointerdown', done, { once: true });
+    window.addEventListener('keydown', done, { once: true });
+    return () => { window.removeEventListener('pointerdown', done); window.removeEventListener('keydown', done); };
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => { unlockAudio(); setMusic(true); setShow(false); sfx('hit'); }}
+      className="vx-gate absolute left-1/2 top-[76px] z-20 inline-flex min-h-[48px] -translate-x-1/2 items-center gap-2.5 whitespace-nowrap bg-[#FF4655] px-5 text-[14px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_14px_30px_-10px_rgba(255,70,85,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:left-auto md:right-8 md:translate-x-0"
+    >
+      <Play className="h-4 w-4 fill-current" aria-hidden /> Tap to hear the edit
     </button>
   );
 }

@@ -46,6 +46,33 @@ export function setSound(on: boolean): void {
   if (on) sfx('select');
 }
 
+/**
+ * The film's own music is a separate switch from the small UI sounds. Default on: the browser still needs a first
+ * tap, so the first-screen gate (or any tap) is what actually starts it. The header speaker turns it off and on.
+ */
+const MUSIC_KEY = 'khelo_vx_music';
+const MUSIC_EVENT = 'khelo:vx-music';
+export function musicOn(): boolean {
+  try {
+    return localStorage.getItem(MUSIC_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+export function setMusic(on: boolean): void {
+  try {
+    localStorage.setItem(MUSIC_KEY, on ? 'on' : 'off');
+  } catch {
+    /* private mode: it just won't be remembered */
+  }
+  window.dispatchEvent(new Event(MUSIC_EVENT));
+  if (on) unlockAudio();
+}
+export function onMusicChange(fn: () => void): () => void {
+  window.addEventListener(MUSIC_EVENT, fn);
+  return () => window.removeEventListener(MUSIC_EVENT, fn);
+}
+
 export function onSoundChange(fn: () => void): () => void {
   window.addEventListener(EVENT, fn);
   return () => window.removeEventListener(EVENT, fn);
@@ -139,7 +166,8 @@ const SAMPLES: Partial<Record<Sfx, { file: string; gain: number; rate?: number }
   join: { file: 'pop', gain: 0.6 },
   success: { file: 'pop', gain: 0.7, rate: 1.2 },
   primary: { file: 'impact', gain: 0.55 },
-  hit: { file: 'impact', gain: 0.5, rate: 0.9 },
+  // The Polaroid slap: a short, sharp smack (recordings of real impacts, trimmed; see CREDITS.txt).
+  hit: { file: 'slap-a', gain: 0.95 },
 };
 const buffers: Record<string, AudioBuffer | 'loading' | 'failed'> = {};
 

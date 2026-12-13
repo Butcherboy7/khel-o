@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { TeamChallengeConfig } from '@/challenges/types';
-import { onSoundChange, soundOn } from '@/lib/vxSound';
+import { musicOn, onMusicChange } from '@/lib/vxSound';
 
 /**
  * The café, live, behind the hero.
@@ -57,7 +57,7 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
     if (v) { v.currentTime = 0; v.play().catch(() => undefined); }
   }, [film, phase]);
 
-  // The film's own sound: about half volume when people land, silent when they mute (the header speaker is the one switch).
+  // The film's own music: about half volume once they tap in (the gate), silent when they mute (the header speaker).
   // Browsers may refuse sound before a tap: then it starts silent and turns on at the first tap or key.
   useEffect(() => {
     if (mode !== 'video') return;
@@ -66,7 +66,7 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
     const LEVEL = 0.5;
     let armed = false;
     const unmuteOnGesture = () => {
-      if (!soundOn()) return;
+      if (!musicOn()) return;
       v.muted = false;
       v.volume = LEVEL;
       v.play().then(() => disarm()).catch(() => undefined);
@@ -76,21 +76,23 @@ export function LiveBackdrop({ cfg }: { cfg: TeamChallengeConfig }) {
       armed = false;
       window.removeEventListener('pointerdown', unmuteOnGesture);
       window.removeEventListener('keydown', unmuteOnGesture);
+      window.removeEventListener('touchend', unmuteOnGesture);
     };
     const arm = () => {
       if (armed) return;
       armed = true;
       window.addEventListener('pointerdown', unmuteOnGesture);
       window.addEventListener('keydown', unmuteOnGesture);
+      window.addEventListener('touchend', unmuteOnGesture);
     };
     const apply = () => {
       v.volume = LEVEL;
-      if (!film || !soundOn()) { v.muted = true; return; }
+      if (!film || !musicOn()) { v.muted = true; return; }
       v.muted = false;
       v.play().catch(() => { v.muted = true; v.play().catch(() => undefined); arm(); });
     };
     apply();
-    const offSound = onSoundChange(() => { apply(); });
+    const offSound = onMusicChange(() => { apply(); });
     // Only while the first screen is on screen and the tab is open (battery, and no sound under the rest of the page).
     let onScreen = true;
     const sync = () => {

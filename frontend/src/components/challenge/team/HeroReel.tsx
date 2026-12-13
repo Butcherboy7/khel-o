@@ -56,7 +56,8 @@ export function HeroReel({ variant = 'side' }: { variant?: 'side' | 'band' }) {
       setCards((prev) => [...prev.slice(-3), { id, k: id % SLIDES.length }]);
       setJolt(true);
       window.setTimeout(() => setJolt(false), 300);
-      sfx('hit');
+      // The print lands about 0.19 s into its drop: the sound waits for that.
+      window.setTimeout(() => sfx('hit'), 185);
     }, HOLD);
     return () => window.clearInterval(t);
   }, [still, seen]);
@@ -68,7 +69,7 @@ export function HeroReel({ variant = 'side' }: { variant?: 'side' | 'band' }) {
     <figure
       ref={box}
       className={`relative flex-shrink-0 ${variant === 'side'
-        ? 'ml-auto hidden h-[440px] w-[340px] md:block lg:h-[480px] lg:w-[380px]'
+        ? 'mx-auto hidden h-[min(540px,58vh)] min-h-[400px] w-[min(500px,34vw)] md:block'
         : 'mx-auto h-[400px] w-[min(300px,82vw)] md:hidden'} ${jolt ? 'vx-jolt' : ''}`}
       aria-label="Photos from KHEL-O × VALO 1.0 at XQZ"
     >
