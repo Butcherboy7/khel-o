@@ -1,5 +1,6 @@
 'use client';
 
+import { venueArea } from '@/lib/venueKind';
 import { Gta6Sticker } from '@/components/gta6/Gta6Sticker';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -118,7 +119,8 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
   const showFreeNow = isLive && !isLead && cafe.freeNow != null && cafe.freeNow > 0;
   // The neighbourhood people choose by ("Bowenpally, Hyderabad"); the state
   // only when no locality is on file.
-  const area = cafe.addressLine2 ? `${cafe.addressLine2}, ${titleCaseCity(cafe.city)}` : `${titleCaseCity(cafe.city)}, ${cafe.state}`;
+  const locality = venueArea(cafe.addressLine2);
+  const area = locality ? `${locality}, ${titleCaseCity(cafe.city)}` : `${titleCaseCity(cafe.city)}, ${cafe.state}`;
   const platformSummary = getPlatformSummary(cafe);
   const confirmedPlatforms = getConfirmedPlatforms(cafe);
 

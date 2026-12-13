@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { venueArea } from '@/lib/venueKind';
 import Link from 'next/link';
 import { ChevronRight, Gamepad2 } from 'lucide-react';
 import { Gta6Scene } from '@/app/gta6/Gta6Scene';
@@ -109,7 +110,7 @@ export function Gta6Block({ cafes, heading, headingAs = 'h2', line, place = null
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate font-heading text-h3 font-bold text-text-primary group-hover:text-primary">{c.name}</span>
                       <span className="truncate text-caption text-text-secondary">
-                        {[c.area, c.city].filter(Boolean).join(', ')}
+                        {[venueArea(c.area), c.city].filter(Boolean).join(', ')}
                       </span>
                       <span className="text-caption text-text-secondary">
                         <OpenNow opens={c.opens} closes={c.closes} hours={hours} />

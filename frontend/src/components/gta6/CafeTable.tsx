@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { venueArea } from '@/lib/venueKind';
 import type { Gta6Cafe } from '@/lib/gta6Live';
 
 const hours = (c: Gta6Cafe) => (c.opens && c.closes ? (c.opens === c.closes ? 'Open 24 hours' : `${c.opens} to ${c.closes}`) : 'Ask the café');
@@ -34,7 +35,7 @@ export function CafeTable({ cafes, where, checkedOn }: { cafes: Gta6Cafe[]; wher
                 <th scope="row" className="px-4 py-3 font-semibold text-text-primary">
                   <Link href={c.cafeHref} className="underline-offset-2 hover:text-primary hover:underline">{c.name}</Link>
                 </th>
-                <td className="px-4 py-3 text-text-secondary">{c.area ? `${c.area}, ${c.city}` : c.city}</td>
+                <td className="px-4 py-3 text-text-secondary">{venueArea(c.area) ? `${venueArea(c.area)}, ${c.city}` : c.city}</td>
                 <td className="px-4 py-3 text-text-secondary">PS5</td>
                 <td className="px-4 py-3 tabular-nums text-text-primary">₹{c.price}/hr</td>
                 <td className="px-4 py-3 tabular-nums text-text-secondary">{hours(c)}</td>

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { venueArea } from '@/lib/venueKind';
 import Link from 'next/link';
 import { ChevronRight, Gamepad2 } from 'lucide-react';
 import { OpenNow } from '@/components/gta6/OpenNow';
@@ -55,7 +56,7 @@ export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveI
                     <span className="truncate font-heading text-body-emphasis font-bold text-text-primary group-hover:text-primary">{c.name}</span>
                     {c.price === cheapest && cafes.length > 1 ? <span className="flex-none rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success">Lowest</span> : null}
                   </span>
-                  <span className="truncate text-[12px] text-text-secondary">{[c.area, c.city].filter(Boolean).join(', ').replace(/^Telangana\.?, /, '')}</span>
+                  <span className="truncate text-[12px] text-text-secondary">{[venueArea(c.area), c.city].filter(Boolean).join(', ')}</span>
                   <span className="flex items-center gap-2 whitespace-nowrap text-[12px] text-text-secondary">
                     <span className="font-data text-[1.2rem] font-extrabold leading-none text-primary">₹{c.price}<span className="text-[11px] font-semibold text-text-secondary">/hr</span></span>
                     {hours ? <OpenNow opens={c.opens} closes={c.closes} hours={hours} /> : null}
