@@ -88,6 +88,10 @@ class PushService:
                 data=body,
                 vapid_private_key=settings.VAPID_PRIVATE_KEY,
                 vapid_claims={"sub": settings.VAPID_SUBJECT},
+                # pywebpush's default TTL is 0: Apple/Google then drop the push if the phone is asleep or offline
+                # at that second. Keep it for a day and mark it urgent so it wakes the phone.
+                ttl=86400,
+                headers={"Urgency": "high"},
             )
             return True
         except WebPushException as e:
