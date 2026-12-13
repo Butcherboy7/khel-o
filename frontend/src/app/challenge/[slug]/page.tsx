@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const team = teamChallengeConfig(slug);
   if (team) {
     // Search words people use: Valorant 5v5, Hyderabad, Gachibowli, team of 5, gaming cafe. Never "tournament".
-    const description = `Valorant 5v5 in Hyderabad, played in person at ${team.venue.name}, Gachibowli on ${team.edition.dateShort}. We provide the gaming PCs (RTX 5060 Ti, Ryzen 5 9600X, 540Hz), bring only your phone and Valorant ID. Teams of 5, knockout bracket, ₹${Math.round(team.edition.fallbackPrice.solo)} per person, rewards worth ₹5,000. Solo players welcome.`;
+    const description = `Valorant 5v5 in Hyderabad, played in person at ${team.venue.name}, Gachibowli on ${team.edition.dateShort}. We provide the gaming PCs (RTX 5060 Ti, Ryzen 5 9600X, 540Hz), bring only your phone and Valorant ID. Teams of 5, knockout bracket, ₹${Math.round(team.edition.fallbackPrice.solo)} per person, rewards worth ₹${team.prizeTotal.toLocaleString('en-IN')}. Solo players welcome.`;
     return {
       title: `Valorant 5v5 Open in Hyderabad · ${team.venue.shortName} Gachibowli, ${team.edition.dateShort}`,
       // "tournament" lives only in these hidden keywords: people search it, the page itself says challenge.

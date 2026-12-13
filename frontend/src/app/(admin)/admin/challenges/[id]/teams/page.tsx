@@ -219,7 +219,7 @@ export default function TeamDeskPage() {
   );
 }
 
-/** Who earned what. The amounts are for the admin only: the public pages say "rewards worth ₹5,000". */
+/** Who earned what. The amounts are for the admin only: the public pages say "rewards worth" the total. */
 function RewardsDesk({ desk, slug }: { desk: TeamDesk; slug: string }) {
   const cfg = teamChallengeConfig(slug);
   const r = desk.rewards;

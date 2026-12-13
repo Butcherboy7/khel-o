@@ -22,6 +22,10 @@ export const valorantOpen2: TeamChallengeConfig = {
   subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹8,000.',
   mode: 'Standard 5v5',
   prizeTotal: 8000,
+  prizes: [
+    { place: 1, label: 'Top team', cash: 5000 },
+    { place: 2, label: 'Second team', cash: 3000 },
+  ],
 
   edition: {
     dateShort: 'Sat 2 & Sun 3 Jan',
