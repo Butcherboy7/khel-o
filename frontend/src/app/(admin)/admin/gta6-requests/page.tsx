@@ -9,6 +9,8 @@ import {
   getGta6Settings,
   listAdminGta6Requests,
   listAdminLooks,
+  listCounterBookings,
+  type CounterBooking,
   putGta6Settings,
   suggestGta6Request,
   type Gta6Request,
@@ -16,12 +18,13 @@ import {
 import FreeSlotPanel from './FreeSlotPanel';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
-type Tab = 'waiting' | 'allowed' | 'declined' | 'looking';
+type Tab = 'waiting' | 'allowed' | 'declined' | 'looking' | 'booked';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'waiting', label: 'Waiting' },
   { value: 'allowed', label: 'Allowed' },
   { value: 'declined', label: 'Declined' },
   { value: 'looking', label: 'Looking' },
+  { value: 'booked', label: 'Booked' },
 ];
 
 const digits = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '');
@@ -112,7 +115,7 @@ function RequestCard({ r, onDone }: { r: Gta6Request; onDone: () => void }) {
   });
   const slot = `${day(r)}, ${r.startTime} for ${r.hours} hr`;
   const toCafe = wa(r.cafePhone, `Hi, a KHEL-O player wants ${r.tier?.name} for GTA 6 on ${slot}. Is it free?`);
-  const toPlayer = wa(r.player?.phone, `Hi ${r.player?.name ?? ''}, this is KHEL-O about your GTA 6 request ${r.reference}.`);
+  const toPlayer = wa(r.player?.phone, `Hi ${r.player?.name ?? ''}, this is KHEL-O about your GTA 6 request ${r.reference}: ${r.tier?.name ?? 'a console'} on ${slot}.`);
   const open = r.status === 'requested';
   const link = 'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border px-3 text-caption font-bold text-text-primary';
 
@@ -250,18 +253,67 @@ function LookingList() {
   );
 }
 
+const ownerNote = (b: CounterBooking) =>
+  `Hi, a KHEL-O booking just came in for ${b.setup}${b.seats > 1 ? ` (${b.seats} machines)` : ''}: ${new Date(`${b.date}T12:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}, ${b.start} to ${b.end}, for ${b.player}. It is already paid. Please keep this slot free for them and mark it on your Counter (the KHEL-O POS) so nobody else gets it. Thanks!`;
+
+function BookedCard({ b }: { b: CounterBooking }) {
+  const [text, setText] = useState(() => ownerNote(b));
+  const link = wa(b.cafePhone, text);
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-2 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-heading text-body-emphasis font-bold text-text-primary">{b.cafe} · {b.setup}</p>
+          <span className="shrink-0 text-caption text-text-secondary">{lookWhen(b.at)}</span>
+        </div>
+        <p className="text-body text-text-primary">{b.player} · {b.date} · {b.start} to {b.end} · ₹{Math.round(b.paid)} paid</p>
+        <label className="block">
+          <span className="text-caption font-semibold text-text-secondary">Message to the owner (you can change it)</span>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={4}
+            className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-body text-text-primary"
+          />
+        </label>
+        {link ? (
+          <a href={link} target="_blank" rel="noreferrer" className="btn-depth inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-success px-4 text-body font-bold text-white">
+            <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp the owner
+          </a>
+        ) : (
+          <p className="text-caption text-text-secondary">This café has no phone number saved.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Paid PS5/Xbox bookings at Counter cafés: tell the owner to keep the slot and mark it on the Counter. */
+function BookedList() {
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['admin', 'counter-booked'], queryFn: listCounterBookings, refetchInterval: 30_000 });
+  if (isLoading) return <PageSpinner label="Loading" />;
+  if (isError || !data) return <ErrorState title="Couldn't load" message={(error as Error)?.message || 'Failed to fetch.'} onRetry={() => refetch()} />;
+  if (data.length === 0) return <EmptyState title="Nothing booked yet" description="Paid PS5 and Xbox bookings at XQZ show up here, with a message ready for the owner." />;
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      {data.map((b) => <BookedCard key={b.id} b={b} />)}
+    </div>
+  );
+}
+
 export default function AdminGta6RequestsPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('waiting');
   // The "Looking at a PS5 slot" alert opens this page on its own tab.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'looking') setTab('looking');
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t === 'looking' || t === 'booked') setTab(t);
   }, []);
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'gta6-requests', tab],
     queryFn: () => listAdminGta6Requests(tab as 'waiting' | 'allowed' | 'declined'),
     refetchInterval: 15_000,
-    enabled: tab !== 'looking',
+    enabled: tab !== 'looking' && tab !== 'booked',
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'gta6-requests'] });
 
@@ -285,7 +337,9 @@ export default function AdminGta6RequestsPage() {
           </button>
         ))}
       </div>
-      {tab === 'looking' ? (
+      {tab === 'booked' ? (
+        <BookedList />
+      ) : tab === 'looking' ? (
         <LookingList />
       ) : isLoading ? (
         <PageSpinner label="Loading requests" />

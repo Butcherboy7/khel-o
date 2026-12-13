@@ -377,6 +377,15 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
         # ...unless it is high demand: more than 2 machines in one booking is asked first (any kind of machine).
         big = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, ps5, seatsCount=3))
         assert big.status_code == 201, big.text
+        # PCs are never asked, even in a big group: the Counter does not track them and there are plenty.
+        from app.models.hardware_tier import HardwareTier
+        async with AsyncSessionLocal() as db:
+            pc = HardwareTier(id=uuid4(), cafe_id=cafe.id, name="Gaming PC", price_per_hour=80.0, total_seats=20,
+                              app_bookable_seats=20, active_seats_count=20, is_active=True)
+            db.add(pc)
+            await db.commit()
+        pc_big = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc, seatsCount=4))
+        assert pc_big.status_code == 422 and "GTA6_BOOK_DIRECT" in pc_big.text
         # A second player after the same time (the first one's request is still open) is asked first too, even for 1 machine;
         # the first player themself is not "a second player", and a different time is not contested.
         u2 = await _user()

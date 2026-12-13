@@ -144,3 +144,25 @@ export function founderCallUrl(phone: string | null | undefined): string | null 
   const digits = (phone ?? '').replace(/\D/g, '');
   return digits.length >= 10 ? `tel:+${digits}` : null;
 }
+
+export interface CounterBooking {
+  id: string;
+  reference: string;
+  cafe: string;
+  cafePhone: string | null;
+  setup: string;
+  seats: number;
+  date: string;
+  start: string;
+  end: string;
+  player: string;
+  playerPhone: string | null;
+  paid: number;
+  at: string;
+}
+
+/** Admin: paid PS5/Xbox bookings at cafés that run the Counter, so the founder can tell the owner to keep the slot. */
+export const listCounterBookings = async (): Promise<CounterBooking[]> => {
+  const r = await apiClient.get('/api/v1/admin/gta6-requests/booked');
+  return (r.data?.data?.bookings ?? []) as CounterBooking[];
+};

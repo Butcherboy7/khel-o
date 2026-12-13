@@ -31,8 +31,9 @@ import { useShowMore, ShowMoreButton } from '@/components/ui/ShowMore';
 function statusVariant(
   s: BookingStatus,
 ): 'success' | 'warning' | 'error' | 'default' {
-  if (s === 'completed' || s === 'checked_in' || s === 'active') return 'success';
-  if (s === 'confirmed' || s === 'pending_payment') return 'warning';
+  // Paid and on track = green (confirmed included), waiting for money = amber, failed or lost = red.
+  if (s === 'confirmed' || s === 'completed' || s === 'checked_in' || s === 'active') return 'success';
+  if (s === 'pending_payment') return 'warning';
   if (s === 'cancelled' || s === 'failed' || s === 'no_show') return 'error';
   return 'default';
 }

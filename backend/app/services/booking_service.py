@@ -335,7 +335,31 @@ class BookingService:
         # The offer is not counted as redeemed yet: that happens when the
         # payment succeeds (BookingRepository.update recounts it).
 
+        await self._alert_admins_started(created, gamer_id)
         return BookingResponse.model_validate(created)
+
+    async def _alert_admins_started(self, booking, gamer_id: UUID) -> None:
+        """Every booking someone starts reaches the admin phones (who, where, what, when). Best effort, never blocks the booking."""
+        try:
+            from app.models.cafe import Cafe
+            from app.models.hardware_tier import HardwareTier
+            from app.models.user import User
+            from app.services.admin_alerts import alert_admins
+            db = self.booking_repo.db
+            gamer = await db.get(User, gamer_id)
+            if gamer is not None and (gamer.email or "").startswith("khelo.demo."):
+                return
+            cafe = await db.get(Cafe, booking.cafe_id)
+            tier = await db.get(HardwareTier, booking.hardware_tier_id)
+            who = ((gamer.full_name if gamer else "") or "A player").split(" (")[0].split()[0]
+            phone = f" ({gamer.phone_number})" if gamer and gamer.phone_number else ""
+            await alert_admins(
+                db, "New booking started",
+                f"{who}{phone} · {cafe.name if cafe else 'a café'} · {tier.name if tier else ''}"
+                f" · {booking.session_date:%a %d %b} {booking.start_time:%H:%M}-{booking.end_time:%H:%M} · Rs {int(booking.total_amount)}",
+                "/admin/bookings", dedupe=f"booked:{booking.id}")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"admin new-booking alert failed: {exc}")
 
     async def get_quote(self, quote_in: 'QuoteRequest', gamer_id: Optional[UUID] = None,
                         base_amount_override: Optional[Decimal] = None) -> 'QuoteResponse':

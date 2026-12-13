@@ -406,7 +406,7 @@ function BookingWizardContent() {
     refetchInterval: 15_000,
     retry: false,
   });
-  const askFirst = instantCafe ? consolesCount > 2 || contested : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6);
+  const askFirst = instantCafe ? Boolean(activeTier?.runsGta6) && (consolesCount > 2 || contested) : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6);
 
   // A confirmed-slot link from the founder (?offer=token): the slot is already chosen and confirmed free with the
   // café, so Pay takes the player straight to payment (no ask-first step). It only counts while the picks still match
