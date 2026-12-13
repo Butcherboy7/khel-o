@@ -2,7 +2,7 @@ import type { TeamChallengeConfig } from './types';
 import { valorant3v3Xqz as first } from './valorant-5v5-xqz';
 
 /**
- * KHEL-O x XQZ Gaming Cafe Valorant 5v5 Open #2, Sat 2 and Sun 3 Jan 2027.
+ * KHEL-O x XQZ Gaming Cafe Valorant 5v5 Open 2.0, Sat 2 and Sun 3 Jan 2027.
  *
  * The second edition of the same system: it reuses the venue, links, photos and PC specs of the first
  * (valorant-5v5-xqz.ts) and replaces the dates, format, rules and the page's "last time" section.
@@ -16,7 +16,7 @@ export const valorantOpen2: TeamChallengeConfig = {
   ...first,
   slug: 'valorant-5v5-xqz-2',
   nextEditionSlug: undefined,
-  title: 'Khelo x XQZ Valorant 5v5 Open #2',
+  title: 'Khelo x XQZ Valorant 5v5 Open 2.0',
   titleTop: 'Valorant',
   titleBottom: 'Open 2.0',
   subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹8,000.',
@@ -53,7 +53,7 @@ export const valorantOpen2: TeamChallengeConfig = {
       { value: '15', label: 'matches' },
       { value: '2', label: 'days' },
     ],
-    lastTime: 'Team NHK won Open #1.',
+    lastTime: 'Team NHK won 1.0.',
     hero: { badge: 'KHEL-O × VALO 2.0', line: '1.0 happened at XQZ on 5 Dec. You missed it? 2.0 is bigger: 16 teams, two days.' },
     heroFilm: { wide: '/challenges/valorant-5v5-xqz-2/hero-wide.mp4', tall: '/challenges/valorant-5v5-xqz-2/hero-tall.mp4' },
     days: [
@@ -171,7 +171,7 @@ export const valorantOpen2: TeamChallengeConfig = {
       "The organisers' decision is final.",
     ] },
     { group: 'Rewards', items: [
-      'Rewards worth ₹8,000: ₹5,000 for the top team and ₹3,000 for the second team.',
+      'Rewards worth ₹8,000 for the top teams.',
       'Rewards go to the team captain on the same day. The team shares them.',
       'Other players and semi-finalists get a discount at XQZ. The exact amount is shared after the event.',
     ] },
@@ -195,6 +195,6 @@ export const valorantOpen2: TeamChallengeConfig = {
 
   agreeLine: 'I joined the Khelo community and the Valorant group, I follow Khelo and XQZ on Instagram, I read the rules (if my team is late, we lose the match), and I am OK with my photos and videos from the event being posted on Instagram.',
 
-  shareText: 'I signed us up for the Khelo x XQZ Valorant 5v5 Open #2, in person at XQZ Gaming Cafe, Hyderabad on 2 and 3 Jan. We provide the gaming PCs, so just bring your phone and Valorant ID. Tap this link, log in, and fill your details: {link}',
-  storyLine: "I'm playing the Khelo x XQZ Valorant 5v5 Open #2",
+  shareText: 'I signed us up for the Khelo x XQZ Valorant 5v5 Open 2.0, in person at XQZ Gaming Cafe, Hyderabad on 2 and 3 Jan. We provide the gaming PCs, so just bring your phone and Valorant ID. Tap this link, log in, and fill your details: {link}',
+  storyLine: "I'm playing the Khelo x XQZ Valorant 5v5 Open 2.0",
 };

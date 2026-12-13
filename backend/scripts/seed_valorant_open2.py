@@ -112,14 +112,14 @@ async def main() -> None:
         cafe = cafes[0]
         print("cafe:", cafe.id, cafe.name, cafe.slug)
         fields = dict(
-            title="KHEL-O x XQZ Valorant 5v5 Open Tournament #2", cafe_id=cafe.id, game="Valorant",
+            title="KHEL-O x XQZ Valorant 5v5 Open 2.0", cafe_id=cafe.id, game="Valorant",
             setup_line="Standard 5v5 on XQZ's PCs, two days", format="Standard 5v5, single elimination",
             best_of=1, final_best_of=3,
             starts_at=datetime(2027, 1, 2, 11, 0, tzinfo=IST), ends_at=datetime(2027, 1, 3, 15, 30, tzinfo=IST),
             checkin_opens_at=datetime(2027, 1, 2, 10, 0, tzinfo=IST),
             checkin_closes_at=datetime(2027, 1, 2, 10, 45, tzinfo=IST),
             capacity=1000, min_age=0, rules_md=RULES_MD,
-            prizes_md="- Rs 5,000 for the top team\n- Rs 3,000 for the second team\n- Others and semi-finalists: a discount at XQZ",
+            prizes_md="- Rewards worth Rs 8,000 for the top teams\n- Others and semi-finalists: a discount at XQZ",
             community_url="https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps", instagram_handle="khelo.journey",
         )
         ch = (await db.execute(select(Challenge).where(Challenge.slug == SLUG))).scalar_one_or_none()

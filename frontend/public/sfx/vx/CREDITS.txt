@@ -1,4 +1,4 @@
 Sound effects in this folder are CC0 (public domain) from Freesound/Kenney via the sound-effects kit:
 whoosh by qubodup, click by adh.dreaming, pop by ethernel0, impact by peoplearehappy, tick by Squirrel_404.
 No credit required.
-slap-a/b/c: made from Kenney impact sounds and Freesound CC0 clips (impactPunch heavy 001, impactSoft heavy 000, fs788933, fs745291), trimmed and level-matched. No credit required.
+slap-b (the Polaroid slap): made from Kenney impact sounds and Freesound CC0 clips (impactPunch heavy 001, impactSoft heavy 000, fs788933, fs745291), trimmed and level-matched. No credit required.
