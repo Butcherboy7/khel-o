@@ -77,7 +77,7 @@ export function HostedHere({ cafeSlug }: { cafeSlug: string | null | undefined }
           {next && (nextOpen || nextLive) && (
             <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-[#F2C94C]">
               {nextOpen
-                ? `2.0 is on ${next.edition.whenValue}, ${next.edition.whenSub.toLowerCase()}. 16 teams. Can you dethrone ${past.champion.replace(/^Team /, '')}?`
+                ? `2.0 is on ${next.edition.dateShort}. 16 teams. Can you dethrone ${past.champion.replace(/^Team /, '')}?`
                 : `2.0 is on ${next.edition.whenValue}. Come watch.`}
             </p>
           )}

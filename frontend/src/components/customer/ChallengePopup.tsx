@@ -178,8 +178,9 @@ export function ChallengePopup() {
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
             <CalendarDays className="h-4 w-4 text-[#E8675D]" aria-hidden />
-            <p className="mt-1 text-sm font-semibold">{challengeDay(ch.startsAt)}</p>
-            <p className="text-caption text-[#A3A6B1]">{challengeTimeRange(ch.startsAt, ch.endsAt)}</p>
+            {/* A two-day edition says both days; a one-day challenge shows its day and hours. */}
+            <p className="mt-1 text-sm font-semibold">{cfg ? cfg.edition.dateShort : challengeDay(ch.startsAt)}</p>
+            <p className="text-caption text-[#A3A6B1]">{cfg ? cfg.edition.checkInNote : challengeTimeRange(ch.startsAt, ch.endsAt)}</p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
             <MapPin className="h-4 w-4 text-[#E8675D]" aria-hidden />
@@ -191,7 +192,7 @@ export function ChallengePopup() {
         {prices ? (
           <>
             {cfg && <p className="mt-3 font-heading text-[2.2rem] font-bold leading-none text-[#F2C94C]">{rupee(cfg.prizeTotal)} in rewards</p>}
-            {cfg?.launch?.lastTime && <p className="mt-1 text-sm text-[#DADCE3]">{cfg.subtitle} {cfg.launch.lastTime}</p>}
+            {cfg?.launch?.lastTime && <p className="mt-1 text-sm text-[#DADCE3]">{cfg.launch.lastTime}</p>}
             {waitlist ? (
               <p className="mt-2 text-base font-bold text-white">All teams are full for now. <span className="font-medium text-[#DADCE3]">The waitlist is free. If a spot opens, we tell you first.</span></p>
             ) : (
