@@ -266,10 +266,19 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
     window.setTimeout(() => sfx('hit'), 185); // the print lands ~0.19 s into its drop
   };
 
-  // Deal the next print while the wall is on screen and no photo is open. Each new print (or tap) restarts the wait.
+  // Deal the next print while no photo is open, but only once its spot is on screen: on a phone the wall is
+  // taller than the screen, so prints keep landing as the person swipes down instead of off-screen.
+  // Each new print (or tap) restarts the wait.
   useEffect(() => {
     if (still || !seen || open !== null || dealt >= N) return;
-    const t = window.setTimeout(dealNext, dealt === 0 ? 250 : DEAL_MS);
+    let t = 0;
+    const tryDeal = () => {
+      const cell = wall.current?.children[dealtRef.current] as HTMLElement | undefined;
+      const r = cell?.getBoundingClientRect();
+      if (!r || r.top < window.innerHeight - Math.min(120, r.height * 0.4)) dealNext();
+      else t = window.setTimeout(tryDeal, 200); // waiting for a scroll
+    };
+    t = window.setTimeout(tryDeal, dealt === 0 ? 250 : DEAL_MS);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still, seen, open, dealt, N]);

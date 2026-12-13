@@ -383,7 +383,11 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               onPhotosDone={() => {
                 sfx('scroll');
                 setTab('field');
-                setTimeout(() => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+                // The tab bar is sticky (always "in view"), so scroll to the top of the Register panel itself, just under the bar.
+                setTimeout(() => {
+                  const panel = document.getElementById('panel-field');
+                  if (panel) window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - (tabsRef.current?.offsetHeight ?? 0), behavior: 'smooth' });
+                }, 60);
               }}
             />
           </div>
