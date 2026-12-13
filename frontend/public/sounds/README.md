@@ -9,3 +9,9 @@ Requirements:
 - Distinct from a phone ringtone, so counter staff do not reach for their pocket.
 
 The file is a short synthesised two-note bell; replace it with a louder recording any time.
+
+`booking-confirmed.mp3` is the "clink" when the green tick lands on the
+player's booking-confirmed screen (`BookingWelcome`, played via
+`src/lib/confirmSound.ts`). Source: "glass_001" from Kenney's Interface Sounds
+pack (https://kenney.nl/assets/interface-sounds), CC0 1.0, no credit needed.
+Trimmed, mono, peak -3.4 dBFS, 0.27 s.

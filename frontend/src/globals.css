@@ -957,3 +957,24 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 @keyframes vx-gate { 0%, 100% { box-shadow: 0 14px 30px -10px rgba(255,70,85,.8), 0 0 0 0 rgba(255,70,85,.55); } 60% { box-shadow: 0 14px 30px -10px rgba(255,70,85,.8), 0 0 0 14px rgba(255,70,85,0); } }
 .vx-gate { animation: vx-gate 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .vx-gate { animation: none; } }
+
+/* ── Booking confirmed: pixel KHEL-O joystick (BookingWelcome) ──
+   Wiggle (0.35s) → knob glint (0.9s) → green tick pops on the base and the
+   clink plays (1.3s) → BOOKING CONFIRMED!! types in → one light sweep.
+   The global reduced-motion rule turns this into plain appearances. ── */
+.kj-screen { background: #F4F0E6; color: #18191E; }
+.kj-joystick { overflow: visible; animation: kj-in 0.35s var(--ease-out) both; }
+.kj-knob { transform-box: fill-box; transform-origin: 50% 100%; animation: kj-wiggle 0.65s ease-in-out 0.35s both; }
+.kj-glint { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: kj-glint 0.45s var(--ease-out) 0.9s both; }
+.kj-tick { transform-box: fill-box; transform-origin: 50% 50%; animation: kj-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) 1.05s both; }
+.kj-spark { opacity: 0; animation: kj-twinkle 0.7s ease-in-out both; }
+.kj-dust { opacity: 0; animation: kj-twinkle 1.6s ease-in-out 2 both; }
+.kj-letter { display: inline-block; opacity: 0; text-shadow: 2px 2px 0 #D0463C; animation: kj-letter 0.16s var(--ease-out) both; }
+.kj-shine { animation: kj-shine 0.6s var(--ease-out) both; }
+@keyframes kj-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes kj-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-16deg); } 45% { transform: rotate(13deg); } 70% { transform: rotate(-6deg); } 85% { transform: rotate(3deg); } }
+@keyframes kj-glint { 0% { opacity: 0; transform: scale(0.3); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(0.6); } }
+@keyframes kj-pop { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes kj-twinkle { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes kj-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes kj-shine { from { transform: translateX(0); } to { transform: translateX(46px); } }

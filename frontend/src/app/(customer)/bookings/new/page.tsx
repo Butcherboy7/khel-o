@@ -55,6 +55,7 @@ import {
   customerPrice,
 } from '@/lib/format';
 import { hourlyOffer } from '@/lib/offers';
+import { primeConfirmSound } from '@/lib/confirmSound';
 import type { HardwareTier } from '@/types';
 
 // The hourly price a setup is shown at: the same number its card on the café
@@ -847,6 +848,9 @@ function BookingWizardContent() {
       return;
     }
     if (isProcessing) return;
+    // Unlock audio inside this tap so the "booking confirmed" clink can play
+    // after payment returns (iOS only allows sound started from a tap).
+    primeConfirmSound();
 
     // Browsing and slot selection are public; login is only required at
     // the point of payment. Rather than silently redirecting, explain why
