@@ -756,7 +756,9 @@ function BookingWizardContent() {
   const kheloDiscount = quote ? quote.kheloDiscount : cafeSubtotal - customerPrice(cafeSubtotal);
   const sessionLine = baseTotal - kheloDiscount;
   const subtotal = cafeSubtotal - kheloDiscount;
-  const serviceFee = quote ? quote.platformFee : Math.round(subtotal * (SERVICE_FEE_PERCENT / 100) * 100) / 100;
+  // Until the quote arrives: same rule as the server (fee, then the total rounded up to the next ₹5).
+  const rawFee = Math.round(subtotal * (SERVICE_FEE_PERCENT / 100) * 100) / 100;
+  const serviceFee = quote ? quote.platformFee : rawFee > 0 ? Math.round((Math.ceil((subtotal + rawFee) / 5 - 1e-9) * 5 - subtotal) * 100) / 100 : 0;
   const finalTotal = quote ? quote.total : subtotal + serviceFee;
   // First booking (launch offer): the fee is waived. Shown struck through.
   const feeWaived = quote?.firstBookingOffer ? quote.platformFeeBeforeOffer : 0;
@@ -1406,11 +1408,11 @@ function BookingWizardContent() {
           </span>
           {feeWaived > 0 ? (
             <span className="flex-shrink-0">
-              <span className="mr-1.5 line-through"><span className="rupee-symbol">₹</span>{feeWaived.toFixed(2)}</span>
+              <span className="mr-1.5 line-through"><span className="rupee-symbol">₹</span>{money(feeWaived)}</span>
               <span className="font-bold text-success">FREE</span>
             </span>
           ) : (
-            <span className="flex-shrink-0 font-semibold text-text-primary"><span className="rupee-symbol">₹</span>{serviceFee.toFixed(2)}</span>
+            <span className="flex-shrink-0 font-semibold text-text-primary"><span className="rupee-symbol">₹</span>{money(serviceFee)}</span>
           )}
         </div>
 
