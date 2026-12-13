@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_admin
 from app.database import get_db
 from app.models.cafe import Cafe, VerificationStatus
+from app.models.acquisition import AcquisitionRecord
 from app.models.cafe_suggestion import CafeSuggestion
 from app.models.community import CommunityContribution
 from app.models.contact_message import ContactMessage
@@ -111,5 +112,6 @@ async def badges(db: AsyncSession = Depends(get_db), _admin=Depends(require_admi
         "/admin/community": await n(CommunityContribution, CommunityContribution.status == "new"),
         "/admin/leads": await n(OwnerIntro, OwnerIntro.status == "new"),
         "/admin/careers": await n(JobApplication, JobApplication.status == "new"),
+        "/admin/acquisition/review": await n(AcquisitionRecord, AcquisitionRecord.review_state == "submitted"),
     }
     return {"success": True, "data": {"counts": {k: v for k, v in out.items() if v}}}

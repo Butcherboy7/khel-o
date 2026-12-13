@@ -67,3 +67,10 @@ def tier_runs_gta6(tier: Any) -> bool:
     platform = getattr(tier, "platform", None)
     return fit(rule_for("GTA 6"), platform.value if platform else None, getattr(tier, "specs", None),
                getattr(tier, "name", None), getattr(tier, "model", None), getattr(tier, "tier_type", None)) == "yes"
+
+
+# Cafés that run their PS5s and Xbox from the Counter: players book them directly (no "ask for this slot" unless it is
+# high demand), and the founder is told of every paid booking so he can tell the owner to keep the slot and mark it on the Counter.
+# Their PCs are never asked about: the Counter does not track the 20 PCs, so a PC is always bookable.
+# Every other café asks first. Add a slug here when a café goes live on the Counter.
+INSTANT_CAFE_SLUGS = ("xqz-hyderabad-gachibowli", "khelo-demo-xqz-gaming-cafe")   # the real XQZ and its demo twin

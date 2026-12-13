@@ -409,6 +409,16 @@ class PaymentService:
             from app.models.cafe import Cafe
             from app.services.admin_alerts import alert_admins
             cafe = await self.payment_repo.db.get(Cafe, booking.cafe_id)
+            from app.core.game_platforms import INSTANT_CAFE_SLUGS, tier_runs_gta6
+            from app.models.hardware_tier import HardwareTier
+            tier = await self.payment_repo.db.get(HardwareTier, booking.hardware_tier_id)
+            if cafe is not None and cafe.slug in INSTANT_CAFE_SLUGS and tier is not None and tier_runs_gta6(tier):
+                # A PS5/Xbox slot sold at a Counter café: the founder must tell the owner to keep it and mark it on the Counter.
+                await alert_admins(
+                    self.payment_repo.db, "PS5 booked: tell the owner",
+                    f"{cafe.name} · {tier.name} · {booking.session_date:%a %d %b} {booking.start_time:%H:%M}-{booking.end_time:%H:%M} "
+                    f"· Rs {int(booking.total_amount)} paid ({booking.booking_reference})",
+                    "/admin/gta6-requests?tab=booked", dedupe=f"tellowner:{booking.id}")
             await alert_admins(
                 self.payment_repo.db, "Payment received",
                 f"Rs {int(booking.total_amount)} paid for {cafe.name if cafe else 'a café'} ({booking.booking_reference}).",

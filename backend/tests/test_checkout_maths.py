@@ -36,14 +36,15 @@ def test_round_prices_drop_by_one_rupee_and_others_stay():
 
 def test_fee_is_worked_out_on_what_the_customer_pays_for_the_session():
     m = checkout_money(Decimal("150"), Decimal("4"), first_booking_offer=False)
-    assert (m.session_price, m.booking_fee, m.total) == (Decimal("149"), Decimal("5.96"), Decimal("154.96"))
+    # 149 + 4% = 154.96, rounded up to the next 5: the customer pays 155, the fee is 6.
+    assert (m.session_price, m.booking_fee, m.total) == (Decimal("149"), Decimal("6.00"), Decimal("155.00"))
     assert m.cafe_price == Decimal("150")  # the café's share is untouched
 
 
 def test_first_booking_pays_no_fee_and_says_how_much_it_saved():
     m = checkout_money(Decimal("150"), Decimal("4"), first_booking_offer=True)
     assert (m.session_price, m.booking_fee, m.total) == (Decimal("149"), Decimal("0.00"), Decimal("149"))
-    assert m.fee_saved == Decimal("5.96")
+    assert m.fee_saved == Decimal("6.00")
 
 
 # ---------------------------------------------------------------- API
@@ -114,7 +115,7 @@ async def test_after_a_paid_booking_the_fee_is_back_but_the_price_still_ends_in_
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as c:
         q = (await c.post("/api/v1/bookings/quote", json=_body(cafe_id, tier_id, hours=2.0), headers=_h(gamer))).json()["data"]
         assert q["firstBookingOffer"] is False
-        assert q["sessionPrice"] == 299 and q["platformFee"] == 11.96 and q["total"] == 310.96
+        assert q["sessionPrice"] == 299 and q["platformFee"] == 16 and q["total"] == 315
 
 
 @pytest.mark.asyncio
@@ -134,9 +135,18 @@ async def test_offer_stops_after_its_end_date_or_cap(monkeypatch):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as c:
         monkeypatch.setattr(checkout_maths, "FIRST_BOOKING_OFFER_CAP", 0)
         q = (await c.post("/api/v1/bookings/quote", json=_body(cafe_id, tier_id), headers=_h(gamer))).json()["data"]
-        assert q["firstBookingOffer"] is False and q["total"] == 154.96  # ₹149 + fee; the ₹1 drop stays
+        assert q["firstBookingOffer"] is False and q["total"] == 155  # ₹149 + fee; the ₹1 drop stays
 
         monkeypatch.setattr(checkout_maths, "FIRST_BOOKING_OFFER_CAP", 500)
         monkeypatch.setattr(checkout_maths, "FIRST_BOOKING_OFFER_ENDS", datetime(2020, 1, 1, tzinfo=checkout_maths.IST))
         q = (await c.post("/api/v1/bookings/quote", json=_body(cafe_id, tier_id), headers=_h(gamer))).json()["data"]
         assert q["firstBookingOffer"] is False
+
+
+def test_the_total_is_rounded_up_to_the_next_5_rupees_never_paise():
+    for cafe, fee, total in (("200", "11.00", "210.00"), ("1200", "51.00", "1250.00"), ("155", "10.00", "165.00")):
+        m = checkout_money(Decimal(cafe), Decimal("4"), first_booking_offer=False)
+        assert (m.booking_fee, m.total) == (Decimal(fee), Decimal(total)), cafe
+        assert m.total % 5 == 0
+    # No fee set: nothing is added or rounded.
+    assert checkout_money(Decimal("200"), Decimal("0"), first_booking_offer=False).total == Decimal("199")

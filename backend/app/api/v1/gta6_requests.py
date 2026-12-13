@@ -26,7 +26,7 @@ from app.services.cafe_notifier import CafeNotifier
 from app.api.v1.owner_intros import normalise_phone
 from app.config import settings as app_settings
 from app.core.exceptions import ForbiddenException, NotFoundException, ValidationException
-from app.core.game_platforms import tier_runs_gta6
+from app.core.game_platforms import INSTANT_CAFE_SLUGS, tier_runs_gta6
 from app.core.logging import logger
 from app.core.time import IST
 from app.database import get_db
@@ -189,19 +189,17 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
 
 
 # ------------------------------------------------------------------ player
-INSTANT_CAFE_SLUGS = ("xqz-hyderabad-gachibowli", "khelo-demo-xqz-gaming-cafe")   # the real XQZ and its demo twin
 COUNTER_FRESH_DAYS = 2  # a café whose Counter saw a session in the last 2 days is keeping its machines up to date
 
 
 async def instant_cafe_ids(db: AsyncSession) -> list[str]:
     """Cafés that run their machines from the Counter. The slots we show for them are the café's own live truth
     (walk-ins, reservations and online bookings share one availability), so a player books and pays straight away:
-    nobody has to ask the café first. If a café stops using the Counter for 2 days it drops back to "ask for this slot"."""
-    since = datetime.now(IST).date() - timedelta(days=COUNTER_FRESH_DAYS)
-    # Only XQZ runs the Counter for real, so only XQZ takes direct bookings. Every other café is asked first for
-    # a PS5, Xbox or GTA 6 slot, even if someone there tries the Counter out. Add a slug here when a café goes live on it.
-    rows = (await db.execute(select(CounterSession.cafe_id).join(Cafe, Cafe.id == CounterSession.cafe_id).where(
-        CounterSession.session_date >= since, Cafe.slug.in_(INSTANT_CAFE_SLUGS)).distinct())).scalars().all()
+    nobody has to ask the café first.
+    The founder decides this, not usage: XQZ is always direct (it keeps its PS5s on the Counter), even on a day it
+    has not opened the Counter. Every other café is asked first for a PS5, Xbox or GTA 6 slot. Add a slug to
+    INSTANT_CAFE_SLUGS when a café goes live."""
+    rows = (await db.execute(select(Cafe.id).where(Cafe.slug.in_(INSTANT_CAFE_SLUGS), Cafe.is_active.is_(True)))).scalars().all()
     return [str(r) for r in rows]
 
 
@@ -346,8 +344,6 @@ async def someone_is_looking(payload: LookingIn, request: Request, viewer: Optio
         tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
         if not cafe or not tier or str(tier.cafe_id) != str(cafe.id):
             return {"success": True, "data": {"sent": False}}
-        if not tier_runs_gta6(tier) and str(cafe.id) not in await instant_cafe_ids(db):
-            return {"success": True, "data": {"sent": False}}     # off the Counter, only PS5s are worth a ping
         if viewer is not None:
             roles = await get_user_roles(viewer.id, db)
             mine = viewer.id == cafe.owner_id
@@ -385,8 +381,12 @@ async def someone_is_looking(payload: LookingIn, request: Request, viewer: Optio
             extra.append("first booking" if not story.get("bookings") else f"{story['bookings']} past bookings")
         if story.get("device"):
             extra.append(story["device"])
-        await alert_admins(db, "Looking at a PS5 slot", f"{who_line} · {short_cafe} · {tier.name} · {when}\n" + " · ".join(extra),
-                           "/admin/gta6-requests?tab=looking", dedupe=f"{key}:{person}")
+        # Every setup at every café, every look: the founder wants them all (only a repeat of the same look within 2 minutes is dropped).
+        title = "Looking at a PS5 slot" if tier_runs_gta6(tier) else "Looking at a slot"
+        await alert_admins(db, title, f"{who_line} · {short_cafe} · {tier.name} · {when}\n" + " · ".join(extra),
+                           "/admin/gta6-requests?tab=looking", dedupe=f"look:{person}:{tier.id}:{payload.session_date}:{int(datetime.now(timezone.utc).timestamp() // 120)}")
+        if not tier_runs_gta6(tier):
+            return {"success": True, "data": {"sent": True}}   # the café itself is buzzed only for its PS5s/Xbox
         sent = await CafeNotifier().notify_cafe(
             db, cafe.id, "A player is looking at your PS5 slots",
             f"{who} is checking {when}. Keep your Counter up to date so they can book.", "system", "/owner/counter", dedupe_key=key)
@@ -403,14 +403,15 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
     tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
     if not cafe or not cafe.is_active or not tier or str(tier.cafe_id) != str(cafe.id) or not tier.is_active:
         raise ValidationException(message="That café or console isn't available.", error_code="TIER_NOT_AVAILABLE")
-    if str(cafe.id) in await instant_cafe_ids(db):
-        # A café running its Counter is booked and paid straight away. It is asked first only for a big group
-        # (more than 2 machines) or when another player is already after the same time: high demand.
-        if payload.seats_count <= 2 and not await _contested(
-                db, tier.id, payload.session_date, payload.start_time, payload.duration_hours, user.id):
-            raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
-        if not tier_runs_gta6(tier):
-            payload.game = "other"
+    plat = getattr(tier.platform, "value", tier.platform)
+    is_pc = plat == "pc" or (not plat and re.search(r"\b(pc|rtx|gtx)\b|computer|desktop", tier.name or "", re.I) is not None)
+    pc_group = is_pc and payload.seats_count >= 2
+    if pc_group:
+        # 2 or more PCs, at any café (XQZ too): asked first, the café may not have that many free. One PC is booked directly.
+        payload.game = "other"
+    elif str(cafe.id) in await instant_cafe_ids(db):
+        # A café running its Counter (XQZ) keeps its PS5s live: every other slot there is booked and paid straight away.
+        raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
     else:
         if not effective(s):
             raise ValidationException(message="GTA 6 requests are closed. You can book this slot normally.", error_code="GTA6_REQUESTS_OFF")
@@ -505,6 +506,29 @@ async def looking_log(db: AsyncSession = Depends(get_db), _admin=Depends(require
             "pages": m.get("pages", 0), "device": m.get("device"), "bookings": m.get("bookings"),
         })
     return {"success": True, "data": {"looks": out}}
+
+
+@admin_router.get("/booked")
+async def booked_at_counter_cafes(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
+    """Paid PS5/Xbox bookings at the cafés that run the Counter (newest first, last 3 days): the founder tells the owner
+    to keep each slot and mark it on the Counter, so the Counter and KHEL-O never disagree."""
+    since = datetime.now(IST).date() - timedelta(days=1)
+    rows = (await db.execute(
+        select(Booking, HardwareTier, Cafe, User).join(HardwareTier, HardwareTier.id == Booking.hardware_tier_id)
+        .join(Cafe, Cafe.id == Booking.cafe_id).join(User, User.id == Booking.gamer_id)
+        .where(Cafe.slug.in_(INSTANT_CAFE_SLUGS), Booking.session_date >= since,
+               Booking.status.in_((BookingStatus.CONFIRMED, BookingStatus.COMPLETED)))
+        .order_by(Booking.created_at.desc()).limit(80))).all()
+    out = []
+    for b, t, c, u in rows:
+        if not tier_runs_gta6(t):
+            continue
+        out.append({
+            "id": str(b.id), "reference": b.booking_reference, "cafe": c.name, "cafePhone": c.phone_number,
+            "setup": t.name, "seats": b.seats_count, "date": str(b.session_date), "start": _hhmm(b.start_time), "end": _hhmm(b.end_time),
+            "player": (u.full_name or "A player").split(" (")[0], "playerPhone": u.phone_number, "paid": float(b.total_amount),
+            "at": b.created_at.isoformat()})
+    return {"success": True, "data": {"bookings": out}}
 
 
 @admin_router.get("/waiting-count")

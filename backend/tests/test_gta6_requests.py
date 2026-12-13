@@ -374,15 +374,20 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
         r = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, ps5))
         assert r.status_code == 422 and "GTA6_BOOK_DIRECT" in r.text
 
-        # ...unless it is high demand: more than 2 machines in one booking is asked first (any kind of machine).
+        # XQZ is never asked, not even for a big group or a busy time: everything there is booked and paid straight away.
         big = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, ps5, seatsCount=3))
-        assert big.status_code == 201, big.text
-        # A second player after the same time (the first one's request is still open) is asked first too, even for 1 machine;
-        # the first player themself is not "a second player", and a different time is not contested.
-        u2 = await _user()
-        qs = {"cafeId": str(cafe.id), "hardwareTierId": str(ps5.id), "sessionDate": str(SOON), "startTime": "19:30", "durationHours": 1}
-        assert (await c.get("/api/v1/gta6-requests/demand", params=qs, headers=_h(u2))).json()["data"]["contested"] is True
-        assert (await c.get("/api/v1/gta6-requests/demand", params=qs, headers=_h(u))).json()["data"]["contested"] is False
-        assert (await c.get("/api/v1/gta6-requests/demand", params={**qs, "startTime": "23:00"}, headers=_h(u2))).json()["data"]["contested"] is False
-        ok = await c.post("/api/v1/gta6-requests", headers=_h(u2), json=_body(cafe, ps5, start="19:30", hours=1))
-        assert ok.status_code == 201, ok.text
+        assert big.status_code == 422 and "GTA6_BOOK_DIRECT" in big.text
+        from app.models.hardware_tier import HardwareTier
+        async with AsyncSessionLocal() as db:
+            pc = HardwareTier(id=uuid4(), cafe_id=cafe.id, name="Gaming PC", price_per_hour=80.0, total_seats=20,
+                              app_bookable_seats=20, active_seats_count=20, is_active=True)
+            db.add(pc)
+            await db.commit()
+        # 2 or more PCs are asked first at every café, XQZ too (they may not have that many free); 1 PC is booked directly.
+        pc_big = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc, seatsCount=2))
+        assert pc_big.status_code == 201, pc_big.text
+        pc_one = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc, seatsCount=1, start="21:00"))
+        assert pc_one.status_code == 422 and "GTA6_BOOK_DIRECT" in pc_one.text
+        # Someone looking at a PC (any setup) also pings the founder.
+        pc_look = await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json={**look, "hardwareTierId": str(pc.id), "sessionDate": str(SOON)})
+        assert pc_look.json()["data"]["sent"] is True

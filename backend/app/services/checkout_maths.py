@@ -7,13 +7,15 @@
   ₹1 less: ₹150 -> ₹149, ₹300 -> ₹299. ₹155 or ₹225 stay as they are.
   KHEL-O pays the café that ₹1, so the café's share never changes.
 - Booking fee: the platform percentage of what the customer pays for the
-  session (the ₹149, not the ₹150).
+  session (the ₹149, not the ₹150), then the total is rounded UP to the next
+  ₹5 and the fee takes the difference: ₹199 + 4% = ₹206.96 -> ₹210 (fee ₹11).
+  No paise, ever, and the extra few rupees cover the ₹1 price drop.
 - First-booking offer: a customer's first booking has no booking fee, until
   FIRST_BOOKING_OFFER_ENDS, for the first FIRST_BOOKING_OFFER_CAP bookings.
 """
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from typing import Optional
 from uuid import UUID
 
@@ -55,10 +57,17 @@ class CheckoutMoney:
         return self.fee_before_offer - self.booking_fee
 
 
+def round_up_to_5(amount: Decimal) -> Decimal:
+    """The next multiple of ₹5 at or above `amount` (₹206.96 -> ₹210, ₹1,250 stays)."""
+    return ((amount / Decimal('5')).to_integral_value(rounding=ROUND_CEILING) * Decimal('5')).quantize(Decimal('0.01'))
+
+
 def checkout_money(cafe_price: Decimal, fee_percent: Decimal, first_booking_offer: bool) -> CheckoutMoney:
     drop = price_drop(cafe_price)
     session = cafe_price - drop
     fee = (session * fee_percent / Decimal('100')).quantize(Decimal('0.01'))
+    if fee > 0:
+        fee = round_up_to_5(session + fee) - session
     charged_fee = Decimal('0.00') if first_booking_offer else fee
     return CheckoutMoney(
         cafe_price=cafe_price,
