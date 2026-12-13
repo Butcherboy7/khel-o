@@ -201,6 +201,8 @@ class ChallengePlayer(Base):
     instagram: Mapped[str | None] = mapped_column(String(30), nullable=True)
     college: Mapped[str | None] = mapped_column(String(80), nullable=True)
     play_style: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Optional sign-up answers: {"heard": "instagram", "recommend": "yes", "help": ["spread"]}
+    about: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     tapped_community_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     tapped_insta_khelo_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     tapped_insta_venue_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

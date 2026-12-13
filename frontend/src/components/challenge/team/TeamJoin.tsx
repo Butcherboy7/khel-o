@@ -13,7 +13,7 @@ import { createCheckoutTracker } from '@/lib/checkoutTracker';
 import { getChallenge } from '@/lib/api/challenges';
 import { ApiError } from '@/lib/api/errors';
 import {
-  getMyTeamEntry, joinWaitlist, startPayment, verifyPayment, type EntryBody, type PlayerForm, type Taps, type TeamInfo,
+  getMyTeamEntry, getMyLastDetails, joinWaitlist, startPayment, verifyPayment, type EntryBody, type PlayerForm, type Taps, type TeamInfo,
 } from '@/lib/api/teamChallenges';
 import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
@@ -64,6 +64,8 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
   const [banner, setBanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [holdUntil, setHoldUntil] = useState<string | null>(null);
+  // Played before: filled in from their last sign-up, they only confirm the rank.
+  const [returning, setReturning] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
   const full = !!info && info.signupsOpen && info.spotsLeft !== null && info.spotsLeft <= 0;
@@ -90,6 +92,25 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
     getMyTeamEntry(cfg.slug)
       .then((r) => {
         if (r.player && (r.player.status === 'active' || r.player.status === 'waitlist')) router.replace(`/challenge/${cfg.slug}/me`);
+      })
+      .catch(() => undefined);
+    getMyLastDetails(cfg.slug)
+      .then((d) => {
+        if (!d) return;
+        // Only fills boxes that are still empty: anything typed (or a saved draft) wins.
+        setMe((m) => ({
+          ...m,
+          fullName: m.fullName || d.fullName,
+          phone: m.phone || phoneDigits(d.phone),
+          riotId: m.riotId || d.riotId,
+          rank: m.rank || d.rank,
+          peakRank: m.peakRank || d.peakRank,
+          instagram: m.instagram || d.instagram,
+          college: m.college || d.college,
+          playStyle: m.playStyle || d.playStyle || undefined,
+        }));
+        setReturning(d.rank || 'set');
+        trackAction('challenge_returning_prefill', { challenge: cfg.slug });
       })
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -389,10 +410,16 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
                 />
               </Labelled>
             )}
+            {returning && (
+              <p role="status" className="rounded-xl border border-[#F2C94C]/40 bg-[#F2C94C]/10 px-3.5 py-3 text-[14.5px] leading-snug text-[#F6E7B4]">
+                <b className="text-[#F2C94C]">Welcome back!</b> We filled this in from your last KHEL-O tournament. Just check your <b>current rank</b> and update it if it changed.
+              </p>
+            )}
             {kind === 'team' && <p className="-mb-1 text-[15px] font-bold text-[#F2C94C]">You (the captain)</p>}
             <PlayerFields
               value={me}
               onChange={setMe}
+              rankNote={returning ? 'Still the same? Update it if your rank changed.' : undefined}
               solo={kind === 'solo'}
               errors={Object.fromEntries((['fullName', 'phone', 'riotId', 'rank', 'instagram'] as const).map((k) => [k, shown(k)]))}
               onBlurField={(k) => setTouched((t) => ({ ...t, [k]: true }))}
@@ -439,10 +466,13 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         {step === 'agree' && kind && (
           <section key="agree" className="vx-step-in flex flex-col gap-4">
             <h2 className="text-[22px] font-bold">Last step</h2>
-            <p className="-mt-2 text-[15px] text-[#B4B0B8]">Match times, the bracket draw and scores are shared here first.</p>
+            <p className="-mt-2 text-[15px] text-[#B4B0B8]">
+              <b className="text-white">Joining the KHEL-O WhatsApp community is required.</b> Match times, the draw and any change on the day are shared there first.
+            </p>
             <TapButton href={cfg.links.communityInvite} done={taps.community} onTap={tap('community')} tone="whatsapp" icon={<WhatsAppIcon className="h-7 w-7 text-[#25D366]" />}>
-              Join the Khelo community
+              Join the KHEL-O community <span className="ml-1 rounded bg-[#25D366]/20 px-1.5 py-0.5 align-middle text-[11px] font-bold uppercase tracking-wide text-[#9BF0B9]">Required</span>
             </TapButton>
+            <p className="mt-1 text-[14px] leading-snug text-[#B4B0B8]">Follow us on Instagram too. Every follow helps us bring more tournaments like this to Hyderabad.</p>
             <TapButton href={instaUrl(cfg.links.kheloInstagramHandle)} done={taps.instaKhelo} onTap={tap('instaKhelo')} tone="instagram" icon={<Instagram className="h-6 w-6" />}>
               Follow Khelo on Instagram
             </TapButton>
@@ -474,11 +504,11 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
               </Link>
             </Tick>
 
-            <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed || (waitlist && !taps.community)} onClick={pay}>
+            <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed || !taps.community} onClick={pay}>
               {waitlist ? 'Join the waitlist' : kind === 'team' ? `Pay ${rupees(price)} and lock your team` : `Pay ${rupees(price)} and get a team`}
             </PrimaryButton>
             {!agreed && <p className="-mt-2 text-center text-[13px] text-[#A49EA9]">Tick the box to continue.</p>}
-            {agreed && waitlist && !taps.community && <p className="-mt-2 text-center text-[13px] text-[#F2C94C]">Tap “Join the Khelo community” above first. That is where we message waitlisted teams.</p>}
+            {agreed && !taps.community && <p className="-mt-2 text-center text-[13px] text-[#F2C94C]">Tap “Join the KHEL-O community” above first. That is where we send your match time.</p>}
             {holdUntil && busy && !waitlist && (
               <p className="text-center text-[13px] text-[#F2C94C]">We&apos;re holding your spot for 10 minutes while you pay.</p>
             )}

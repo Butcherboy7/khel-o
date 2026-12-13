@@ -45,15 +45,16 @@ RULES_MD = """**Teams**
 8. A captain who wants a map ban must come early and speak to the organisers and the other captain.
 
 **Time**
-9. Saturday 2 Jan: check-in 10:00. Round of 16 and quarter-finals, in 6 waves of 2 matches at once.
+9. Saturday 2 Jan: check-in 10:00 to 11:30. Matches start 12:00 sharp. Round of 16 and quarter-finals, in 6 waves of 2 matches at once.
+   No free warm-up: the PCs are rented from 12:00. Book a PC at XQZ for an hour before if you want to warm up.
 10. Sunday 3 Jan: check-in 10:30. Semi-finals at 11:00 and 11:55. Grand Final from 13:05.
 11. If your team is not ready 10 minutes after your wave starts, you lose the match.
 
 **During the game**
 12. If a round has to be stopped because of a technical or internet error, only that round is played again. The match is not reset.
-13. You may bring your own mouse, keyboard, headset and mousepad. No own PC or laptop.
+13. You may bring your own mouse, keyboard, headset and mousepad: tell us before and ask XQZ staff to help swap them. You are responsible for your gear and any damage. No own PC or laptop. Use your own Riot account.
 14. No cheats, scripts, macros or changing cafe PC settings.
-15. No abuse of players or staff.
+15. Public place: cursing or abuse means disqualification, no warning. Join the party / match as soon as the organisers call you. Wear your wristband. No outside food.
 16. The organisers' decision is final.
 
 **Rewards**
@@ -68,8 +69,8 @@ def _at(day: int, h: int, m: int) -> str:
 # One entry per match slot, keyed from the end of the bracket: 1 = final, 2 = semi-finals, 3 = quarter-finals, 4 = round of 16.
 # Saturday: 2 matches at the same time (PCs 1-10 = lobby A, PCs 11-20 = lobby B), a wave every 55 minutes.
 MATCH_PLAN = {
-    "4": [{"t": _at(2, *w), "lobby": lobby} for w in ((11, 0), (11, 55), (12, 50), (13, 45)) for lobby in ("A", "B")],
-    "3": [{"t": _at(2, *w), "lobby": lobby} for w in ((14, 40), (15, 35)) for lobby in ("A", "B")],
+    "4": [{"t": _at(2, *w), "lobby": lobby} for w in ((12, 0), (12, 55), (13, 50), (14, 45)) for lobby in ("A", "B")],
+    "3": [{"t": _at(2, *w), "lobby": lobby} for w in ((15, 40), (16, 35)) for lobby in ("A", "B")],
     "2": [{"t": _at(3, 11, 0), "lobby": "A"}, {"t": _at(3, 11, 55), "lobby": "A"}],
     "1": [{"t": _at(3, 13, 5), "lobby": "A"}],
 }
@@ -115,9 +116,9 @@ async def main() -> None:
             title="KHEL-O x XQZ Valorant 5v5 Open 2.0", cafe_id=cafe.id, game="Valorant",
             setup_line="Standard 5v5 on XQZ's PCs, two days", format="Standard 5v5, single elimination",
             best_of=1, final_best_of=3,
-            starts_at=datetime(2027, 1, 2, 11, 0, tzinfo=IST), ends_at=datetime(2027, 1, 3, 15, 30, tzinfo=IST),
+            starts_at=datetime(2027, 1, 2, 12, 0, tzinfo=IST), ends_at=datetime(2027, 1, 3, 15, 30, tzinfo=IST),
             checkin_opens_at=datetime(2027, 1, 2, 10, 0, tzinfo=IST),
-            checkin_closes_at=datetime(2027, 1, 2, 10, 45, tzinfo=IST),
+            checkin_closes_at=datetime(2027, 1, 2, 11, 30, tzinfo=IST),
             capacity=1000, min_age=0, rules_md=RULES_MD,
             prizes_md="- Rewards worth Rs 8,000 for the top teams\n- Others and semi-finalists: a discount at XQZ",
             community_url="https://chat.whatsapp.com/EqXnBwFw1UP0Seli6lJTdW", instagram_handle="khelo.journey",

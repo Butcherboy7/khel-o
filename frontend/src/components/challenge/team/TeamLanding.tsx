@@ -156,7 +156,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         <LiveBackdrop cfg={cfg} />
         {cfg.launch?.heroFilm && <SoundGate />}
         <header className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px]' : 'max-w-6xl'} items-center justify-between gap-3 px-4 pt-4 md:px-8`}>
-          <span className="flex min-w-0 shrink-0 items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
           <Link
             href="/"
             aria-label="Back to KHEL-O"
@@ -165,9 +165,10 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
           >
             <ArrowLeft className="h-5 w-5" aria-hidden />
           </Link>
+          <span className="flex min-w-0 flex-col">
           <Link
             href="/"
-            className="inline-flex h-11 items-center gap-2.5 text-[16px] font-bold tracking-[0.08em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="inline-flex h-7 items-center gap-2.5 text-[16px] font-bold tracking-[0.08em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             <span className="inline-flex items-center">
               KHEL-
@@ -181,13 +182,15 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={cfg.venue.logo} alt={cfg.venue.shortName} className="h-[17px] w-auto" />
           </Link>
+          {/* Under the names, not beside the sound button: on a phone the chip used to push the
+              mute button off the edge, so the music couldn't be turned off. */}
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/80 sm:text-[11.5px]">
+            <span className="vx-live-dot h-1.5 w-1.5 rounded-full bg-[#FF4A4A]" aria-hidden />
+            At {cfg.venue.name}
           </span>
-          <span className="flex items-center gap-2">
-            <span className="hidden h-9 items-center gap-2 whitespace-nowrap rounded-full min-[430px]:inline-flex bg-black/60 px-3 text-[11px] font-bold uppercase tracking-[0.1em] backdrop-blur-md sm:px-3.5 sm:text-[12px] sm:tracking-[0.16em]">
-              <span className="vx-live-dot h-2 w-2 rounded-full bg-[#FF4A4A]" aria-hidden />
-              <span className="sm:hidden">At {cfg.venue.shortName} Cafe</span>
-              <span className="hidden sm:inline">At {cfg.venue.name}</span>
-            </span>
+          </span>
+          </span>
+          <span className="flex shrink-0 items-center">
             {cfg.launch?.heroFilm ? <MusicToggle /> : <SoundToggle />}
           </span>
         </header>
@@ -640,31 +643,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       </main>
 
       <section className="border-t border-[#2A2530] bg-[#0A0809] px-4 py-9">
-        <div className="mx-auto grid max-w-xl gap-9 md:max-w-6xl md:grid-cols-2 md:gap-14 md:px-4">
-          <div>
-            <h2 className={`${fightFont.className} text-[clamp(32px,9vw,44px)] font-bold uppercase leading-[0.95]`}>Not playing this time? Don&apos;t miss the next one.</h2>
-            <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-[#C4BFC8]">
-              Join the KHEL-O community for upcoming challenges, gaming events, deals and updates. Even if you&apos;re not playing this time, there&apos;s always another game.
-            </p>
-            <a
-              href={cfg.links.communityInvite}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-sfx="join"
-              onClick={() => trackAction('challenge_community_click', { challenge: cfg.slug, where: 'band' })}
-              className="mt-4 flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl bg-[#25D366] px-5 text-[16px] font-bold text-[#06210F] transition-colors hover:bg-[#3BE07B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <WhatsAppIcon className="h-5 w-5" aria-hidden /> Join KHEL-O community
-            </a>
-            <button
-              type="button"
-              data-sfx="share"
-              onClick={() => openShare('band')}
-              className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/25 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-            >
-              <Share2 className="h-5 w-5" aria-hidden /> Share with your squad
-            </button>
-          </div>
+        {/* "Not playing this time?" with Join community + Share lives once, in the hero. */}
+        <div className="mx-auto max-w-xl md:max-w-6xl md:px-4">
           <div>
             <h2 className={`${fightFont.className} text-[clamp(32px,9vw,44px)] font-bold uppercase leading-[0.95]`}>KHEL-O is BookMyShow for gaming cafes.</h2>
             <p className="mt-3 max-w-[46ch] text-[15px] leading-snug text-[#C4BFC8]">

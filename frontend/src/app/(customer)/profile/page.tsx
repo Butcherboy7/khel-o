@@ -1,5 +1,6 @@
 'use client';
 
+import { TournamentPassCards } from '@/components/customer/TournamentPassCards';
 import { canonicalCity } from '@/lib/cityMatch';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -534,6 +535,7 @@ export default function ProfilePage() {
 
       </div>
       <div className="flex min-w-0 flex-col gap-4">
+      <TournamentPassCards where="profile" />
       {/* Navigation Quick Links */}
       <Card elevation="resting">
         <CardContent className="p-1 flex flex-col divide-y divide-border/60">

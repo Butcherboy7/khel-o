@@ -11,6 +11,30 @@ export const PLAY_STYLES: { id: string; label: string }[] = [
   { id: 'any', label: 'Anything is fine' },
 ];
 
+/* "More about you": optional, the server drops anything it does not know (challenge_teams.clean_about). */
+export const HEARD_FROM: { id: string; label: string }[] = [
+  { id: 'instagram', label: 'Instagram' },
+  { id: 'whatsapp', label: 'WhatsApp group' },
+  { id: 'friend', label: 'A friend' },
+  { id: 'cafe', label: 'At the cafe' },
+  { id: 'college', label: 'College' },
+  { id: 'google', label: 'Google' },
+  { id: 'played_before', label: 'Played 1.0' },
+  { id: 'other', label: 'Somewhere else' },
+];
+export const RECOMMEND: { id: string; label: string }[] = [
+  { id: 'yes', label: 'Yes, for sure' },
+  { id: 'maybe', label: 'Maybe' },
+  { id: 'no', label: 'Not yet' },
+];
+export const HELP_WITH: { id: string; label: string }[] = [
+  { id: 'spread', label: 'Share it with friends' },
+  { id: 'volunteer', label: 'Help at events' },
+  { id: 'content', label: 'Make clips and reels' },
+  { id: 'cafe_intro', label: 'I know a cafe owner' },
+];
+export interface About { heard?: string; recommend?: string; help?: string[] }
+
 export interface TeamInfo {
   size: number;
   maxSubs: number;
@@ -43,6 +67,7 @@ export interface PlayerForm {
   instagram: string;
   college: string;
   playStyle?: string;
+  about?: About;
 }
 
 export interface Taps {
@@ -173,6 +198,12 @@ export function getTeamMates(slug: string, token: string) {
 
 export function getMyTeamEntry(slug: string) {
   return call<MyTeamEntry>(() => apiClient.get(`${base(slug)}/me`));
+}
+
+/** Their details from the last challenge they signed up for (any status), or null for a first-timer. */
+export type LastDetails = PlayerForm & { from: string };
+export function getMyLastDetails(slug: string) {
+  return call<LastDetails | null>(() => apiClient.get(`${base(slug)}/me/last-details`));
 }
 
 export function getInvite(slug: string, code: string) {

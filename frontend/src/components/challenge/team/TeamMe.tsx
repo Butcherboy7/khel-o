@@ -19,7 +19,7 @@ import { sfx } from '@/lib/vxSound';
 import { StoryCardButton } from './StoryCard';
 import { DayPlan } from './DayPlan';
 import { TeamGroupHint } from './TeamGroupHint';
-import { TapButton, TeamShell, field, instaUrl, istDay, istTime, rupees } from './ui';
+import { TeamShell, field, instaUrl, istDay, istTime, rupees } from './ui';
 
 /** "My entry": am I in, my QR for the door, my team, my match times. */
 export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolean }) {
@@ -27,6 +27,7 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [bigQr, setBigQr] = useState(false);
   const { displayRazorpay, mockModalState } = useRazorpay();
 
   const load = useCallback(() => {
@@ -40,6 +41,13 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
   }, [load]);
 
   const p = data?.player;
+  // Opened from Bookings/Profile ("My tournament pass"): jump to the QR, big, once it has loaded.
+  const hasQr = !!p?.qr;
+  useEffect(() => {
+    if (!hasQr || window.location.hash !== '#pass') return;
+    setBigQr(true);
+    requestAnimationFrame(() => document.getElementById('pass')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  }, [hasQr]);
   const chimeNow = isNew && p?.status === 'active';
   // The success chime, once, when the "You're in!" screen first shows.
   useEffect(() => {
@@ -94,7 +102,7 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
   return (
     <TeamShell cfg={cfg} back={`/challenge/${cfg.slug}`} backLabel="Challenge">
       {isNew && signedUp && !onWaitlist && <Celebration id={`team-${cfg.slug}`} big />}
-      <main className="mx-auto flex max-w-xl flex-col gap-5 px-4 pb-10 pt-6">
+      <main className="mx-auto flex max-w-xl flex-col gap-3.5 px-4 pb-10 pt-5">
         {error && <p role="alert" className="rounded-2xl border border-[#D0463C]/60 bg-[#2A1214] p-4 text-[15px] font-semibold text-[#FFC9C3]">{error}</p>}
 
         {!signedUp && (
@@ -138,6 +146,15 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
                       ? `Paid ${rupees(data.payment.amount)}. We sent your QR to your email.`
                       : 'Your captain paid. Your QR is below.'}
               </p>
+              {!onWaitlist && (
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-[14px] text-[#E6E2EA]">
+                  <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-[#F2C94C]" aria-hidden /> {istDay(cfg.dates.firstMatch)}</span>
+                  <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-[#F2C94C]" aria-hidden /> Check-in {istTime(cfg.dates.reportingTime)} to {istTime(cfg.dates.checkInCloses)}</span>
+                  <a href={cfg.venue.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[32px] items-center gap-1.5 font-semibold text-[#8FB0FF] underline">
+                    <MapPin className="h-4 w-4" aria-hidden /> {cfg.venue.shortName}, Gachibowli
+                  </a>
+                </div>
+              )}
               {team?.offered && onWaitlist && (
                 <button type="button" onClick={payOffer} disabled={busy} className="vx-corner mt-4 flex h-14 w-full items-center justify-center gap-2 bg-[#D0463C] text-[17px] font-bold text-white disabled:opacity-60">
                   {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : 'A spot is free! Pay now to take it'}
@@ -197,40 +214,58 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
               </section>
             )}
 
-            {/* Community + Instagram, for everyone, every time until tapped. */}
+            {/* Community + Instagram, for everyone, until tapped: one compact row, not three big buttons. */}
             {(!p.tappedCommunity || !p.tappedInstaKhelo || (cfg.venue.instagramHandle && !p.tappedInstaVenue)) && (
-              <section className="flex flex-col gap-2.5">
-                <h2 className="text-[18px] font-bold">{onWaitlist ? 'Don’t miss a free spot' : 'Don’t miss your match time'}</h2>
-                <TapButton href={cfg.links.communityInvite} done={!!p.tappedCommunity} onTap={tap('community')} tone="whatsapp" icon={<WhatsAppIcon className="h-7 w-7 text-[#25D366]" />}>
-                  Join the Khelo community
-                </TapButton>
-                <TapButton href={instaUrl(cfg.links.kheloInstagramHandle)} done={!!p.tappedInstaKhelo} onTap={tap('instaKhelo')} tone="instagram" icon={<Instagram className="h-6 w-6" />}>
-                  Follow Khelo on Instagram
-                </TapButton>
-                {cfg.venue.instagramHandle && (
-                  <TapButton href={instaUrl(cfg.venue.instagramHandle)} done={!!p.tappedInstaVenue} onTap={tap('instaVenue')} tone="instagram" icon={<Instagram className="h-6 w-6" />}>
-                    Follow {cfg.venue.shortName} on Instagram
-                  </TapButton>
-                )}
+              <section className="rounded-2xl border border-[#2A2530] bg-[#141017] p-3.5" aria-label="Stay in the loop">
+                <p className="text-[14px] font-semibold text-[#E6E2EA]">{onWaitlist ? 'Don’t miss a free spot:' : 'Your match time comes here first:'}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <MiniTap href={cfg.links.communityInvite} done={!!p.tappedCommunity} onTap={tap('community')} tone="whatsapp" icon={<WhatsAppIcon className="h-4 w-4" />}>Community</MiniTap>
+                  <MiniTap href={instaUrl(cfg.links.kheloInstagramHandle)} done={!!p.tappedInstaKhelo} onTap={tap('instaKhelo')} tone="instagram" icon={<Instagram className="h-4 w-4" />}>@{cfg.links.kheloInstagramHandle}</MiniTap>
+                  {cfg.venue.instagramHandle && (
+                    <MiniTap href={instaUrl(cfg.venue.instagramHandle)} done={!!p.tappedInstaVenue} onTap={tap('instaVenue')} tone="instagram" icon={<Instagram className="h-4 w-4" />}>{cfg.venue.shortName}</MiniTap>
+                  )}
+                </div>
               </section>
             )}
 
             {/* The door QR. */}
             {p.qr && (
-              <section className="vx-corner flex flex-col items-center bg-[#F4F1EC] p-5 text-[#0A0809]">
-                <p className="flex items-center gap-2 text-[15px] font-bold"><QrCode className="h-5 w-5" aria-hidden /> Show this at the XQZ desk</p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.qr} alt={`Check-in QR for ${p.fullName}`} className="mt-3 h-60 w-60" />
-                <p className="mt-2 text-[16px] font-bold">{p.fullName}</p>
-                <p className="text-[14px] text-[#4A4450]">{p.riotId}</p>
-                <p className={`mt-3 rounded-full px-3 py-1 text-[13px] font-bold ${p.checkedIn ? 'bg-[#13221A] text-[#7FE0A0]' : 'bg-[#0A0809] text-[#F2C94C]'}`}>
-                  {p.checkedIn ? 'Checked in' : cfg.edition.checkInNote}
-                </p>
+              <section id="pass" className="vx-corner bg-[#F4F1EC] p-4 text-[#0A0809]">
+                <button type="button" onClick={() => setBigQr((v) => !v)} aria-expanded={bigQr} className="flex w-full items-center gap-4 text-left">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.qr} alt={`Check-in QR for ${p.fullName}`} className={`flex-none transition-[width,height] duration-200 ${bigQr ? 'h-0 w-0' : 'h-24 w-24'}`} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[#D0463C]"><QrCode className="h-4 w-4" aria-hidden /> Your tournament pass</span>
+                    <span className="mt-0.5 block truncate text-[17px] font-bold">{p.fullName}</span>
+                    <span className="block truncate text-[13.5px] text-[#4A4450]">{p.riotId}</span>
+                    <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ${p.checkedIn ? 'bg-[#13221A] text-[#7FE0A0]' : 'bg-[#0A0809] text-[#F2C94C]'}`}>
+                      {p.checkedIn ? 'Checked in' : bigQr ? 'Tap to make it small' : 'Tap to show at the desk'}
+                    </span>
+                  </span>
+                </button>
+                {bigQr && (
+                  <div className="mt-3 flex flex-col items-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.qr} alt="" aria-hidden className="h-64 w-64" />
+                    <p className="mt-2 text-center text-[13px] text-[#4A4450]">{cfg.edition.checkInNote}. Also in Bookings and Profile.</p>
+                  </div>
+                )}
               </section>
             )}
 
             {team && <Roster team={team} cfg={cfg} onAdded={setData} />}
-            {!onWaitlist && <DayPlan cfg={cfg} />}
+            {!onWaitlist && (
+              <details className="group rounded-3xl border border-[#2A2530] bg-[#141017] px-5">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between text-[16px] font-bold [&::-webkit-details-marker]:hidden">
+                  How the day runs
+                  <span className="text-[13px] font-semibold text-[#E8675D] group-open:hidden">Times · format · rules</span>
+                </summary>
+                <div className="-mx-5 flex flex-col gap-3 pb-4 [&>section]:border-0 [&>section]:bg-transparent [&>section]:py-2">
+                  <DayPlan cfg={cfg} />
+                  <Link href={`/challenge/${cfg.slug}#rules`} className="mx-5 inline-flex min-h-[44px] items-center font-semibold text-[#E8675D] underline">Read all the rules</Link>
+                </div>
+              </details>
+            )}
 
             {data!.matches.length > 0 && (
               <section className="rounded-3xl border border-[#2A2530] bg-[#141017] p-5">
@@ -253,21 +288,12 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
             )}
 
             {!onWaitlist && (
-              <section className="flex flex-col gap-2">
-                <h2 className="text-[18px] font-bold">Tell your friends</h2>
+              <section className="flex flex-col gap-1.5">
                 <StoryCardButton cfg={cfg} teamName={team?.name ?? null} onShared={() => trackAction('challenge_story_card', { challenge: cfg.slug })} />
                 <p className="text-[13px] text-[#A49EA9]">Post it on your story and tag @{cfg.links.kheloInstagramHandle}.</p>
               </section>
             )}
 
-            <section className="grid grid-cols-1 gap-2 rounded-3xl border border-[#2A2530] bg-[#141017] p-5 text-[15px]">
-              <p className="flex items-center gap-2.5"><CalendarDays className="h-5 w-5 text-[#F2C94C]" aria-hidden /> {istDay(cfg.dates.firstMatch)}</p>
-              <p className="flex items-center gap-2.5"><Clock className="h-5 w-5 text-[#F2C94C]" aria-hidden /> Come by {istTime(cfg.dates.reportingTime)}. Check-in closes {istTime(cfg.dates.checkInCloses)}.</p>
-              <a href={cfg.venue.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[44px] items-center gap-2.5 font-semibold text-[#8FB0FF] underline">
-                <MapPin className="h-5 w-5" aria-hidden /> {cfg.venue.name}, Gachibowli
-              </a>
-              <Link href={`/challenge/${cfg.slug}#rules`} className="min-h-[44px] pt-2 font-semibold text-[#E8675D] underline">Read the rules</Link>
-            </section>
           </>
         )}
       </main>
@@ -315,7 +341,7 @@ function Roster({ team, cfg, onAdded }: { team: NonNullable<MyTeamEntry['team']>
   };
 
   return (
-    <section className="rounded-3xl border border-[#2A2530] bg-[#141017] p-5">
+    <section className="rounded-3xl border border-[#2A2530] bg-[#141017] p-4">
       <h2 className="flex items-center gap-2 text-[18px] font-bold"><Users className="h-5 w-5 text-[#E8675D]" aria-hidden /> {team.name} <span className="text-[14px] font-semibold text-[#B4B0B8]">{main.length}/{team.size}</span></h2>
       <ul className="mt-3 flex flex-col gap-2">
         {main.map((m) => <MemberRow key={m.id} m={m} />)}
@@ -371,7 +397,7 @@ function Roster({ team, cfg, onAdded }: { team: NonNullable<MyTeamEntry['team']>
 function MemberRow({ m }: { m: Member }) {
   const tag = m.role === 'captain' ? 'Captain' : m.role === 'sub' ? 'Substitute' : null;
   return (
-    <li className="flex min-h-[56px] items-center gap-3 rounded-xl bg-[#0F0C12] px-3">
+    <li className="flex min-h-[48px] items-center gap-3 rounded-xl bg-[#0F0C12] px-3">
       <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#D0463C]/20 text-[15px] font-bold text-[#E8675D]">
         {m.fullName.trim().charAt(0).toUpperCase()}
       </span>
@@ -381,5 +407,24 @@ function MemberRow({ m }: { m: Member }) {
       </span>
       {m.checkedIn && <Check className="h-5 w-5 text-[#25D366]" aria-label="Checked in" />}
     </li>
+  );
+}
+
+function MiniTap({ href, done, onTap, tone, icon, children }: { href: string; done: boolean; onTap: () => void; tone: 'whatsapp' | 'instagram'; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onTap}
+      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+        done ? 'border-[#3B6B4A] bg-[#13221A] text-[#9BF0B9]'
+          : tone === 'whatsapp' ? 'border-[#25D366]/50 bg-[#25D366]/10 text-[#C8F7D8]' : 'border-[#E1306C]/45 bg-[#E1306C]/12 text-[#FFD9E6]'
+      }`}
+    >
+      {done ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : icon}
+      {children}
+      {done && <span className="sr-only">(done)</span>}
+    </a>
   );
 }

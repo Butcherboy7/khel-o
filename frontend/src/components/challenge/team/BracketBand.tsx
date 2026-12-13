@@ -103,6 +103,8 @@ export function BracketBand({
           </div>
         )}
 
+        {/* Before the draw the hero already has the community button; this one only shows when it says something new. */}
+        {(onWaitlist || finished) && (
         <div className="mt-5 rounded-2xl bg-[#13221A] p-4 ring-1 ring-inset ring-[#25D366]/30">
           <p className="text-[16px] font-bold leading-snug text-[#E9FBEF]">
             {onWaitlist
@@ -125,6 +127,7 @@ export function BracketBand({
             <WhatsAppIcon className="h-5 w-5" aria-hidden /> Join KHEL-O community
           </a>
         </div>
+        )}
       </div>
     </section>
   );

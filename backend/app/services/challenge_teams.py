@@ -204,6 +204,26 @@ def clean_phone(raw: str) -> str:
     return "+91" + digits
 
 
+HEARD_FROM = ("instagram", "whatsapp", "friend", "cafe", "college", "google", "played_before", "other")
+RECOMMEND = ("yes", "maybe", "no")
+HELP_WITH = ("spread", "volunteer", "content", "cafe_intro")
+
+
+def clean_about(raw) -> Optional[dict]:
+    """The optional "More about you" answers. Anything unknown is dropped, never an error."""
+    if not isinstance(raw, dict):
+        return None
+    out: dict = {}
+    if raw.get("heard") in HEARD_FROM:
+        out["heard"] = raw["heard"]
+    if raw.get("recommend") in RECOMMEND:
+        out["recommend"] = raw["recommend"]
+    helps = [h for h in (raw.get("help") or []) if h in HELP_WITH] if isinstance(raw.get("help"), list) else []
+    if helps:
+        out["help"] = sorted(set(helps))
+    return out or None
+
+
 def clean_player(raw: dict, *, solo: bool = False, by_someone_else: bool = False) -> dict:
     """One person's details, checked. Raises TeamError with a plain message.
     Instagram is optional for everyone. Typed in by the captain or KHEL-O: rank may be left empty too."""
@@ -228,6 +248,7 @@ def clean_player(raw: dict, *, solo: bool = False, by_someone_else: bool = False
         "instagram": clean_insta(raw.get("instagram"), required=False),
         "college": college,
         "play_style": None,
+        "about": clean_about(raw.get("about")),
     }
     if solo:
         style = raw.get("playStyle")
@@ -673,7 +694,7 @@ async def _tell_admins(db: AsyncSession, p: ChallengePayment, what: str) -> None
 
 
 def _player_cols(d: dict) -> dict:
-    keys = ("full_name", "phone", "riot_id", "riot_key", "rank", "peak_rank", "instagram", "college", "play_style")
+    keys = ("full_name", "phone", "riot_id", "riot_key", "rank", "peak_rank", "instagram", "college", "play_style", "about")
     return {k: d.get(k) for k in keys}
 
 
@@ -990,7 +1011,7 @@ async def edit_player(db: AsyncSession, ch: Challenge, player_id: UUID, raw: dic
     entry = await svc.entry_for(db, ch.id, entry_id=p.entry_id) if p.entry_id else None
     old_phone = p.phone
     for k, v in _player_cols(c).items():
-        if k == "play_style":
+        if k in ("play_style", "about"):
             continue
         setattr(p, k, v)
     if entry is not None and p.role == "captain" and c["phone"] != old_phone:

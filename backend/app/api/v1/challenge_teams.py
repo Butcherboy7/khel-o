@@ -163,6 +163,7 @@ class PlayerIn(_Camel):
     instagram: Optional[str] = Field(None, max_length=80)
     college: Optional[str] = Field(None, max_length=100)
     play_style: Optional[str] = Field(None, max_length=20)
+    about: Optional[dict] = None
 
 
 class TapsIn(_Camel):
@@ -413,6 +414,28 @@ async def tap(slug: str, body: TapIn, db: AsyncSession = Depends(get_db), user: 
     ch = await _team_challenge(db, slug)
     await teams.tap(db, ch, user, body.which)
     return {"success": True}
+
+
+@public_router.get("/{slug}/team/me/last-details")
+async def my_last_details(slug: str, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    """A player who signed up for an earlier challenge (paid, waitlist or any other status): their details from
+    the latest one, so the sign-up form fills itself and they only confirm their rank. Only their own row."""
+    row = (await db.execute(
+        select(ChallengePlayer, Challenge.title)
+        .join(Challenge, Challenge.id == ChallengePlayer.challenge_id)
+        .where(ChallengePlayer.user_id == user.id, Challenge.slug != slug, ChallengePlayer.is_test.is_(False))
+        .order_by(ChallengePlayer.created_at.desc())
+        .limit(1)
+    )).first()
+    if row is None:
+        return {"success": True, "data": None}
+    p, title = row
+    return {"success": True, "data": {
+        "from": title,
+        "fullName": p.full_name, "phone": p.phone, "riotId": p.riot_id, "rank": p.rank or "",
+        "peakRank": p.peak_rank or "", "instagram": p.instagram or "", "college": p.college or "",
+        "playStyle": p.play_style or "",
+    }}
 
 
 @public_router.get("/{slug}/team/me")
@@ -771,7 +794,7 @@ async def admin_csv(challenge_id: UUID, db: AsyncSession = Depends(get_db), _adm
     w = csv.writer(buf)
     w.writerow(["team #", "team", "team status", "role", "status", "name", "phone", "email", "riot id", "rank", "peak rank", "instagram",
                 "college", "play style", "community tapped", "insta khelo tapped", "insta venue tapped", "checked in",
-                "team paid (Rs)", "paid at", "payment id"])
+                "team paid (Rs)", "paid at", "payment id", "heard from", "recommend khelo", "wants to help"])
     numbers = teams.team_numbers(ch, list(entries.values()))
     pays = (await db.execute(select(ChallengePayment).where(ChallengePayment.challenge_id == ch.id,
                                                             ChallengePayment.status == "paid"))).scalars().all()
@@ -789,7 +812,8 @@ async def admin_csv(challenge_id: UUID, db: AsyncSession = Depends(get_db), _adm
                     "yes" if p.tapped_community_at else "", "yes" if p.tapped_insta_khelo_at else "",
                     "yes" if p.tapped_insta_venue_at else "", "yes" if p.checked_in_at else "",
                     int(pay.amount) if pay else "", pay.paid_at.isoformat() if pay and pay.paid_at else "",
-                    pay.razorpay_payment_id if pay else ""])
+                    pay.razorpay_payment_id if pay else "",
+                    (p.about or {}).get("heard", ""), (p.about or {}).get("recommend", ""), " ".join((p.about or {}).get("help", []))])
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": f'attachment; filename="{ch.slug}-players.csv"'})
 

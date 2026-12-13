@@ -167,7 +167,7 @@ const SAMPLES: Partial<Record<Sfx, { file: string; gain: number; rate?: number }
   success: { file: 'pop', gain: 0.7, rate: 1.2 },
   primary: { file: 'impact', gain: 0.55 },
   // The Polaroid slap: a smack with a low thump (user's pick 'B', recordings of real impacts; see CREDITS.txt).
-  hit: { file: 'slap-b', gain: 0.95 },
+  hit: { file: 'snap', gain: 0.95 },
 };
 const buffers: Record<string, AudioBuffer | 'loading' | 'failed'> = {};
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Check, ChevronRight } from 'lucide-react';
+import { Bell, Check, ChevronRight, ChevronLeft } from 'lucide-react';
 import { fightFont } from '@/components/challenge/ChallengeHero';
 import { PhotoViewer } from '@/components/customer/PhotoViewer';
 import { VALORANT_PHOTOS, VALORANT_RESULT } from '@/challenges/valorant-5v5-xqz-result';
@@ -295,11 +295,45 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
     return () => window.clearTimeout(t);
   }, [still, dealt, N]);
 
+  // Own pace: back one, forward one, or all at once. The auto-deal keeps going from wherever they leave it.
+  const dealPrev = () => {
+    if (dealtRef.current <= 1) return;
+    dealtRef.current -= 1;
+    setDealt(dealtRef.current);
+    sfx('back');
+  };
+  const dealAll = () => {
+    if (dealtRef.current >= N) return;
+    dealtRef.current = N;
+    setDealt(N);
+    sfx('hit');
+    trackAction('challenge_wall_show_all', {});
+  };
+
+  // Arrow keys while the wall is on screen and still dealing.
+  useEffect(() => {
+    if (still || !seen || open !== null || dealt >= N) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); dealNext(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); dealPrev(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still, seen, open, dealt, N]);
+
   const dealing = !still && dealt < N;
 
   return (
     <>
-      <div ref={wall} className={`mt-8 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 ${jolt ? 'vx-jolt' : ''}`}>
+      {/* While dealing, a click anywhere on the wall (gaps included) brings the next photo. */}
+      <div
+        ref={wall}
+        onClick={(e) => { if (dealtRef.current < N && e.target === e.currentTarget) dealNext(); }}
+        className={`mt-8 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 ${dealing ? 'cursor-pointer' : ''} ${jolt ? 'vx-jolt' : ''}`}
+      >
         {shown.map((p, i) => {
           const down = i < dealt;
           const landing = !still && i === dealt - 1;
@@ -336,10 +370,34 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
       </div>
       <div className="mt-4 min-h-[44px]" aria-live="polite">
         {dealing && (
-          <p className="flex items-center gap-2 text-[13.5px] font-semibold text-[#B4B0B8]">
-            <span className="tabular-nums text-white">{String(dealt).padStart(2, '0')}/{String(N).padStart(2, '0')}</span>
-            Tap a photo to see the next one
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={dealPrev}
+              disabled={dealt <= 1}
+              aria-label="Previous photo"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </button>
+            <span className="min-w-[52px] text-center text-[14px] font-bold tabular-nums text-white">{String(dealt).padStart(2, '0')}/{String(N).padStart(2, '0')}</span>
+            <button
+              type="button"
+              onClick={dealNext}
+              aria-label="Next photo"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FF4655] text-white transition-colors hover:bg-[#E63E4C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={dealAll}
+              className="ml-1 min-h-[44px] rounded-full px-3 text-[14px] font-semibold text-[#B4B0B8] underline decoration-white/25 underline-offset-4 hover:text-white"
+            >
+              Show all
+            </button>
+            <span className="hidden text-[13px] text-[#8E8994] md:inline">or tap the photos, or use ← →</span>
+          </div>
         )}
         {leaving && (
           <div className="flex items-center gap-3">

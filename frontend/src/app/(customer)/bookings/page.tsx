@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { TournamentPassCards } from '@/components/customer/TournamentPassCards';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, CalendarX, AlertCircle } from 'lucide-react';
 import { listBookings } from '@/lib/api/bookings';
@@ -67,6 +68,7 @@ export default function BookingsListPage() {
           View your upcoming sessions, access QR check-in passes, and track history.
         </p>
       </div>
+      <TournamentPassCards where="bookings" />
 
       {/* Filter Tabs — edge-fades on the trailing side hint that the row
           scrolls horizontally, since tabs otherwise clip mid-word at the

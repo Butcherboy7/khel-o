@@ -473,3 +473,28 @@ def test_peak_rank_is_checked_and_kept():
     assert teams.clean_player({"fullName": "Asha Rao", "phone": "9876543210", "riotId": "Asha#KH1", "rank": "Gold"})["peak_rank"] is None
     with pytest.raises(teams.TeamError):
         teams.clean_player({"fullName": "Asha Rao", "phone": "9876543210", "riotId": "Asha#KH1", "rank": "Gold", "peakRank": "Champion"})
+
+
+@pytest.mark.asyncio
+async def test_returning_player_gets_last_details_only_their_own(async_client, db_session):
+    """Signed up for an earlier challenge (here: the waitlist of a full one) -> the next one's form fills itself."""
+    old, _ = await _team_challenge(async_client, db_session, max_teams=0)
+    new, _ = await _team_challenge(async_client, db_session)
+    back = await _player(db_session, "Back Again")
+    person = _person(fullName="Back Again", riotId="Returner#KH77", rank="Diamond", instagram="back_again")
+    res = await async_client.post(f"/api/v1/challenges/{old['slug']}/team/waitlist", json=_entry(player=person), headers=auth_headers(back))
+    assert res.status_code in (200, 201), res.text
+    got = (await async_client.get(f"/api/v1/challenges/{new['slug']}/team/me/last-details", headers=auth_headers(back))).json()["data"]
+    assert got["riotId"] == "Returner#KH77" and got["rank"] == "Diamond" and got["instagram"] == "back_again"
+    # Someone new gets nothing, and the same challenge never answers for itself.
+    stranger = await _player(db_session, "New Person")
+    assert (await async_client.get(f"/api/v1/challenges/{new['slug']}/team/me/last-details", headers=auth_headers(stranger))).json()["data"] is None
+    assert (await async_client.get(f"/api/v1/challenges/{old['slug']}/team/me/last-details", headers=auth_headers(back))).json()["data"] is None
+    assert (await async_client.get(f"/api/v1/challenges/{new['slug']}/team/me/last-details")).status_code == 401
+
+
+def test_about_answers_are_cleaned_never_rejected():
+    assert teams.clean_about({"heard": "instagram", "recommend": "yes", "help": ["spread", "hack", "spread"]}) == {
+        "heard": "instagram", "recommend": "yes", "help": ["spread"]}
+    assert teams.clean_about({"heard": "<script>", "recommend": 10, "help": "volunteer"}) is None
+    assert teams.clean_about(None) is None
