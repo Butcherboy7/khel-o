@@ -491,7 +491,8 @@ function ValorantReviewsCard() {
 function ValorantResultCard() {
   const R = VALORANT_RESULT;
   return (
-    <Link id="valorant-result-card" href="/community/recap/valorant-5v5-xqz" className={cn(card, 'overflow-hidden p-0 transition-all hover:border-primary/50')} onClick={() => trackAction('community_result_tap', { result: R.slug })}>
+    <div id="valorant-result-card" className={cn(card, 'overflow-hidden p-0 transition-all hover:border-primary/50')}>
+    <Link href="/community/recap/valorant-5v5-xqz" className="block" onClick={() => trackAction('community_result_tap', { result: R.slug })}>
       <div className="grid h-40 grid-cols-[1.6fr_1fr] gap-0.5">
         <div className="relative overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element -- static photos from /public */}
@@ -509,6 +510,19 @@ function ValorantResultCard() {
         <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">See the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
       </div>
     </Link>
+    {/* The champions are the best reason to sign up for the next one. */}
+    <Link
+      href={`/challenge/${FEATURED_CHALLENGE_SLUG}`}
+      onClick={() => trackAction('community_dethrone_tap', { from: 'result_card' })}
+      className="flex min-h-[56px] items-center justify-between gap-3 bg-[#0A0809] px-4 py-3 text-white hover:bg-[#1A1114]"
+    >
+      <span className="min-w-0">
+        <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">VALO 2.0 · 2 &amp; 3 Jan · XQZ</span>
+        <span className="block text-body font-bold leading-snug">Think you can dethrone Team NHK?</span>
+      </span>
+      <span className="flex flex-none items-center gap-1 rounded-full bg-[#FF4655] px-3.5 py-2 text-caption font-bold">Sign up <ArrowRight className="h-4 w-4" aria-hidden /></span>
+    </Link>
+    </div>
   );
 }
 

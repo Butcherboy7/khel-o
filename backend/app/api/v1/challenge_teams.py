@@ -92,6 +92,7 @@ def _player_out(p: ChallengePlayer, *, private: bool, show_phone: bool = False) 
             "tappedInstaKhelo": p.tapped_insta_khelo_at is not None,
             "tappedInstaVenue": p.tapped_insta_venue_at is not None,
             "isTest": p.is_test,
+            "about": p.about,
         })
     return out
 

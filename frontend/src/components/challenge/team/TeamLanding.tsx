@@ -152,7 +152,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       )}
 
       {/* ── Hero: the café, live ──────────────────────────────────── */}
-      <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
+      {/* Phones: as tall as its content, so there is no empty band between the top bar and the headline. */}
+      <section className="relative isolate flex flex-col overflow-hidden md:min-h-[100svh]">
         <LiveBackdrop cfg={cfg} />
         {cfg.launch?.heroFilm && <SoundGate />}
         <header className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px]' : 'max-w-6xl'} items-center justify-between gap-3 px-4 pt-4 md:px-8`}>
@@ -195,7 +196,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
           </span>
         </header>
 
-        <div className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px] pb-14 md:pb-20' : 'max-w-6xl md:pb-16'} flex-1 items-end gap-12 px-4 pt-4 md:items-center md:px-8 ${cfg.launch ? '' : 'pb-4'}`}>
+        <div className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px] pb-14 md:pb-20' : 'max-w-6xl md:pb-16'} flex-1 items-start gap-12 px-4 pt-3 md:items-center md:px-8 ${cfg.launch ? '' : 'pb-4'}`}>
           <div className="w-full min-w-0 md:max-w-[620px]">
             <Link
               href="/"
@@ -1006,7 +1007,10 @@ function SignUpCta({ cta, choice, where, slug, heroRef }: {
         onClick={() => trackAction('challenge_signup_started', { challenge: slug, where, kind: 'solo' })}
         className="flex min-h-[48px] flex-1 items-center justify-between gap-2 rounded-xl border border-white/25 bg-black/40 px-4 text-white backdrop-blur-md transition-colors hover:border-white/45 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-col sm:items-start sm:justify-center sm:gap-0"
       >
-        <span className="text-[16px] font-bold">No team? Join solo</span>
+        <span className="flex flex-col">
+          <span className="text-[16px] font-bold">No team? Join solo</span>
+          <span className="text-[12.5px] font-semibold text-white/70">We put you in a team</span>
+        </span>
         <span className={`${fightFont.className} text-[26px] font-bold leading-none sm:text-[22px]`}>{rupees(choice.solo.price)}</span>
       </Link>
     </div>

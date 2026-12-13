@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fightFont } from '@/components/challenge/ChallengeHero';
 import { sfx } from '@/lib/vxSound';
 
@@ -47,31 +48,43 @@ export function HeroReel({ variant = 'side' }: { variant?: 'side' | 'band' }) {
     return () => io.disconnect();
   }, []);
 
+  // Slap down the next (or previous) print. A tap or an arrow restarts the timer, so people go at their own pace.
+  const [kick, setKick] = useState(0);
+  const step = useCallback((dir: 1 | -1, byHand = false) => {
+    idRef.current += 1;
+    const id = idRef.current;
+    setCards((prev) => {
+      const k = (prev[prev.length - 1].k + dir + SLIDES.length) % SLIDES.length;
+      return [...prev.slice(-3), { id, k }];
+    });
+    setJolt(true);
+    window.setTimeout(() => setJolt(false), 300);
+    // The print lands about 0.19 s into its drop: the shutter waits for that. By hand it fires at once.
+    window.setTimeout(() => sfx('hit'), byHand ? 0 : 185);
+    if (byHand) setKick((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     if (still || !seen) return;
     const t = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      idRef.current += 1;
-      const id = idRef.current;
-      setCards((prev) => [...prev.slice(-3), { id, k: id % SLIDES.length }]);
-      setJolt(true);
-      window.setTimeout(() => setJolt(false), 300);
-      // The print lands about 0.19 s into its drop: the sound waits for that.
-      window.setTimeout(() => sfx('hit'), 185);
+      step(1);
     }, HOLD);
     return () => window.clearInterval(t);
-  }, [still, seen]);
+  }, [still, seen, step, kick]);
 
   const top = cards[cards.length - 1];
   const s = SLIDES[top.k];
 
   return (
+    <div className={`flex-shrink-0 ${variant === 'side' ? 'mx-auto hidden md:block' : 'md:hidden'}`}>
     <figure
       ref={box}
-      className={`relative flex-shrink-0 ${variant === 'side'
-        ? 'mx-auto hidden h-[min(540px,58vh)] min-h-[400px] w-[min(500px,34vw)] md:block'
-        : 'mx-auto h-[400px] w-[min(300px,82vw)] md:hidden'} ${jolt ? 'vx-jolt' : ''}`}
-      aria-label="Photos from KHEL-O × VALO 1.0 at XQZ"
+      onClick={() => step(1, true)}
+      className={`relative cursor-pointer select-none ${variant === 'side'
+        ? 'mx-auto h-[min(500px,54vh)] min-h-[380px] w-[min(500px,34vw)]'
+        : 'mx-auto h-[400px] w-[min(300px,82vw)]'} ${jolt ? 'vx-jolt' : ''}`}
+      aria-label="Photos from KHEL-O × VALO 1.0 at XQZ. Tap for the next photo"
     >
       {cards.map((c, idx) => {
         const depth = cards.length - 1 - idx; // 0 = on top
@@ -114,10 +127,29 @@ export function HeroReel({ variant = 'side' }: { variant?: 'side' | 'band' }) {
           </div>
         );
       })}
-      <span className="absolute -bottom-1 right-1 text-[12px] font-bold tabular-nums tracking-[0.12em] text-white/60" aria-hidden>
-        {String((top.id % SLIDES.length) + 1).padStart(2, '0')}/{String(SLIDES.length).padStart(2, '0')}
-      </span>
-      <span className="sr-only">{s.line} {s.sub}</span>
+      <span className="sr-only" aria-live="polite">{s.line} {s.sub}</span>
     </figure>
+    <div className="mt-3 flex items-center justify-center gap-3">
+      <button
+        type="button"
+        onClick={() => step(-1, true)}
+        aria-label="Previous photo"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+      >
+        <ChevronLeft className="h-5 w-5" aria-hidden />
+      </button>
+      <span className="min-w-[52px] text-center text-[13px] font-bold tabular-nums tracking-[0.12em] text-white/75" aria-hidden>
+        {String(top.k + 1).padStart(2, '0')}/{String(SLIDES.length).padStart(2, '0')}
+      </span>
+      <button
+        type="button"
+        onClick={() => step(1, true)}
+        aria-label="Next photo"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FF4655] text-white transition-colors hover:bg-[#E63E4C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+      >
+        <ChevronRight className="h-5 w-5" aria-hidden />
+      </button>
+    </div>
+    </div>
   );
 }

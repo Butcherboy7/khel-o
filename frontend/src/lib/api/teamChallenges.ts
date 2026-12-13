@@ -114,6 +114,9 @@ export interface Member {
   tappedInstaKhelo?: boolean;
   tappedInstaVenue?: boolean;
   isTest?: boolean;
+  peakRank?: string | null;
+  /** Admin only: the optional "More about you" answers. */
+  about?: About | null;
 }
 
 export interface MyTeamEntry {

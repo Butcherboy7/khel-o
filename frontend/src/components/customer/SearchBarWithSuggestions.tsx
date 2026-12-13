@@ -35,6 +35,7 @@ const ACTIVITY_SEARCH_ALIASES: Record<string, string> = {
 /** Pages people type a name for: GTA 6, the challenge, the community. */
 const PAGE_RESULTS: { id: string; group: string; title: string; subtitle: string; href: string; keywords: string }[] = [
   { id: 'gta6', group: 'Play', title: 'GTA 6 at a café', subtitle: 'Every café with GTA 6 · book a PS5 by the hour', href: '/gta6', keywords: 'gta gta6 6 rockstar ps5 playstation book play now cafe' },
+  { id: 'valo2', group: 'Happening', title: 'VALO 2.0 · Valorant 5v5 tournament', subtitle: '2 & 3 Jan · XQZ Gachibowli · teams of 5 or solo · sign up', href: `/challenge/${FEATURED_CHALLENGE_SLUG}`, keywords: 'valorant valo 2.0 2 5v5 5 v 5 tournament tourney challenge xqz team solo event competition register sign up esports' },
   { id: 'challenge', group: 'Happening', title: 'Valorant 5v5 Champions', subtitle: 'Team NHK won · XQZ Hyderabad · 5 Dec', href: '/valorant', keywords: 'valorant 5v5 5 v 5 challenge xqz team event competition champions nhk code esports' },
   { id: 'community', group: 'Community', title: 'KHEL-O Community', subtitle: 'Join the group, vote, get first dibs', href: '/community', keywords: 'community whatsapp group join vote gamers' },
 ];

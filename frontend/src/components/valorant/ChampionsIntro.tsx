@@ -9,6 +9,8 @@ import { ChampionsReveal } from './ChampionsReveal';
 import { anton } from './fonts';
 import reveal from './reveal.module.css';
 import { cn } from '@/lib/cn';
+import Link from 'next/link';
+import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 
 const SEEN = 'khelo.champions-intro.v1';
 const TAB_CLICK = 'khelo.tab-click';
@@ -65,9 +67,14 @@ export function ChampionsIntro() {
     <div ref={root} role="dialog" aria-label="Valorant 5v5 champions" className={cn('fixed inset-0 z-[200] overflow-y-auto bg-[#0b0708]', anton.variable, closing && reveal.collapse)}>
       <ChampionsReveal reviews={(data?.items ?? []).map((r) => ({ id: r.id, name: r.gamerName, rating: r.rating, comment: r.comment }))} />
       <div className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/70 to-transparent px-4 pb-6 pt-16">
-        <button type="button" onClick={collapse} className="btn-depth pointer-events-auto inline-flex min-h-[52px] items-center gap-2 rounded-full bg-primary px-6 font-bold text-white">
-          Go to the community <ArrowRight className="h-5 w-5" aria-hidden />
-        </button>
+        <div className="pointer-events-auto flex flex-col items-center gap-2">
+          <Link href={`/challenge/${FEATURED_CHALLENGE_SLUG}`} className="btn-depth inline-flex min-h-[52px] items-center gap-2 rounded-full bg-primary px-6 font-bold text-white">
+            Dethrone them at VALO 2.0 <ArrowRight className="h-5 w-5" aria-hidden />
+          </Link>
+          <button type="button" onClick={collapse} className="min-h-[44px] px-4 text-[15px] font-semibold text-white/85 underline underline-offset-4">
+            Go to the community
+          </button>
+        </div>
       </div>
     </div>
   );

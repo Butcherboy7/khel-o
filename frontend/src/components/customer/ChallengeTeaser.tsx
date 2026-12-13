@@ -4,6 +4,7 @@ import { rewardsLine } from '@/lib/challengeRewards';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
+import { fightFont } from '@/components/challenge/ChallengeHero';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { challengeDay, challengeTimeRange, stageLine, teamFull, teamPrices } from '@/lib/challenge';
 import { useChallengeToNudge } from '@/lib/challengeNudge';
@@ -24,31 +25,40 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
     ? 'All teams are full for now · join the waitlist'
     : `${ch.spotsLeft} of ${ch.capacity} player spots left`;
 
+  const day = `${challengeDay(ch.startsAt)} · ${challengeTimeRange(ch.startsAt, ch.endsAt)}`;
+  const track = (kind: string) => () => trackAction('challenge_teaser_click', { challenge: ch.slug, where, kind });
   return (
     <div className={className}>
-      <Link
-        href={`/challenge/${ch.slug}`}
-        onClick={() => trackAction('challenge_teaser_click', { challenge: ch.slug, where })}
-        className="group flex items-center gap-3 rounded-2xl border border-[#5A2A26] bg-[#1A1114] p-3 text-[#F4F1EC] shadow-sm transition-colors hover:border-[#E8675D]"
-      >
-        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#D0463C] text-white">
-          <ChallengeGlyph game={ch.game} className="h-5 w-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-[#E8675D]">{teamPrices(ch) ? `Challenge · ${ch.game}` : `Free challenge · ${ch.game}`}</span>
-          <span className="block truncate font-heading text-body-emphasis font-bold">{ch.title}</span>
-          <span className="block text-caption text-[#A3A6B1]">
-            {challengeDay(ch.startsAt)}, {challengeTimeRange(ch.startsAt, ch.endsAt)} · {ch.cafe.name}
+      <div className="vx-corner relative overflow-hidden bg-[#0A0809] p-3.5 text-[#F4F1EC]">
+        <span className="absolute inset-y-0 left-0 w-1 bg-[#FF4655]" aria-hidden />
+        <Link href={`/challenge/${ch.slug}`} onClick={track('page')} className="group flex items-center gap-3 pl-1.5">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">
+              <ChallengeGlyph game={ch.game} className="h-3.5 w-3.5" /> {prices ? 'Tournament' : 'Free challenge'} · {day}
+            </span>
+            <span className={`${fightFont.className} mt-0.5 block truncate text-[26px] font-bold uppercase leading-[0.95]`}>{ch.title}</span>
+            <span className="mt-0.5 block truncate text-[12.5px] text-[#B4B0B8]">
+              {ch.cafe.name} · {prices ? (stageLine(ch) || (waitlist ? 'teams full · free waitlist' : rewardsLine(ch))) : spots}
+            </span>
           </span>
-          <span className="block text-caption font-semibold text-[#F2C94C]">
-            {prices ? (stageLine(ch) ? stageLine(ch) : waitlist ? 'All teams are full for now · join the waitlist' : `Team of 5 · ₹${prices.team.toLocaleString('en-IN')} · ${rewardsLine(ch)}`) : spots}
-          </span>
-          <span className="block text-caption text-[#DADCE3]">
-            {prices ? (waitlist ? 'The waitlist is free. Tap to join.' : stageLine(ch) ? 'Tap to see it.' : `No team? Join solo for ₹${prices.solo}. Tap to sign up.`) : `Anyone can come to watch${ch.visitorOffer ? ` · ${ch.visitorOffer}` : ''}`}
-          </span>
-        </span>
-        <ChevronRight className="h-5 w-5 flex-shrink-0 text-[#A3A6B1] transition-transform group-hover:translate-x-0.5" aria-hidden />
-      </Link>
+          <ChevronRight className="h-5 w-5 flex-none text-[#B4B0B8] transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </Link>
+        {prices && !waitlist && !stageLine(ch) && (
+          <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2 pl-1.5">
+            <Link href={`/challenge/${ch.slug}/join?kind=team`} onClick={track('team')} className="vx-corner-sm flex h-11 items-center justify-center gap-1.5 bg-[#FF4655] px-2 text-[14px] font-bold text-white hover:bg-[#E63E4C]">
+              Team of 5 · ₹{prices.team.toLocaleString('en-IN')}
+            </Link>
+            <Link href={`/challenge/${ch.slug}/join?kind=solo`} onClick={track('solo')} className="flex h-11 items-center justify-center rounded-lg border border-white/25 px-2 text-[14px] font-bold text-white hover:bg-white/10">
+              Solo · ₹{prices.solo}
+            </Link>
+          </div>
+        )}
+        {prices && waitlist && (
+          <Link href={`/challenge/${ch.slug}/join?waitlist=1`} onClick={track('waitlist')} className="vx-corner-sm mt-3 ml-1.5 flex h-11 items-center justify-center bg-[#FF4655] text-[14px] font-bold text-white">
+            Join the free waitlist
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

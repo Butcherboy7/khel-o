@@ -1,5 +1,4 @@
 Sound effects in this folder are CC0 (public domain) from Freesound/Kenney via the sound-effects kit:
 whoosh by qubodup, click by adh.dreaming, pop by ethernel0, impact by peoplearehappy, tick by Squirrel_404.
 No credit required.
-slap-b (the Polaroid slap): made from Kenney impact sounds and Freesound CC0 clips (impactPunch heavy 001, impactSoft heavy 000, fs788933, fs745291), trimmed and level-matched. No credit required.
-snap (the Polaroid camera snap): a shutter click synthesised for KHEL-O (two noise-burst clicks, 55 ms apart) layered over slap-b. No credit required.
+snap (the Polaroid camera shutter): "Canon Shutter" by aldenroth2, a Canon T2i recording, https://freesound.org/people/aldenroth2/sounds/272017/ (Creative Commons 0, checked 14 Dec 2026). Trimmed to the one shot (mirror up, shutter, mirror down) and level-matched. No credit required.

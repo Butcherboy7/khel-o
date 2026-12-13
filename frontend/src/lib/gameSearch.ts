@@ -1,3 +1,4 @@
+import { teamChallengeConfig } from '@/challenges';
 /**
  * Game search: "valorant", "gta 5", "marvel rivals" -> which cafés LIST that game.
  *
@@ -108,7 +109,14 @@ export function matchGames<C extends GameCafe>(query: string, cafes: C[]): GameM
 
 /** Pages that exist for a game (not a café): the challenge and the GTA 6 drop. */
 export function gamePage(game: string, challengeSlug: string): { title: string; subtitle: string; href: string; group: string } | null {
-  if (game === 'Valorant') return { group: 'Happening', title: 'Valorant 5v5 Champions', subtitle: 'Team NHK won · XQZ Hyderabad · 5 Dec', href: '/valorant' };
+  if (game === 'Valorant') {
+    // The next tournament first, while it is still to come; after it, the champions page.
+    const next = teamChallengeConfig(challengeSlug);
+    if (next && Date.now() < new Date(next.dates.firstMatch).getTime() + 2 * 86_400_000) {
+      return { group: 'Happening', title: 'VALO 2.0 · Valorant 5v5 tournament', subtitle: `${next.edition.whenValue} · ${next.venue.shortName} · teams of 5 or solo · sign up`, href: `/challenge/${challengeSlug}` };
+    }
+    return { group: 'Happening', title: 'Valorant 5v5 Champions', subtitle: 'Team NHK won · XQZ Hyderabad · 5 Dec', href: '/valorant' };
+  }
   if (game === 'GTA 6') return { group: 'Play', title: 'GTA 6 at a café', subtitle: 'Every café with GTA 6 · book a PS5 by the hour', href: '/gta6' };
   return null;
 }

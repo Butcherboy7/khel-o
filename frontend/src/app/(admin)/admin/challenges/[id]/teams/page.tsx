@@ -119,7 +119,7 @@ export default function TeamDeskPage() {
         onResolve={(pid, refundId) => act(`rd${pid}`, () => adminTeams.resolveRefund(id, pid, refundId), 'Marked as refunded. Recorded in the audit log.')}
       />
 
-      <FollowUps id={id} link={`https://khel-o.com/challenge/${c.slug}`} closes="Fri 4 Dec, 10 PM" />
+      <FollowUps id={id} link={`https://khel-o.com/challenge/${c.slug}`} closes={closesLabel(teamChallengeConfig(c.slug)?.dates.registrationCloses)} />
       <FunnelPanel id={id} />
       {teamChallengeConfig(c.slug)?.nextEditionSlug && (
         <InviteToNext
@@ -203,7 +203,13 @@ export default function TeamDeskPage() {
           </>
         )}
         {tab === 'next' && <Interested desk={desk} />}
-        {tab === 'checkin' && <CheckinDesk desk={desk} busy={busy} onToggle={(pid, present) => act(`c${pid}`, () => adminTeams.checkin(id, pid, present), present ? 'Checked in.' : 'Check-in undone.')} />}
+        {tab === 'checkin' && (
+          <CheckinDesk desk={desk} busy={busy}
+            onToggle={(pid, present) => act(`c${pid}`, () => adminTeams.checkin(id, pid, present), present ? 'Checked in.' : 'Check-in undone.')}
+            onTeam={(t) => act(`ct${t.id}`, async () => {
+              for (const m of t.members) if (m.status === 'active' && !m.checkedIn) await adminTeams.checkin(id, m.id, true);
+            }, `${t.name} checked in.`)} />
+        )}
         {tab === 'draw' && (
           <DrawDesk desk={desk} bracket={bracket} busy={busy}
             onWin={(m, side) => act(`s${m.id}`, () => adminTeams.result(id, m.id, side, []), `${(side === 'a' ? m.a : m.b)?.name} won. Tap Undo if that was wrong.`)}
@@ -256,27 +262,45 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+function closesLabel(iso?: string | null): string {
+  if (!iso) return 'when sign-ups close';
+  return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+const waLink = (phone?: string | null, text?: string) =>
+  `https://wa.me/${(phone ?? '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1')}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+
+/** One card per team: name, count and money on one line, a WhatsApp button for the captain,
+ *  players as short rows. The long details (Instagram, college, taps, answers) open on demand. */
 function TeamList({ list, empty, render, editor }: { list: DeskTeam[]; empty: string; render: (t: DeskTeam) => React.ReactNode; editor?: (t: DeskTeam) => React.ReactNode }) {
   if (!list.length) return <p className="text-body-sm text-text-secondary">{empty}</p>;
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col gap-2.5">
       {list.map((t) => (
-        <li key={t.id} className="min-w-0 rounded-2xl border border-border bg-card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="text-body font-bold text-text-primary">
-                #{t.number} {t.name}
-                {t.kind === 'solo_group' && <span className="ml-2 rounded-full bg-surface px-2 py-0.5 text-caption font-semibold text-text-secondary">from solos</span>}
-                {t.isTest && <span className="ml-2 rounded-full bg-warning/15 px-2 py-0.5 text-caption font-semibold">test</span>}
-              </p>
-              <p className="text-caption text-text-secondary">
-                {t.players}/{t.size} players{t.subs ? ` + ${t.subs} sub` : ''} · {t.paid ? `paid ${rupees(t.amount ?? 0)}${t.paidAt ? ` on ${new Date(t.paidAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}` : t.refunded ? 'refunded' : 'not paid'}{t.captain?.email ? ` · ${t.captain.email}` : ''}
+        <li key={t.id} className="min-w-0 rounded-2xl border border-border bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 text-body font-bold text-text-primary">
+              #{t.number} {t.name}
+              <span className={`ml-2 rounded-full px-2 py-0.5 text-caption font-bold ${t.players >= t.size ? 'bg-success/15 text-success' : 'bg-warning/15 text-text-primary'}`}>{t.players}/{t.size}{t.subs ? ` +${t.subs}` : ''}</span>
+              {t.kind === 'solo_group' && <span className="ml-1.5 rounded-full bg-surface px-2 py-0.5 text-caption font-semibold text-text-secondary">from solos</span>}
+              {t.isTest && <span className="ml-1.5 rounded-full bg-warning/15 px-2 py-0.5 text-caption font-semibold">test</span>}
+              <span className="block text-caption font-normal text-text-secondary">
+                {t.paid ? `Paid ${rupees(t.amount ?? 0)}` : t.refunded ? 'Refunded' : 'Not paid'}
+                {t.captain ? ` · captain ${t.captain.name}` : ''}
                 {t.checkedIn ? ` · ${t.checkedIn} checked in` : ''}{t.present ? ' · PRESENT' : ''}
-              </p>
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {t.captain?.phone && (
+                <a className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#25D366] px-3 text-caption font-bold text-[#06210F] hover:bg-[#3BE07A]"
+                  href={waLink(t.captain.phone, `Hi ${t.captain.name.split(' ')[0]}, this is KHEL-O about your team ${t.name}.`)} target="_blank" rel="noopener noreferrer">
+                  <WaGlyph /> Contact captain
+                </a>
+              )}
+              {render(t)}
             </div>
-            <div className="flex flex-wrap gap-2">{render(t)}</div>
           </div>
-          <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
             {t.members.map((m) => <MemberLine key={m.id} m={m} />)}
           </ul>
           {editor?.(t)}
@@ -286,19 +310,40 @@ function TeamList({ list, empty, render, editor }: { list: DeskTeam[]; empty: st
   );
 }
 
+function WaGlyph() {
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2s-1 .3-3.4-.7a11.7 11.7 0 0 1-4.6-4.1c-.4-.5-1-1.5-1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z" /></svg>;
+}
+
+const ABOUT_LABEL: Record<string, string> = {
+  instagram: 'Instagram', whatsapp: 'WhatsApp group', friend: 'a friend', cafe: 'the cafe', college: 'college', google: 'Google', played_before: 'played 1.0', other: 'somewhere else',
+  yes: 'would recommend', maybe: 'maybe recommend', no: 'not yet recommend', spread: 'share', volunteer: 'help at events', content: 'make clips', cafe_intro: 'knows a cafe owner',
+};
+
 function MemberLine({ m }: { m: Member }) {
   const out = m.status !== 'active' && m.status !== 'waitlist';
+  const about = m.about ? [m.about.heard && `heard via ${ABOUT_LABEL[m.about.heard] ?? m.about.heard}`, m.about.recommend && ABOUT_LABEL[m.about.recommend], ...(m.about.help ?? []).map((h) => ABOUT_LABEL[h] ?? h)].filter(Boolean).join(' · ') : '';
   return (
-    <li className={`min-w-0 break-words rounded-xl bg-surface px-3 py-2 text-body-sm ${out ? 'opacity-50 line-through' : ''}`}>
-      <span className="font-semibold text-text-primary">{m.fullName}</span>
-      <span className="ml-1.5 text-caption text-text-secondary">{m.role}{m.checkedIn ? ' · ✓ in' : ''}</span>
-      <span className="block text-caption text-text-secondary">
-        {m.riotId} · {m.rank ?? '–'} · <a className="underline" href={`https://wa.me/${(m.phone ?? '').replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{m.phone}</a>
-        {m.instagram ? ` · @${m.instagram}` : ''}{m.college ? ` · ${m.college}` : ''}{m.playStyle ? ` · ${m.playStyle}` : ''}{m.email ? ` · ${m.email}` : ''}{m.addedBy && m.addedBy !== 'self' ? ` · added by ${m.addedBy}` : ''}
-      </span>
-      <span className="block text-caption text-text-secondary">
-        Community {m.tappedCommunity ? '✓' : '–'} · IG Khelo {m.tappedInstaKhelo ? '✓' : '–'} · IG venue {m.tappedInstaVenue ? '✓' : '–'}
-      </span>
+    <li className={`min-w-0 rounded-xl bg-surface px-3 py-1.5 text-body-sm ${out ? 'opacity-50 line-through' : ''}`}>
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate">
+          <span className="font-semibold text-text-primary">{m.fullName}</span>
+          <span className="ml-1.5 text-caption text-text-secondary">{m.role === 'player' ? '' : m.role} {m.rank ?? ''}</span>
+        </span>
+        {m.checkedIn && <span className="rounded-full bg-success/15 px-1.5 text-caption font-bold text-success">in</span>}
+        {m.phone && (
+          <a className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-[#128C4A] hover:bg-card" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${m.fullName}`}>
+            <WaGlyph />
+          </a>
+        )}
+      </div>
+      <details className="text-caption text-text-secondary">
+        <summary className="cursor-pointer select-none">{m.riotId}</summary>
+        <span className="block break-words">
+          {m.phone}{m.email ? ` · ${m.email}` : ''}{m.instagram ? ` · @${m.instagram}` : ''}{m.college ? ` · ${m.college}` : ''}{m.peakRank ? ` · peak ${m.peakRank}` : ''}{m.playStyle ? ` · ${m.playStyle}` : ''}{m.addedBy && m.addedBy !== 'self' ? ` · added by ${m.addedBy}` : ''}
+        </span>
+        <span className="block">Community {m.tappedCommunity ? '✓' : '–'} · IG Khelo {m.tappedInstaKhelo ? '✓' : '–'} · IG venue {m.tappedInstaVenue ? '✓' : '–'}</span>
+        {about && <span className="block">{about}</span>}
+      </details>
     </li>
   );
 }
@@ -335,7 +380,7 @@ function NeedsAttention({ desk, busy, id, act, goSolos }: {
       {waitingSolos > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-card px-3 py-2 text-body-sm text-text-primary">
           <b>{waitingSolos} solo {waitingSolos === 1 ? 'player has' : 'players have'} no team yet.</b>
-          Put them in a short team, group them into a new one, or refund them by 4 Dec, 10 AM.
+          Put them in a short team, group them into a new one, or refund them after sign-ups close.
           <button type="button" className={btn} onClick={goSolos}>Open Solos</button>
         </p>
       )}
@@ -444,7 +489,7 @@ function Solos({ desk, busy, act, id }: { desk: TeamDesk; busy: string | null; a
     <div className="flex flex-col gap-4">
       <p className="text-body-sm text-text-secondary">
         Pick {desk.config.size} solos to make a team (it gets the next free slot), or put one solo into a team that is short.
-        Solos left without a team get a full refund by 4 Dec, 10 AM.
+        Solos left without a team get a full refund after sign-ups close.
       </p>
       {solos.length === 0 && <p className="text-body-sm text-text-secondary">No solo players waiting.</p>}
       <ul className="flex flex-col gap-2">
@@ -483,35 +528,66 @@ function Solos({ desk, busy, act, id }: { desk: TeamDesk; busy: string | null; a
   );
 }
 
-function CheckinDesk({ desk, busy, onToggle }: { desk: TeamDesk; busy: string | null; onToggle: (pid: string, present: boolean) => void }) {
+/** Match day: one card per team, "Check in whole team" for the usual case, a tap per player for the rest,
+ *  and a filter for who is still missing. Scanning the QR (button above) does the same. */
+function CheckinDesk({ desk, busy, onToggle, onTeam }: { desk: TeamDesk; busy: string | null; onToggle: (pid: string, present: boolean) => void; onTeam: (t: DeskTeam) => void }) {
   const [q, setQ] = useState('');
-  const rows = useMemo(() => {
+  const [missingOnly, setMissingOnly] = useState(false);
+  const teams = useMemo(() => {
     const s = q.trim().toLowerCase();
     return desk.teams
-      .flatMap((t) => t.members.filter((m) => m.status === 'active').map((m) => ({ t, m })))
-      .filter(({ t, m }) => !s || [t.name, m.fullName, m.riotId, m.phone ?? ''].some((v) => v.toLowerCase().includes(s)));
-  }, [desk, q]);
+      .map((t) => ({ t, ms: t.members.filter((m) => m.status === 'active') }))
+      .filter(({ t, ms }) => !s || [t.name, ...ms.flatMap((m) => [m.fullName, m.riotId, m.phone ?? ''])].some((v) => v.toLowerCase().includes(s)))
+      .filter(({ ms }) => !missingOnly || ms.some((m) => !m.checkedIn));
+  }, [desk, q, missingOnly]);
   const present = desk.teams.filter((t) => t.present).length;
+  const playersIn = desk.teams.reduce((n, t) => n + t.members.filter((m) => m.status === 'active' && m.checkedIn).length, 0);
+  const playersAll = desk.teams.reduce((n, t) => n + t.members.filter((m) => m.status === 'active').length, 0);
   return (
     <div>
-      <p className="text-body-sm text-text-secondary">Scan a QR with the phone camera, or search here. A team counts as present when most of its players are in (3 of 5). {present}/{desk.teams.length} teams present.</p>
-      <label className="relative mt-3 block">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
-        <input className={`${input} w-full pl-9`} placeholder="Name, team, Riot ID or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" />
-      </label>
-      <ul className="mt-3 flex flex-col gap-2">
-        {rows.map(({ t, m }) => (
-          <li key={m.id} className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-body-sm font-semibold text-text-primary">{m.fullName} <span className="font-normal text-text-secondary">· {m.role}</span></span>
-              <span className="block truncate text-caption text-text-secondary">{t.name} · {m.riotId}</span>
-            </span>
-            <button type="button" disabled={busy === `c${m.id}`} onClick={() => onToggle(m.id, !m.checkedIn)}
-              className={`min-h-[44px] min-w-[110px] rounded-xl px-3 text-caption font-bold ${m.checkedIn ? 'bg-success text-white' : 'border border-border bg-surface text-text-primary'}`}>
-              {m.checkedIn ? '✓ Checked in' : 'Check in'}
-            </button>
-          </li>
-        ))}
+      <div className="grid grid-cols-2 gap-2">
+        <Stat label="Teams present (3 of 5 in)" value={`${present} / ${desk.teams.length}`} />
+        <Stat label="Players checked in" value={`${playersIn} / ${playersAll}`} />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
+          <input className={`${input} w-full pl-9`} placeholder="Name, team, Riot ID or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" />
+        </label>
+        <button type="button" onClick={() => setMissingOnly((v) => !v)} className={missingOnly ? btnPrimary : btn}>Not in yet</button>
+      </div>
+      <ul className="mt-3 flex flex-col gap-2.5">
+        {teams.map(({ t, ms }) => {
+          const inCount = ms.filter((m) => m.checkedIn).length;
+          const all = inCount === ms.length;
+          return (
+            <li key={t.id} className={`rounded-2xl border p-3 ${t.present ? 'border-success/50 bg-success/5' : 'border-border bg-card'}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-body font-bold text-text-primary">#{t.number} {t.name} <span className="text-caption font-semibold text-text-secondary">{inCount}/{ms.length} in</span></p>
+                <div className="flex gap-2">
+                  {t.captain?.phone && !all && (
+                    <a className={btn} href={waLink(t.captain.phone, `Hi ${t.captain.name.split(' ')[0]}, check-in is open at XQZ. ${ms.length - inCount} of your players are not checked in yet. Please come to the desk.`)} target="_blank" rel="noopener noreferrer"><WaGlyph /> Captain</a>
+                  )}
+                  {!all && (
+                    <button type="button" className={btnPrimary} disabled={busy === `ct${t.id}`} onClick={() => onTeam(t)}>
+                      <Check className="h-4 w-4" /> Check in whole team
+                    </button>
+                  )}
+                </div>
+              </div>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {ms.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" disabled={busy === `c${m.id}`} onClick={() => onToggle(m.id, !m.checkedIn)} aria-pressed={m.checkedIn}
+                      className={`min-h-[44px] rounded-xl px-3 text-caption font-bold ${m.checkedIn ? 'bg-success text-white' : 'border border-border bg-surface text-text-primary'}`}>
+                      {m.checkedIn ? '✓ ' : ''}{m.fullName.split(' ')[0]}{m.role === 'captain' ? ' (C)' : m.role === 'sub' ? ' (sub)' : ''}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
