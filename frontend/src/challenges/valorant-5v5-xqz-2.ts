@@ -53,7 +53,7 @@ export const valorantOpen2: TeamChallengeConfig = {
       { value: '15', label: 'matches' },
       { value: '2', label: 'days' },
     ],
-    lastTime: 'Team NHK won 1.0.',
+    lastTime: 'Team NHK won 1.0. Can your team dethrone them?',
     hero: { badge: 'KHEL-O × VALO 2.0', line: '1.0 happened at XQZ on 5 Dec. You missed it? 2.0 is bigger: 16 teams, two days.' },
     heroFilm: { wide: '/challenges/valorant-5v5-xqz-2/hero-wide.mp4', tall: '/challenges/valorant-5v5-xqz-2/hero-tall.mp4' },
     days: [
@@ -197,4 +197,11 @@ export const valorantOpen2: TeamChallengeConfig = {
 
   shareText: 'I signed us up for the Khelo x XQZ Valorant 5v5 Open 2.0, in person at XQZ Gaming Cafe, Hyderabad on 2 and 3 Jan. We provide the gaming PCs, so just bring your phone and Valorant ID. Tap this link, log in, and fill your details: {link}',
   storyLine: "I'm playing the Khelo x XQZ Valorant 5v5 Open 2.0",
+  linkPreview: {
+    image: '/challenges/valorant-5v5-xqz-2/og.jpg',
+    width: 1200,
+    height: 630,
+    title: 'KHEL-O × VALO 2.0 · Valorant 5v5 at XQZ, 2 & 3 Jan',
+    description: 'We did 1.0 on 5 Dec: 8 teams, Team NHK won. 2.0 is bigger: 16 teams of 5, two days, in person at XQZ Gaming Cafe, Gachibowli. ₹350 per player. Can your team dethrone NHK?',
+  },
 };

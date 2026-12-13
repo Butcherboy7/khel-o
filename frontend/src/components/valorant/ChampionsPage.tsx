@@ -3,6 +3,7 @@ import { ArrowRight, Images } from 'lucide-react';
 import { CustomerShell } from '@/components/layout/CustomerShell';
 import { HostChallengeCard } from '@/components/challenge/HostChallengeCard';
 import { NextTournamentBlock } from '@/components/challenge/NextTournamentBlock';
+import { NextEditionBanner } from '@/components/challenge/NextEditionBanner';
 import { VALORANT_RESULT as R } from '@/challenges/valorant-5v5-xqz-result';
 import { getBracket, type Bracket } from '@/lib/api/challenges';
 import { listSubjectReviews } from '@/lib/api/reviews';
@@ -56,6 +57,7 @@ export async function ChampionsPage({ canonicalPath }: { canonicalPath: string }
         <ChampionsReveal showBack reviews={reviews.map((r) => ({ id: r.id, name: r.gamerName, rating: r.rating, comment: r.comment }))} />
 
         <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-14 pt-8">
+          <NextEditionBanner source={canonicalPath === '/valorant' ? 'valorant_hub' : 'valorant_hyderabad'} />
           <section aria-labelledby="recap" className="flex flex-col gap-2">
             <h2 id="recap" className="font-heading text-h2 font-bold text-text-primary">How the day ended</h2>
             <p className="max-w-[66ch] text-body text-text-secondary">

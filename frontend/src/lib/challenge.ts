@@ -166,7 +166,7 @@ export function hoursAndMinutes(total: number): string {
 
 /** The challenge the home page and /community point people to. Its link is
  *  printed on reels and posters, so it never changes. */
-export const FEATURED_CHALLENGE_SLUG = 'valorant-5v5-xqz';
+export const FEATURED_CHALLENGE_SLUG = 'valorant-5v5-xqz-2';
 
 /** Team spots of a paid team challenge, in teams (not players); null for the other kind. */
 export function teamSpots(c: unknown): { left: number; max: number } | null {
@@ -176,7 +176,9 @@ export function teamSpots(c: unknown): { left: number; max: number } | null {
 
 /** The card picture for a challenge: its own poster when it has one, else the community photo. */
 export function challengePoster(c: { slug: string }, tall = false): string {
-  return c.slug === 'valorant-5v5-xqz' ? `/challenges/valorant-3v3-xqz/poster${tall ? '-portrait' : ''}.webp` : '/community/full-house.webp';
+  if (c.slug === 'valorant-5v5-xqz') return `/challenges/valorant-3v3-xqz/poster${tall ? '-portrait' : ''}.webp`;
+  if (c.slug === 'valorant-5v5-xqz-2') return '/challenges/valorant-5v5-xqz-2/card.webp';
+  return '/community/full-house.webp';
 }
 
 /** Entry prices of a paid team challenge (null for the free, single-player ones). */
@@ -222,7 +224,7 @@ export function stageLine(c: { slug: string; status: string; drawnAt?: string | 
 }
 
 /** KHEL-O's WhatsApp community invite (Announcements, Lobby, Challengers). */
-export const COMMUNITY_URL = 'https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps';
+export const COMMUNITY_URL = 'https://chat.whatsapp.com/EqXnBwFw1UP0Seli6lJTdW';
 
 /** A challenge with no real cap (the host just sets a very high number): everyone who signs up and
  *  comes to check-in plays, so the pages talk about "everyone" instead of counting spots. */

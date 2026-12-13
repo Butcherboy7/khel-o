@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, MapPin, MessageCircle, Users, X } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
+import { teamChallengeConfig } from '@/challenges';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { recordJoin } from '@/lib/communityJoin';
 import { COMMUNITY_URL, challengeDay, challengeTimeRange, openToAll, startsInWords, teamFull, teamPrices } from '@/lib/challenge';
@@ -119,6 +120,8 @@ export function ChallengePopup() {
   const prices = teamPrices(ch);
   const waitlist = !!prices && teamFull(ch);
   const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+  // Words and rewards come from the edition's config, so a new edition never shows the last one's text.
+  const cfg = teamChallengeConfig(ch.slug);
   const spots =
     ch.status !== 'open'
       ? 'Player sign-ups closed · come watch'
@@ -187,10 +190,10 @@ export function ChallengePopup() {
 
         {prices ? (
           <>
-            <p className="mt-3 font-heading text-[2.2rem] font-bold leading-none text-[#F2C94C]">₹5,000 in rewards</p>
-            <p className="mt-1 text-sm text-[#DADCE3]">Exciting rewards worth ₹5,000 for the top teams. Semi-finalists get Khelo coupons.</p>
+            {cfg && <p className="mt-3 font-heading text-[2.2rem] font-bold leading-none text-[#F2C94C]">{rupee(cfg.prizeTotal)} in rewards</p>}
+            {cfg?.launch?.lastTime && <p className="mt-1 text-sm text-[#DADCE3]">{cfg.subtitle} {cfg.launch.lastTime}</p>}
             {waitlist ? (
-              <p className="mt-2 text-base font-bold text-white">Registrations are done. <span className="font-medium text-[#DADCE3]">All teams are full for now. The bracket drops Fri 4 Dec, 4 PM. The waitlist is free and open till 10 PM.</span></p>
+              <p className="mt-2 text-base font-bold text-white">All teams are full for now. <span className="font-medium text-[#DADCE3]">The waitlist is free. If a spot opens, we tell you first.</span></p>
             ) : (
               <p className="mt-2 text-base font-bold text-white">Team of 5 · {rupee(prices.team)} <span className="font-medium text-[#A3A6B1]">({rupee(Math.round(prices.team / 5))} each)</span></p>
             )}

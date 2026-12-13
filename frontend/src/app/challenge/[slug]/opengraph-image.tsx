@@ -3,14 +3,26 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { getChallenge } from '@/lib/api/challenges';
 import { challengeDay, challengeTimeRange, challengePoster } from '@/lib/challenge';
+import { teamChallengeConfig } from '@/challenges';
 
 // The link preview on WhatsApp / Instagram: built from the challenge's own
 // fields, so the next challenge gets its own card without new code. Same
 // look as the site's share card (cream grid, logo, red stamp).
-export const alt = 'KHEL-O challenge';
-export const size = { width: 1200, height: 1200 };
-export const contentType = 'image/png';
+const alt = 'KHEL-O challenge';
+const size = { width: 1200, height: 1200 };
 export const revalidate = 300;
+
+type Params = { slug: string } | Promise<{ slug: string }>;
+
+// An edition with its own link preview (1200x630 JPEG, made by hand) is served as that file, at its real size,
+// so WhatsApp shows the big preview. Everything else gets the square card drawn below.
+export async function generateImageMetadata({ params }: { params: Params }) {
+  const { slug } = await params;
+  const lp = teamChallengeConfig(slug)?.linkPreview;
+  return lp
+    ? [{ id: 'preview', alt: lp.title, size: { width: lp.width, height: lp.height }, contentType: 'image/jpeg' }]
+    : [{ id: 'card', alt, size, contentType: 'image/png' }];
+}
 
 async function logo(): Promise<string | null> {
   try {
@@ -22,8 +34,17 @@ async function logo(): Promise<string | null> {
 }
 
 // Next 14 passes params as an object, Next 15 as a promise: awaiting works for both.
-export default async function Image({ params }: { params: { slug: string } | Promise<{ slug: string }> }) {
+export default async function Image({ params }: { params: Params }) {
   const { slug } = await params;
+  const lp = teamChallengeConfig(slug)?.linkPreview;
+  if (lp) {
+    try {
+      const buf = await readFile(join(process.cwd(), 'public', lp.image));
+      return new Response(new Uint8Array(buf), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300' } });
+    } catch {
+      /* file missing: fall through to the drawn card */
+    }
+  }
   // A team challenge with its own poster: the share card IS the poster (dark, the same art as Home).
   const poster = challengePoster({ slug });
   if (poster.startsWith('/challenges/')) {

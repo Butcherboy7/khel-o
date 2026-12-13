@@ -120,7 +120,7 @@ def _lines(kind: str, t: Target, ch_slug: str = "valorant-5v5-xqz") -> list[str]
             f"Open the live bracket on your phone (turn it sideways or zoom in to see the whole thing): {bracket}",
             f"Your own page, with your check-in QR: {me}",
             "Be at XQZ Gachibowli by 11:00 AM and show your QR at the desk. A team that is not seated 5 minutes after its match time loses the match. Times can move a little on the day, and the bracket page always shows the latest.",
-            "Join the KHEL-O community on WhatsApp for live updates and special discounts: https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps",
+            "Join the KHEL-O community on WhatsApp for live updates and special discounts: https://chat.whatsapp.com/EqXnBwFw1UP0Seli6lJTdW",
             "Any question, reply to this email or message me on WhatsApp at +91 81421 28389.",
             *sign, stop,
         ]
@@ -132,7 +132,7 @@ def _lines(kind: str, t: Target, ch_slug: str = "valorant-5v5-xqz") -> list[str]
             "The day is Saturday 5 Dec at XQZ Gachibowli. Be there by 11:00 AM and show your check-in QR at the desk. Check-in closes at 11:45 AM.",
             *([f"If one of your five can't make it, add a substitute on My entry so you are never a player short: {me}"] if t.captain and not t.has_sub else []),
             f"Follow the bracket and every update here: {page}",
-            "Join the KHEL-O community on WhatsApp to stay updated and get special discounts: https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps",
+            "Join the KHEL-O community on WhatsApp to stay updated and get special discounts: https://chat.whatsapp.com/EqXnBwFw1UP0Seli6lJTdW",
             "Any question, reply to this email or message me on WhatsApp at +91 81421 28389.",
             *sign, stop,
         ]

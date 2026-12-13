@@ -72,6 +72,7 @@ import { useAuthStore } from '@/store/authStore';
 import { ReviewPhotos } from '@/components/reviews/ReviewPhotos';
 import { AdminContextBar } from '@/components/admin/AdminContextBar';
 import { CafeDropBanner } from '@/components/customer/CafeDropBanner';
+import { HostedHere } from '@/components/challenge/HostedHere';
 import { useLocationStore } from '@/store/locationStore';
 import { calculateDistance, formatDistance, isCafeOpenNow, isOpen24h, hoursText, formatTime, titleCaseCity, noBreakHyphens, customerPrice } from '@/lib/format';
 import { firstBookingOfferLive } from '@/lib/pricing';
@@ -572,6 +573,9 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           </div>
         )}
       </div>
+
+      {/* A KHEL-O event was played here: real photos, who won, and the way into the next one. */}
+      {!isLead && <HostedHere cafeSlug={cafe.slug} />}
 
       {/* Lead café: say plainly why there's no booking, and give the two
           ways a player can help — vote (the sticky bar) or, better, a warm

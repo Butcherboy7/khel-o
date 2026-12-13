@@ -94,5 +94,7 @@ export interface TeamChallengeConfig {
   /** Invite message; {link} becomes the captain's link. Plain text so the config can pass from server to client. */
   shareText: string;
   storyLine: string;
+  /** WhatsApp / Instagram link preview for this edition (1200x630). Without it the page uses the 1.0 poster. */
+  linkPreview?: { image: string; width: number; height: number; title: string; description: string };
   disclaimer: string;
 }
