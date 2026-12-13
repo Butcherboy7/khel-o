@@ -29,6 +29,12 @@ export function ResumeLastMode() {
     if (resumed || !isHydrated) return;
     resumed = true;
     if (pathname !== '/' || !user) return;
+    // Only when the tab itself opened on Home (app icon, typed URL). Someone who came from a challenge or café page and
+    // tapped a link to Home is browsing the site on purpose: owners and admins may do that too.
+    try {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      if (nav && new URL(nav.name).pathname !== '/') return;
+    } catch { /* old browser: keep the old behaviour */ }
     // Where this person works: admins open the Admin Panel, café owners and staff their Owner Portal.
     const roles = (user.roles ?? []) as string[];
     const target = roles.includes('admin') ? { role: 'admin', route: '/admin' }

@@ -148,10 +148,12 @@ export function SoundGate() {
   useEffect(() => {
     if (!musicOn()) return;
     setShow(true);
-    const done = () => setShow(false);
-    window.addEventListener('pointerdown', done, { once: true });
+    // Hide on the finished tap ('click'), never on 'pointerdown': hiding as the finger lands moved the page up and the
+    // tap fell through to the link underneath ("BookMyShow" -> Home -> owners/admins bounced to their portal).
+    const done = () => window.setTimeout(() => setShow(false), 0);
+    window.addEventListener('click', done, { once: true });
     window.addEventListener('keydown', done, { once: true });
-    return () => { window.removeEventListener('pointerdown', done); window.removeEventListener('keydown', done); };
+    return () => { window.removeEventListener('click', done); window.removeEventListener('keydown', done); };
   }, []);
   if (!show) return null;
   return (
