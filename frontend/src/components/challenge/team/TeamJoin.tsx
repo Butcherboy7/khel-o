@@ -392,7 +392,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         )}
 
         {/* ── 2. Team or solo ───────────────────────────────── */}
-        {step === 'kind' && (
+        {step === 'kind' && !hostBlocked && (
           <section key="kind" className="vx-step-in flex flex-col gap-3">
             <h2 className="text-[22px] font-bold">How are you joining?</h2>
             <KindCard
@@ -417,7 +417,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         )}
 
         {/* ── 3. Details ────────────────────────────────────── */}
-        {step === 'details' && kind && (
+        {step === 'details' && kind && !hostBlocked && (
           <section key="details" className="vx-step-in flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[22px] font-bold">{kind === 'team' ? 'Your team' : 'Your details'}</h2>
@@ -503,7 +503,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         )}
 
         {/* ── 4. Community, Instagram, the one tick, pay ─────── */}
-        {step === 'agree' && kind && (
+        {step === 'agree' && kind && !hostBlocked && (
           <section key="agree" className="vx-step-in flex flex-col gap-4">
             <h2 className="text-[22px] font-bold">Last step</h2>
             <p className="-mt-2 text-[15px] text-[#B4B0B8]">
