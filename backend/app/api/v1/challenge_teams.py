@@ -198,6 +198,9 @@ async def start_payment(slug: str, body: EntryIn, db: AsyncSession = Depends(get
         raise AppException(message=e.message, error_code=e.error_code, status_code=503)
     p = started.payment
     logger.info("challenge_team_pay_started", challenge=slug, kind=p.kind)
+    raw = body.model_dump(by_alias=True)
+    await _signup_alert(db, ch, user, "paying", kind=p.kind, team_name=raw.get("teamName"),
+                        phone=(raw.get("player") or {}).get("phone"), extra=f"Rs {int(p.amount)}")
     return {"success": True, "data": {
         "orderId": p.razorpay_order_id, "amount": float(p.amount), "currency": "INR", "keyId": started.key_id,
         "holdUntil": _iso(p.expires_at), "kind": p.kind,
@@ -269,6 +272,51 @@ async def join_waitlist(slug: str, body: EntryIn, db: AsyncSession = Depends(get
     except teams.TeamError as e:
         raise _err(e)
     return {"success": True, "data": await _me(db, ch, user)}
+
+
+class SignupActivityIn(_Camel):
+    stage: Literal["started", "left"]
+    kind: Optional[Literal["team", "solo"]] = None
+    team_name: Optional[str] = Field(None, max_length=40)
+    phone: Optional[str] = Field(None, max_length=20)
+    filled: bool = False
+
+
+async def _signup_alert(db: AsyncSession, ch: Challenge, user: User, stage: str, *, kind: Optional[str] = None,
+                        team_name: Optional[str] = None, phone: Optional[str] = None, extra: str = "") -> None:
+    """Push the admins when someone is signing up, so they can be helped (or nudged) on WhatsApp.
+    Once per person, per stage, per day; never for someone who is already in."""
+    mine = await teams.player_for(db, ch.id, user.id)
+    if mine is not None and mine.status in ("active", "waitlist"):
+        return
+    who = (user.full_name or "Someone").split(" ")[0]
+    num = phone or user.phone_number or ""
+    what = "a team" if kind == "team" else "solo" if kind == "solo" else ""
+    bits = [x for x in (num, user.email, f"{what}{f' ({team_name})' if team_name else ''}" if what else "", extra) if x]
+    title = {
+        "started": f"{who} is signing up for {_short(ch)}",
+        "paying": f"{who} filled the form and is paying for {_short(ch)}",
+        "left": f"{who} didn't finish signing up for {_short(ch)}",
+    }[stage]
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    from app.services.admin_alerts import alert_admins
+    await alert_admins(db, title, " · ".join(bits) + ". WhatsApp them from the follow-up list.",
+                       f"/admin/challenges/{ch.id}/teams", dedupe=f"signup:{ch.id}:{stage}:{user.id}:{day}")
+
+
+def _short(ch: Challenge) -> str:
+    return "VALO 2.0" if ch.slug.endswith("-2") and "valorant" in ch.slug else ch.title[:40]
+
+
+@public_router.post("/{slug}/team/signup-activity")
+async def signup_activity(slug: str, body: SignupActivityIn, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    """The sign-up form tells us when someone starts it, and when they leave it unfinished."""
+    ch = await _team_challenge(db, slug)
+    if body.stage == "left" and not body.filled:
+        return {"success": True, "data": {"ok": True}}
+    await _signup_alert(db, ch, user, body.stage, kind=body.kind, team_name=(body.team_name or "").strip() or None,
+                        phone=(body.phone or "").strip() or None)
+    return {"success": True, "data": {"ok": True}}
 
 
 @public_router.post("/{slug}/team/interest")

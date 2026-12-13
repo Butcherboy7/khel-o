@@ -498,3 +498,29 @@ def test_about_answers_are_cleaned_never_rejected():
         "heard": "instagram", "recommend": "yes", "help": ["spread"]}
     assert teams.clean_about({"heard": "<script>", "recommend": 10, "help": "volunteer"}) is None
     assert teams.clean_about(None) is None
+
+
+@pytest.mark.asyncio
+async def test_signup_activity_pings_admins_once_and_never_for_players_in(async_client, db_session):
+    from app.models.notification import Notification
+    ch, admin = await _team_challenge(async_client, db_session)
+    p = await _player(db_session, "Half Way")
+    url = f"/api/v1/challenges/{ch['slug']}/team/signup-activity"
+    for _ in range(2):
+        assert (await async_client.post(url, json={"stage": "started", "kind": "solo", "phone": "9876500999"}, headers=auth_headers(p))).status_code == 200
+    rows = (await db_session.execute(select(Notification).where(Notification.user_id == admin.id))).scalars().all()
+    started = [n for n in rows if "is signing up" in n.title]
+    assert len(started) == 1 and "9876500999" in started[0].message
+    # Leaving with nothing typed is not worth a ping.
+    await async_client.post(url, json={"stage": "left", "filled": False}, headers=auth_headers(p))
+    rows = (await db_session.execute(select(Notification).where(Notification.user_id == admin.id))).scalars().all()
+    assert not [n for n in rows if "didn't finish" in n.title]
+    # Paying sends its own alert.
+    order = (await _pay(async_client, ch["slug"], p, _entry(kind="solo"))).json()["data"]
+    rows = (await db_session.execute(select(Notification).where(Notification.user_id == admin.id))).scalars().all()
+    assert [n for n in rows if "is paying" in n.title]
+    # Once they are in, no more pings.
+    await _verify(async_client, ch["slug"], p, order["orderId"])
+    await async_client.post(url, json={"stage": "left", "filled": True}, headers=auth_headers(p))
+    rows = (await db_session.execute(select(Notification).where(Notification.user_id == admin.id))).scalars().all()
+    assert not [n for n in rows if "didn't finish" in n.title]

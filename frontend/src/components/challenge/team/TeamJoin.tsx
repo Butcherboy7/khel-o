@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ChevronRight, Hourglass, Instagram, Loader2, MapPin, ShieldCheck, User, Users } from 'lucide-react';
@@ -13,7 +13,7 @@ import { createCheckoutTracker } from '@/lib/checkoutTracker';
 import { getChallenge } from '@/lib/api/challenges';
 import { ApiError } from '@/lib/api/errors';
 import {
-  getMyTeamEntry, getMyLastDetails, joinWaitlist, startPayment, verifyPayment, type EntryBody, type PlayerForm, type Taps, type TeamInfo,
+  getMyTeamEntry, getMyLastDetails, signupActivity, joinWaitlist, startPayment, verifyPayment, type EntryBody, type PlayerForm, type Taps, type TeamInfo,
 } from '@/lib/api/teamChallenges';
 import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
@@ -136,6 +136,35 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
     } catch { /* private mode */ }
   }, [cfg.slug, kind, teamName, me, sub, taps]);
 
+  // Tell the admins: once when the form opens, and if they leave it half-filled (closed the payment,
+  // or switched away from the tab). The server sends each at most once a day and never for someone already in.
+  const doneRef = useRef(false);
+  const leftRef = useRef(false);
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || startedRef.current || (step !== 'details' && step !== 'agree') || !kind) return;
+    startedRef.current = true;
+    signupActivity(cfg.slug, { stage: 'started', kind, phone: phoneDigits(me.phone) || undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, kind, isAuthenticated]);
+  const reportLeft = useCallback(() => {
+    if (doneRef.current || leftRef.current || !isAuthenticated) return;
+    const filled = !!(me.riotId.trim() || teamName.trim() || step === 'agree');
+    if (!filled) return;
+    leftRef.current = true;
+    signupActivity(cfg.slug, { stage: 'left', kind, teamName: teamName.trim() || undefined, phone: phoneDigits(me.phone) || undefined, filled });
+  }, [cfg.slug, isAuthenticated, kind, me.phone, me.riotId, step, teamName]);
+  useEffect(() => {
+    // Tapping "Join the community" or Instagram hides the tab too: only a tab that stays away 2 minutes counts.
+    let t = 0;
+    const onVis = () => {
+      window.clearTimeout(t);
+      if (document.visibilityState === 'hidden') t = window.setTimeout(reportLeft, 120_000);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.clearTimeout(t); };
+  }, [reportLeft]);
+
   const go = (s: Step) => {
     setStep(s);
     setBanner(null);
@@ -209,6 +238,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
     setBanner(null);
     try {
       if (waitlist) {
+        doneRef.current = true;
         await joinWaitlist(cfg.slug, body());
         sessionStorage.removeItem(DRAFT_KEY(cfg.slug));
         router.push(`/challenge/${cfg.slug}/me?new=1`);
@@ -231,9 +261,11 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         onDismiss: () => {
           setBusy(false);
           ending.dismissed();
+          reportLeft();
         },
         onFailed: (reason) => ending.failed(reason),
         handler: async (rsp) => {
+          doneRef.current = true;
           ending.paymentReceived();
           try {
             await verifyPayment(cfg.slug, {

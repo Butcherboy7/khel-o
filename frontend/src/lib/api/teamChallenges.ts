@@ -203,6 +203,11 @@ export function getMyTeamEntry(slug: string) {
   return call<MyTeamEntry>(() => apiClient.get(`${base(slug)}/me`));
 }
 
+/** Tells the admins someone is signing up, or left half-way, so they can help on WhatsApp. Never throws. */
+export function signupActivity(slug: string, b: { stage: 'started' | 'left'; kind?: string | null; teamName?: string; phone?: string; filled?: boolean }) {
+  return apiClient.post(`${base(slug)}/signup-activity`, b).catch(() => undefined);
+}
+
 /** Their details from the last challenge they signed up for (any status), or null for a first-timer. */
 export type LastDetails = PlayerForm & { from: string };
 export function getMyLastDetails(slug: string) {
