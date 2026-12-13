@@ -524,3 +524,23 @@ async def test_signup_activity_pings_admins_once_and_never_for_players_in(async_
     await async_client.post(url, json={"stage": "left", "filled": True}, headers=auth_headers(p))
     rows = (await db_session.execute(select(Notification).where(Notification.user_id == admin.id))).scalars().all()
     assert not [n for n in rows if "didn't finish" in n.title]
+
+
+@pytest.mark.asyncio
+async def test_host_cafe_owner_cannot_enter_but_other_owners_can(async_client, db_session):
+    from app.models.cafe import Cafe
+    ch, _ = await _team_challenge(async_client, db_session)
+    row = (await db_session.execute(select(Challenge).where(Challenge.id == uuid.UUID(ch["id"])))).scalar_one()
+    cafe = (await db_session.execute(select(Cafe).where(Cafe.id == row.cafe_id))).scalar_one()
+    host = await _player(db_session, "Host Owner")
+    cafe.owner_id = host.id
+    await db_session.commit()
+    me = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/me", headers=auth_headers(host))).json()["data"]
+    assert "can't play" in me["hostBlocked"]
+    r = await _pay(async_client, ch["slug"], host, _entry(kind="solo"))
+    assert r.status_code == 403 and r.json()["error"]["code"] == "HOST_CAFE"
+    # Someone who owns no café here (any other owner) plays as normal.
+    other = await _player(db_session, "Other Owner")
+    me2 = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/me", headers=auth_headers(other))).json()["data"]
+    assert "hostBlocked" not in me2
+    assert (await _pay(async_client, ch["slug"], other, _entry(kind="solo"))).status_code == 200

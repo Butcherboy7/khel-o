@@ -62,6 +62,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
   const [errors, setErrors] = useState<PlayerErrors>({});
   const [touched, setTouched] = useState<Partial<Record<string, boolean>>>({});
   const [banner, setBanner] = useState<string | null>(null);
+  const [hostBlocked, setHostBlocked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [holdUntil, setHoldUntil] = useState<string | null>(null);
   // Played before: filled in from their last sign-up, they only confirm the rank.
@@ -92,6 +93,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
     getMyTeamEntry(cfg.slug)
       .then((r) => {
         if (r.player && (r.player.status === 'active' || r.player.status === 'waitlist')) router.replace(`/challenge/${cfg.slug}/me`);
+        else if (r.hostBlocked) setHostBlocked(r.hostBlocked);
       })
       .catch(() => undefined);
     getMyLastDetails(cfg.slug)
@@ -357,6 +359,12 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             </span>
           </div>
         )}
+        {hostBlocked && (
+          <div role="alert" className="mb-4 rounded-2xl border border-[#F2C94C]/50 bg-[#241D0A] p-4 text-[15px] leading-snug text-[#F8E7B0]">
+            <p className="font-semibold">{hostBlocked}</p>
+            <Link href={`/challenge/${cfg.slug}`} className="mt-2 inline-block font-bold text-[#F2C94C] underline underline-offset-4">Back to the tournament page</Link>
+          </div>
+        )}
         {banner && (
           <p role="alert" className="mb-4 rounded-2xl border border-[#D0463C]/60 bg-[#2A1214] p-4 text-[15px] font-semibold text-[#FFC9C3]">
             {banner}
@@ -536,7 +544,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
               </Link>
             </Tick>
 
-            <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed || !taps.community} onClick={pay}>
+            <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed || !taps.community || !!hostBlocked} onClick={pay}>
               {waitlist ? 'Join the waitlist' : kind === 'team' ? `Pay ${rupees(price)} and lock your team` : `Pay ${rupees(price)} and get a team`}
             </PrimaryButton>
             {!agreed && <p className="-mt-2 text-center text-[13px] text-[#A49EA9]">Tick the box to continue.</p>}

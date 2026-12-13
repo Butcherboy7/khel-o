@@ -338,6 +338,27 @@ async def _room(db: AsyncSession, ch: Challenge, *, exclude_payment=None) -> int
     return cfg["maxTeams"] - paid - holds
 
 
+HOST_MSG = ("You run the café hosting this tournament, so you can't play in it: it keeps the results fair. "
+            "Any other café's owner or staff can sign up with their own team.")
+
+
+async def is_host(db: AsyncSession, ch: Challenge, user: Optional[User]) -> bool:
+    """The owner or staff of the café hosting this challenge. They run the day, so they may not enter it.
+    Owners and staff of every other café are ordinary players here."""
+    if user is None or ch.cafe_id is None:
+        return False
+    from app.models.user_role import UserRoleMapping
+    if (await db.execute(select(Cafe.id).where(Cafe.id == ch.cafe_id, Cafe.owner_id == user.id).limit(1))).first():
+        return True
+    return (await db.execute(select(UserRoleMapping.id).where(
+        UserRoleMapping.user_id == user.id, UserRoleMapping.cafe_id == ch.cafe_id).limit(1))).first() is not None
+
+
+async def _refuse_host(db: AsyncSession, ch: Challenge, user: Optional[User]) -> None:
+    if await is_host(db, ch, user):
+        raise TeamError(HOST_MSG, "HOST_CAFE", 403)
+
+
 async def player_for(db: AsyncSession, challenge_id, user_id) -> Optional[ChallengePlayer]:
     return (await db.execute(
         select(ChallengePlayer).where(ChallengePlayer.challenge_id == challenge_id, ChallengePlayer.user_id == user_id)
@@ -433,6 +454,7 @@ async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: di
     """Check the form, hold a team slot (team only) and make the Razorpay order.
     A second tap while their own hold is still live hands back the same order."""
     cfg = config(ch)
+    await _refuse_host(db, ch, user)
     kind = payload.get("kind")
     if kind not in ("team", "solo"):
         raise TeamError("Pick Team of 5 or Solo.", "BAD_KIND")
@@ -744,6 +766,7 @@ async def auto_refund(db: AsyncSession, p: ChallengePayment, reason: str) -> str
 
 async def join_waitlist(db: AsyncSession, ch: Challenge, user: User, payload: dict) -> None:
     """All slots taken: the same details, no payment. A team waits as one entry."""
+    await _refuse_host(db, ch, user)
     kind = payload.get("kind")
     if kind not in ("team", "solo"):
         raise TeamError("Pick Team of 5 or Solo.", "BAD_KIND")
@@ -829,6 +852,8 @@ async def join_team(db: AsyncSession, ch: Challenge, user: Optional[User], code:
     """A teammate joins with the captain's link (by='self'), or the captain or
     KHEL-O types them in (by='captain'/'admin', user=None). No payment."""
     cfg = config(ch)
+    if by == "self":
+        await _refuse_host(db, ch, user)
     as_sub = bool(payload.get("asSub"))
     if by == "captain" and not as_sub:
         # Until sign-ups close teammates fill their own details with the link;

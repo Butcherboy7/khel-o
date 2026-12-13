@@ -120,6 +120,8 @@ export interface Member {
 }
 
 export interface MyTeamEntry {
+  /** Set when this account runs the host café: they can't enter (other cafés' owners can). */
+  hostBlocked?: string;
   player: (Member & { qr: string | null; checkinUrl: string | null }) | null;
   team: {
     id: string;

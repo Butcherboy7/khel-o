@@ -289,6 +289,8 @@ async def _signup_alert(db: AsyncSession, ch: Challenge, user: User, stage: str,
     mine = await teams.player_for(db, ch.id, user.id)
     if mine is not None and mine.status in ("active", "waitlist"):
         return
+    if await teams.is_host(db, ch, user):
+        return
     who = (user.full_name or "Someone").split(" ")[0]
     num = phone or user.phone_number or ""
     what = "a team" if kind == "team" else "solo" if kind == "solo" else ""
@@ -502,6 +504,8 @@ async def _me(db: AsyncSession, ch: Challenge, user: User) -> dict:
         ChallengePayment.status == "created", ChallengePayment.expires_at > teams.now(),
     ).order_by(ChallengePayment.created_at.desc()))).scalars().first()
     out: dict = {"player": None, "team": None, "matches": [], "pending": None, "priceSolo": cfg["priceSolo"]}
+    if await teams.is_host(db, ch, user):
+        out["hostBlocked"] = teams.HOST_MSG
     if pending is not None:
         out["pending"] = {"kind": pending.kind, "holdUntil": _iso(pending.expires_at)}
     due = (await db.execute(select(ChallengePayment.id).where(
