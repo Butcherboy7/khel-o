@@ -1,5 +1,6 @@
 'use client';
 
+import { rewardsLine } from '@/lib/challengeRewards';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
@@ -40,7 +41,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
             {challengeDay(ch.startsAt)}, {challengeTimeRange(ch.startsAt, ch.endsAt)} · {ch.cafe.name}
           </span>
           <span className="block text-caption font-semibold text-[#F2C94C]">
-            {prices ? (stageLine(ch) ? stageLine(ch) : waitlist ? 'All teams are full for now · join the waitlist' : `Team of 5 · ₹${prices.team.toLocaleString('en-IN')} · ₹5,000 in rewards`) : spots}
+            {prices ? (stageLine(ch) ? stageLine(ch) : waitlist ? 'All teams are full for now · join the waitlist' : `Team of 5 · ₹${prices.team.toLocaleString('en-IN')} · ${rewardsLine(ch)}`) : spots}
           </span>
           <span className="block text-caption text-[#DADCE3]">
             {prices ? (waitlist ? 'The waitlist is free. Tap to join.' : stageLine(ch) ? 'Tap to see it.' : `No team? Join solo for ₹${prices.solo}. Tap to sign up.`) : `Anyone can come to watch${ch.visitorOffer ? ` · ${ch.visitorOffer}` : ''}`}

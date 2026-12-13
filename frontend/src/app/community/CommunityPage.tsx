@@ -1,5 +1,6 @@
 'use client';
 
+import { rewardsLine } from '@/lib/challengeRewards';
 import { PlayGta6Cta } from '@/components/customer/PlayGta6Cta';
 import { InviteCard } from '@/components/customer/InviteCard';
 import Link from 'next/link';
@@ -242,7 +243,7 @@ export function CommunityPage() {
               className="group relative isolate block overflow-hidden rounded-2xl bg-[#0b0708] shadow-card md:col-span-2"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={challengePoster(nextChallenge)} alt="Valorant 5v5 Challenge, Sat 5 Dec, in person at XQZ Gaming Cafe, Hyderabad" className="aspect-[8/5] w-full object-cover md:aspect-[16/6]" />
+              <img src={challengePoster(nextChallenge)} alt={`${nextChallenge.title}, in person at ${nextChallenge.cafe.name}`} className="aspect-[8/5] w-full object-cover md:aspect-[16/6]" />
               <div className="flex items-center justify-between gap-3 bg-[#14110F] p-3.5 text-white">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C]">
@@ -296,7 +297,7 @@ export function CommunityPage() {
             <Link href={nextChallenge ? `/challenge/${challenge.slug}${challengeStage(challenge) === 'open' ? '?join=1' : ''}` : '/valorant'} className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50')}>
               <p className={label}>{nextChallenge ? 'Next challenge' : 'Last challenge'}</p>
               <p className="font-heading text-body-emphasis font-bold text-text-primary">{nextChallenge ? challenge.title : 'Valorant 5v5 champions: Team NHK'}</p>
-              <p className="text-caption text-text-secondary">{nextChallenge ? `${challengeDay(challenge.startsAt)} · ${stageLine(challenge) ?? (teamPrices(challenge) ? '₹5,000 in rewards' : openToAll(challenge.capacity) ? 'Free to play' : `${challenge.spotsLeft} spots left`)}` : 'See the photos and who won.'}</p>
+              <p className="text-caption text-text-secondary">{nextChallenge ? `${challengeDay(challenge.startsAt)} · ${stageLine(challenge) ?? (teamPrices(challenge) ? rewardsLine(challenge) : openToAll(challenge.capacity) ? 'Free to play' : `${challenge.spotsLeft} spots left`)}` : 'See the photos and who won.'}</p>
               <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">{nextChallenge ? 'Sign up to play' : 'See the champions'} <ArrowRight className="h-4 w-4" aria-hidden /></span>
             </Link>
           ) : null}

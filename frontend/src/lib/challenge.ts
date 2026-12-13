@@ -177,7 +177,7 @@ export function teamSpots(c: unknown): { left: number; max: number } | null {
 /** The card picture for a challenge: its own poster when it has one, else the community photo. */
 export function challengePoster(c: { slug: string }, tall = false): string {
   if (c.slug === 'valorant-5v5-xqz') return `/challenges/valorant-3v3-xqz/poster${tall ? '-portrait' : ''}.webp`;
-  if (c.slug === 'valorant-5v5-xqz-2') return '/challenges/valorant-5v5-xqz-2/card.webp';
+  if (c.slug === 'valorant-5v5-xqz-2') return `/challenges/valorant-5v5-xqz-2/card${tall ? '-tall' : ''}.webp`;
   return '/community/full-house.webp';
 }
 

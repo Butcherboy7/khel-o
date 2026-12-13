@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { getChallenge } from '@/lib/api/challenges';
+import { teamChallengeConfig } from '@/challenges';
 
 // The preview when the bracket link is shared on WhatsApp / Instagram: a banner that says the bracket is live.
 export const alt = 'The bracket is live';
@@ -20,6 +21,7 @@ async function logo(): Promise<string | null> {
 
 export default async function Image({ params }: { params: { slug: string } | Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const when = teamChallengeConfig(slug)?.edition.dateShort ?? 'Sat 5 Dec';
   let finished = false;
   let title = 'VALORANT 5V5 CHALLENGE';
   try {
@@ -47,7 +49,7 @@ export default async function Image({ params }: { params: { slug: string } | Pro
           <div style={{ fontSize: 38, fontWeight: 700, color: '#DCD7E0', marginTop: 22 }}>{title}</div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 34, fontWeight: 700, color: '#F2C94C' }}>
-          <div>Sat 5 Dec · XQZ Gachibowli</div>
+          <div>{when} · XQZ Gachibowli</div>
           <div>Every match and its time</div>
         </div>
       </div>

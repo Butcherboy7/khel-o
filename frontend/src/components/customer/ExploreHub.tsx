@@ -1,5 +1,6 @@
 'use client';
 
+import { rewardsLine } from '@/lib/challengeRewards';
 import { ScrollRow } from '@/components/ui/ScrollRow';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -176,7 +177,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
               </span>
               <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
                 <p className="font-heading text-h3 font-bold leading-tight">{challengeUpcoming ? (challenge?.title ?? 'Valorant 5v5 Challenge') : `${VALORANT_RESULT.champions.label} won the Valorant 5v5`}</p>
-                <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (challenge && stageLine(challenge) ? stageLine(challenge) : teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ₹5,000 rewards` : 'Free to enter') : 'Team NHK took the crown · Code Esports 2nd'}</p>
+                <p className="mt-0.5 text-caption text-white/80">{challengeUpcoming ? (challenge && stageLine(challenge) ? stageLine(challenge) : teamPrices(challenge) ? `Team of 5 · ₹${Math.round(teamPrices(challenge)!.team / 5)} per person · ${rewardsLine(challenge, 'rewards')}` : 'Free to enter') : 'Team NHK took the crown · Code Esports 2nd'}</p>
                 <span className="mt-2.5 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">
                   {!challengeUpcoming ? 'See the champions' : challengeStage(challenge) === 'live' ? 'Follow the bracket' : challengeStage(challenge) === 'done' ? 'See the bracket' : 'Sign up'}
                 </span>

@@ -34,7 +34,7 @@ export default async function MatchDayPage({ params }: PageProps) {
         <div>
           <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-[#E8675D]">Match day guide</p>
           <h1 className={`${fightFont.className} mt-1 text-[clamp(38px,11vw,56px)] font-bold uppercase leading-[0.92]`}>{cfg.titleTop} {cfg.titleBottom}</h1>
-          <p className="mt-2 text-[16px] text-[#DCD7E0]">Saturday 5 Dec · {cfg.venue.name}, Gachibowli</p>
+          <p className="mt-2 text-[16px] text-[#DCD7E0]">{cfg.edition.dateShort} · {cfg.venue.name}, Gachibowli</p>
         </div>
 
         <section className="rounded-2xl border border-[#D0463C]/60 bg-[#2A1214] p-4" aria-label="Be on time">

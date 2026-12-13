@@ -234,7 +234,6 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
   const seenRef = useRef(false);
   const [jolt, setJolt] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const lastScroll = useRef(0);
   const finished = useRef(false);
   const stay = useRef(false); // "Stay here" or a photo opened: never move on by itself
   const doneRef = useRef(onDone);
@@ -244,9 +243,6 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
     let rm = false;
     try { rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* fine */ }
     if (rm) { setStill(true); dealtRef.current = N; setDealt(N); finished.current = true; }
-    const onScroll = () => { lastScroll.current = Date.now(); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
   }, [N]);
 
   useEffect(() => {

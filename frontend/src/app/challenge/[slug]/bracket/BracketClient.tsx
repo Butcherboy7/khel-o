@@ -55,6 +55,14 @@ function EventPhotos() {
   );
 }
 
+/** "Wednesday, 30 Dec at 7 PM" in IST. */
+function drawWhen(iso: string): string {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const time = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).replace(':00', '').toUpperCase();
+  return `${day} at ${time}`;
+}
+
 export function BracketClient({ slug, projector }: { slug: string; projector: boolean }) {
   const wide = useWide();
   const { data, error } = useQuery({
@@ -74,7 +82,8 @@ export function BracketClient({ slug, projector }: { slug: string; projector: bo
   const ch = data.challenge;
   const finished = ch.status === 'finished';
   // The bracket data has no team flag; the challenge's own config says it's a team challenge.
-  const isTeam = Boolean((ch as typeof ch & { team?: unknown }).team) || !!teamChallengeConfig(slug);
+  const cfg = teamChallengeConfig(slug);
+  const isTeam = Boolean((ch as typeof ch & { team?: unknown }).team) || !!cfg;
 
   if (projector && isTeam) {
     return (
@@ -150,14 +159,14 @@ export function BracketClient({ slug, projector }: { slug: string; projector: bo
         <p className="mt-1 text-sm text-[#A3A6B1]">
           {ch.game} at {ch.cafe.name}.{' '}
           {isTeam
-            ? 'One game per match. Quarterfinals: Swift Play (first to 5). Semi-finals and final: Standard Competitive (first to 13).'
+            ? cfg?.edition.formatNote ?? 'One game per match. Quarterfinals: Swift Play (first to 5). Semi-finals and final: Standard Competitive (first to 13).'
             : `Best of ${ch.bestOf}${ch.finalBestOf !== ch.bestOf ? `, final best of ${ch.finalBestOf}` : ''}.`}
         </p>
 
         {!data.drawn ? (
           <p className="mt-10 rounded-2xl border border-dashed border-[#3A3E4A] p-6 text-center text-[#A3A6B1]">
             {isTeam
-              ? 'The bracket drops on Friday, 4 Dec at 4 PM. It shows here as soon as it is drawn, with your match time.'
+              ? `The bracket drops on ${cfg ? drawWhen(cfg.dates.bracketDraw) : 'draw day'}. It shows here as soon as it is drawn, with your match time.`
               : 'We make the matches at the café when check-in closes. You will see them here.'}
           </p>
         ) : (
