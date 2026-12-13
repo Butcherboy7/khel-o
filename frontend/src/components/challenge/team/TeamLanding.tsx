@@ -155,7 +155,6 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       {/* Phones: as tall as its content, so there is no empty band between the top bar and the headline. */}
       <section className="relative isolate flex flex-col overflow-hidden md:min-h-[100svh]">
         <LiveBackdrop cfg={cfg} />
-        {cfg.launch?.heroFilm && <SoundGate />}
         <header className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px]' : 'max-w-6xl'} items-center justify-between gap-3 px-4 pt-4 md:px-8`}>
           <span className="flex min-w-0 items-center gap-2">
           <Link
@@ -195,6 +194,8 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             {cfg.launch?.heroFilm ? <MusicToggle /> : <SoundToggle />}
           </span>
         </header>
+        {/* Phones: in the flow under the top bar, so it never covers the headline. */}
+        {cfg.launch?.heroFilm && <SoundGate />}
 
         <div className={`relative z-10 mx-auto flex w-full ${cfg.launch ? 'max-w-[1480px] pb-14 md:pb-20' : 'max-w-6xl md:pb-16'} flex-1 items-start gap-12 px-4 pt-3 md:items-center md:px-8 ${cfg.launch ? '' : 'pb-4'}`}>
           <div className="w-full min-w-0 md:max-w-[620px]">

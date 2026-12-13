@@ -158,7 +158,7 @@ export function SoundGate() {
     <button
       type="button"
       onClick={() => { unlockAudio(); setMusic(true); setShow(false); sfx('hit'); }}
-      className="vx-gate absolute left-1/2 top-[76px] z-20 inline-flex min-h-[48px] -translate-x-1/2 items-center gap-2.5 whitespace-nowrap bg-[#FF4655] px-5 text-[14px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_14px_30px_-10px_rgba(255,70,85,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:left-auto md:right-8 md:translate-x-0"
+      className="vx-gate relative z-20 mx-4 mt-2 inline-flex min-h-[44px] items-center gap-2.5 self-start whitespace-nowrap bg-[#FF4655] px-4 text-[13px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_14px_30px_-10px_rgba(255,70,85,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:absolute md:right-8 md:top-[76px] md:mx-0 md:mt-0 md:min-h-[48px] md:px-5 md:text-[14px]"
     >
       <Play className="h-4 w-4 fill-current" aria-hidden /> Tap to hear the edit
     </button>

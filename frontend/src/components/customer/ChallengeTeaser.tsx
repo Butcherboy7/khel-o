@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
 import { fightFont } from '@/components/challenge/ChallengeHero';
+import { teamChallengeConfig } from '@/challenges';
 import { trackAction } from '@/lib/api/analyticsEvents';
-import { challengeDay, challengeTimeRange, stageLine, teamFull, teamPrices } from '@/lib/challenge';
+import { challengeDay, challengeTime, challengeTimeRange, stageLine, teamFull, teamPrices } from '@/lib/challenge';
 import { useChallengeToNudge } from '@/lib/challengeNudge';
 
 /** Home screen: the upcoming challenge, for everyone who hasn't signed up yet.
@@ -25,7 +26,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
     ? 'All teams are full for now · join the waitlist'
     : `${ch.spotsLeft} of ${ch.capacity} player spots left`;
 
-  const day = `${challengeDay(ch.startsAt)} · ${challengeTimeRange(ch.startsAt, ch.endsAt)}`;
+  const day = `${challengeDay(ch.startsAt)} · ${challengeTime(ch.startsAt)}`;
   const track = (kind: string) => () => trackAction('challenge_teaser_click', { challenge: ch.slug, where, kind });
   return (
     <div className={className}>
@@ -36,7 +37,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
             <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">
               <ChallengeGlyph game={ch.game} className="h-3.5 w-3.5" /> {prices ? 'Tournament' : 'Free challenge'} · {day}
             </span>
-            <span className={`${fightFont.className} mt-0.5 block truncate text-[26px] font-bold uppercase leading-[0.95]`}>{ch.title}</span>
+            <span className={`${fightFont.className} mt-0.5 block truncate text-[26px] font-bold uppercase leading-[0.95]`}>{teamChallengeConfig(ch.slug)?.launch?.hero.badge ?? ch.title}</span>
             <span className="mt-0.5 block truncate text-[12.5px] text-[#B4B0B8]">
               {ch.cafe.name} · {prices ? (stageLine(ch) || (waitlist ? 'teams full · free waitlist' : rewardsLine(ch))) : spots}
             </span>

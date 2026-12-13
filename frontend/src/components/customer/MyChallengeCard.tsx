@@ -60,7 +60,8 @@ export function MyChallengeCard() {
   if (!mounted || !isAuthenticated || !data?.length) return null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 pt-3">
+    // No side padding of its own: the page's <main> already has it (it used to be inset twice).
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 pt-1">
       {data.map((c) => {
         const status = c.soloWaiting
           ? 'Solo · finding your team'
@@ -76,9 +77,10 @@ export function MyChallengeCard() {
                   <span className="vx-live-dot h-1.5 w-1.5 rounded-full bg-[#FF4655]" aria-hidden />
                   {c.status === 'live' ? 'On now' : `${challengeDay(c.startsAt)} · ${challengeTime(c.startsAt)}`}
                 </span>
-                <span className={`${fightFont.className} mt-0.5 block truncate text-[26px] font-bold uppercase leading-[0.95]`}>{c.title}</span>
-                <span className="mt-0.5 block truncate text-[12.5px] text-[#B4B0B8]">
-                  {c.cafeName} · <span className={c.entryStatus === 'waitlist' || c.soloWaiting ? 'font-semibold text-[#F2C94C]' : 'font-semibold text-[#7BD88F]'}>{status}</span>
+                <span className={`${fightFont.className} mt-0.5 block truncate text-[26px] font-bold uppercase leading-[0.95]`}>{teamChallengeConfig(c.slug)?.launch?.hero.badge ?? c.title}</span>
+                <span className="mt-0.5 block text-[12.5px] leading-snug text-[#B4B0B8]">
+                  {c.cafeName}
+                  <span className={`block font-semibold ${c.entryStatus === 'waitlist' || c.soloWaiting ? 'text-[#F2C94C]' : 'text-[#7BD88F]'}`}>{status}</span>
                 </span>
               </Link>
               <Link

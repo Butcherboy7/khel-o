@@ -106,7 +106,7 @@ export default async function ExplorePage() {
       {/* Signed-in players in an upcoming challenge: their day, place and QR. */}
       <MyChallengeCard />
       {/* Everyone else: the upcoming tournament, with Team and Solo one tap away. */}
-      <ChallengeTeaser where="home" />
+      <ChallengeTeaser where="home" className="mx-auto w-full max-w-6xl pt-1" />
       <Suspense fallback={<HomeLoading />}>
         <ExploreClient initialCafes={initialCafes} initialActivities={initialActivities}>
           <HomeSections />
