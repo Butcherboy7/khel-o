@@ -927,7 +927,18 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 .vx-ring { animation: vx-ring .5s ease-out both; }
 @keyframes vx-jolt { 0%, 100% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(5px, 7px, 0); } 35% { transform: translate3d(-4px, -3px, 0); } 60% { transform: translate3d(2px, 2px, 0); } }
 .vx-jolt { animation: vx-jolt .3s ease-out .17s; }
-@media (prefers-reduced-motion: reduce) { .vx-slap, .vx-flash, .vx-ring, .vx-jolt { animation: none !important; } }
+/* Photo wall: a print dealt onto the table (grid cell, so no centring translate). 'backwards' so hover still works after. */
+@keyframes vx-deal {
+  0%   { opacity: 0; transform: translateY(-70px) rotate(var(--r0)) scale(1.45); }
+  38%  { opacity: 1; }
+  52%  { transform: rotate(var(--r)) scale(.94); }
+  100% { transform: rotate(var(--r)) scale(1); }
+}
+.vx-deal { animation: vx-deal .36s cubic-bezier(.2, .9, .25, 1) backwards; }
+/* "Next" button fills up while it waits. */
+@keyframes vx-next-bar { from { width: 0; } to { width: 100%; } }
+.vx-next-bar { animation: vx-next-bar linear both; }
+@media (prefers-reduced-motion: reduce) { .vx-slap, .vx-flash, .vx-ring, .vx-jolt, .vx-deal, .vx-next-bar { animation: none !important; } }
 
 /* "Tap to hear the edit": a slow pulse so it reads as the thing to press. */
 @keyframes vx-gate { 0%, 100% { box-shadow: 0 14px 30px -10px rgba(255,70,85,.8), 0 0 0 0 rgba(255,70,85,.55); } 60% { box-shadow: 0 14px 30px -10px rgba(255,70,85,.8), 0 0 0 14px rgba(255,70,85,0); } }

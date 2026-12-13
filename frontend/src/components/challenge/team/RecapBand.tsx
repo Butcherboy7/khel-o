@@ -7,6 +7,7 @@ import { fightFont } from '@/components/challenge/ChallengeHero';
 import { PhotoViewer } from '@/components/customer/PhotoViewer';
 import { VALORANT_PHOTOS, VALORANT_RESULT } from '@/challenges/valorant-5v5-xqz-result';
 import { trackAction } from '@/lib/api/analyticsEvents';
+import { sfx } from '@/lib/vxSound';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { countdownParts, rupees, useNow } from './ui';
 
@@ -61,7 +62,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 const H2 = `${fightFont.className} mt-1 text-[clamp(32px,9vw,52px)] font-bold uppercase leading-[0.92]`;
 
 /* ── 1. What you missed ─────────────────────────────────────────────── */
-export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState }) {
+export function LastTime({ cfg, st, onPhotosDone }: { cfg: TeamChallengeConfig; st: RecapState; onPhotosDone?: () => void }) {
   const L = cfg.launch!;
   const vid = useRef<HTMLVideoElement>(null);
   const [reduced, setReduced] = useState(false);
@@ -175,13 +176,13 @@ export function LastTime({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
           <RegisterBlock cfg={cfg} st={st} where="lasttime" />
         </div>
 
-        <PolaroidWall />
+        <PolaroidWall onDone={onPhotosDone} nextLabel="Next: sign up for 2.0" />
         <Link
           href="/community/recap/valorant-5v5-xqz"
           onClick={() => trackAction('challenge_recap_open', { challenge: cfg.slug })}
           className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-[14.5px] font-semibold text-[#F2C94C] underline decoration-[#F2C94C]/50 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
-          See every photo from Open #1 <ChevronRight className="h-4 w-4" aria-hidden />
+          See every photo from 1.0 <ChevronRight className="h-4 w-4" aria-hidden />
         </Link>
       </div>
     </section>
@@ -212,21 +213,109 @@ function Podium({ label, name, photo, alt, gold = false, onOpen, tilt = 0 }: { l
   );
 }
 
-/** Open #1 photos as Polaroids. Tap one to open it big (swipe on a phone, arrows and keys on a computer). */
-function PolaroidWall() {
+/**
+ * Open #1 photos as Polaroids, dealt onto the table one after another when the wall comes into view
+ * (same slap + sound as the hero reel). Tap while they are landing = the next one lands now.
+ * Once all are down, tap one to open it big; after a short "Next" bar, the page moves on (onDone),
+ * unless the person scrolled, opened a photo or pressed "Stay here". Reduced motion: all shown, no timer.
+ */
+const DEAL_MS = 750;
+const NEXT_MS = 2600;
+
+function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const shown = VALORANT_PHOTOS.slice(0, 12);
+  const N = shown.length;
+  const wall = useRef<HTMLDivElement>(null);
+  const [dealt, setDealt] = useState(0);
+  const dealtRef = useRef(0);
+  const [still, setStill] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const seenRef = useRef(false);
+  const [jolt, setJolt] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const lastScroll = useRef(0);
+  const finished = useRef(false);
+  const stay = useRef(false); // "Stay here" or a photo opened: never move on by itself
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+
+  useEffect(() => {
+    let rm = false;
+    try { rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* fine */ }
+    if (rm) { setStill(true); dealtRef.current = N; setDealt(N); finished.current = true; }
+    const onScroll = () => { lastScroll.current = Date.now(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [N]);
+
+  useEffect(() => {
+    const el = wall.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { seenRef.current = true; setSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => { seenRef.current = e.isIntersecting; setSeen(e.isIntersecting); }, { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const dealNext = () => {
+    if (dealtRef.current >= N) return;
+    dealtRef.current += 1;
+    setDealt(dealtRef.current);
+    setJolt(true);
+    window.setTimeout(() => setJolt(false), 300);
+    window.setTimeout(() => sfx('hit'), 185); // the print lands ~0.19 s into its drop
+  };
+
+  // Deal the next print while the wall is on screen and no photo is open. Each new print (or tap) restarts the wait.
+  useEffect(() => {
+    if (still || !seen || open !== null || dealt >= N) return;
+    const t = window.setTimeout(dealNext, dealt === 0 ? 250 : DEAL_MS);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still, seen, open, dealt, N]);
+
+  // All down: show the "Next" bar once, then move on only if the person is still just watching.
+  useEffect(() => {
+    if (still || dealt < N || finished.current || !doneRef.current) return;
+    finished.current = true;
+    setLeaving(true);
+    const startedAt = Date.now();
+    const t = window.setTimeout(() => {
+      setLeaving(false);
+      const scrolledSince = lastScroll.current > startedAt + 300;
+      if (!stay.current && !scrolledSince && seenRef.current && document.visibilityState === 'visible') {
+        trackAction('challenge_wall_auto_next', {});
+        doneRef.current?.();
+      }
+    }, NEXT_MS);
+    return () => window.clearTimeout(t);
+  }, [still, dealt, N]);
+
+  const dealing = !still && dealt < N;
+
   return (
     <>
-      <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4">
-        {shown.map((p, i) => (
+      <div ref={wall} className={`mt-8 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-6 md:gap-x-4 ${jolt ? 'vx-jolt' : ''}`}>
+        {shown.map((p, i) => {
+          const down = i < dealt;
+          const landing = !still && i === dealt - 1;
+          const tilt = TILT[i % TILT.length];
+          return (
           <button
             key={p.full}
             type="button"
-            onClick={() => { setOpen(i); trackAction('challenge_polaroid_open', { n: i + 1 }); }}
-            aria-label={`Open photo ${i + 1} of ${VALORANT_PHOTOS.length}`}
-            style={{ transform: `rotate(${TILT[i % TILT.length]}deg)` }}
-            className="group bg-[#ECE8E1] p-1.5 pb-0 shadow-[0_12px_22px_-10px_rgba(0,0,0,0.85)] transition-transform duration-200 hover:z-10 hover:!rotate-0 hover:scale-[1.06] focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655]"
+            tabIndex={down ? 0 : -1}
+            aria-hidden={down ? undefined : true}
+            onClick={() => {
+              if (dealtRef.current < N) { dealNext(); return; }
+              stay.current = true;
+              setLeaving(false);
+              setOpen(i);
+              trackAction('challenge_polaroid_open', { n: i + 1 });
+            }}
+            aria-label={dealing ? 'Show the next photo' : `Open photo ${i + 1} of ${VALORANT_PHOTOS.length}`}
+            style={{ transform: `rotate(${tilt}deg)`, ['--r' as string]: `${tilt}deg`, ['--r0' as string]: `${tilt * -2.2}deg` }}
+            className={`group relative bg-[#ECE8E1] p-1.5 pb-0 shadow-[0_12px_22px_-10px_rgba(0,0,0,0.85)] transition-transform duration-200 hover:z-10 hover:!rotate-0 hover:scale-[1.06] focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655] ${down ? '' : 'opacity-0'} ${landing ? 'vx-deal z-10' : ''}`}
           >
             <span className="block aspect-square overflow-hidden bg-[#0F1923]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -236,8 +325,33 @@ function PolaroidWall() {
               <span>VALO 1.0</span>
               <span className="text-[#FF4655]">{String(i + 1).padStart(2, '0')}</span>
             </span>
+            {landing && <span className="vx-flash pointer-events-none absolute inset-0 bg-white" aria-hidden />}
           </button>
-        ))}
+          );
+        })}
+      </div>
+      <div className="mt-4 min-h-[44px]" aria-live="polite">
+        {dealing && (
+          <p className="flex items-center gap-2 text-[13.5px] font-semibold text-[#B4B0B8]">
+            <span className="tabular-nums text-white">{String(dealt).padStart(2, '0')}/{String(N).padStart(2, '0')}</span>
+            Tap a photo to see the next one
+          </p>
+        )}
+        {leaving && (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => { stay.current = true; setLeaving(false); onDone?.(); }}
+              className="relative min-h-[44px] flex-1 overflow-hidden rounded-full bg-[#FF4655] px-5 text-left text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none"
+            >
+              <span className="vx-next-bar absolute inset-y-0 left-0 bg-white/25" style={{ animationDuration: `${NEXT_MS}ms` }} aria-hidden />
+              <span className="relative">{nextLabel ?? 'Next'} <ChevronRight className="inline h-4 w-4" aria-hidden /></span>
+            </button>
+            <button type="button" onClick={() => { stay.current = true; setLeaving(false); }} className="min-h-[44px] rounded-full px-4 text-[14px] font-semibold text-[#B4B0B8] hover:bg-white/5">
+              Stay here
+            </button>
+          </div>
+        )}
       </div>
       {open !== null && <PhotoViewer images={VALORANT_PHOTOS.map((p) => p.full)} index={open} onIndex={setOpen} onClose={() => setOpen(null)} label="Open #1 photos" />}
     </>

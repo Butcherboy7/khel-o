@@ -377,7 +377,15 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       {cfg.launch && (
         <>
           <div role="tabpanel" id="panel-last" aria-labelledby="tab-last" hidden={tab !== 'last'}>
-            <LastTime cfg={cfg} st={recapState} />
+            <LastTime
+              cfg={cfg}
+              st={recapState}
+              onPhotosDone={() => {
+                sfx('scroll');
+                setTab('field');
+                setTimeout(() => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+              }}
+            />
           </div>
           <div role="tabpanel" id="panel-field" aria-labelledby="tab-field" hidden={tab !== 'field'}>
             <TheField cfg={cfg} st={recapState} />
