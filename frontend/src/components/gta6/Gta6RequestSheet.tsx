@@ -8,7 +8,9 @@ interface Gta6RequestSheetProps {
   isOpen: boolean;
   onClose: () => void;
   /** "ask": checkout asks "Are you playing GTA 6?" first. "direct": the GTA 6 page, they already said yes. */
-  mode?: 'ask' | 'direct' | 'demand';
+  mode?: 'ask' | 'direct' | 'demand' | 'pc';
+  /** The founder's number, shown in 'pc' mode so the player can confirm by WhatsApp or a call. */
+  founderPhone?: string | null;
   /** The request was saved. */
   onSent: (request: Gta6Request) => void;
   /** "AdamsDen · PS5 Pro · Fri 20 Nov, 11 PM · 2 hr": what is being asked for. */
@@ -24,8 +26,11 @@ interface Gta6RequestSheetProps {
  * (the founder is told). Yes books GTA 6 at the GTA 6 price; No books the console for another game at the normal
  * price. The player then pays in full once the café says yes.
  */
-export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summary, body, defaultPhone }: Gta6RequestSheetProps) {
-  const demand = mode === 'demand';
+export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summary, body, defaultPhone, founderPhone }: Gta6RequestSheetProps) {
+  const pc = mode === 'pc';
+  const demand = mode === 'demand' || pc;
+  const founderDigits = (founderPhone ?? '').replace(/\D/g, '');
+  const founderShown = founderDigits.length >= 10 ? `+${founderDigits.slice(0, founderDigits.length - 10)} ${founderDigits.slice(-10, -5)} ${founderDigits.slice(-5)}` : null;
   const direct = mode !== 'ask';
   const [step, setStep] = useState<'ask' | 'yes'>(direct ? 'yes' : 'ask');
   const [game, setGame] = useState<'gta6' | 'other'>(demand ? 'other' : 'gta6');
@@ -54,7 +59,7 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summar
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={close} ariaLabel={demand ? 'High demand' : 'Are you playing GTA 6?'} title={demand ? 'This time is in high demand' : step === 'ask' ? 'Are you playing GTA 6?' : 'High demand for GTA 6'}>
+    <BottomSheet isOpen={isOpen} onClose={close} ariaLabel={demand ? 'High demand' : 'Are you playing GTA 6?'} title={pc ? 'PCs may not be free' : demand ? 'This time is in high demand' : step === 'ask' ? 'Are you playing GTA 6?' : 'High demand for GTA 6'}>
       <p className="text-caption text-text-secondary">{summary}</p>
       {step === 'ask' ? (
         <div className="mt-4 flex flex-col gap-2.5">
@@ -83,7 +88,9 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summar
       ) : (
         <div className="mt-3 flex flex-col gap-3">
           <p className="text-body text-text-primary">
-            {demand
+            {pc
+              ? 'Booking 2 or more PCs? There may be high demand and the café may not have that many PCs free at your time. We check with the café and message you.'
+              : demand
               ? 'Many people want this time. We will check with the café that it is free and message you.'
               : game === 'gta6'
               ? 'GTA 6 is in very high demand right now. We confirm with the café that this slot is really free, in 5 to 10 minutes.'
@@ -107,6 +114,12 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summar
           {(defaultPhone || phone.replace(/\D/g, '').length >= 10) && (
             <p className="rounded-xl bg-success/10 px-3 py-2 text-caption font-semibold text-text-primary">
               After you send this, message us on WhatsApp or call us so we can confirm the seat with the café. It is not instant; a call is usually faster.
+            </p>
+          )}
+          {pc && founderShown && (
+            <p className="rounded-xl border border-border bg-card px-3 py-2 text-body text-text-primary">
+              To confirm the PCs faster, WhatsApp or call us:{' '}
+              <a href={`https://wa.me/${founderDigits}`} target="_blank" rel="noopener noreferrer" className="font-bold text-primary underline">{founderShown}</a>
             </p>
           )}
           {error && <p role="alert" className="rounded-xl bg-error/10 px-3 py-2 text-body text-error">{error}</p>}

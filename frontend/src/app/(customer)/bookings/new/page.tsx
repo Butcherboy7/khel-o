@@ -397,7 +397,11 @@ function BookingWizardContent() {
 
   const instantCafe = isInstantCafe(gta6Cfg, cafeId);
   // A Counter café (XQZ) never asks: every setup there is booked and paid straight away. Others ask for PS5/Xbox.
-  const askFirst = instantCafe ? false : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6);
+  // 2 or more PCs at any café (XQZ too) are asked first: PCs may be in high demand and the café may not have that many
+  // free. One PC books straight away.
+  const isPc = activeTier?.platform === 'pc' || (!activeTier?.platform && /\b(pc|rtx|gtx)\b|computer|desktop/i.test(activeTier?.name ?? ''));
+  const pcGroup = Boolean(activeTier) && isPc && consolesCount >= 2;
+  const askFirst = pcGroup || (instantCafe ? false : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6));
 
   // A confirmed-slot link from the founder (?offer=token): the slot is already chosen and confirmed free with the
   // café, so Pay takes the player straight to payment (no ask-first step). It only counts while the picks still match
@@ -1654,7 +1658,8 @@ function BookingWizardContent() {
       {activeTier && cafe && (
         <Gta6RequestSheet
           isOpen={gta6Open}
-          mode={instantCafe ? 'demand' : 'ask'}
+          mode={pcGroup ? 'pc' : instantCafe ? 'demand' : 'ask'}
+          founderPhone={gta6Cfg?.whatsapp ?? null}
           onClose={() => setGta6Open(false)}
           onSent={(r) => {
             trackAction('gta6_request_sent', { tierId: activeTier.id, ref: r.reference }, cafeId);

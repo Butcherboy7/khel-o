@@ -381,10 +381,10 @@ async def someone_is_looking(payload: LookingIn, request: Request, viewer: Optio
             extra.append("first booking" if not story.get("bookings") else f"{story['bookings']} past bookings")
         if story.get("device"):
             extra.append(story["device"])
-        # Every setup at every café: one ping per person, setup and day per 20 minutes (not ten for one player tapping around).
+        # Every setup at every café, every look: the founder wants them all (only a repeat of the same look within 2 minutes is dropped).
         title = "Looking at a PS5 slot" if tier_runs_gta6(tier) else "Looking at a slot"
         await alert_admins(db, title, f"{who_line} · {short_cafe} · {tier.name} · {when}\n" + " · ".join(extra),
-                           "/admin/gta6-requests?tab=looking", dedupe=f"{key}:{person}:{tier.id}:{payload.session_date}")
+                           "/admin/gta6-requests?tab=looking", dedupe=f"look:{person}:{tier.id}:{payload.session_date}:{int(datetime.now(timezone.utc).timestamp() // 120)}")
         if not tier_runs_gta6(tier):
             return {"success": True, "data": {"sent": True}}   # the café itself is buzzed only for its PS5s/Xbox
         sent = await CafeNotifier().notify_cafe(
@@ -403,9 +403,14 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
     tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
     if not cafe or not cafe.is_active or not tier or str(tier.cafe_id) != str(cafe.id) or not tier.is_active:
         raise ValidationException(message="That café or console isn't available.", error_code="TIER_NOT_AVAILABLE")
-    if str(cafe.id) in await instant_cafe_ids(db):
-        # A café running its Counter (XQZ) keeps its PS5s live and its PCs are always free: every slot there is booked
-        # and paid straight away, never asked for. The founder is told on every booking and payment instead.
+    plat = getattr(tier.platform, "value", tier.platform)
+    is_pc = plat == "pc" or (not plat and re.search(r"\b(pc|rtx|gtx)\b|computer|desktop", tier.name or "", re.I) is not None)
+    pc_group = is_pc and payload.seats_count >= 2
+    if pc_group:
+        # 2 or more PCs, at any café (XQZ too): asked first, the café may not have that many free. One PC is booked directly.
+        payload.game = "other"
+    elif str(cafe.id) in await instant_cafe_ids(db):
+        # A café running its Counter (XQZ) keeps its PS5s live: every other slot there is booked and paid straight away.
         raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
     else:
         if not effective(s):

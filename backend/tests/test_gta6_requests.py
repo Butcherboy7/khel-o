@@ -383,8 +383,11 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
                               app_bookable_seats=20, active_seats_count=20, is_active=True)
             db.add(pc)
             await db.commit()
-        pc_big = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc, seatsCount=4))
-        assert pc_big.status_code == 422 and "GTA6_BOOK_DIRECT" in pc_big.text
+        # 2 or more PCs are asked first at every café, XQZ too (they may not have that many free); 1 PC is booked directly.
+        pc_big = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc, seatsCount=2))
+        assert pc_big.status_code == 201, pc_big.text
+        pc_one = await c.post("/api/v1/gta6-requests", headers=_h(u), json=_body(cafe, pc, seatsCount=1, start="21:00"))
+        assert pc_one.status_code == 422 and "GTA6_BOOK_DIRECT" in pc_one.text
         # Someone looking at a PC (any setup) also pings the founder.
         pc_look = await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json={**look, "hardwareTierId": str(pc.id), "sessionDate": str(SOON)})
         assert pc_look.json()["data"]["sent"] is True
