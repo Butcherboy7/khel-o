@@ -1,5 +1,6 @@
 'use client';
 
+import { venueArea } from '@/lib/venueKind';
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import { cafePath } from '@/lib/api/cafes';
@@ -68,7 +69,7 @@ function CafeLine({ cafe, game, onPick }: { cafe: GameCafe; game: string; onPick
       </span>
       <span className="min-w-0 flex-1 text-caption text-text-secondary">
         <span className="font-bold text-text-primary">{cafe.name}</span> has {game}
-        <span className="block truncate">{cafe.addressLine2 || cafe.city}</span>
+        <span className="block truncate">{venueArea(cafe.addressLine2) ?? cafe.city}</span>
       </span>
       {cafe.isLeadListing && <span className="flex-none rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-secondary">Booking soon</span>}
     </Link>

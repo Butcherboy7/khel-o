@@ -1,5 +1,6 @@
 'use client';
 
+import { venueArea } from '@/lib/venueKind';
 import { rewardsLine } from '@/lib/challengeRewards';
 import { ScrollRow } from '@/components/ui/ScrollRow';
 import Link from 'next/link';
@@ -277,7 +278,7 @@ function CafeTile({ c, tall = false, className = '' }: { c: CafeListItem; tall?:
       <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
         <p className="truncate font-heading text-body font-bold leading-tight">{c.name}</p>
         <p className="flex items-center gap-1 truncate text-[11.5px] text-white/80">
-          <MapPin className="h-3 w-3 flex-none" aria-hidden /> {c.addressLine2 || c.city}
+          <MapPin className="h-3 w-3 flex-none" aria-hidden /> {venueArea(c.addressLine2) ?? c.city}
           {c.startingPrice ? ` · from ₹${Math.round(c.startingPrice)}` : ''}
         </p>
       </div>

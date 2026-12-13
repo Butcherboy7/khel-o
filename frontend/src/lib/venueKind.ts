@@ -61,9 +61,13 @@ export function cleanArea(raw: string | null | undefined): string {
     .replace(/^[\s\-,.]+|[\s\-,.]+$/g, '');
 }
 
+const NOT_A_LOCALITY = /^(india|telangana|andhra pradesh|karnataka|maharashtra|tamil nadu|kerala|delhi)$/i;
+
 export function venueArea(addressLine2: string | null | undefined): string | null {
   const area = cleanArea(addressLine2);
-  return area && area.length <= 30 && !area.includes(',') ? area : null;
+  // "Telangana." or "India" sometimes sits in addressLine2: a state is not a locality.
+  if (!area || NOT_A_LOCALITY.test(area)) return null;
+  return area.length <= 30 && !area.includes(',') ? area : null;
 }
 
 /** "BOUNCE Bowling " -> "BOUNCE Bowling": stray spaces from data entry never reach a title. */

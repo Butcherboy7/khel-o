@@ -163,6 +163,19 @@
     border-radius: var(--radius-lg);
   }
 
+  /* Small brand moments: selected text, the typing caret, and native checkboxes/radios/sliders
+     all wear KHEL-O red instead of the browser's default blue. */
+  ::selection {
+    background-color: var(--primary);
+    color: #fff;
+  }
+  html {
+    accent-color: var(--primary);
+  }
+  input, textarea, [contenteditable='true'] {
+    caret-color: var(--primary);
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;

@@ -4,10 +4,42 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import { deleteContribution, getCommunityContributions, setContributionStatus } from '@/lib/api/admin';
+import { apiClient, call } from '@/lib/api/client';
 import { cn } from '@/lib/cn';
 import { ConfirmButton, ErrorLine, Panel, SmallButton, when } from './ui';
 
+type Idea = { id: string; text: string; source: string; name: string; createdAt: string };
+const getIdeas = (): Promise<Idea[]> => call(() => apiClient.get('/api/v1/admin/feedback'));
+
+/** Answers to "What's one thing you'd love to see on KHEL-O?" (asked once, on the booking pass). */
+function Ideas() {
+  const { data, error } = useQuery({ queryKey: ['admin', 'feedback'], queryFn: getIdeas });
+  return (
+    <Panel title={`Ideas from players · ${data?.length ?? 0}`} hint="Asked once after a paid booking: what's one thing you'd love to see on KHEL-O? Newest first.">
+      {data && data.length === 0 && <p className="text-body text-text-secondary">No ideas yet.</p>}
+      <ul className="flex flex-col divide-y divide-border">
+        {(data ?? []).map((f) => (
+          <li key={f.id} className="flex flex-col gap-0.5 py-2.5">
+            <p className="whitespace-pre-wrap break-words text-body text-text-primary">{f.text}</p>
+            <p className="text-caption text-text-secondary">{f.name} · {when(f.createdAt)}</p>
+          </li>
+        ))}
+      </ul>
+      <ErrorLine error={error} />
+    </Panel>
+  );
+}
+
 export function Suggestions() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Ideas />
+      <SentByPeople />
+    </div>
+  );
+}
+
+function SentByPeople() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['admin', 'community-contribs'], queryFn: getCommunityContributions });
   const [filter, setFilter] = useState<'new' | 'approved' | 'declined' | 'all'>('new');

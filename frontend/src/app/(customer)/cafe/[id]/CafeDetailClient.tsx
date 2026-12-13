@@ -838,13 +838,12 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
         </section>
       )}
 
-      {/* Amenities */}
-      {/* A Booking-soon café hasn't listed anything with us yet, so an empty
-          section only repeats "nothing here"; it shows once there is data. */}
-      {!(isLead && !(cafe.amenities && cafe.amenities.length > 0)) && (
+      {/* Amenities: the first three already sit under the café name, so this list only
+          appears when there are more to show (no repeated chips, no "nothing listed" filler). */}
+      {(cafe.amenities?.length ?? 0) > amenityBadges.length && (
       <section className="flex flex-col gap-4">
         <h2 className="font-heading text-h2 text-text-primary">Amenities</h2>
-        {cafe.amenities && cafe.amenities.length > 0 ? (
+        {cafe.amenities && (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {cafe.amenities.map((item) => {
               const { icon: AmenityIcon, label } = getAmenityDisplay(item);
@@ -859,8 +858,6 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               );
             })}
           </div>
-        ) : (
-          <p className="text-body text-text-secondary italic">No amenities listed by this café yet.</p>
         )}
       </section>
       )}
@@ -1021,83 +1018,6 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           </div>
         )}
 
-        {/* Submit Review Card — #write-review is where the café's review QR
-            code lands. Hidden once this visitor has reviewed (they edit
-            their review in the list instead). */}
-        {!myReview && (
-        <div id="write-review" className="p-5 rounded-2xl bg-card border border-border/80 flex flex-col gap-3 scroll-mt-4">
-          <h3 className="font-heading text-body font-bold text-text-primary">Leave a Rating & Review</h3>
-          <div className="flex items-center gap-2">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button
-                key={star}
-                type="button"
-                onClick={() => setNewRating(star)}
-                aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
-                aria-pressed={star <= newRating}
-                className="p-1 text-warning transition-transform hover:scale-110"
-              >
-                <Star className={`h-6 w-6 ${star <= newRating ? 'fill-warning text-warning' : 'text-text-secondary/40'}`} />
-              </button>
-            ))}
-          </div>
-
-          {reviewError && (
-            <p className="text-caption text-rose-500 font-medium">{reviewError}</p>
-          )}
-
-          <textarea
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            placeholder="Share your experience (ping, seats, setup cleanliness, food)..."
-            className="w-full rounded-xl bg-surface border border-border p-3 text-body text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 min-h-[80px]"
-          />
-          <Button
-            variant="primary"
-            size="md"
-            className="self-end"
-            disabled={isSubmittingReview}
-              onClick={async () => {
-                if (!newComment.trim()) return;
-                setReviewError(null);
-
-                if (!isAuthenticated) {
-                  setShowLoginPrompt(true);
-                  return;
-                }
-
-                const completedBooking = userBookingsData?.items?.find(
-                  (b) => b.cafeId === cafeId && (b.status === 'completed' || b.status === 'checked_in' || b.status === 'confirmed')
-                );
-
-                if (!completedBooking && reviewsRequireBooking) {
-                  setReviewError('You must have an active or completed booking at this venue to leave a review.');
-                  return;
-                }
-
-                setIsSubmittingReview(true);
-                try {
-                  await createReview(
-                    completedBooking
-                      ? { bookingId: completedBooking.id, rating: newRating, comment: newComment }
-                      : { cafeId, rating: newRating, comment: newComment }
-                  );
-                  setNewComment('');
-                  setSubmittedReview(true);
-                  refetchReviews();
-                  refetch();
-                } catch (err: any) {
-                  setReviewError(err?.message || 'Failed to submit review.');
-                } finally {
-                  setIsSubmittingReview(false);
-                }
-              }}
-          >
-            {isSubmittingReview ? 'Submitting...' : submittedReview ? 'Review Posted ✓' : 'Submit Review'}
-          </Button>
-        </div>
-        )}
-
         {/* List Reviews */}
         {fetchedReviews.length > 0 ? (
           fetchedReviews.map((rev) => {
@@ -1160,7 +1080,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-col">
                     <span className="font-heading text-body font-bold text-text-primary">
-                      {isMine ? 'You' : rev.gamerName || 'Verified Gamer'}
+                      {isMine ? 'You' : rev.gamerName || 'A gamer'}
                     </span>
                     <span className="text-[11px] text-text-secondary">
                       {reviewDate(rev.createdAt)}
@@ -1201,12 +1121,90 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               </div>
             );
           })
-        ) : (
-          <div className="p-6 rounded-2xl bg-card border border-border/60 text-center">
-            <Star className="h-8 w-8 text-warning/40 mx-auto mb-2" />
-            <p className="font-heading text-body font-bold text-text-primary">No Reviews Yet</p>
-            <p className="text-caption text-text-secondary">Be the first gamer to leave a review for this café after your session!</p>
+        ) : null}
+
+        {/* Submit Review Card (after the reviews: proof first, then the ask) — #write-review is where the café's review QR
+            code lands. Hidden once this visitor has reviewed (they edit
+            their review in the list instead). */}
+        {!myReview && (
+        <div id="write-review" className="p-5 rounded-2xl bg-card border border-border/80 flex flex-col gap-3 scroll-mt-4">
+          <div>
+            <h3 className="font-heading text-body font-bold text-text-primary">
+              {fetchedReviews.length > 0 ? 'Played here? Rate it' : `Be the first to review ${cafe.name}`}
+            </h3>
+            {fetchedReviews.length === 0 && (
+              <p className="mt-0.5 text-caption text-text-secondary">No reviews yet. If you have played here, tap the stars.</p>
+            )}
           </div>
+          <div className="flex items-center gap-2">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setNewRating(star)}
+                aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                aria-pressed={star <= newRating}
+                className="p-1 text-warning transition-transform hover:scale-110"
+              >
+                <Star className={`h-6 w-6 ${star <= newRating ? 'fill-warning text-warning' : 'text-text-secondary/40'}`} />
+              </button>
+            ))}
+          </div>
+
+          {reviewError && (
+            <p className="text-caption text-rose-500 font-medium">{reviewError}</p>
+          )}
+
+          <textarea
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            placeholder="Share your experience (ping, seats, setup cleanliness, food)..."
+            className="w-full rounded-xl bg-surface border border-border p-3 text-body text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 min-h-[80px]"
+          />
+          <Button
+            variant="primary"
+            size="md"
+            className="self-end"
+            disabled={isSubmittingReview}
+              onClick={async () => {
+                if (!newComment.trim()) return;
+                setReviewError(null);
+
+                if (!isAuthenticated) {
+                  setShowLoginPrompt(true);
+                  return;
+                }
+
+                const completedBooking = userBookingsData?.items?.find(
+                  (b) => b.cafeId === cafeId && (b.status === 'completed' || b.status === 'checked_in' || b.status === 'confirmed')
+                );
+
+                if (!completedBooking && reviewsRequireBooking) {
+                  setReviewError('You can review this café after you play here through KHEL-O.');
+                  return;
+                }
+
+                setIsSubmittingReview(true);
+                try {
+                  await createReview(
+                    completedBooking
+                      ? { bookingId: completedBooking.id, rating: newRating, comment: newComment }
+                      : { cafeId, rating: newRating, comment: newComment }
+                  );
+                  setNewComment('');
+                  setSubmittedReview(true);
+                  refetchReviews();
+                  refetch();
+                } catch (err: any) {
+                  setReviewError(err?.message || 'Failed to submit review.');
+                } finally {
+                  setIsSubmittingReview(false);
+                }
+              }}
+          >
+            {isSubmittingReview ? 'Submitting...' : submittedReview ? 'Review Posted ✓' : 'Submit Review'}
+          </Button>
+        </div>
         )}
 
         {/* Share the café's review page: one tap puts the link into a WhatsApp chat or group. */}

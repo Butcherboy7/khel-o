@@ -1,5 +1,6 @@
 'use client';
 
+import { venueArea } from '@/lib/venueKind';
 import { WhatsAppHelp } from '@/components/support/WhatsAppHelp';
 import { PayLinkPhone } from '@/components/booking/PayLinkPhone';
 import { InfoTip } from '@/components/shared/InfoTip';
@@ -992,7 +993,7 @@ function BookingWizardContent() {
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="font-heading text-body-emphasis font-bold leading-tight text-text-primary truncate">{cafe.name}</h1>
-            <p className="text-caption text-text-secondary truncate">{cafe.addressLine2 || cafe.city}</p>
+            <p className="text-caption text-text-secondary truncate">{venueArea(cafe.addressLine2) ?? cafe.city}</p>
           </div>
           {activeTier && cafe.tiers && cafe.tiers.length > 0 && (
             <button

@@ -1,6 +1,7 @@
 'use client';
 
 import { InviteCard } from '@/components/customer/InviteCard';
+import { OneThingAsk } from '@/components/customer/OneThingAsk';
 import { ShareModal } from '@/components/customer/ShareModal';
 import { CommunityInviteCard, LastChallengeLink } from '@/components/customer/CommunityInvite';
 
@@ -503,6 +504,7 @@ export default function BookingDetailPage() {
           <CommunityInviteCard where="booking_pass" />
           <InviteCard where="booking_pass" />
           <LastChallengeLink where="booking_pass_challenge" />
+          {isConfirmed && <OneThingAsk where="booking_pass" />}
 
           {data.cafeId && (
             <ShareModal

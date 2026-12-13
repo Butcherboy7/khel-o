@@ -15,6 +15,24 @@ const SHOW_AFTER_MS = 2500;
 // Never over a booking: the café page has its own Book bar, checkout its pay bar.
 const quietPath = (p: string) => p.startsWith('/cafe/') || p.startsWith('/bookings/new');
 
+/**
+ * Someone who came from a search engine came to find a café, so the challenge sheet would only
+ * cover the list they searched for. Remembered for the whole visit; they still see the Challenges
+ * dot and the Community tab. People from Instagram/WhatsApp (the challenge crowd) still get the sheet.
+ */
+function cameFromSearch(): boolean {
+  const KEY = 'khelo_from_search';
+  try {
+    const saved = sessionStorage.getItem(KEY);
+    if (saved !== null) return saved === '1';
+    const yes = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex)\./i.test(document.referrer ? new URL(document.referrer).hostname + '.' : '');
+    sessionStorage.setItem(KEY, yes ? '1' : '0');
+    return yes;
+  } catch {
+    return false;
+  }
+}
+
 /** The element the sheet shrinks into: the Profile tab that's on screen. */
 function dockTarget(): HTMLElement | null {
   const all = Array.from(document.querySelectorAll<HTMLElement>('[data-challenge-dock]'));
@@ -35,7 +53,7 @@ export function ChallengePopup() {
   const closing = useRef(false);
 
   useEffect(() => {
-    if (!mayPopUp || open || quietPath(pathname)) return;
+    if (!mayPopUp || open || quietPath(pathname) || cameFromSearch()) return;
     let timer = 0;
     const tryShow = () => {
       // Another sheet or dialog is up (phone number ask, sign-in): wait it out.
