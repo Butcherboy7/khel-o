@@ -61,7 +61,7 @@ export function MyChallengeCard() {
 
   return (
     // No side padding of its own: the page's <main> already has it (it used to be inset twice).
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 pt-1">
+    <div className="mx-auto mb-3 flex w-full max-w-6xl flex-col gap-2 pt-1">
       {data.map((c) => {
         const status = c.soloWaiting
           ? 'Solo · finding your team'
