@@ -195,12 +195,11 @@ COUNTER_FRESH_DAYS = 2  # a café whose Counter saw a session in the last 2 days
 async def instant_cafe_ids(db: AsyncSession) -> list[str]:
     """Cafés that run their machines from the Counter. The slots we show for them are the café's own live truth
     (walk-ins, reservations and online bookings share one availability), so a player books and pays straight away:
-    nobody has to ask the café first. If a café stops using the Counter for 2 days it drops back to "ask for this slot"."""
-    since = datetime.now(IST).date() - timedelta(days=COUNTER_FRESH_DAYS)
-    # Only XQZ runs the Counter for real, so only XQZ takes direct bookings. Every other café is asked first for
-    # a PS5, Xbox or GTA 6 slot, even if someone there tries the Counter out. Add a slug here when a café goes live on it.
-    rows = (await db.execute(select(CounterSession.cafe_id).join(Cafe, Cafe.id == CounterSession.cafe_id).where(
-        CounterSession.session_date >= since, Cafe.slug.in_(INSTANT_CAFE_SLUGS)).distinct())).scalars().all()
+    nobody has to ask the café first.
+    The founder decides this, not usage: XQZ is always direct (it keeps its PS5s on the Counter), even on a day it
+    has not opened the Counter. Every other café is asked first for a PS5, Xbox or GTA 6 slot. Add a slug to
+    INSTANT_CAFE_SLUGS when a café goes live."""
+    rows = (await db.execute(select(Cafe.id).where(Cafe.slug.in_(INSTANT_CAFE_SLUGS), Cafe.is_active.is_(True)))).scalars().all()
     return [str(r) for r in rows]
 
 
