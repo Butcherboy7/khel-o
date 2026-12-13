@@ -19,9 +19,9 @@ export const valorantOpen2: TeamChallengeConfig = {
   title: 'Khelo x XQZ Valorant 5v5 Open #2',
   titleTop: 'Valorant',
   titleBottom: 'Open 2.0',
-  subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹5,000.',
+  subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹8,000.',
   mode: 'Standard 5v5',
-  prizeTotal: 5000,
+  prizeTotal: 8000,
 
   edition: {
     dateShort: 'Sat 2 & Sun 3 Jan',
@@ -167,6 +167,7 @@ export const valorantOpen2: TeamChallengeConfig = {
       "The organisers' decision is final.",
     ] },
     { group: 'Rewards', items: [
+      'Rewards worth ₹8,000: ₹5,000 for the top team and ₹3,000 for the second team.',
       'Rewards go to the team captain on the same day. The team shares them.',
       'Other players and semi-finalists get a discount at XQZ. The exact amount is shared after the event.',
     ] },

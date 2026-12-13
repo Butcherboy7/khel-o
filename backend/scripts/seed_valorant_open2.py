@@ -119,7 +119,7 @@ async def main() -> None:
             checkin_opens_at=datetime(2027, 1, 2, 10, 0, tzinfo=IST),
             checkin_closes_at=datetime(2027, 1, 2, 10, 45, tzinfo=IST),
             capacity=1000, min_age=0, rules_md=RULES_MD,
-            prizes_md="- Rs 3,000 for the top team\n- Rs 2,000 for the second team\n- Others and semi-finalists: a discount at XQZ",
+            prizes_md="- Rs 5,000 for the top team\n- Rs 3,000 for the second team\n- Others and semi-finalists: a discount at XQZ",
             community_url="https://chat.whatsapp.com/FWVq1Iv7EgaDlyspNkS3ps", instagram_handle="khelo.journey",
         )
         ch = (await db.execute(select(Challenge).where(Challenge.slug == SLUG))).scalar_one_or_none()

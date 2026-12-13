@@ -675,7 +675,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
         isOpen={shareOpen}
         onClose={() => setShareOpen(false)}
         heading="Share the Valorant challenge"
-        message={`Valorant 5v5 in person at XQZ Gaming Cafe, Hyderabad, ${cfg.edition.dateShort}. Teams of 5, ${rupees(perPlayer)} per player, rewards worth ₹5,000. Sign up here:`}
+        message={`Valorant 5v5 in person at XQZ Gaming Cafe, Hyderabad, ${cfg.edition.dateShort}. Teams of 5, ${rupees(perPlayer)} per player, rewards worth ${rupees(cfg.prizeTotal)}. Sign up here:`}
         path={`/challenge/${cfg.slug}`}
         context="campaign"
         campaign="valorant-share"
