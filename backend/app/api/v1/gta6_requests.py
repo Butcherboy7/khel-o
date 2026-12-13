@@ -345,8 +345,6 @@ async def someone_is_looking(payload: LookingIn, request: Request, viewer: Optio
         tier = await HardwareTierRepository(db).get_by_id(payload.hardware_tier_id)
         if not cafe or not tier or str(tier.cafe_id) != str(cafe.id):
             return {"success": True, "data": {"sent": False}}
-        if not tier_runs_gta6(tier):
-            return {"success": True, "data": {"sent": False}}     # off the Counter, only PS5s are worth a ping
         if viewer is not None:
             roles = await get_user_roles(viewer.id, db)
             mine = viewer.id == cafe.owner_id
@@ -384,8 +382,12 @@ async def someone_is_looking(payload: LookingIn, request: Request, viewer: Optio
             extra.append("first booking" if not story.get("bookings") else f"{story['bookings']} past bookings")
         if story.get("device"):
             extra.append(story["device"])
-        await alert_admins(db, "Looking at a PS5 slot", f"{who_line} · {short_cafe} · {tier.name} · {when}\n" + " · ".join(extra),
-                           "/admin/gta6-requests?tab=looking", dedupe=f"{key}:{person}")
+        # Every setup at every café: one ping per person, setup and day per 20 minutes (not ten for one player tapping around).
+        title = "Looking at a PS5 slot" if tier_runs_gta6(tier) else "Looking at a slot"
+        await alert_admins(db, title, f"{who_line} · {short_cafe} · {tier.name} · {when}\n" + " · ".join(extra),
+                           "/admin/gta6-requests?tab=looking", dedupe=f"{key}:{person}:{tier.id}:{payload.session_date}")
+        if not tier_runs_gta6(tier):
+            return {"success": True, "data": {"sent": True}}   # the café itself is buzzed only for its PS5s/Xbox
         sent = await CafeNotifier().notify_cafe(
             db, cafe.id, "A player is looking at your PS5 slots",
             f"{who} is checking {when}. Keep your Counter up to date so they can book.", "system", "/owner/counter", dedupe_key=key)
@@ -403,14 +405,9 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
     if not cafe or not cafe.is_active or not tier or str(tier.cafe_id) != str(cafe.id) or not tier.is_active:
         raise ValidationException(message="That café or console isn't available.", error_code="TIER_NOT_AVAILABLE")
     if str(cafe.id) in await instant_cafe_ids(db):
-        # A café running its Counter is booked and paid straight away. A PS5 or Xbox is asked first only for a big group
-        # (more than 2 machines) or when another player is already after the same time: high demand. PCs are never
-        # asked: the Counter does not track them, and with 20 of them they are always bookable.
-        if not tier_runs_gta6(tier) or payload.seats_count <= 2 and not await _contested(
-                db, tier.id, payload.session_date, payload.start_time, payload.duration_hours, user.id):
-            raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
-        if not tier_runs_gta6(tier):
-            payload.game = "other"
+        # A café running its Counter (XQZ) keeps its PS5s live and its PCs are always free: every slot there is booked
+        # and paid straight away, never asked for. The founder is told on every booking and payment instead.
+        raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
     else:
         if not effective(s):
             raise ValidationException(message="GTA 6 requests are closed. You can book this slot normally.", error_code="GTA6_REQUESTS_OFF")

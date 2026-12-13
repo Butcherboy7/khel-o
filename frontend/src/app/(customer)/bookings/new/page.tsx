@@ -35,7 +35,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Skeleton, ErrorState, BottomSheet, Modal } from '@/components/ui';
 import { CheckoutSignInSheet } from '@/components/auth/CheckoutSignInSheet';
 import { Gta6RequestSheet } from '@/components/gta6/Gta6RequestSheet';
-import { getGta6Config, gta6Asks, isInstantCafe, getDemand, tellLooking } from '@/lib/api/gta6Requests';
+import { getGta6Config, gta6Asks, isInstantCafe, tellLooking } from '@/lib/api/gta6Requests';
 import { claimGta6Offer, getGta6Offer } from '@/lib/api/gta6Offers';
 import { saveBookingIntent } from '@/lib/bookingIntent';
 import { TimelineRangePicker } from '@/components/customer/TimelineRangePicker';
@@ -307,11 +307,11 @@ function BookingWizardContent() {
 
   const offerToken = searchParams.get('offer');
 
-  // A player is looking at a PS5's time slots: tell the founder and the café (once per setup + day per visit; the server
+  // A player is looking at any setup's time slots at any café: tell the founder (and the café for PS5/Xbox) (once per setup + day per visit; the server
   // also keeps it to one ping per café every 20 minutes and ignores the café's own people).
   const lookedAt = useRef<string>('');
   useEffect(() => {
-    if (!activeTier || (!activeTier.runsGta6 && !isInstantCafe(gta6Cfg, cafeId)) || !availabilityData || !cafeId || !selectedDate || offerToken) return;
+    if (!activeTier || !availabilityData || !cafeId || !selectedDate || offerToken) return;
     const key = `${activeTier.id}:${selectedDate}`;
     if (lookedAt.current === key) return;
     lookedAt.current = key;
@@ -395,18 +395,9 @@ function BookingWizardContent() {
   const isCoop = canCoop && (isRoom || coopChosen || !canSeparate);
   const consolesCount = isRoom || isCoop ? 1 : seatsCount;
 
-  // A café that runs its machines from the Counter is booked and paid straight away. It is asked first only on high
-  // demand: more than 2 machines in one booking, or another player already after the same machine at an overlapping time.
   const instantCafe = isInstantCafe(gta6Cfg, cafeId);
-  const { data: contested = false } = useQuery({
-    queryKey: ['gta6-demand', cafeId, activeTier?.id, effectiveSessionDate, selectedTime, durationHours],
-    queryFn: () => getDemand({ cafeId, hardwareTierId: activeTier!.id, sessionDate: effectiveSessionDate, startTime: selectedTime, durationHours }),
-    enabled: Boolean(instantCafe && cafeId && activeTier?.id && selectedTime),
-    staleTime: 5_000,
-    refetchInterval: 15_000,
-    retry: false,
-  });
-  const askFirst = instantCafe ? Boolean(activeTier?.runsGta6) && (consolesCount > 2 || contested) : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6);
+  // A Counter café (XQZ) never asks: every setup there is booked and paid straight away. Others ask for PS5/Xbox.
+  const askFirst = instantCafe ? false : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6);
 
   // A confirmed-slot link from the founder (?offer=token): the slot is already chosen and confirmed free with the
   // café, so Pay takes the player straight to payment (no ask-first step). It only counts while the picks still match

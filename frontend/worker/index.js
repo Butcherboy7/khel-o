@@ -29,7 +29,9 @@ self.addEventListener('push', (event) => {
       const ownerClients = clientList.filter((c) => c.url.includes('/owner'));
       const visibleClient = ownerClients.find((c) => c.visibilityState === 'visible');
 
-      if (visibleClient) {
+      // Founder/admin alerts (type "system") always show as a phone notification: an owner page left open on the
+      // same device must never swallow them.
+      if (visibleClient && payload.type !== 'system') {
         // A tab is on screen. The in-page chime and takeover card are louder and
         // more useful than an OS toast, and firing both would double the alert.
         ownerClients.forEach((client) => {

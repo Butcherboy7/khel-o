@@ -24,7 +24,7 @@ import {
 import { atMinutes, blockEnd, blockStart, blockTimes, calDate, clock, clockRange, dayLabel, dropLengths, dropSeatPrice, gameKey, insideNormal, minHoursAt, touchesNormal, priceSplit, rupees, whenText, wireTime } from '@/lib/drops';
 import { calculateWindowRemainingSeats, timeToMinutes } from '@/lib/format';
 import { Gta6RequestSheet } from '@/components/gta6/Gta6RequestSheet';
-import { getGta6Config } from '@/lib/api/gta6Requests';
+import { getGta6Config, isInstantCafe } from '@/lib/api/gta6Requests';
 import { CommunityButton, CommunityInviteCard, LastChallengeLink } from '@/components/customer/CommunityInvite';
 import { CustomerShell } from '@/components/layout/CustomerShell';
 import { TimelineRangePicker } from '@/components/customer/TimelineRangePicker';
@@ -188,7 +188,12 @@ export function DropClient({ slug, initial }: { slug: string; initial: Drop | nu
   // Normal hours are refused here only once the launch switch is off (then the café page books them). While it is
   // on, or still loading, every hour is open and a normal-hours pick is an "Ask for this slot" request.
   const normalBlocked = casual && gta6Cfg !== undefined && !gta6Cfg.enabled;
-  const askFirst = Boolean(casual && gta6Cfg?.enabled && win && drop && touchesNormal(drop.cafe, win.s, win.e));
+  // A café on the live Counter (XQZ) keeps its PS5s up to date, so a normal-hours time there is booked and paid
+  // straight away on the café's booking page. Every other café is asked first.
+  const instant = isInstantCafe(gta6Cfg, drop?.cafe.id);
+  const inNormal = Boolean(casual && gta6Cfg?.enabled && win && drop && touchesNormal(drop.cafe, win.s, win.e));
+  const bookDirect = inNormal && instant;
+  const askFirst = inNormal && !instant;
   const normalSlots = useMemo(() => {
     if (!normalBlocked || !block || !drop) return [];
     const out: { startTime: string; endTime: string; seatsCount: number; kind: 'blocked'; label: string }[] = [];
@@ -485,6 +490,24 @@ export function DropClient({ slug, initial }: { slug: string; initial: Drop | nu
     }
     if (flex && (!startTime || windowFree < seatCount)) {
       setError('Pick a time that still has a free seat.');
+      return;
+    }
+    if (bookDirect) {
+      if (!requestTierId || !startTime) {
+        setError('Pick a console and a time first.');
+        return;
+      }
+      setError(null);
+      track('drop_book_direct', { block: block.id });
+      const q = new URLSearchParams({
+        cafeId: drop.cafe.id,
+        tierId: requestTierId,
+        date: calDate(block.date, startTime),
+        time: wireTime(startTime),
+        duration: String(hours),
+        seats: String(seatCount),
+      });
+      router.push(`/bookings/new?${q.toString()}`);
       return;
     }
     if (askFirst) {
@@ -1006,6 +1029,10 @@ export function DropClient({ slug, initial }: { slug: string; initial: Drop | nu
                 <p className="mt-1 border-t border-border/70 pt-2 text-text-primary">
                   GTA 6 is in high demand, so we confirm with the café first (5 to 10 minutes). You pay the full {rupees(total)} only after they say yes.
                 </p>
+              )  : bookDirect ? (
+                <p className="mt-1 border-t border-border/70 pt-2 text-text-primary">
+                  This slot is free right now. Book it and pay on the next screen, no waiting for a yes.
+                </p>
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-3">
@@ -1020,7 +1047,7 @@ export function DropClient({ slug, initial }: { slug: string; initial: Drop | nu
               )}
             </div>
 
-            {flex && !askFirst && (
+            {flex && !askFirst && !bookDirect && (
               <p className="px-1 text-caption text-text-secondary">
                 Be there 10 to 15 minutes before your start. If you aren’t, the café can give your seat to someone else and the advance isn’t refunded.{' '}
                 <button type="button" onClick={() => setRulesOpen((o) => !o)} className="font-semibold text-primary underline-offset-2 hover:underline">
@@ -1121,10 +1148,10 @@ export function DropClient({ slug, initial }: { slug: string; initial: Drop | nu
                 disabled={busy}
                 className="btn-depth flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-[18px] font-extrabold text-white shadow-[0_6px_18px_-6px_var(--primary)] transition-transform active:scale-[0.98] hover:bg-primary-dark disabled:opacity-60"
               >
-                {busy ? 'Opening payment…' : askFirst ? 'Ask for this slot' : 'Reserve now'}
+                {busy ? 'Opening payment…' : askFirst ? 'Ask for this slot' : bookDirect ? 'Book this slot' : 'Reserve now'}
               </button>
               <p className="mt-1.5 text-center text-[11px] text-text-secondary">
-                {askFirst ? `Pay ${rupees(total)} in full after the café says yes` : `Pay ${rupees(payNow)} now · ${rupees(Math.max(0, total - payNow))} at the café`} ·{' '}
+                {askFirst ? `Pay ${rupees(total)} in full after the café says yes` : bookDirect ? 'Book and pay now, no waiting' : `Pay ${rupees(payNow)} now · ${rupees(Math.max(0, total - payNow))} at the café`} ·{' '}
                 <WhatsAppHelp variant="link" about={`${drop.title} at ${drop.cafe.name}`} className="min-h-0" />
               </p>
             </>
