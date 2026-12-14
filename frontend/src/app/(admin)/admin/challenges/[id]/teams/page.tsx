@@ -46,6 +46,22 @@ function inviteToTwoPointO({ first, team, role }: InvitePerson): string {
   }
 }
 
+type TeamMessage = (t: DeskTeam, m: { fullName: string; role?: string }) => string;
+
+/** The message that opens when you tap WhatsApp on a team card or a player. After an edition with a next one,
+ *  it is that person's invite to the next edition (champions, runners-up, captains, players, waitlist). */
+function deskMessage(desk: TeamDesk, slug: string, title: string, waitlisted = false): TeamMessage {
+  const hasNext = !!teamChallengeConfig(slug)?.nextEditionSlug;
+  const top = desk.rewards.ready ? desk.rewards.top?.id : undefined;
+  const second = desk.rewards.ready ? desk.rewards.second?.id : undefined;
+  const first = (n: string) => n.trim().split(/\s+/)[0] || 'there';
+  return (t, m) => {
+    if (!hasNext) return `Hi ${first(m.fullName)}, this is KHEL-O about your team ${t.name} for ${title}.`;
+    const role: InvitePerson['role'] = waitlisted ? 'waitlist' : t.id === top ? 'champion' : t.id === second ? 'runnerUp' : m.role === 'captain' ? 'captain' : 'player';
+    return inviteToTwoPointO({ first: first(m.fullName), team: t.name, role });
+  };
+}
+
 function rupees(n: number) {
   return `₹${n.toLocaleString('en-IN')}`;
 }
@@ -189,7 +205,7 @@ export default function TeamDeskPage() {
         {tab === 'teams' && (
           <>
             <NeedsAttention desk={desk} busy={busy} id={id} act={act} goSolos={() => setTab('solos')} />
-            <TeamList list={desk.teams} empty="No paid teams yet." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
+            <TeamList list={desk.teams} message={deskMessage(desk, c.slug, c.title)} empty="No paid teams yet." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
               <TeamActions t={t} slug={c.slug} busy={busy} onRefund={(reason) => act(`r${t.id}`, () => adminTeams.refundTeam(id, t.id, reason), `Refunded ${t.name}.`)} />
             )} />
             <CancelAll busy={busy === 'cancel'} onCancel={(reason) => act('cancel', () => adminTeams.cancelAll(id, reason), 'Challenge cancelled. Refunds sent.')} />
@@ -205,7 +221,7 @@ export default function TeamDeskPage() {
         {tab === 'waitlist' && (
           <>
             <WaitlistMessages desk={desk} slug={c.slug} community={teamChallengeConfig(c.slug)?.links.communityInvite ?? 'https://khel-o.com/community'} />
-            <TeamList list={desk.waitlist} empty="No teams on the waitlist." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
+            <TeamList list={desk.waitlist} message={deskMessage(desk, c.slug, c.title, true)} empty="No teams on the waitlist." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
               <button type="button" className={t.offered ? btn : btnPrimary} disabled={busy === `o${t.id}` || (!t.offered && (stats.spotsLeft ?? 1) <= 0)}
                 onClick={() => act(`o${t.id}`, () => adminTeams.offer(id, t.id, !t.offered), t.offered ? 'Offer taken back.' : `Offered a slot to ${t.name}. Message the captain to pay on “My entry”.`)}>
                 {t.offered ? 'Take back offer' : 'Offer slot'}
@@ -291,7 +307,7 @@ const waLink = (phone?: string | null, text?: string) =>
 
 /** One card per team: name, count and money on one line, a WhatsApp button for the captain,
  *  players as short rows. The long details (Instagram, college, taps, answers) open on demand. */
-function TeamList({ list, empty, render, editor }: { list: DeskTeam[]; empty: string; render: (t: DeskTeam) => React.ReactNode; editor?: (t: DeskTeam) => React.ReactNode }) {
+function TeamList({ list, empty, render, editor, message }: { list: DeskTeam[]; empty: string; render: (t: DeskTeam) => React.ReactNode; editor?: (t: DeskTeam) => React.ReactNode; message?: TeamMessage }) {
   if (!list.length) return <p className="text-body-sm text-text-secondary">{empty}</p>;
   return (
     <ul className="flex flex-col gap-2.5">
@@ -312,7 +328,7 @@ function TeamList({ list, empty, render, editor }: { list: DeskTeam[]; empty: st
             <div className="flex flex-wrap gap-2">
               {t.captain?.phone && (
                 <a className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#25D366] px-3 text-caption font-bold text-[#06210F] hover:bg-[#3BE07A]"
-                  href={waLink(t.captain.phone, `Hi ${t.captain.name.split(' ')[0]}, this is KHEL-O about your team ${t.name}.`)} target="_blank" rel="noopener noreferrer">
+                  href={waLink(t.captain.phone, message ? message(t, { fullName: t.captain.name, role: 'captain' }) : `Hi ${t.captain.name.split(' ')[0]}, this is KHEL-O about your team ${t.name}.`)} target="_blank" rel="noopener noreferrer">
                   <WaGlyph /> Contact captain
                 </a>
               )}
@@ -320,7 +336,7 @@ function TeamList({ list, empty, render, editor }: { list: DeskTeam[]; empty: st
             </div>
           </div>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-            {t.members.map((m) => <MemberLine key={m.id} m={m} />)}
+            {t.members.map((m) => <MemberLine key={m.id} m={m} text={message?.(t, m)} />)}
           </ul>
           {editor?.(t)}
         </li>
@@ -338,7 +354,7 @@ const ABOUT_LABEL: Record<string, string> = {
   yes: 'would recommend', maybe: 'maybe recommend', no: 'not yet recommend', spread: 'share', volunteer: 'help at events', content: 'make clips', cafe_intro: 'knows a cafe owner',
 };
 
-function MemberLine({ m }: { m: Member }) {
+function MemberLine({ m, text }: { m: Member; text?: string }) {
   const out = m.status !== 'active' && m.status !== 'waitlist';
   const about = m.about ? [m.about.heard && `heard via ${ABOUT_LABEL[m.about.heard] ?? m.about.heard}`, m.about.recommend && ABOUT_LABEL[m.about.recommend], ...(m.about.help ?? []).map((h) => ABOUT_LABEL[h] ?? h)].filter(Boolean).join(' · ') : '';
   return (
@@ -350,7 +366,7 @@ function MemberLine({ m }: { m: Member }) {
         </span>
         {m.checkedIn && <span className="rounded-full bg-success/15 px-1.5 text-caption font-bold text-success">in</span>}
         {m.phone && (
-          <a className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-[#128C4A] hover:bg-card" href={waLink(m.phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${m.fullName}`}>
+          <a className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-[#128C4A] hover:bg-card" href={waLink(m.phone, text)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${m.fullName}`}>
             <WaGlyph />
           </a>
         )}
