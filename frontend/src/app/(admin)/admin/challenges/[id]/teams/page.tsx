@@ -13,6 +13,7 @@ import { FollowUps } from './FollowUpQueue';
 import { RefundNeeded } from './RefundNeeded';
 import { Arranger } from './Arranger';
 import { WaitlistMessages } from './WaitlistMessages';
+import { waitlistToTwoPointO } from './waitlistInvite';
 import { InviteToNext, type InvitePerson } from './InviteToNext';
 import { TeamEditor } from './TeamEditor';
 import { FairDrawPanel } from './FairDrawPanel';
@@ -67,13 +68,7 @@ ${ask(`We would really love to see ${t} back. Could you get your team together a
 
 ${link}`;
     case 'waitlist':
-      return `Hey ${first}, sorry we could not get you into VALO 1.0. It was full.
-
-We are telling you first because you waited. ${facts}
-
-There are only 16 team spots, so please register early. Solo is fine, we will put you in a team.
-
-https://khel-o.com/c/valo2-waitlist`;
+      return waitlistToTwoPointO(first);
     default:
       return `Hey ${first}, you were with us for VALO 1.0, so you are hearing it first.
 
@@ -259,7 +254,7 @@ export default function TeamDeskPage() {
         {tab === 'rewards' && <RewardsDesk desk={desk} slug={c.slug} />}
         {tab === 'waitlist' && (
           <>
-            <WaitlistMessages desk={desk} slug={c.slug} community={teamChallengeConfig(c.slug)?.links.communityInvite ?? 'https://khel-o.com/community'} />
+            <WaitlistMessages desk={desk} slug={c.slug} community={teamChallengeConfig(c.slug)?.links.communityInvite ?? 'https://khel-o.com/community'} next={!!teamChallengeConfig(c.slug)?.nextEditionSlug} />
             <TeamList list={desk.waitlist} message={deskMessage(desk, c.slug, c.title, true)} empty="No teams on the waitlist." editor={(t) => <TeamEditor t={t} id={id} act={act} busy={busy} />} render={(t) => (
               <button type="button" className={t.offered ? btn : btnPrimary} disabled={busy === `o${t.id}` || (!t.offered && (stats.spotsLeft ?? 1) <= 0)}
                 onClick={() => act(`o${t.id}`, () => adminTeams.offer(id, t.id, !t.offered), t.offered ? 'Offer taken back.' : `Offered a slot to ${t.name}. Message the captain to pay on “My entry”.`)}>

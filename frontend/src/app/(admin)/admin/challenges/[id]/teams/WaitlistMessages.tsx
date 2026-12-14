@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, MessageCircle } from 'lucide-react';
 import type { TeamDesk } from '@/lib/api/teamChallenges';
+import { waitlistToTwoPointO } from './waitlistInvite';
 
 const KEY = (slug: string) => `khelo-waitlist-msg-${slug}`;
 
@@ -10,7 +11,7 @@ const KEY = (slug: string) => `khelo-waitlist-msg-${slug}`;
  * One tap per person: opens WhatsApp with the "sorry, not this time, join the community" message ready to send.
  * A tick shows who you already messaged (kept in this browser only). Nobody's status changes.
  */
-export function WaitlistMessages({ desk, slug, community }: { desk: TeamDesk; slug: string; community: string }) {
+export function WaitlistMessages({ desk, slug, community, next = false }: { desk: TeamDesk; slug: string; community: string; next?: boolean }) {
   const [sent, setSent] = useState<string[]>([]);
   useEffect(() => {
     try { setSent(JSON.parse(localStorage.getItem(KEY(slug)) || '[]')); } catch { /* private window: no ticks */ }
@@ -35,15 +36,16 @@ export function WaitlistMessages({ desk, slug, community }: { desk: TeamDesk; sl
     setSent(next);
     try { localStorage.setItem(KEY(slug), JSON.stringify(next)); } catch { /* ignore */ }
   };
-  const text = (name: string) =>
-    `Hi ${name.trim().split(/\s+/)[0]}, we are from KHEL-O. We are sorry we could not onboard you in this tournament because of the limited number of PCs we have. For the next tournament, we will make sure you join. Please join our community so you stay updated and get to know about everything: ${community}`;
+  const text = (name: string) => next
+    ? waitlistToTwoPointO(name.trim().split(/\s+/)[0] || 'there')
+    : `Hi ${name.trim().split(/\s+/)[0]}, we are from KHEL-O. We are sorry we could not onboard you in this tournament because of the limited number of PCs we have. For the next tournament, we will make sure you join. Please join our community so you stay updated and get to know about everything: ${community}`;
 
   if (!people.length) return null;
   return (
     <section className="mb-5 rounded-2xl border border-border bg-card p-4">
       <h2 className="text-body font-bold text-text-primary">Message the waitlist on WhatsApp</h2>
       <p className="mt-1 text-body-sm text-text-secondary">
-        One tap opens WhatsApp with “sorry, not this time, join the community” ready to send. {sent.filter((k) => people.some((p) => p.key === k)).length} of {people.length} messaged.
+        {next ? 'One tap opens WhatsApp with the VALO 2.0 invite for people who waited, ready to send, with the banner link.' : 'One tap opens WhatsApp with “sorry, not this time, join the community” ready to send.'} {sent.filter((k) => people.some((p) => p.key === k)).length} of {people.length} messaged.
       </p>
       <ul className="mt-3 flex flex-col gap-1.5">
         {people.map((p) => {
