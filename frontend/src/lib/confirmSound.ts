@@ -1,5 +1,5 @@
 /**
- * The one 8-bit power-up heard when a booking is confirmed.
+ * The one soft confirmation bell heard when a booking is confirmed.
  *
  * Phones only let a page make sound after the person has tapped it, and iOS
  * Safari wants the audio unlocked inside that tap. So checkout calls
@@ -9,10 +9,10 @@
  * Every step fails quietly: no sound is never an error. On iPhone the ringer
  * switch still mutes it.
  *
- * Clip: Kenney "powerUp1" (Digital Audio, CC0), see public/sounds/README.md.
+ * Clip: "soft notifications bell ding" by LegitCheese (Freesound 571513, CC0), see public/sounds/README.md.
  */
 const SRC = '/sounds/booking-confirmed.mp3';
-const VOLUME = 0.5;
+const VOLUME = 0.6;
 
 let ctx: AudioContext | null = null;
 let buffer: AudioBuffer | null = null;

@@ -10,8 +10,8 @@ Requirements:
 
 The file is a short synthesised two-note bell; replace it with a louder recording any time.
 
-`booking-confirmed.mp3` is the 8-bit power-up sweep as the green tick pops on
-the player's booking-confirmed screen (`BookingWelcome`, played via
-`src/lib/confirmSound.ts`). Source: "powerUp1" from Kenney's Digital Audio
-pack (https://kenney.nl/assets/digital-audio), CC0 1.0, no credit needed.
-Trimmed, mono, peak -6.3 dBFS, 0.95 s.
+`booking-confirmed.mp3` is a plain soft notification-bell ding as the green tick
+pops on the player's booking-confirmed screen (`BookingWelcome`, played via
+`src/lib/confirmSound.ts`). Source: "soft notifications bell ding" by LegitCheese
+(https://freesound.org/people/LegitCheese/sounds/571513/), CC0 1.0, no credit
+needed. Trimmed, mono, 0.69 s.
