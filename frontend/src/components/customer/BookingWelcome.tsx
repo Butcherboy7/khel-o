@@ -1,11 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Silkscreen } from 'next/font/google';
 import { cn } from '@/lib/cn';
 import { playConfirmSound } from '@/lib/confirmSound';
-
-const pixelFont = Silkscreen({ subsets: ['latin'], weight: ['700'], display: 'swap' });
 
 interface BookingWelcomeProps {
   /** First name of the player, when known ("You're in, Rahul."). */
@@ -179,7 +176,47 @@ function Rects({ rects }: { rects: Rect[] }) {
   );
 }
 
-/** When the tick lands (s): the clink and the buzz fire here. */
+/* The heading is pixel art too (5×7 letters drawn as rects), so it is exactly
+   as sharp as the joystick on every phone: a pixel *font* gets grey
+   anti-aliased edges from the browser's text smoothing. */
+const BIG: Record<string, string[]> = {
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+  I: ['111', '010', '010', '010', '010', '010', '111'],
+  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01111'],
+  C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+  F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  '!': ['1', '1', '1', '1', '1', '0', '1'],
+};
+/** CSS px per letter pixel; strokes are drawn 1.5 wide for a chunky bold. */
+const U = 4;
+const BOLD = 2;
+const SHADOW = 2;
+const LINE_GAP = 8;
+
+type Glyph = { x: number; cells: [number, number][] };
+
+function layoutLine(text: string): { glyphs: Glyph[]; width: number } {
+  const glyphs: Glyph[] = [];
+  let x = 0;
+  for (const ch of text.split('')) {
+    const g = BIG[ch];
+    const cells: [number, number][] = [];
+    g.forEach((row, r) => row.split('').forEach((bit, c) => bit === '1' && cells.push([c, r])));
+    glyphs.push({ x, cells });
+    x += g[0].length * U + BOLD + U;
+  }
+  return { glyphs, width: x - U };
+}
+
+/** The tick starts popping (power-up sound) and lands (buzz), in seconds. */
+const TICK_POPS = 1.05;
 const TICK_LANDS = 1.3;
 const LINE_ONE = 'BOOKING';
 const LINE_TWO = 'CONFIRMED!!';
@@ -188,8 +225,8 @@ const LETTER_STEP = 0.035;
 
 /**
  * Shown once, right after a payment goes through: the KHEL-O joystick
- * wiggles, the knob glints, a green tick pops onto the base with a glass
- * clink, and BOOKING CONFIRMED!! types in pixel letters. Then it lifts away
+ * wiggles, the knob glints, a green tick pops onto the base with an 8-bit
+ * power-up, and BOOKING CONFIRMED!! types in pixel letters. Then it lifts away
  * to the QR pass. Tap anywhere, Escape, or wait ~4.6 s. Motion: globals.css kj-*.
  */
 export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone }: BookingWelcomeProps) {
@@ -198,12 +235,12 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
   const clipId = useId().replace(/:/g, '');
-
   useEffect(() => {
     buttonRef.current?.focus({ preventScroll: true });
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // The power-up sweep starts as the tick starts to pop; the buzz lands with it.
+    const pop = window.setTimeout(() => void playConfirmSound(), TICK_POPS * 1000);
     const land = window.setTimeout(() => {
-      void playConfirmSound();
       if (!reduce) navigator.vibrate?.(30);
     }, TICK_LANDS * 1000);
     const t = window.setTimeout(() => setLeaving(true), 4600);
@@ -212,6 +249,7 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
     };
     document.addEventListener('keydown', onKey);
     return () => {
+      window.clearTimeout(pop);
       window.clearTimeout(land);
       window.clearTimeout(t);
       document.removeEventListener('keydown', onKey);
@@ -225,12 +263,10 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
   }, [leaving]);
 
   const afterLetters = LETTERS_START + (LINE_ONE.length + LINE_TWO.length) * LETTER_STEP;
-  const letters = (line: string, offset: number) =>
-    line.split('').map((ch, i) => (
-      <span key={i} className="kj-letter" style={{ animationDelay: `${LETTERS_START + (offset + i) * LETTER_STEP}s` }}>
-        {ch}
-      </span>
-    ));
+  const laid = [layoutLine(LINE_ONE), layoutLine(LINE_TWO)];
+  const titleWidth = Math.max(...laid.map((l) => l.width)) + SHADOW;
+  const titleHeight = 2 * 7 * U + LINE_GAP + SHADOW;
+  const titleLines = laid.map((l) => ({ ...l, x: Math.round((titleWidth - SHADOW - l.width) / 2) }));
 
   return (
     <div
@@ -295,18 +331,40 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
         ))}
       </svg>
 
-      <h2
-        id="booking-welcome-title"
-        aria-label="Booking confirmed"
-        className={cn(pixelFont.className, 'mt-3 text-[24px] leading-[32px] text-[#18191E]')}
-      >
-        <span aria-hidden className="block">
-          {letters(LINE_ONE, 0)}
-        </span>
-        <span aria-hidden className="block">
-          {letters(LINE_TWO, LINE_ONE.length)}
-        </span>
+      <h2 id="booking-welcome-title" className="sr-only">
+        Booking confirmed
       </h2>
+      <svg
+        className="mt-3"
+        width={titleWidth}
+        height={titleHeight}
+        viewBox={`0 0 ${titleWidth} ${titleHeight}`}
+        shapeRendering="crispEdges"
+        aria-hidden
+      >
+        {titleLines.map((line, li) =>
+          line.glyphs.map((g, gi) => (
+            <g
+              key={`${li}-${gi}`}
+              className="kj-letter"
+              style={{ animationDelay: `${LETTERS_START + (li === 0 ? gi : LINE_ONE.length + gi) * LETTER_STEP}s` }}
+            >
+              {[PAL.r, INK].map((fill, layer) =>
+                g.cells.map(([c, r]) => (
+                  <rect
+                    key={`${layer}-${c}-${r}`}
+                    x={line.x + g.x + c * U + (layer === 0 ? SHADOW : 0)}
+                    y={li * (7 * U + LINE_GAP) + r * U + (layer === 0 ? SHADOW : 0)}
+                    width={U + BOLD}
+                    height={U}
+                    fill={fill}
+                  />
+                )),
+              )}
+            </g>
+          )),
+        )}
+      </svg>
 
       <p className="khelo-rise mt-5 font-heading text-body font-bold text-[#18191E]" style={{ animationDelay: `${afterLetters + 0.05}s` }}>
         You&apos;re in{firstName ? `, ${firstName}` : ''}.
