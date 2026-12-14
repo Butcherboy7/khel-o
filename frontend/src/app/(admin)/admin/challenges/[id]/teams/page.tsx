@@ -32,17 +32,17 @@ function inviteToTwoPointO({ first, team, role }: InvitePerson): string {
   const facts = 'We’re doing VALO 2.0 at XQZ on Sat 2 and Sun 3 Jan, bigger and better: 16 teams, two days, rewards worth ₹8,000.';
   switch (role) {
     case 'champion':
-      return `Hey ${first}! Team ${t} won VALO 1.0 👑 Thank you for making it such a good night.\n\n${facts}\n\nIt wouldn’t be 2.0 without the champions. Can you get ${t} back together to defend the title? It would mean a lot to us 🙏\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, Team ${t} won VALO 1.0. Thank you for making it such a good night.\n\n${facts}\n\nIt wouldn’t be 2.0 without the champions. Can you get ${t} back together to defend the title? It would mean a lot to us.\n\nkhel-o.com/c/valo2-teams`;
     case 'runnerUp':
-      return `Hey ${first}! ${t} came so close in VALO 1.0, thank you for the games 🙌\n\n${facts} NHK will be there to defend.\n\nWe’d really love to have ${t} back for the rematch. Can you get the team together? 🙏\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, ${t} came so close in VALO 1.0. Thank you for the games.\n\n${facts} NHK will be there to defend.\n\nWe’d really love to have ${t} back for the rematch. Can you get the team together?\n\nkhel-o.com/c/valo2-teams`;
     case 'captain':
-      return `Hey ${first}! Thank you for bringing ${t} to VALO 1.0 🙌\n\n${facts}\n\nWe’d really love to host ${t} again and see you all back. Could you get the team together and help us out? 🙏\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, thank you for bringing ${t} to VALO 1.0.\n\n${facts}\n\nWe’d really love to host ${t} again and see you all back. Could you get the team together and help us out?\n\nkhel-o.com/c/valo2-teams`;
     case 'player':
-      return `Hey ${first}! You played VALO 1.0 with ${t}, thank you for coming 🙌\n\n${facts}\n\nWe’d really love to see ${t} back. Could you get your team together and help us out? 🙏\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, you played VALO 1.0 with ${t}. Thank you for coming.\n\n${facts}\n\nWe’d really love to see ${t} back. Could you get your team together and help us out?\n\nkhel-o.com/c/valo2-teams`;
     case 'waitlist':
-      return `Hey ${first}! Sorry we couldn’t get you into VALO 1.0, it was full 🙏\n\n${facts}\n\nWe’re telling you first because you waited last time. There are only 16 spots and sign-ups are open to everyone now, so please register as soon as you can:\nkhel-o.com/c/valo2-waitlist`;
+      return `Hey ${first}, sorry we couldn’t get you into VALO 1.0. It was full.\n\n${facts}\n\nWe’re telling you first because you waited last time. There are only 16 spots and sign-ups are open to everyone now, so please register as soon as you can.\n\nkhel-o.com/c/valo2-waitlist`;
     default:
-      return `Hey ${first}! You were with us for VALO 1.0, so you’re hearing it first 🙌\n\n${facts}\n\nBring your team, or sign up solo and we’ll put you in one:\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, you were with us for VALO 1.0, so you’re hearing it first.\n\n${facts}\n\nBring your team, or sign up solo and we’ll put you in one.\n\nkhel-o.com/c/valo2-teams`;
   }
 }
 
