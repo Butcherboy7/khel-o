@@ -26,23 +26,62 @@ const btn = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounde
 const btnPrimary = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-caption font-semibold text-white hover:bg-primary/90 disabled:opacity-50';
 const input = 'h-10 rounded-xl border border-border bg-card px-3 text-body-sm text-text-primary';
 
-/** 1.0 -> 2.0 invites, one per role. Words: "rewards", never free seats, no reserved spots we don't hold. */
+/** 1.0 -> 2.0 invites, one per role. Words: "rewards", never free seats, no reserved spots we don't hold.
+ *  The link is always the full https:// address on its own last line, so WhatsApp loads the banner. */
 function inviteToTwoPointO({ first, team, role }: InvitePerson): string {
   const t = team || 'your team';
-  const facts = 'We’re doing VALO 2.0 at XQZ on Sat 2 and Sun 3 Jan, bigger and better: 16 teams, two days, rewards worth ₹8,000.';
+  const facts = 'VALO 2.0 is open and you are hearing it first. Sat 2 and Sun 3 Jan at XQZ, 16 teams, rewards worth ₹8,000. 540Hz monitors, RTX 5060 Ti PCs and Logitech Pro X Superlight 2 mice, all provided.';
+  const ask = (lead: string) => `${lead} And if you know another team, or a few friends who want in, bring them along. Solo players are welcome too.`;
+  const link = 'https://khel-o.com/c/valo2-teams';
   switch (role) {
     case 'champion':
-      return `Hey ${first}, Team ${t} won VALO 1.0. Thank you for making it such a good night.\n\n${facts}\n\nIt wouldn’t be 2.0 without the champions. Can you get ${t} back together to defend the title? It would mean a lot to us.\n\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, Team ${t} won VALO 1.0 and we are still talking about it. Thank you for making it such a good night.
+
+${facts}
+
+${ask(`It would not be 2.0 without the champions. Can you bring ${t} back to defend the title?`)}
+
+${link}`;
     case 'runnerUp':
-      return `Hey ${first}, ${t} came so close in VALO 1.0. Thank you for the games.\n\n${facts} NHK will be there to defend.\n\nWe’d really love to have ${t} back for the rematch. Can you get the team together?\n\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, ${t} came so close in VALO 1.0. Thank you for the games, they were some of the best of the night.
+
+${facts} NHK will be there to defend.
+
+${ask(`We would really love to have ${t} back for the rematch. Can you get the team together?`)}
+
+${link}`;
     case 'captain':
-      return `Hey ${first}, thank you for bringing ${t} to VALO 1.0.\n\n${facts}\n\nWe’d really love to host ${t} again and see you all back. Could you get the team together and help us out?\n\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, thank you for bringing ${t} to VALO 1.0.
+
+${facts}
+
+${ask(`We would really love to host ${t} again and see you all back. Could you get the team together and help us out?`)}
+
+${link}`;
     case 'player':
-      return `Hey ${first}, you played VALO 1.0 with ${t}. Thank you for coming.\n\n${facts}\n\nWe’d really love to see ${t} back. Could you get your team together and help us out?\n\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, you played VALO 1.0 with ${t}. Thank you for coming.
+
+${facts}
+
+${ask(`We would really love to see ${t} back. Could you get your team together and help us out?`)}
+
+${link}`;
     case 'waitlist':
-      return `Hey ${first}, sorry we couldn’t get you into VALO 1.0. It was full.\n\n${facts}\n\nWe’re telling you first because you waited last time. There are only 16 spots and sign-ups are open to everyone now, so please register as soon as you can.\n\nkhel-o.com/c/valo2-waitlist`;
+      return `Hey ${first}, sorry we could not get you into VALO 1.0. It was full.
+
+We are telling you first because you waited. ${facts}
+
+There are only 16 team spots, so please register early. Solo is fine, we will put you in a team.
+
+https://khel-o.com/c/valo2-waitlist`;
     default:
-      return `Hey ${first}, you were with us for VALO 1.0, so you’re hearing it first.\n\n${facts}\n\nBring your team, or sign up solo and we’ll put you in one.\n\nkhel-o.com/c/valo2-teams`;
+      return `Hey ${first}, you were with us for VALO 1.0, so you are hearing it first.
+
+${facts}
+
+Bring your team, or sign up solo and we will put you in one.
+
+${link}`;
   }
 }
 
