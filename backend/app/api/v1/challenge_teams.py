@@ -186,6 +186,25 @@ def _payload(body: _Camel) -> dict:
     return body.model_dump(by_alias=True)
 
 
+async def _remember_on_profile(db: AsyncSession, user: User, player: Optional[dict]) -> None:
+    """A KHEL-O account with no WhatsApp number (Google sign-in) gets the one they just gave for the
+    tournament, so their profile and bookings have it too. Only fills a blank: an existing number or
+    name is never changed here. Never blocks the sign-up."""
+    try:
+        raw = player or {}
+        changed = False
+        if not (user.phone_number or "").strip() and raw.get("phone"):
+            user.phone_number = teams.clean_phone(str(raw["phone"]))
+            changed = True
+        if not (user.full_name or "").strip() and raw.get("fullName"):
+            user.full_name = " ".join(str(raw["fullName"]).split())[:60]
+            changed = True
+        if changed:
+            await db.commit()
+    except Exception:  # noqa: BLE001 - the sign-up must go through either way
+        await db.rollback()
+
+
 @public_router.post("/{slug}/team/pay")
 async def start_payment(slug: str, body: EntryIn, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
     """Hold a slot (team) and make the Razorpay order."""
@@ -199,6 +218,7 @@ async def start_payment(slug: str, body: EntryIn, db: AsyncSession = Depends(get
     p = started.payment
     logger.info("challenge_team_pay_started", challenge=slug, kind=p.kind)
     raw = body.model_dump(by_alias=True)
+    await _remember_on_profile(db, user, raw.get("player"))
     await _signup_alert(db, ch, user, "paying", kind=p.kind, team_name=raw.get("teamName"),
                         phone=(raw.get("player") or {}).get("phone"), extra=f"Rs {int(p.amount)}")
     return {"success": True, "data": {
@@ -271,6 +291,7 @@ async def join_waitlist(slug: str, body: EntryIn, db: AsyncSession = Depends(get
         await teams.join_waitlist(db, ch, user, _payload(body))
     except teams.TeamError as e:
         raise _err(e)
+    await _remember_on_profile(db, user, body.model_dump(by_alias=True).get("player"))
     return {"success": True, "data": await _me(db, ch, user)}
 
 
@@ -436,6 +457,7 @@ async def join_with_invite(slug: str, code: str, body: JoinTeamIn, db: AsyncSess
         joined = await teams.join_team(db, ch, user, code, _payload(body))
     except teams.TeamError as e:
         raise _err(e)
+    await _remember_on_profile(db, user, body.model_dump(by_alias=True).get("player"))
     await _tell_team(db, ch, joined)
     logger.info("challenge_team_member_joined", challenge=slug)
     return {"success": True, "data": await _me(db, ch, user)}

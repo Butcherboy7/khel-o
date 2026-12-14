@@ -8,7 +8,7 @@ import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { fightFont } from '@/components/challenge/ChallengeHero';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { ApiError } from '@/lib/api/errors';
-import { getInvite, joinWithInvite, peekInvite, type InviteInfo, type InvitePeek, type PlayerForm, type Taps } from '@/lib/api/teamChallenges';
+import { getInvite, getMyLastDetails, joinWithInvite, peekInvite, type InviteInfo, type InvitePeek, type PlayerForm, type Taps } from '@/lib/api/teamChallenges';
 import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { AccountStep } from './AccountStep';
@@ -31,6 +31,8 @@ export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: stri
   const [serverErr, setServerErr] = useState<PlayerErrors>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Played before: their details come from their last sign-up, they only confirm the rank.
+  const [returning, setReturning] = useState(false);
 
   // Before login: show the team and captain, and a dead link right away.
   useEffect(() => {
@@ -51,6 +53,30 @@ export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: stri
       })
       .catch((e) => setLoadError((e as Error).message || 'This invite link isn’t working.'));
   }, [cfg.slug, code, isHydrated, isAuthenticated, router, user]);
+
+  // Anyone we already have details for (an earlier KHEL-O tournament) gets the form filled in.
+  // Only fills boxes that are still empty: anything they type wins.
+  useEffect(() => {
+    if (!isHydrated || !isAuthenticated) return;
+    getMyLastDetails(cfg.slug)
+      .then((d) => {
+        if (!d) return;
+        setMe((m) => ({
+          ...m,
+          fullName: m.fullName || d.fullName,
+          phone: m.phone || phoneDigits(d.phone),
+          riotId: m.riotId || d.riotId,
+          rank: m.rank || d.rank,
+          peakRank: m.peakRank || d.peakRank,
+          instagram: m.instagram || d.instagram,
+          college: m.college || d.college,
+          playStyle: m.playStyle || d.playStyle || undefined,
+        }));
+        setReturning(true);
+        trackAction('challenge_returning_prefill', { challenge: cfg.slug, via: 'invite' });
+      })
+      .catch(() => undefined);
+  }, [cfg.slug, isHydrated, isAuthenticated]);
 
   const errs = checkPlayer(me, { needPeak: true });
   const asSub = !!info?.mainFull;
@@ -112,9 +138,15 @@ export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: stri
         ) : info && !info.full ? (
           <section className="vx-step-in flex flex-col gap-5">
             <h2 className="text-[22px] font-bold">Your details</h2>
+            {returning && (
+              <p role="status" className="-mt-2 rounded-xl border border-[#F2C94C]/40 bg-[#F2C94C]/10 px-3.5 py-3 text-[14.5px] leading-snug text-[#F6E7B4]">
+                <b className="text-[#F2C94C]">Welcome back!</b> We filled this in from your last KHEL-O tournament. Just check your <b>current rank</b> and update it if it changed.
+              </p>
+            )}
             <PlayerFields
               value={me}
               onChange={setMe}
+              rankNote={returning ? 'Still the same? Update it if your rank changed.' : undefined}
               errors={{ ...(touched ? errs : {}), ...serverErr }}
               idPrefix="p"
             />
