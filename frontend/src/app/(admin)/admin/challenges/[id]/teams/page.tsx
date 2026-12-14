@@ -13,7 +13,7 @@ import { FollowUps } from './FollowUpQueue';
 import { RefundNeeded } from './RefundNeeded';
 import { Arranger } from './Arranger';
 import { WaitlistMessages } from './WaitlistMessages';
-import { InviteToNext } from './InviteToNext';
+import { InviteToNext, type InvitePerson } from './InviteToNext';
 import { TeamEditor } from './TeamEditor';
 import { FairDrawPanel } from './FairDrawPanel';
 import { SoloTeams } from './SoloTeams';
@@ -25,6 +25,26 @@ type Tab = 'teams' | 'solos' | 'waitlist' | 'next' | 'checkin' | 'draw' | 'rewar
 const btn = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-caption font-semibold text-text-primary hover:bg-surface disabled:opacity-50';
 const btnPrimary = 'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-caption font-semibold text-white hover:bg-primary/90 disabled:opacity-50';
 const input = 'h-10 rounded-xl border border-border bg-card px-3 text-body-sm text-text-primary';
+
+/** 1.0 -> 2.0 invites, one per role. Words: "rewards", never free seats, no reserved spots we don't hold. */
+function inviteToTwoPointO({ first, team, role }: InvitePerson): string {
+  const t = team || 'your team';
+  const facts = 'We’re doing VALO 2.0 at XQZ on Sat 2 and Sun 3 Jan, bigger and better: 16 teams, two days, rewards worth ₹8,000.';
+  switch (role) {
+    case 'champion':
+      return `Hey ${first}! Team ${t} won VALO 1.0 👑 Thank you for making it such a good night.\n\n${facts}\n\nIt wouldn’t be 2.0 without the champions. Can you get ${t} back together to defend the title? It would mean a lot to us 🙏\nkhel-o.com/c/valo2-teams`;
+    case 'runnerUp':
+      return `Hey ${first}! ${t} came so close in VALO 1.0, thank you for the games 🙌\n\n${facts} NHK will be there to defend.\n\nWe’d really love to have ${t} back for the rematch. Can you get the team together? 🙏\nkhel-o.com/c/valo2-teams`;
+    case 'captain':
+      return `Hey ${first}! Thank you for bringing ${t} to VALO 1.0 🙌\n\n${facts}\n\nWe’d really love to host ${t} again and see you all back. Could you get the team together and help us out? 🙏\nkhel-o.com/c/valo2-teams`;
+    case 'player':
+      return `Hey ${first}! You played VALO 1.0 with ${t}, thank you for coming 🙌\n\n${facts}\n\nWe’d really love to see ${t} back. Could you get your team together and help us out? 🙏\nkhel-o.com/c/valo2-teams`;
+    case 'waitlist':
+      return `Hey ${first}! Sorry we couldn’t get you into VALO 1.0, it was full 🙏\n\n${facts}\n\nWe’re telling you first because you waited last time. There are only 16 spots and sign-ups are open to everyone now, so please register as soon as you can:\nkhel-o.com/c/valo2-waitlist`;
+    default:
+      return `Hey ${first}! You were with us for VALO 1.0, so you’re hearing it first 🙌\n\n${facts}\n\nBring your team, or sign up solo and we’ll put you in one:\nkhel-o.com/c/valo2-teams`;
+  }
+}
 
 function rupees(n: number) {
   return `₹${n.toLocaleString('en-IN')}`;
@@ -125,9 +145,8 @@ export default function TeamDeskPage() {
         <InviteToNext
           desk={desk}
           slug={c.slug}
-          text={(name) =>
-            `Hi ${name}, this is KHEL-O. Thanks for playing the Valorant 5v5 at XQZ. We are planning a 2-day Valorant tournament at XQZ on Sat 2 and Sun 3 Jan: 16 teams, ₹350 per player, bigger than the last one. Would you be down to join us? Reply YES and we will send you the details.`
-          }
+          nextSlug={teamChallengeConfig(c.slug)!.nextEditionSlug!}
+          message={inviteToTwoPointO}
         />
       )}
 
