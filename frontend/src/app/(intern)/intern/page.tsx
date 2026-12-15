@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, MessageSquareWarning, Phone } from 'lucide-react';
+import { ArrowRight, CheckCircle2, MessageSquareWarning, Phone, XCircle } from 'lucide-react';
 import { getToday } from '@/lib/api/acquisition';
 import { Skeleton, StageBadge, btnPrimary, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
@@ -24,6 +24,7 @@ export default function InternToday() {
   const first = (user?.fullName ?? '').split(' ')[0];
   useFirstVisitGuide('welcome', !!t);
   const fixes = t?.changesRequested ?? [];
+  const decisions = t?.decisions ?? [];
   const cont = (t?.continue ?? []).filter((c) => !fixes.some((f) => f.id === c.id));
 
   if (q.isError) return <p className="rounded-2xl border border-error/30 bg-error/5 p-4 text-body text-error">We couldn’t load your day. <button className="underline" onClick={() => q.refetch()}>Try again</button></p>;
@@ -58,6 +59,28 @@ export default function InternToday() {
                     {c.noteCount > c.notes.length && <p className="text-caption text-text-secondary">and {c.noteCount - c.notes.length} more</p>}
                   </div>
                   <span className="flex-shrink-0 text-caption font-semibold text-primary">Fix</span>
+                  <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {decisions.length > 0 && (
+        <section aria-label="Your founder's decisions" className="rounded-2xl border border-border bg-card p-4" data-tour="decisions">
+          <h2 className="text-h3 text-text-primary">Your founder decided</h2>
+          <ul className="mt-2 space-y-2">
+            {decisions.map((c) => (
+              <li key={c.id}>
+                <Link href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-border p-3 hover:bg-surface">
+                  {c.result === 'published'
+                    ? <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-success" aria-hidden />
+                    : <XCircle className="h-5 w-5 flex-shrink-0 text-error" aria-hidden />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body font-semibold text-text-primary">{c.name}</p>
+                    <p className="line-clamp-2 text-caption text-text-secondary">{c.result === 'published' ? 'Published. Players can now find this café.' : `Not published${c.reason ? `: ${c.reason}` : ''}`}</p>
+                  </div>
                   <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
                 </Link>
               </li>

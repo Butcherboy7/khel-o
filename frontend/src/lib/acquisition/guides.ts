@@ -129,9 +129,9 @@ export const GUIDES: Record<GuideId, Guide> = {
     ],
   },
   internal: {
-    title: 'Private notes',
-    tip: 'Who you spoke to and what you learned. Only you and your founder see this.',
-    steps: [{ target: '#sec-internal', title: 'Private notes', body: 'Owner’s name, the best time to call, anything useful. Never shown to gamers.' }],
+    title: 'Owner details and private notes',
+    tip: 'The owner’s name, email and phone, who runs the counter, and what you learned. Only you and your founder see this.',
+    steps: [{ target: '#sec-internal', title: 'Owner details and private notes', body: 'Owner’s name and email, who runs the counter, whether they want bookings, and what they struggle with. Never shown to gamers.' }],
     doubts: [
       { q: 'Who sees these notes?', a: 'Only you and your founder. Never gamers or the café.' },
       { q: 'What must I never write?', a: 'Passwords, OTPs, card numbers, UPI PINs or bank details. KHEL-O blocks them anyway.' },

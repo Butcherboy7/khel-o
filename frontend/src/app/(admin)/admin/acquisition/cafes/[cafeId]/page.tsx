@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDiff, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
+import { getDiff, getHistory, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
+import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
@@ -16,6 +17,25 @@ const UNIT: Record<string, string> = { per_setup_hour: 'per setup per hour', per
 const phoneDigits = (raw?: string | null) => { const d = (raw || '').replace(/\D/g, ''); return d.length === 10 ? `91${d}` : d; };
 const Row = ({ k, v }: { k: string; v?: string | number | null }) => <div className="flex gap-3 text-body"><dt className="w-32 flex-shrink-0 text-text-secondary">{k}</dt><dd className="min-w-0 break-words">{v || v === 0 ? v : <span className="text-text-secondary">not given</span>}</dd></div>;
 
+const SPEC_LABEL: Record<string, string> = { gpu: 'GPU', cpu: 'CPU', ram: 'RAM', storage: 'Storage', monitor: 'Monitor', model: 'Model' };
+const EXTRAS: [string, string][] = [['weekend', 'Weekend'], ['peak', 'Peak hours'], ['offPeak', 'Off-peak'], ['memberships', 'Memberships'], ['dayPass', 'Day pass'], ['groupOffers', 'Group offers']];
+const CONFIRM_LABEL: Record<string, string> = { inventory: 'Setups and how many', pricing: 'Prices', hours: 'Opening hours', photos: 'Use of photos' };
+const RESEARCH: [string, string][] = [['mapsChecked', 'Google Maps'], ['instagramChecked', 'Instagram'], ['hoursFound', 'Opening hours'], ['photosSeen', 'Photos']];
+const TASK_LABEL: Record<string, string> = { callback: 'Call back', promised_info: 'Owner promised info', awaiting_photos: 'Waiting for photos', instagram_reply: 'Instagram reply', awaiting_review: 'Waiting for your review', fix_changes: 'Fix your changes', other: 'Other' };
+const when = (iso?: unknown) => { if (typeof iso !== 'string') return ''; const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }); };
+const priceText = (pr: { amount: number | null; unit: string | null; sessionMinutes?: number | null }) => pr.amount != null ? `₹${pr.amount} ${pr.unit ? UNIT[pr.unit] : ''}${pr.sessionMinutes ? ` (${pr.sessionMinutes} min)` : ''}` : 'No price';
+function metaText(h: LogEntry): string {
+  const m = h.meta || {};
+  const bits: string[] = [];
+  if (m.callbackAt) bits.push(`call back ${when(m.callbackAt)}`);
+  if (m.preferredTime) bits.push(`best time ${String(m.preferredTime)}`);
+  if (m.interest) bits.push(String(m.interest).replace(/_/g, ' '));
+  if (m.reason) bits.push(`reason: ${String(m.reason)}`);
+  if (m.retryInDays) bits.push(`try again in ${String(m.retryInDays)} days`);
+  if (m.ownerName) bits.push(`owner ${String(m.ownerName)}`);
+  return bits.join(' · ');
+}
+
 const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['other', 'Something else']] as const;
 
 export default function ReviewCafe({ params }: { params: Promise<{ cafeId: string }> }) {
@@ -24,6 +44,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const { toast, node } = useToast();
   const ws = useQuery({ queryKey: ['acq', 'ws', cafeId], queryFn: () => getWorkspace(cafeId), staleTime: 0 });
   const diff = useQuery({ queryKey: ['acq', 'diff', cafeId], queryFn: () => getDiff(cafeId), staleTime: 0 });
+  const hist = useQuery({ queryKey: ['acq', 'hist', cafeId], queryFn: () => getHistory(cafeId), staleTime: 0 });
   const [excluded, setExcluded] = useState<string[]>([]);
   const [notes, setNotes] = useState<{ field: string; message: string }[]>([]);
   const [draft, setDraft] = useState({ field: 'inventory', message: '' });
@@ -46,6 +67,10 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const isLive = !w.cafe.isLeadListing;
   const area = prof.area || w.cafe.area || w.cafe.city;
   const ownerFirst = (owner.ownerName || '').split(' ')[0] || 'there';
+  const extras = eff.pricingExtras || {};
+  const confirmed = eff.ownerConfirmed?.what ?? [];
+  const research = w.record.research as Record<string, unknown>;
+  const history = hist.data?.items ?? w.history;
   const waPhone = phoneDigits(owner.ownerPhone || prof.whatsapp || prof.phone);
   const honest = `To be honest with you, we cannot guarantee you customers or a number of bookings. What we do promise is that we will show ${w.cafe.name} to people who search for gaming cafés near ${area}.`;
   const waText = isLive
@@ -75,12 +100,15 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
             <h2 className="mb-3 text-h3">Owner and sales</h2>
             <dl className="space-y-1.5">
               <Row k="Owner" v={owner.ownerName} /><Row k="Owner phone" v={owner.ownerPhone} /><Row k="Café phone" v={prof.phone} />
-              <Row k="WhatsApp" v={prof.whatsapp} /><Row k="Instagram" v={owner.instagram ? `${owner.instagram}${owner.followers ? ` · ${owner.followers} followers` : ''}` : null} />
-              <Row k="Website" v={owner.website} /><Row k="Owner email" v={w.record.research.onboarding?.ownerEmail} />
+              <Row k="Other phone" v={prof.altPhone} /><Row k="WhatsApp" v={prof.whatsapp} /><Row k="Café email" v={prof.email} />
+              <Row k="Instagram" v={(prof.instagram || owner.instagram) ? `@${prof.instagram || owner.instagram}${owner.followers ? ` · ${owner.followers} followers` : ''}` : null} />
+              <Row k="Website" v={prof.website || owner.website} /><Row k="Owner email" v={w.record.research.onboarding?.ownerEmail} />
               <Row k="Ops contact" v={[w.record.research.onboarding?.opsName, w.record.research.onboarding?.opsPhone].filter(Boolean).join(' · ')} />
               <Row k="Interest" v={w.record.interest} /><Row k="Wants bookings" v={w.record.research.onboarding?.wantsBookings == null ? null : w.record.research.onboarding.wantsBookings ? 'Yes' : 'No'} />
               <Row k="Founder spoke" v={w.record.research.onboarding?.founderSpoke == null ? null : w.record.research.onboarding.founderSpoke ? 'Yes' : 'Not yet'} />
               <Row k="Player demand" v={`${w.demand.votes} votes · ${w.demand.requests30} slot requests (30 days)`} />
+              <Row k="Intern checked" v={RESEARCH.filter(([k]) => research[k] === true).map(([, l]) => l).join(', ') + (research.phoneVerified === true ? (RESEARCH.some(([k]) => research[k] === true) ? ', phone works' : 'Phone works') : research.phoneVerified === false ? ' · phone did NOT work' : '')} />
+              <Row k="Priority" v={w.record.priority ? ['', 'High', 'Normal', 'Low'][w.record.priority] : null} />
               <Row k="Intern notes" v={owner.notes || w.record.research.notes} />
             </dl>
           </section>
@@ -99,19 +127,37 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               <ul className="space-y-2">{eff.setups.map((st) => (
                 <li key={st.key} className="rounded-xl border border-border p-3 text-body">
                   <p className="font-semibold">{st.quantity} × {st.name} <span className="text-caption font-normal text-text-secondary">{st.kind.replace(/_/g, ' ')}</span></p>
-                  <p>{st.price.amount != null ? `₹${st.price.amount} ${st.price.unit ? UNIT[st.price.unit] : ''}` : 'No price'}{st.price.confirmed ? ' · owner confirmed' : ' · not confirmed by owner'}</p>
+                  <p>{priceText(st.price)}{st.price.confirmed ? ' · owner confirmed' : ' · not confirmed by owner'}</p>
+                  {(() => { const d = [...Object.entries(st.specs || {}).map(([k, v]) => `${SPEC_LABEL[k] || k} ${v}`), st.refreshRateHz ? `${st.refreshRateHz} Hz` : '', st.screen ? `Screen ${st.screen}` : '', st.controllers != null ? `${st.controllers} controllers` : '', st.playersPerSetup ? `${st.playersPerSetup} players each` : '', st.premiumZone ? 'Premium zone' : '', st.isRoom ? 'Private room' : ''].filter(Boolean); return d.length > 0 && <p className="text-caption text-text-secondary">{d.join(' · ')}</p>; })()}
+                  {st.notes && <p className="text-caption text-text-secondary">Note: {st.notes}</p>}
                   {st.packages.length > 0 && <p className="text-caption text-text-secondary">Packages: {st.packages.map((k) => `${k.minutes} min ₹${k.amount}`).join(' · ')}</p>}
                   {st.games.length > 0 && <p className="text-caption text-text-secondary">Games: {st.games.join(', ')}</p>}
                 </li>))}
-                {eff.activities.map((a) => <li key={a.key} className="rounded-xl border border-border p-3 text-body"><b>{a.quantity} × {a.customName || a.taxonomyKey.replace(/_/g, ' ')}</b></li>)}
+                {eff.activities.map((a) => (
+                  <li key={a.key} className="rounded-xl border border-border p-3 text-body">
+                    <p className="font-semibold">{a.quantity} × {a.customName || a.taxonomyKey.replace(/_/g, ' ')}</p>
+                    <p>{priceText(a.price)}{a.price.amount != null ? (a.price.confirmed ? ' · owner confirmed' : ' · not confirmed by owner') : ''}</p>
+                    {a.packages.length > 0 && <p className="text-caption text-text-secondary">Packages: {a.packages.map((k) => `${k.minutes} min ₹${k.amount}`).join(' · ')}</p>}
+                    {a.notes && <p className="text-caption text-text-secondary">Note: {a.notes}</p>}
+                  </li>))}
               </ul>
             )}
           </section>
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Special prices and owner OK">
+            <h2 className="mb-3 text-h3">Special prices and owner OK</h2>
+            <dl className="space-y-1.5">
+              {EXTRAS.map(([k, l]) => <Row key={k} k={l} v={(extras as Record<string, string | undefined>)[k]} />)}
+              <Row k="Taxes included" v={extras.taxesIncluded === 'yes' ? 'Yes' : extras.taxesIncluded === 'no' ? 'No, extra' : extras.taxesIncluded === 'unknown' ? 'Not known yet' : null} />
+              <Row k="Owner confirmed" v={confirmed.length ? confirmed.map((c) => CONFIRM_LABEL[c] || c).join(', ') + (eff.ownerConfirmed?.by ? ` (by ${eff.ownerConfirmed.by}${eff.ownerConfirmed.at ? `, ${when(eff.ownerConfirmed.at)}` : ''})` : '') : null} />
+            </dl>
+          </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Call history">
             <h2 className="mb-3 text-h3">What the intern did</h2>
-            {w.history.length === 0 ? <p className="text-body text-text-secondary">Nothing logged yet.</p> : (
-              <ul className="space-y-1.5">{w.history.map((h) => <li key={h.id} className="text-body"><b>{h.kind.replace(/_/g, ' ')}</b>{h.note ? `: ${h.note}` : ''} <span className="text-caption text-text-secondary">· {h.by || 'system'} · {ago(h.createdAt)}</span></li>)}</ul>
+            {history.length === 0 ? <p className="text-body text-text-secondary">Nothing logged yet.</p> : (
+              <ul className="max-h-96 space-y-1.5 overflow-y-auto">{history.map((h) => { const m = metaText(h); return <li key={h.id} className="text-body"><b>{h.kind.replace(/_/g, ' ')}</b>{h.note ? `: ${h.note}` : ''}{m && <span className="text-caption text-text-primary"> ({m})</span>} <span className="text-caption text-text-secondary">· {h.by || 'system'} · {ago(h.createdAt)}</span></li>; })}</ul>
             )}
+            <p className="mt-1 text-caption text-text-secondary">{history.length} entr{history.length === 1 ? 'y' : 'ies'}{history.length >= 40 ? ' (newest 40)' : ''}</p>
+            {w.tasks.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="mb-1 text-caption font-semibold">Open follow-ups</p><ul className="space-y-1">{w.tasks.map((t) => <li key={t.id} className="text-body">{TASK_LABEL[t.kind] || t.kind} · due {when(t.dueAt)}{t.note ? ` · ${t.note}` : ''}{t.escalated ? ' · escalated' : ''}</li>)}</ul></div>}
             {w.record.ownerFeedback.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="mb-1 text-caption font-semibold">What the owner said</p><ul className="space-y-1">{w.record.ownerFeedback.map((f, i) => <li key={i} className="text-body">{f.text} <span className="text-caption text-text-secondary">({f.tag})</span></li>)}</ul></div>}
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Photos">

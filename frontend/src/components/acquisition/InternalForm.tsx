@@ -60,7 +60,7 @@ export function InternalForm({ ws, canEdit, save, status }: P) {
     void save({ research: p });
   };
   return (
-    <Section id="sec-internal" title="Private notes" hint="Only you and your founder see this" status={status} defaultOpen={false} help="internal">
+    <Section id="sec-internal" title="Owner details and private notes" hint="Owner’s email, who runs the counter, wants bookings? Only you and your founder see this" status={status} defaultOpen={ws.record.interest === 'interested' && !ws.record.research?.onboarding?.ownerEmail} help="internal">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Owner / manager name"><input className={inputCls} disabled={!canEdit} value={f.ownerName} onChange={(e) => change('ownerName', e.target.value)} /></Field>
         <Field label="Owner’s own phone" hint="If different from the café’s number"><input className={inputCls} inputMode="tel" disabled={!canEdit} value={f.ownerPhone} onChange={(e) => change('ownerPhone', e.target.value)} placeholder="98765 43210" /></Field>

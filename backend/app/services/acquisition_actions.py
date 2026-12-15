@@ -541,7 +541,15 @@ async def today(db: AsyncSession, user: User) -> dict:
     def fix(r, c):
         open_notes = [n.get("message", "") for n in (r.review_notes or []) if not n.get("resolved")]
         return {**mini(r, c), "notes": open_notes[:3], "noteCount": len(open_notes)}
-    return {"stats": stats, "assigned": len(recs), "changesRequested": [fix(r, c) for r, c in fixes[:10]], "notContacted": counts.get("not_contacted", 0), "readyForReview": counts.get("ready_for_review", 0),
+    # The founder's recent decisions (published / not published), so the intern hears back without opening each café.
+    def decided_at(r):
+        ts = [svc.aware(t) for t in (r.published_at if r.review_state == "published" else None, r.reviewed_at) if t]
+        return max(ts) if ts else None
+    decided = [(r, c, decided_at(r)) for r, c in recs if r.review_state in ("published", "rejected")]
+    decided = sorted([x for x in decided if x[2] and x[2] >= week], key=lambda x: x[2], reverse=True)
+    decisions = [{**mini(r, c), "result": r.review_state, "reason": r.rejection_reason if r.review_state == "rejected" else None,
+                  "at": at.isoformat()} for r, c, at in decided[:10]]
+    return {"stats": stats, "assigned": len(recs), "decisions": decisions, "changesRequested": [fix(r, c) for r, c in fixes[:10]], "notContacted": counts.get("not_contacted", 0), "readyForReview": counts.get("ready_for_review", 0),
             "dueCount": tl["dueCount"], "overdueCount": tl["overdueCount"], "next": await next_cafe(db, user),
             "continue": [mini(r, c) for r, c in cont[:5]], "recent": [mini(r, c) for r, c in recent],
             "practiceCafeId": str(practice) if practice else None, "stageCounts": counts}

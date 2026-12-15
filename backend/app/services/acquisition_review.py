@@ -69,6 +69,24 @@ async def submit(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: Use
     return out
 
 
+async def tell_intern(db: AsyncSession, rec: AcquisitionRecord, cafe: Cafe, title: str, body: str) -> None:
+    """The intern hears back on their phone and in Today: a review decision should never be silent."""
+    if not rec.assigned_to or rec.is_practice:
+        return
+    try:
+        from app.models.notification import Notification, NotificationType
+        from app.services.push_service import PushService
+        url = f"/intern/cafes/{cafe.id}"
+        db.add(Notification(user_id=rec.assigned_to, title=title[:255], message=body, notification_type=NotificationType.SYSTEM,
+                            link=url, dedupe_key=f"acq-{rec.review_state}-{rec.id}-{rec.draft_version}"[:128]))
+        await db.commit()
+        await PushService().send_to_users(db, [rec.assigned_to], {"title": title, "body": body, "url": url, "type": "system",
+                                                                  "dedupeKey": f"acq:{rec.id}:{rec.review_state}"[:200]})
+    except Exception as e:  # noqa: BLE001
+        from app.core.logging import logger
+        logger.warning(f"tell_intern failed: {e}")
+
+
 async def _close_review_tasks(db: AsyncSession, cafe: Cafe) -> None:
     for t in await svc.open_tasks(db, cafe.id):
         if t.kind == "awaiting_review":
@@ -96,7 +114,9 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Fix {len(notes)} thing(s) the founder asked for", admin.id)
     _log(db, cafe, admin, "review", "Changes requested: " + "; ".join(n.message for n in notes)[:900])
     audit(db, admin, "acq.changes_requested", cafe, "; ".join(n.message for n in notes))
-    return await _finish(db, cafe, rec, admin)
+    out = await _finish(db, cafe, rec, admin)
+    await tell_intern(db, rec, cafe, f"Fix needed: {cafe.name}", f"Your founder asked for {len(notes)} change(s). Open the café, fix them, then resubmit.")
+    return out
 
 
 async def reject(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, reason: str, not_interested: bool) -> dict:
@@ -108,7 +128,9 @@ async def reject(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: Us
     await _close_review_tasks(db, cafe)
     _log(db, cafe, admin, "review", f"Rejected: {reason.strip()}")
     audit(db, admin, "acq.rejected", cafe, reason)
-    return await _finish(db, cafe, rec, admin)
+    out = await _finish(db, cafe, rec, admin)
+    await tell_intern(db, rec, cafe, f"Not published: {cafe.name}", f"Reason: {reason.strip()[:200]}")
+    return out
 
 
 async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, exclude: list[str]) -> dict:
@@ -138,6 +160,7 @@ async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, ex
     except Exception:
         await db.rollback()
         raise
+    await tell_intern(db, rec, cafe, f"Published: {cafe.name}", "Well done! Players can now find this café on KHEL-O.")
     return {**out, "slug": cafe.slug, "published": result, "diff": diff}
 
 

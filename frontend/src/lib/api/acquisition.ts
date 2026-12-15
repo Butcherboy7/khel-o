@@ -76,7 +76,7 @@ export interface PhotoDraft {
 
 export interface ProfileDraft {
   name?: string; addressLine1?: string; area?: string; city?: string; state?: string; pincode?: string;
-  googleMapsUrl?: string; phone?: string; altPhone?: string; whatsapp?: string; website?: string; instagram?: string;
+  googleMapsUrl?: string; phone?: string; altPhone?: string; whatsapp?: string; email?: string; website?: string; instagram?: string;
   openingTime?: string; closingTime?: string; open24h?: boolean; weeklyOff?: string; description?: string; amenities?: string[];
 }
 
@@ -155,6 +155,7 @@ export interface Today {
   recent: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string }[];
   practiceCafeId: string | null; stageCounts: Record<string, number>;
   /** Cafés the founder sent back, newest first, with the first few things to fix. */
+  decisions?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; result: 'published' | 'rejected'; reason: string | null; at: string }[];
   changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number }[];
 }
 export interface TaskGroups { groups: Record<'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'waitingOwner' | 'waitingFounder', Task[]>; dueCount: number; overdueCount: number }
