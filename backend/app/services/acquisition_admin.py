@@ -401,6 +401,8 @@ async def indexing_list(db: AsyncSession) -> list[dict]:
     items: list[dict] = []
     cafes = (await db.execute(select(Cafe).where(Cafe.is_active.is_(True), Cafe.is_lead_listing.is_(False)).order_by(Cafe.updated_at.desc()))).scalars().all()
     for c in cafes:
+        if "demo" in (c.slug or "").lower() or (c.name or "").lower().startswith(("practice", "demo")):
+            continue  # demo and practice cafés must never be sent to Google
         items.append({"url": f"{base}/cafe/{c.slug or c.id}", "title": c.name, "type": "Café page", "rank": 0})
     for pg in await SeoService(db).list_indexable_pages():
         t = pg.get("type")
