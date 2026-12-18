@@ -381,8 +381,8 @@ async def activity(payload: ActivityRequest, request: Request, db: AsyncSession 
                            f"{' · '.join(bits)} · {exp} · early score {early}/100. {where}", url, dedupe=dedupe)
         return {"success": True, "data": {"ok": True}}
     if payload.stage == "opened":
-        who = visit.name if visit and visit.name else "Someone"
-        await alert_admins(db, f"{who} opened the {short} job", where, url, dedupe=dedupe)
+        # Muted (founder, 19 Dec): page opens are noise. Applications and left-details still alert.
+        pass
     elif payload.stage == "started":
         await alert_admins(db, f"Someone is filling the {short} application", where, url, dedupe=dedupe)
     else:

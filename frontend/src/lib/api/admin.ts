@@ -1023,3 +1023,8 @@ export async function listContactMessages(): Promise<{ total: number; items: Con
 export async function setContactMessageStatus(id: string, status: 'new' | 'handled'): Promise<ContactMessageRow> {
   return call(() => apiClient.patch(`/api/v1/admin/contact-messages/${id}`, { status }));
 }
+
+export interface PriorityItem { key: string; level: 'now' | 'today' | 'week'; title: string; why: string; count: number; href: string; rows: { label: string; detail: string; phone: string }[] }
+export async function getAdminPriorities(): Promise<{ items: PriorityItem[] }> {
+  return call(() => apiClient.get('/api/v1/admin/priorities'));
+}

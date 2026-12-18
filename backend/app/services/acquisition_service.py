@@ -447,7 +447,9 @@ async def save_draft(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user:
     new_phone = (new_draft.get("profile") or {}).get("phone")
     if new_phone and new_phone != old_phone and (rec.research or {}).get("phoneVerified") is False:
         rec.research = {**(rec.research or {}), "phoneVerified": None}
+    before = len(rec.media_log or [])
     _log_media(rec, cafe, new_draft, user)
+    added = len(rec.media_log or []) - before
     rec.draft = new_draft
     rec.draft_version += 1
     rec.updated_by = user.id
@@ -455,5 +457,10 @@ async def save_draft(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user:
         rec.review_state = "none"
     ready = await recompute(db, cafe, rec)
     await db.commit()
+    if added > 0 and not is_admin and not rec.is_practice:
+        from app.services.admin_alerts import alert_admins
+        # One buzz per café per day, however many photos come in.
+        await alert_admins(db, f"Photos added: {cafe.name}", f"{(user.full_name or 'Intern').split(' ')[0]} uploaded photos for {cafe.name}.",
+                           "/admin/acquisition/activity", dedupe=f"acq-photos-{rec.id}-{utcnow().astimezone(IST).date()}")
     return {"draftVersion": rec.draft_version, "draft": rec.draft, "readiness": ready, "stage": rec.stage,
             "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "reviewState": rec.review_state}

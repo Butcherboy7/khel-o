@@ -36,7 +36,19 @@ export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disable
   const [retry, setRetry] = useState('');
   const [copied, setCopied] = useState(false);
   const [more, setMore] = useState(false);
-  const done = () => { setMode(null); setNote(''); setReason(''); setRetry(''); };
+  const [setups, setSetups] = useState('');
+  const [gta6, setGta6] = useState<'' | 'yes' | 'no' | 'unsure'>('');
+  const [photosBy, setPhotosBy] = useState('');
+  const [competitor, setCompetitor] = useState('');
+  const [founder, setFounder] = useState(false);
+  const [hoursAgo, setHoursAgo] = useState(0);
+  const done = () => { setMode(null); setNote(''); setReason(''); setRetry(''); setSetups(''); setGta6(''); setPhotosBy(''); setCompetitor(''); setFounder(false); setHoursAgo(0); };
+  // What the founder needs from every real conversation. Sent with every owner outcome.
+  const extra = (): Partial<CallBody> => ({
+    setups: setups.trim() || undefined, gta6: gta6 || undefined, photosBy: photosBy || undefined, competitor: competitor.trim() || undefined,
+    founderCall: founder || undefined, calledAt: hoursAgo ? new Date(Date.now() - hoursAgo * 3_600_000).toISOString() : undefined,
+  });
+  const chip = (on: boolean) => cn('h-9 rounded-full border px-3 text-caption font-semibold', on ? 'border-primary bg-primary text-white' : 'border-border bg-card text-text-primary');
   // Keep what was typed if saving fails, so nothing has to be typed twice.
   const fire = async (b: CallBody, msg: string) => { if (await onLog(b, msg)) done(); };
   const past = !!when && new Date(when).getTime() < Date.now() - 60_000;
@@ -116,17 +128,22 @@ export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disable
       {mode === 'owner' && (
         <div className="mt-4 space-y-3 rounded-xl bg-surface p-3">
           <Field label="Owner / manager name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="What do they have? (how many, which)"><input className={inputCls} value={setups} maxLength={120} onChange={(e) => setSetups(e.target.value)} placeholder="e.g. 12 PCs (RTX 3060, 165 Hz), 3 PS5, 1 pool table" /></Field>
+          <div><p className="mb-1 text-caption font-semibold">GTA 6?</p><div className="flex flex-wrap gap-2">{([['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']] as const).map(([v, l]) => <button key={v} type="button" aria-pressed={gta6 === v} className={chip(gta6 === v)} onClick={() => setGta6(gta6 === v ? '' : v)}>{l}</button>)}</div></div>
+          <div><p className="mb-1 text-caption font-semibold">Photos and price card: when?</p><div className="flex flex-wrap gap-2">{['Already sent', 'Today', 'Tomorrow', 'This week', 'Not agreed'].map((v) => <button key={v} type="button" aria-pressed={photosBy === v} className={chip(photosBy === v)} onClick={() => setPhotosBy(photosBy === v ? '' : v)}>{v}</button>)}</div></div>
+          <div><p className="mb-1 text-caption font-semibold">When was the call?</p><div className="flex flex-wrap gap-2">{([[0, 'Just now'], [1, '1 hour ago'], [3, 'Earlier today'], [24, 'Yesterday']] as const).map(([h, l]) => <button key={h} type="button" aria-pressed={hoursAgo === h} className={chip(hoursAgo === h)} onClick={() => setHoursAgo(h)}>{l}</button>)}</div></div>
+          <label className="flex items-center gap-2 text-body"><input type="checkbox" className="h-5 w-5" checked={founder} onChange={(e) => setFounder(e.target.checked)} /> The founder should call this owner</label>
           <p className="text-caption font-semibold">How did it go?</p>
           <div className="grid gap-2 sm:grid-cols-3">
-            <button className={cn(btnPrimary, 'h-12')} disabled={busy || note.trim().length < 5} title={note.trim().length < 5 ? 'Write a short note first' : undefined} onClick={() => fire({ kind: 'interested', interest: 'interested', ownerName: name || undefined, note: note || undefined }, 'Great, they’re interested!')}>Interested</button>
+            <button className={cn(btnPrimary, 'h-12')} disabled={busy || note.trim().length < 5 || !gta6 || !photosBy} title={note.trim().length < 5 || !gta6 || !photosBy ? 'Answer GTA 6, photos and write a short note first' : undefined} onClick={() => fire({ kind: 'interested', interest: 'interested', ownerName: name || undefined, note: note || undefined, ...extra() }, 'Great, they’re interested!')}>Interested</button>
             <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('maybe')}>Maybe later</button>
             <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('no')}>Not interested</button>
           </div>
           <Field label="What did they say? Why are they interested?">
             <textarea className={cn(inputCls, 'h-20 py-2')} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Has 12 PCs and 2 PS5. Wants more evening customers. Will send photos tomorrow." />
           </Field>
-          <p className="text-caption text-text-secondary">Add a line for “Interested”. The founder reads this.</p>
-          <button className={btnSmall} onClick={() => fire({ kind: 'spoke_owner', ownerName: name || undefined, note: note || undefined }, 'Saved: spoke to the owner')}>Just save that I spoke to them</button>
+          <p className="text-caption text-text-secondary">For “Interested”: pick GTA 6 and photos, and write a line. The founder gets this on their phone.</p>
+          <button className={btnSmall} onClick={() => fire({ kind: 'spoke_owner', ownerName: name || undefined, note: note || undefined, ...extra() }, 'Saved: spoke to the owner')}>Just save that I spoke to them</button>
           <button className={cn(btnSmall, 'ml-2')} onClick={done}>Cancel</button>
         </div>
       )}
@@ -138,13 +155,14 @@ export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disable
               <option value="">Choose…</option><option>Already uses another platform</option><option>Doesn’t want to share prices</option><option>Too busy right now</option><option>Not interested in online bookings</option><option>Wants to talk to the owner</option><option>Other</option>
             </select>
           </Field>
+          {reason === 'Already uses another platform' && <Field label="Which one?"><input className={inputCls} value={competitor} maxLength={80} onChange={(e) => setCompetitor(e.target.value)} placeholder="Name of the app or website" /></Field>}
           <Field label={mode === 'no' ? 'Try again in…' : 'Call them again in…'}><select className={inputCls} value={retry} onChange={(e) => setRetry(e.target.value)}><option value="">Don’t schedule</option>{mode === 'maybe' && <option value="2">2 days</option>}<option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></Field>
           <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" />
           <div className="flex gap-2"><button className={btnSoft} onClick={done}>Cancel</button>
             <button className={cn(btnPrimary, 'flex-1')} disabled={busy}
               onClick={() => fire(mode === 'no'
-                ? { kind: 'not_interested', interest: 'not_interested', reason: reason || undefined, retryInDays: retry ? Number(retry) : undefined, ownerName: name || undefined, note: note || undefined }
-                : { kind: 'spoke_owner', interest: 'maybe', reason: reason || undefined, ownerName: name || undefined, note: note || undefined, callbackAt: retry ? daysFromNow(Number(retry)).toISOString() : undefined },
+                ? { kind: 'not_interested', interest: 'not_interested', reason: reason || undefined, retryInDays: retry ? Number(retry) : undefined, ownerName: name || undefined, note: note || undefined, ...extra() }
+                : { kind: 'spoke_owner', interest: 'maybe', reason: reason || undefined, ownerName: name || undefined, note: note || undefined, callbackAt: retry ? daysFromNow(Number(retry)).toISOString() : undefined, ...extra() },
               mode === 'no' ? 'Saved: not interested' : retry ? 'Saved: maybe later, follow-up added' : 'Saved: maybe later')}>Save</button></div>
         </div>
       )}

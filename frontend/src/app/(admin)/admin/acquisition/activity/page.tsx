@@ -88,7 +88,10 @@ export default function InternActivity() {
                     {i.interest === 'maybe' && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">Maybe later</span>}
                   </div>
                   <p className="mt-1 text-body"><Link href={`/admin/acquisition/cafes/${i.cafeId}`} className="font-semibold text-primary underline">{i.cafeName}</Link> <span className="text-caption text-text-secondary">{[i.area, i.city].filter(Boolean).join(', ')}</span></p>
-                  {i.reason && <p className="mt-1 text-body"><span className="text-text-secondary">Reason:</span> {i.reason}</p>}
+                  {i.founderCall && <p className="mt-1 inline-block rounded-full bg-error px-2 py-0.5 text-caption font-bold text-white">Founder should call</p>}
+                  {(i.setups || i.gta6 || i.photosBy) && <p className="mt-1 text-body">{[i.setups, i.gta6 && `GTA 6: ${i.gta6 === 'unsure' ? 'not sure' : i.gta6}`, i.photosBy && `Photos: ${i.photosBy}`].filter(Boolean).join(' · ')}</p>}
+                  {i.reason && <p className="mt-1 text-body"><span className="text-text-secondary">Reason:</span> {i.reason}{i.competitor ? ` (${i.competitor})` : ''}</p>}
+                  {i.calledAt && <p className="mt-1 text-caption text-text-secondary">Call was at {when(i.calledAt)}</p>}
                   {i.note && <p className="mt-1 whitespace-pre-wrap text-body">{i.note}</p>}
                   {i.callbackAt && <p className="mt-1 text-caption text-text-secondary">Call back: {when(i.callbackAt)}</p>}
                   {i.photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{i.photos.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Uploaded by the intern" loading="lazy" className="h-16 w-24 rounded-lg object-cover" /></a>)}</div>}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getAdminActionItems, listPendingCafes } from '@/lib/api/admin';
 import { MoneyOverview } from '@/components/admin/MoneyOverview';
+import { Priorities } from '@/components/admin/Priorities';
 import { queryKeys } from '@/hooks/queries/keys';
 import { topAdminPlaces } from '@/lib/adminUsage';
 import { getMoneyOverview } from '@/lib/api/adminAnalytics';
@@ -130,6 +131,8 @@ export default function AdminOverviewPage() {
           </ul>
         )}
       </section>
+
+      <Priorities />
 
       <MoneyOverview />
     </div>

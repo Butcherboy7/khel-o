@@ -437,7 +437,9 @@ async def activity_feed(db: AsyncSession, intern_id: Optional[str], days: int, l
         m = l.meta or {}
         items.append({"id": str(l.id), "at": svc.aware(l.created_at).isoformat(), "internId": str(l.admin_id), "internName": names.get(l.admin_id, ""),
                       "cafeId": str(c.id), "cafeName": c.name, "area": c.address_line2, "city": c.city, "kind": l.kind, "note": l.note,
-                      "reason": m.get("reason"), "callbackAt": m.get("callbackAt"), "interest": r.interest, "stage": r.stage, "photos": []})
+                      "reason": m.get("reason"), "callbackAt": m.get("callbackAt"), "interest": r.interest, "stage": r.stage, "photos": [],
+                      "setups": m.get("setups"), "gta6": m.get("gta6"), "photosBy": m.get("photosBy"), "competitor": m.get("competitor"),
+                      "founderCall": bool(m.get("founderCall")), "calledAt": m.get("calledAt")})
     # Photo uploads: one line per intern, café and day.
     recs_all = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
                                  .where(AcquisitionRecord.assigned_to.in_(ids), AcquisitionRecord.is_practice == False))).all()  # noqa: E712

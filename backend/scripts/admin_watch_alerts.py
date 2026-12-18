@@ -5,6 +5,7 @@ Run every 10 minutes by host cron on the production box (deploy/cron/khelo-admin
     docker exec -e PYTHONPATH=/app khel_o_backend python scripts/admin_watch_alerts.py
 
   * A page that crossed 100 / 250 / 500 / 1000 views today (IST).
+  * After 9 pm IST, once a day: what the interns did today and the top leaks (admin_priorities).
   * Someone who started paying 20+ minutes ago and has not paid: a booking, a GTA 6 slot,
     or a tournament sign-up. First name only, so a lock screen shows no private details.
 
@@ -98,9 +99,30 @@ async def unpaid(db, dry: bool) -> int:
     return sent
 
 
+async def daily_digest(db, dry: bool, force: bool = False) -> int:
+    """Once a day after 9 pm IST: what the interns did today, and the top leaks to fix tomorrow."""
+    now = datetime.now(IST)
+    if now.hour < 21 and not force:
+        return 0
+    from sqlalchemy import text
+    from app.services.admin_priorities import priorities
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    rows = (await db.execute(text(
+        "select l.kind, count(*) from lead_call_logs l join user_roles r on r.user_id=l.admin_id and r.role::text in ('intern','INTERN') "
+        "join acquisition_records a on a.cafe_id=l.cafe_id and not a.is_practice where l.created_at >= :s group by l.kind"), {"s": start})).all()
+    k = dict(rows)
+    calls = sum(v for kk, v in k.items() if kk not in ("note", "stage_change", "submitted", "review"))
+    intern = (f"Interns: {calls} calls, {k.get('interested', 0)} interested, {k.get('not_interested', 0)} not interested, "
+              f"{k.get('submitted', 0)} sent for approval." if calls or k else "Interns: no calls logged today.")
+    top = [p for p in await priorities(db) if p["level"] in ("now", "today")][:3]
+    fix = " Fix first: " + "; ".join(f"{p['title']} ({p['count']})" for p in top) + "." if top else ""
+    return await send(db, dry, "Today at KHEL-O", intern + fix, "/admin", f"digest:{now:%Y%m%d}")
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--digest-now", action="store_true")
     args = parser.parse_args()
     if settings.ENVIRONMENT != "production" and not args.dry_run:
         print(f"refusing to alert in {settings.ENVIRONMENT!r}; use --dry-run", flush=True)
@@ -108,7 +130,12 @@ async def main() -> None:
     async with AsyncSessionLocal() as db:
         a = await page_milestones(db, args.dry_run)
         b = await unpaid(db, args.dry_run)
-    if a or b or args.dry_run:
+        try:
+            c = await daily_digest(db, args.dry_run, args.digest_now)
+        except Exception as e:  # noqa: BLE001
+            print(f"digest failed: {e}", flush=True)
+            c = 0
+    if a or b or c or args.dry_run:
         print(f"{datetime.now(timezone.utc).isoformat()} admin alerts: views={a} unpaid={b}", flush=True)
 
 

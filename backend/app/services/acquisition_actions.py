@@ -68,6 +68,21 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
         meta["preferredTime"] = p.preferred_time
     if p.reason:
         meta["reason"] = p.reason
+    no_secrets(p.setups, p.photos_by, p.competitor)
+    for k, v in (("setups", p.setups), ("gta6", p.gta6), ("photosBy", p.photos_by), ("competitor", p.competitor)):
+        if v and str(v).strip():
+            meta[k] = str(v).strip()
+    if p.founder_call:
+        meta["founderCall"] = True
+    if p.called_at:
+        try:
+            ca = datetime.fromisoformat(p.called_at.replace("Z", "+00:00"))
+            if ca.tzinfo is None:
+                ca = ca.replace(tzinfo=IST)
+            if svc.utcnow() - timedelta(days=3) <= ca <= svc.utcnow() + timedelta(minutes=5):
+                meta["calledAt"] = ca.astimezone(timezone.utc).isoformat()
+        except ValueError:
+            pass
     owner_for = rec.assigned_to or user.id
     kind = p.kind
     # Everything this entry changes, so Undo can put it back exactly (not just delete the log line).
@@ -143,8 +158,27 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
     snap["createdTasks"] = [str(t.id) for t in created]
     entry.meta = {**meta, "_undo": snap}
     await db.commit()
+    await _tell_founder(db, cafe, user, kind, p, meta)
     return {"stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "readiness": ready, "logId": str(entry.id),
             "tasks": [svc.task_out(t) for t in await svc.open_tasks(db, cafe.id)], "interest": rec.interest}
+
+
+async def _tell_founder(db: AsyncSession, cafe: Cafe, user: User, kind: str, p: CallIn, meta: dict) -> None:
+    """Push the moments the founder must know about the minute they happen. Never fails the call log."""
+    from app.services.admin_alerts import alert_admins
+    who = (user.full_name or "Intern").split(" ")[0]
+    facts = " · ".join(x for x in (meta.get("setups"), {"yes": "has GTA 6", "no": "no GTA 6"}.get(meta.get("gta6") or ""),
+                                    meta.get("photosBy") and f"photos {meta['photosBy']}", (p.note or "").strip()[:120]) if x)
+    url = "/admin/acquisition/activity"
+    try:
+        if meta.get("founderCall"):
+            await alert_admins(db, f"Call this owner: {cafe.name}", f"{who} says the owner needs you. {facts}".strip(), url)
+        elif kind == "interested":
+            await alert_admins(db, f"Interested: {cafe.name}", f"{who}: {facts or 'no details written'}", url)
+        elif kind == "not_interested" and (meta.get("competitor") or "platform" in (meta.get("reason") or "").lower()):
+            await alert_admins(db, f"Lost to a competitor: {cafe.name}", f"{meta.get('competitor') or 'Another platform'} · {who}", url)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 async def delete_call(db: AsyncSession, log_id: UUID, user: User) -> dict:

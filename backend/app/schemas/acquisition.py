@@ -254,6 +254,13 @@ class CallIn(Camel):
     retry_in_days: Optional[int] = Field(None, ge=1, le=90)
     owner_name: Optional[str] = Field(None, max_length=120)
     owner_phone: Optional[str] = Field(None, max_length=20)
+    # What the founder needs from every real conversation.
+    setups: Optional[str] = Field(None, max_length=120)          # e.g. "12 PCs (RTX 3060, 165 Hz), 3 PS5"
+    gta6: Optional[Literal["yes", "no", "unsure"]] = None
+    photos_by: Optional[str] = Field(None, max_length=60)        # when the owner will send photos / price card
+    competitor: Optional[str] = Field(None, max_length=80)       # "already uses another platform": which one
+    founder_call: Optional[bool] = None                          # owner needs the founder to close it
+    called_at: Optional[str] = None                              # when the call really happened (ISO), if logged later
 
 
 class TaskIn(Camel):

@@ -85,6 +85,13 @@ async def get_admin_analytics(
         "data": result
     }
 
+@router.get("/priorities", status_code=status.HTTP_200_OK)
+async def get_admin_priorities(current_admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    """Where customers and cafés are leaking, most urgent first, with the names behind each number."""
+    from app.services.admin_priorities import priorities
+    return {"success": True, "data": {"items": await priorities(db)}}
+
+
 @router.get("/action-items", status_code=status.HTTP_200_OK)
 async def get_admin_action_items(
     current_admin: User = Depends(require_admin),

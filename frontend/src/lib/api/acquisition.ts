@@ -163,6 +163,7 @@ export interface TaskGroups { groups: Record<'overdue' | 'today' | 'tomorrow' | 
 export interface CallBody {
   kind: string; note?: string; callbackAt?: string; preferredTime?: string; interest?: 'interested' | 'maybe' | 'not_interested';
   reason?: string; retryInDays?: number; ownerName?: string; ownerPhone?: string;
+  setups?: string; gta6?: 'yes' | 'no' | 'unsure'; photosBy?: string; competitor?: string; founderCall?: boolean; calledAt?: string;
 }
 export interface CallResult { logId: string; stage: Stage; stageLabel: string; readiness: Readiness; tasks: Task[]; interest: string | null }
 
@@ -247,6 +248,7 @@ export const resolveArea = (body: { city: string; name: string; mergeInto?: stri
 export interface IndexItem { url: string; title: string; type: string }
 export const getIndexing = () => call<{ items: IndexItem[] }>(() => apiClient.get('/admin/acquisition/indexing'));
 
-export interface ActivityItem { id: string; at: string; internId: string; internName: string; cafeId: string; cafeName: string; area: string | null; city: string; kind: string; note: string | null; reason: string | null; callbackAt: string | null; interest: string | null; stage: string; photos: string[] }
+export interface ActivityItem { id: string; at: string; internId: string; internName: string; cafeId: string; cafeName: string; area: string | null; city: string; kind: string; note: string | null; reason: string | null; callbackAt: string | null; interest: string | null; stage: string; photos: string[];
+  setups?: string | null; gta6?: string | null; photosBy?: string | null; competitor?: string | null; founderCall?: boolean; calledAt?: string | null }
 export interface ActivitySub { cafeId: string; cafeName: string; area: string | null; city: string; internName: string; submittedAt: string; reviewState: string; photoCount: number; interest: string | null; reviewNotes: number }
 export const getActivity = (internId: string, days: number) => call<{ items: ActivityItem[]; submissions: ActivitySub[]; interns: { id: string; name: string }[] }>(() => apiClient.get(`${AA}/activity`, { params: { internId: internId || undefined, days } }));

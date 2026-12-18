@@ -524,3 +524,34 @@ async def test_admin_activity_feed_shows_intern_notes(db_session, async_client):
     # filtering by another intern hides it
     r = await async_client.get(f"{ADM}/activity?internId={other.id}", headers=H(admin, True))
     assert r.json()["data"]["items"] == []
+
+
+async def test_interested_call_keeps_details_and_alerts_admin(db_session, async_client):
+    from app.models.notification import Notification
+    admin, intern, other, cafes = await _setup(db_session, async_client, 1)
+    c = cafes[0]
+    body = {"kind": "interested", "interest": "interested", "note": "Keen", "setups": "12 PCs, 3 PS5", "gta6": "yes",
+            "photosBy": "Tomorrow", "founderCall": True}
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json=body, headers=H(intern))
+    assert r.status_code == 201, r.text
+    feed = (await async_client.get(f"{ADM}/activity?days=7", headers=H(admin, True))).json()["data"]["items"]
+    it = next(i for i in feed if i["cafeId"] == str(c.id))
+    assert it["setups"] == "12 PCs, 3 PS5" and it["gta6"] == "yes" and it["founderCall"] is True
+    titles = (await db_session.execute(select(Notification.title).where(Notification.user_id == admin.id))).scalars().all()
+    assert any(c.name in t for t in titles)
+
+
+async def test_admin_priorities_lists_interested_cafe(db_session, async_client):
+    import pytest
+    admin, intern, other, cafes = await _setup(db_session, async_client, 1)
+    if db_session.bind.dialect.name != "postgresql":
+        r = await async_client.get("/api/v1/admin/priorities", headers=H(admin, True))
+        assert r.status_code == 200 and r.json()["data"]["items"] == []
+        pytest.skip("priority checks are Postgres SQL; verified against prod data")
+    await async_client.post(f"{A}/cafes/{cafes[0].id}/calls", json={"kind": "interested", "interest": "interested", "note": "Keen"}, headers=H(intern))
+    r = await async_client.get("/api/v1/admin/priorities", headers=H(admin, True))
+    assert r.status_code == 200, r.text
+    items = r.json()["data"]["items"]
+    hot = next(i for i in items if i["key"] == "interested")
+    assert any(row["label"] == cafes[0].name for row in hot["rows"])
+    assert (await async_client.get("/api/v1/admin/priorities", headers=H(intern))).status_code in (401, 403)
