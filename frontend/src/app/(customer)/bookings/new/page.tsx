@@ -28,6 +28,7 @@ import { cn } from '@/lib/cn';
 import { getCafe, getCafeAvailability } from '@/lib/api/cafes';
 import { fireAnalyticsEvent, trackAction } from '@/lib/api/analyticsEvents';
 import { BookingStateBeacon } from '@/components/customer/BookingStateBeacon';
+import { BookingNudge } from '@/components/customer/BookingNudge';
 import { listBookings, createBooking, getBookingQuote, getPlatformFeePercentage } from '@/lib/api/bookings';
 import { createPaymentOrder, verifyPayment } from '@/lib/api/payments';
 import { queryKeys } from '@/hooks/queries/keys';
@@ -1520,6 +1521,15 @@ function BookingWizardContent() {
       )}
       </div>
       </div>
+
+      {/* Not paying? Hold the slot on WhatsApp, and after a while ask what's stopping them (each tap pings the founder). */}
+      <BookingNudge
+        cafeId={cafeId}
+        cafeName={cafe.name}
+        paying={isProcessing}
+        onShowOffers={() => setOffersOpen(true)}
+        slot={{ tier: activeTier?.name ?? null, date: selectedDate, time: selectedTime, hours: durationHours, players: seatsCount, total: Math.round(finalTotal || 0) }}
+      />
 
       {/* Stuck or confused: a real person on WhatsApp, message already typed. */}
       <WhatsAppHelp about={`a slot at ${cafe.name}`} />

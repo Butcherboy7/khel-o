@@ -10,6 +10,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 GOOD = "('confirmed','completed','checked_in')"
+# Paid bookings, including ones the café never checked in (shown as no_show).
+PAID = "('confirmed','completed','checked_in','no_show')"
+# Real gamers only: no staff, owner or intern accounts, no test addresses.
+REAL = ("not exists (select 1 from user_roles ur where ur.user_id=u.id and ur.role::text not in ('gamer','GAMER'))"
+        " and u.email not ilike '%@khel-o.com' and u.email not ilike '%test%' and u.email not ilike '%example.com'")
 
 
 async def _rows(db: AsyncSession, sql: str) -> list[Any]:
@@ -33,7 +38,7 @@ async def priorities(db: AsyncSession) -> list[dict]:
 
     def add(key: str, level: str, title: str, why: str, count: int, href: str, rows: list[dict]) -> None:
         if count:
-            out.append({"key": key, "level": level, "title": title, "why": why, "count": int(count), "href": href, "rows": rows[:6]})
+            out.append({"key": key, "level": level, "title": title, "why": why, "count": int(count), "href": href, "rows": rows[:20]})
 
     # 1. Gamers waiting for a yes on a slot request.
     reqs = await _rows(db, """
@@ -43,9 +48,8 @@ async def priorities(db: AsyncSession) -> list[dict]:
         select u.full_name, coalesce(r.phone, u.phone_number), c.name, r.session_date, r.start_time, r.created_at, 'Booking soon' from lead_slot_requests r
           join users u on u.id=r.user_id join cafes c on c.id=r.cafe_id where r.status='requested'
         order by 6""")
-    lapsed = await _one(db, "select count(*) filter (where status='expired'), count(*) from gta6_slot_requests")
     add("slot_requests", "now", "Gamers waiting for a slot answer",
-        f"Answer before it expires. So far {lapsed[0]} of {lapsed[1]} GTA 6 requests expired with no answer." if lapsed and lapsed[1] else "Answer before it expires.",
+        "Answer in the app, or send them your own slot link on WhatsApp before the request expires.",
         len(reqs), "/admin/gta6-requests",
         [{"label": r[0] or "Gamer", "detail": f"{r[6]} · {r[2]} · {r[3]:%a %d %b} {str(r[4])[:5]}", "phone": _p(r[1])} for r in reqs])
 
@@ -53,7 +57,7 @@ async def priorities(db: AsyncSession) -> list[dict]:
     unpaid = await _rows(db, f"""
         select distinct on (u.id) u.full_name, u.phone_number, c.name, b.total_amount, b.created_at from bookings b
           join users u on u.id=b.gamer_id join cafes c on c.id=b.cafe_id
-         where b.status::text in ('pending_payment','failed') and b.created_at > now()-interval '7 days'
+         where b.status::text in ('pending_payment','failed') and b.created_at > now()-interval '7 days' and {REAL}
            and not exists (select 1 from bookings b2 where b2.gamer_id=b.gamer_id and b2.status::text in {GOOD} and b2.created_at >= b.created_at)
          order by u.id, b.created_at desc""")
     add("unpaid", "now", "Started paying, didn't finish",
@@ -66,12 +70,59 @@ async def priorities(db: AsyncSession) -> list[dict]:
         select u.full_name, u.phone_number, max(c.name), max(e.created_at) from analytics_events e join users u on u.id=e.user_id
           left join cafes c on c.id=e.cafe_id
          where e.event_type='booking_flow_started' and e.created_at > now()-interval '7 days'
-           and not exists (select 1 from bookings b where b.gamer_id=u.id and b.created_at >= e.created_at - interval '1 hour')
+           and not exists (select 1 from bookings b where b.gamer_id=u.id and b.created_at >= e.created_at - interval '1 hour') and {REAL}
          group by u.id, u.full_name, u.phone_number order by max(e.created_at) desc""")
     add("browsed", "today", "Opened booking, never got to pay",
         "Signed-in gamers who looked at slots and left. Ask what stopped them (price, time, café).",
         len(browsed), "/admin/users",
         [{"label": r[0] or "Gamer", "detail": r[2] or "", "phone": _p(r[1])} for r in browsed])
+
+    # 3b. Gamers who tapped "Hold on WhatsApp" / "What's stopping you?" (2 days): the warmest leads after a payment attempt.
+    holds = await _rows(db, """
+        select distinct on (coalesce(e.user_id::text, e.session_id)) u.full_name, u.phone_number, c.name,
+               e.event_metadata->>'action', e.event_metadata->>'reason', e.created_at
+          from analytics_events e left join users u on u.id=e.user_id left join cafes c on c.id=e.cafe_id
+         where e.event_type='ui_action' and e.event_metadata->>'action' in ('wa_hold','bk_stuck')
+           and e.created_at > now()-interval '2 days' and coalesce((e.event_metadata->>'internal')::text,'') not in ('true','1')
+         order by coalesce(e.user_id::text, e.session_id), e.created_at desc""")
+    holds.sort(key=lambda r: r[5], reverse=True)
+    add("holds", "now", "Gamers who asked for help booking",
+        "They tapped 'Hold on WhatsApp' or told us what stopped them. Send a slot link while they still want to play.",
+        len(holds), "/admin",
+        [{"label": r[0] or "Visitor (not signed in)", "detail": f"{r[2] or 'a café'} · {'WhatsApp hold' if r[3] == 'wa_hold' else 'stuck: ' + (r[4] or '?')}", "phone": _p(r[1])} for r in holds])
+
+    # 3d. Why people leave the booking screen (7 days): the last thing they saw, and what they told us.
+    left = await _rows(db, """
+        select case
+                 when e.event_metadata->>'action'='bk_stuck' then 'Told us: ' || coalesce(e.event_metadata->>'reason','?')
+                 when coalesce(e.event_metadata->>'blocked','') <> '' then 'Pay was blocked: ' || (e.event_metadata->>'blocked')
+                 when coalesce(e.event_metadata->>'error','') <> '' then 'Saw an error: ' || left(e.event_metadata->>'error', 60)
+                 when coalesce(e.event_metadata->>'time','') = '' then 'Left before picking a time'
+                 when (e.event_metadata->>'signedIn') = 'false' then 'Picked a time, not signed in'
+                 else 'Picked a time, signed in, still left' end as why,
+               count(distinct e.session_id)
+          from analytics_events e
+         where e.event_type='ui_action' and e.event_metadata->>'action' in ('bk_left','bk_stuck')
+           and e.created_at > now()-interval '7 days'
+           and coalesce(e.event_metadata->>'internal','') not in ('true','1') and coalesce(e.event_metadata->>'bot','') not in ('true','1')
+         group by 1 order by 2 desc""")
+    add("booking_exits", "today", "Why people left the booking screen (7 days)",
+        "The last thing each visitor saw before leaving without paying. Fix the biggest line first.",
+        sum(r[1] for r in left), "/admin",
+        [{"label": r[0].replace("_", " "), "detail": f"{r[1]} visitors", "phone": ""} for r in left])
+
+    # 3c. Win back: paid once, nothing since, 5-30 days ago.
+    back = await _rows(db, f"""
+        select u.full_name, u.phone_number, max(c.name), max(b.session_date) from bookings b
+          join users u on u.id=b.gamer_id join cafes c on c.id=b.cafe_id
+         where b.status::text in {PAID} and c.name not ilike 'level up arena%' and {REAL}
+         group by u.id, u.full_name, u.phone_number
+        having max(b.session_date) < current_date-5 and max(b.session_date) > current_date-30
+         order by max(b.session_date) desc""")
+    add("win_back", "today", "Played once, never came back",
+        "Nobody has booked twice yet. WhatsApp them a slot for this week (a squad or a small 'welcome back' price).",
+        len(back), "/admin/bookings",
+        [{"label": r[0] or "Gamer", "detail": f"{r[2]} · last played {r[3]:%d %b}", "phone": _p(r[1])} for r in back])
 
     # 4. Founder asked to call (intern ticked it).
     fc = await _rows(db, """
@@ -125,9 +176,9 @@ async def priorities(db: AsyncSession) -> list[dict]:
 
     # 9. Live cafés with no paid booking in 30 days.
     cold = await _rows(db, f"""
-        select c.name, c.address_line2, c.city, (select max(b.created_at)::date from bookings b where b.cafe_id=c.id and b.status::text in {GOOD})
+        select c.name, c.address_line2, c.city, (select max(b.created_at)::date from bookings b where b.cafe_id=c.id and b.status::text in {PAID})
           from cafes c where c.is_active and not c.is_lead_listing and c.name not ilike 'level up arena%' and c.name not ilike '%demo%'
-           and not exists (select 1 from bookings b where b.cafe_id=c.id and b.status::text in {GOOD} and b.created_at > now()-interval '30 days')
+           and not exists (select 1 from bookings b where b.cafe_id=c.id and b.status::text in {PAID} and b.created_at > now()-interval '30 days')
          order by 1""")
     live = await _one(db, "select count(*) from cafes where is_active and not is_lead_listing and name not ilike 'level up arena%' and name not ilike '%demo%'")
     add("cold_cafes", "week", "Live cafés with no bookings in 30 days",
@@ -140,8 +191,8 @@ async def priorities(db: AsyncSession) -> list[dict]:
         select c.name, count(*) from bookings b join cafes c on c.id=b.cafe_id
          where b.status::text='no_show' and b.created_at > now()-interval '30 days' group by c.name order by 2 desc""")
     tot = await _one(db, "select count(*) from bookings where created_at > now()-interval '30 days' and status::text in ('no_show','confirmed','completed','checked_in')")
-    add("no_shows", "week", "Bookings marked no-show",
-        f"{sum(r[1] for r in ns)} of {tot[0] if tot else '?'} bookings this month. Check with the café: did the gamer come and the café forget to check them in?",
+    add("no_shows", "week", "Bookings the café never checked in",
+        f"{sum(r[1] for r in ns)} of {tot[0] if tot else '?'} bookings this month show 'no show' because the café didn't scan the QR. Ask cafés to scan it, so you know who really came.",
         sum(r[1] for r in ns), "/admin/bookings",
         [{"label": r[0], "detail": f"{r[1]} no-shows", "phone": ""} for r in ns])
 

@@ -12,7 +12,7 @@ import argparse
 import asyncio
 from datetime import datetime, timezone
 
-from app.background.notification_tasks import send_session_reminders
+from app.background.notification_tasks import send_come_back_notes, send_session_reminders
 from app.config import settings
 from app.database import AsyncSessionLocal
 
@@ -28,8 +28,9 @@ async def main() -> None:
 
     async with AsyncSessionLocal() as db:
         count = await send_session_reminders(db, dry_run=args.dry_run)
-    if count or args.dry_run:
-        print(f"{datetime.now(timezone.utc).isoformat()} reminders {'would send' if args.dry_run else 'sent'}: {count}", flush=True)
+        back = await send_come_back_notes(db, dry_run=args.dry_run)
+    if count or back or args.dry_run:
+        print(f"{datetime.now(timezone.utc).isoformat()} reminders {'would send' if args.dry_run else 'sent'}: {count}; come-back notes: {back}", flush=True)
 
 
 if __name__ == "__main__":

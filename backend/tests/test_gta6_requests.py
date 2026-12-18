@@ -391,3 +391,16 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
         # Someone looking at a PC (any setup) also pings the founder.
         pc_look = await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json={**look, "hardwareTierId": str(pc.id), "sessionDate": str(SOON)})
         assert pc_look.json()["data"]["sent"] is True
+
+
+@pytest.mark.asyncio
+async def test_open_slots_lists_unsold_links_publicly_and_drops_them_once_claimed():
+    owner, cafe, ps5 = await _cafe_with_rig(total=1)
+    p1, admin = await _user(), await _user(UserRole.ADMIN)
+    body = {"cafeId": str(cafe.id), "hardwareTierId": str(ps5.id), "sessionDate": str(SOON), "startTime": "15:00", "durationHours": 2}
+    async with _client() as c:
+        token = (await c.post("/api/v1/admin/gta6-requests/offers", headers=_h(admin), json=body)).json()["data"]["offer"]["token"]
+        listed = (await c.get("/api/v1/gta6-requests/open-slots", params={"cafe_id": str(cafe.id)})).json()["data"]["offers"]
+        assert [o["token"] for o in listed] == [token] and "bookingId" not in listed[0]
+        assert (await c.post(f"/api/v1/gta6-requests/offers/{token}/claim", headers=_h(p1))).status_code == 200
+        assert (await c.get("/api/v1/gta6-requests/open-slots", params={"cafe_id": str(cafe.id)})).json()["data"]["offers"] == []

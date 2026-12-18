@@ -7,7 +7,7 @@ import { ContactForm } from './ContactForm';
 export const metadata: Metadata = {
   alternates: { canonical: '/contact' },
   title: 'Contact Us',
-  description: 'How to reach the KHEL-O team.',
+  description: 'Contact KHEL-O, the gaming café booking platform in Hyderabad: phone, WhatsApp, email and a contact form. We reply within 1–2 business days.',
 };
 
 export default function ContactPage() {

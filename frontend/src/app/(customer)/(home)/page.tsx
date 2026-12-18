@@ -6,6 +6,7 @@ import { CampaignWelcome } from '@/components/customer/CampaignWelcome';
 import { MyChallengeCard } from '@/components/customer/MyChallengeCard';
 import { ChallengeTeaser } from '@/components/customer/ChallengeTeaser';
 import { HomeSections } from '@/components/customer/HomeSections';
+import { OpenSlotsStrip } from '@/components/customer/OpenSlotsStrip';
 import { PopularPages } from '@/components/customer/PopularPages';
 import { getSeoPages } from '@/lib/api/seo';
 import HomeLoading from './loading';
@@ -107,6 +108,7 @@ export default async function ExplorePage() {
       <MyChallengeCard />
       {/* Everyone else: the upcoming tournament, with Team and Solo one tap away. */}
       <ChallengeTeaser where="home" className="mx-auto mb-3 w-full max-w-6xl pt-1" />
+      <OpenSlotsStrip where="home" className="mx-auto mb-3 w-full max-w-6xl px-4" />
       <Suspense fallback={<HomeLoading />}>
         <ExploreClient initialCafes={initialCafes} initialActivities={initialActivities}>
           <HomeSections />

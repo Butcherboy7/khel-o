@@ -11,7 +11,18 @@ const LEVEL: Record<PriorityItem['level'], { label: string; dot: string; chip: s
   today: { label: 'Today', dot: 'bg-warning', chip: 'bg-warning/15 text-warning' },
   week: { label: 'This week', dot: 'bg-text-tertiary', chip: 'bg-surface text-text-secondary' },
 };
-const wa = (p: string) => `https://wa.me/${p.replace(/\D/g, '').replace(/^0+/, '').replace(/^(\d{10})$/, '91$1')}`;
+const waNum = (p: string) => `${p.replace(/\D/g, '').replace(/^0+/, '').replace(/^(\d{10})$/, '91$1')}`;
+/** A first message already typed for the gamer lists, so the founder only taps Send. */
+function opener(key: string, label: string, detail: string): string | null {
+  const first = (label.split(' ')[0] || '').replace(/[^a-zA-Z]/g, '');
+  const hi = `Hi${first && !/^(visitor|gamer)$/i.test(first) ? ` ${first[0].toUpperCase()}${first.slice(1).toLowerCase()}` : ''}, it's Abdullah from KHEL-O.`;
+  const cafe = detail.split(' · ')[0];
+  if (key === 'win_back') return `${hi} Thanks for playing at ${cafe}! Want to come back this week with your squad? Tell me a day and time and I'll get a slot confirmed for you.`;
+  if (key === 'holds') return `${hi} Saw you wanted to play at ${cafe}. Tell me the day and time and I'll lock the slot for you.`;
+  if (key === 'unpaid' || key === 'browsed') return `${hi} Saw you were trying to book${cafe ? ` at ${cafe}` : ''}. Did something stop you? I can help you get the slot.`;
+  return null;
+}
+const wa = (p: string, text?: string | null) => `https://wa.me/${waNum(p)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 
 /** Where customers and cafés are slipping away, most urgent first. Tap a row to see who. */
 export function Priorities() {
@@ -53,7 +64,7 @@ export function Priorities() {
                             <span className="min-w-0 flex-1"><b className="text-body">{r.label}</b><span className="block truncate text-caption text-text-secondary">{r.detail}</span></span>
                             {r.phone && <>
                               <a href={`tel:${r.phone}`} aria-label={`Call ${r.label}`} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-2 text-caption font-semibold"><Phone className="h-3.5 w-3.5" /> Call</a>
-                              <a href={wa(r.phone)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.label}`} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-2 text-caption font-semibold"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
+                              <a href={wa(r.phone, opener(p.key, r.label, r.detail))} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${r.label}`} className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-2 text-caption font-semibold"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
                             </>}
                           </li>
                         ))}

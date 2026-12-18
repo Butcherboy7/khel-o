@@ -128,7 +128,7 @@ async def test_maintenance_unit_reduces_booking_capacity():
         assert capacity == 2  # 3 total - 1 in maintenance
 
 
-from datetime import date, time
+from datetime import date, time, timedelta
 
 
 @pytest.mark.asyncio
@@ -162,7 +162,7 @@ async def test_capacity_conflict_detected_for_fully_booked_future_slot():
         future_booking = Booking(
             id=uuid4(), booking_reference=f"CONF{uuid4().hex[:8].upper()}",
             gamer_id=owner.id, cafe_id=cafe.id, hardware_tier_id=tier.id,
-            seats_count=3, session_date=date(2026, 12, 1),
+            seats_count=3, session_date=date.today() + timedelta(days=30),
             start_time=time(18, 0), end_time=time(19, 0), duration_hours=1,
             base_amount=1200, total_amount=1200, status=BookingStatus.CONFIRMED,
         )
@@ -380,12 +380,12 @@ async def test_maintenance_blocked_when_it_would_oversell_a_booking():
 
         async with AsyncSessionLocal() as db2:
             from app.models.booking import Booking, BookingStatus
-            from datetime import date, time
+            from datetime import date, time, timedelta
             from uuid import UUID as PyUUID
             db2.add(Booking(
                 id=uuid4(), booking_reference=f"MBLK{uuid4().hex[:8].upper()}",
                 gamer_id=owner.id, cafe_id=cafe.id, hardware_tier_id=PyUUID(tier_id),
-                seats_count=2, session_date=date(2026, 12, 5),
+                seats_count=2, session_date=date.today() + timedelta(days=30),
                 start_time=time(18, 0), end_time=time(19, 0), duration_hours=1,
                 base_amount=800, total_amount=800, status=BookingStatus.CONFIRMED,
             ))
@@ -654,7 +654,7 @@ async def test_shrinking_only_app_bookable_seats_runs_capacity_check():
         future_booking = Booking(
             id=uuid4(), booking_reference=f"M4BK{uuid4().hex[:8].upper()}",
             gamer_id=owner.id, cafe_id=cafe.id, hardware_tier_id=tier.id,
-            seats_count=3, session_date=date(2026, 12, 10),
+            seats_count=3, session_date=date.today() + timedelta(days=30),
             start_time=time(18, 0), end_time=time(19, 0), duration_hours=1,
             base_amount=1200, total_amount=1200, status=BookingStatus.CONFIRMED,
         )

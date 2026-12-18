@@ -180,7 +180,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const listedLine = listed.length > 0 ? ` Listed setups: ${listed.join(', ')} (not confirmed yet).` : '';
   const nearbyCount = metaLinks?.nearby.length ?? 0;
   const nearbyLine = cafe.isLeadListing && nearbyCount > 0 ? ` ${nearbyCount} more places to play nearby.` : '';
-  const description = `${kind.label} at ${name}, ${where}.${factLine}${listedLine}${offerLine}${nearbyLine} ${
+  const fullDescription = `${kind.label} at ${name}, ${where}.${factLine}${listedLine}${offerLine}${nearbyLine} ${
     cafe.isLeadListing
       ? (waitlist?.count ?? 0) >= WAITLIST_SHOW_MIN
         ? `${waitlist!.count} players want to book it online — add your vote and get notified when it opens on KHEL-O.`
@@ -188,6 +188,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : `${plays6 ? 'Plays GTA 6 on PS5. ' : ''}Pre-book your slot: see live availability and pay online on KHEL-O.`
   }`;
   const image = cafe.photos && cafe.photos.length > 0 ? cafe.photos[0].url : undefined;
+  // Search results cut a description near 160 characters: end on a whole word instead of mid-sentence.
+  const description = fullDescription.length <= 160 ? fullDescription : `${fullDescription.slice(0, 157).replace(/[\s,.;:—-]+\S*$/, '')}…`;
 
   return {
     title,

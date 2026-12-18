@@ -32,6 +32,7 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/challenge/valorant-5v5-xqz-2`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${SITE_URL}/challenge/valorant-5v5-xqz-2/rules`, changeFrequency: 'weekly', priority: 0.5 },
   { url: `${SITE_URL}/challenge/valorant-5v5-xqz/rules`, changeFrequency: 'weekly', priority: 0.4 },
+  { url: `${SITE_URL}/list-your-cafe`, changeFrequency: 'monthly', priority: 0.5 },
   { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.3 },
   { url: `${SITE_URL}/careers`, changeFrequency: 'weekly', priority: 0.4 },
   { url: `${SITE_URL}/careers/gaming-cafe-outreach-intern`, changeFrequency: 'weekly', priority: 0.4 },

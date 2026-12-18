@@ -111,3 +111,60 @@ async def send_session_reminders(db: AsyncSession, now: datetime | None = None, 
         logger.info("send_session_reminders_task", count=sent_count, dry_run=dry_run, timestamp=now.isoformat())
 
     return sent_count
+
+
+# Nobody had booked twice by Dec 2026. Three days after a session, one in-app note + push (never email, never at night):
+# "back for another round?", linking to the café. Once per booking; skipped when they already have a booking coming up.
+COME_BACK_AFTER = timedelta(days=3)
+COME_BACK_WINDOW = timedelta(days=2)
+PAID_STATUSES = (BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN, BookingStatus.COMPLETED, BookingStatus.NO_SHOW)
+
+
+async def send_come_back_notes(db: AsyncSession, now: datetime | None = None, dry_run: bool = False) -> int:
+    now = now or now_ist()
+    local = now.astimezone(IST)
+    if not (11 <= local.hour < 21):
+        return 0
+    today = local.date()
+    rows = (await db.execute(
+        select(Booking, Cafe)
+        .join(User, Booking.gamer_id == User.id)
+        .join(Cafe, Booking.cafe_id == Cafe.id)
+        .where(
+            Booking.status.in_(PAID_STATUSES),
+            Booking.session_date <= today - COME_BACK_AFTER,
+            Booking.session_date > today - COME_BACK_AFTER - COME_BACK_WINDOW,
+            User.is_active == True,
+            not_demo_cafe(),
+            not_demo_user(),
+        )
+        .order_by(Booking.session_date.desc())
+    )).all()
+    seen: set = set()
+    sent = 0
+    for booking, cafe in rows:
+        if booking.gamer_id in seen:
+            continue
+        seen.add(booking.gamer_id)
+        later = (await db.execute(select(Booking.id).where(
+            Booking.gamer_id == booking.gamer_id, Booking.status.in_(PAID_STATUSES + (BookingStatus.PENDING_PAYMENT,)),
+            Booking.session_date > booking.session_date).limit(1))).first()
+        if later:
+            continue
+        key = f"come_back:{booking.id}"
+        if (await db.execute(select(Notification.id).where(Notification.dedupe_key == key).limit(1))).first():
+            continue
+        sent += 1
+        if dry_run:
+            continue
+        link = f"/cafe/{cafe.slug or cafe.id}"
+        title = f"Back for another round at {cafe.name}?"
+        body = "Bring your squad this week. See free slots and book in a minute."
+        db.add(Notification(user_id=booking.gamer_id, title=title, message=body,
+                            notification_type=NotificationType.SYSTEM, link=link, dedupe_key=key))
+        await db.commit()
+        from app.services.push_service import PushService
+        await PushService().send_to_users(db, [booking.gamer_id], {"title": title, "body": body, "url": link, "type": "system", "dedupeKey": key})
+    if sent:
+        logger.info("send_come_back_notes", count=sent, dry_run=dry_run)
+    return sent

@@ -141,6 +141,24 @@ async def create_analytics_event(
         "cafe_id": payload.cafe_id,
         "event_metadata": metadata,
     })
+    # A signed-in gamer asked to hold a slot on WhatsApp, or told us what stopped them paying:
+    # the founder hears it right away (once per gamer a day), because a slot link sent now usually books.
+    action = metadata.get("action")
+    if (payload.event_type == AnalyticsEventType.UI_ACTION and action in ("wa_hold", "bk_stuck")
+            and current_user is not None and not internal and not metadata.get("bot")):
+        try:
+            from app.models.cafe import Cafe
+            from app.services.admin_alerts import alert_admins
+            cafe = await db.get(Cafe, payload.cafe_id) if payload.cafe_id else None
+            where = cafe.name if cafe else "a café"
+            when = " ".join(str(metadata.get(k)) for k in ("date", "time") if metadata.get(k))
+            why = "wants to hold a slot on WhatsApp" if action == "wa_hold" else f"is stuck: {str(metadata.get('reason') or '?')[:40]}"
+            phone = current_user.phone_number if current_user.phone_number and not current_user.phone_number.startswith("+910000") else "no phone"
+            await alert_admins(db, f"Booking help: {where}",
+                               f"{current_user.full_name or 'A gamer'} ({phone}) {why}. {when}".strip(),
+                               "/admin", dedupe=f"bkhelp:{current_user.id}:{action}:{datetime.now(timezone.utc):%Y%m%d}")
+        except Exception:  # noqa: BLE001 - tracking must never fail the request
+            pass
     return None
 
 

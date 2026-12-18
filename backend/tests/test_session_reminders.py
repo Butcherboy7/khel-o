@@ -216,3 +216,21 @@ async def test_script_refuses_to_send_outside_production(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["send_session_reminders.py", "--dry-run"])
     await script.main()
     assert called == [True]
+
+
+@pytest.mark.asyncio
+async def test_come_back_note_three_days_after_a_session_once_and_never_at_night(db_session):
+    from app.background.notification_tasks import send_come_back_notes
+    later = NOW + timedelta(days=400)   # its own far-future window
+    owner, cafe, tier = await _make_owner_and_cafe(db_session, "comeback")
+    gamer, regular = await _make_gamer(db_session), await _make_gamer(db_session)
+    await _booking(db_session, cafe, tier, gamer, later - timedelta(days=3), status=BookingStatus.COMPLETED)
+    await _booking(db_session, cafe, tier, regular, later - timedelta(days=3), status=BookingStatus.COMPLETED)
+    await _booking(db_session, cafe, tier, regular, later + timedelta(days=1))   # already coming back
+
+    assert await send_come_back_notes(db_session, now=later.replace(hour=23)) == 0   # never at night
+    await send_come_back_notes(db_session, now=later)
+    await send_come_back_notes(db_session, now=later + timedelta(hours=1))
+    mine = [n for n in await _notes(db_session, gamer.id) if (n.dedupe_key or "").startswith("come_back:")]
+    assert len(mine) == 1 and cafe.name in mine[0].title
+    assert not [n for n in await _notes(db_session, regular.id) if (n.dedupe_key or "").startswith("come_back:")]
