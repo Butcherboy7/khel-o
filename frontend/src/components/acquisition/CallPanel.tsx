@@ -118,11 +118,14 @@ export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disable
           <Field label="Owner / manager name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <p className="text-caption font-semibold">How did it go?</p>
           <div className="grid gap-2 sm:grid-cols-3">
-            <button className={cn(btnPrimary, 'h-12')} disabled={busy} onClick={() => fire({ kind: 'interested', interest: 'interested', ownerName: name || undefined, note: note || undefined }, 'Great, they’re interested!')}>Interested</button>
+            <button className={cn(btnPrimary, 'h-12')} disabled={busy || note.trim().length < 5} title={note.trim().length < 5 ? 'Write a short note first' : undefined} onClick={() => fire({ kind: 'interested', interest: 'interested', ownerName: name || undefined, note: note || undefined }, 'Great, they’re interested!')}>Interested</button>
             <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('maybe')}>Maybe later</button>
             <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('no')}>Not interested</button>
           </div>
-          <input aria-label="Note" className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" />
+          <Field label="What did they say? Why are they interested?">
+            <textarea className={cn(inputCls, 'h-20 py-2')} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Has 12 PCs and 2 PS5. Wants more evening customers. Will send photos tomorrow." />
+          </Field>
+          <p className="text-caption text-text-secondary">Add a line for “Interested”. The founder reads this.</p>
           <button className={btnSmall} onClick={() => fire({ kind: 'spoke_owner', ownerName: name || undefined, note: note || undefined }, 'Saved: spoke to the owner')}>Just save that I spoke to them</button>
           <button className={cn(btnSmall, 'ml-2')} onClick={done}>Cancel</button>
         </div>

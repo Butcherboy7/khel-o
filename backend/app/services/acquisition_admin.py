@@ -410,3 +410,66 @@ async def indexing_list(db: AsyncSession) -> list[dict]:
                       "rank": 1 if t == "area" else 2 if t == "city" else 3})
     items.sort(key=lambda x: x["rank"])
     return items
+
+
+# ------------------------------------------------------------------ intern activity feed
+async def activity_feed(db: AsyncSession, intern_id: Optional[str], days: int, limit: int = 300) -> dict:
+    """Everything the interns did, newest first: calls and notes, photo uploads, submissions. Admin-only, read-only."""
+    ids = list((await db.execute(select(UserRoleMapping.user_id).where(UserRoleMapping.role == UserRole.INTERN))).scalars().all())
+    if intern_id:
+        ids = [i for i in ids if str(i) == intern_id]
+    if not ids:
+        return {"items": [], "submissions": [], "interns": []}
+    since = svc.utcnow() - timedelta(days=days) if days > 0 else None
+    names = await svc.user_names(db, ids)
+    q = (select(LeadCallLog, Cafe).join(Cafe, Cafe.id == LeadCallLog.cafe_id)
+         .where(LeadCallLog.admin_id.in_(ids)).order_by(LeadCallLog.created_at.desc()).limit(limit))
+    if since:
+        q = q.where(LeadCallLog.created_at >= since)
+    rows = (await db.execute(q)).all()
+    recs = {r.cafe_id: r for r in (await db.execute(select(AcquisitionRecord).where(
+        AcquisitionRecord.cafe_id.in_({c.id for _, c in rows}), AcquisitionRecord.is_practice == False))).scalars().all()}  # noqa: E712
+    items = []
+    for l, c in rows:
+        r = recs.get(c.id)
+        if r is None:
+            continue
+        m = l.meta or {}
+        items.append({"id": str(l.id), "at": svc.aware(l.created_at).isoformat(), "internId": str(l.admin_id), "internName": names.get(l.admin_id, ""),
+                      "cafeId": str(c.id), "cafeName": c.name, "area": c.address_line2, "city": c.city, "kind": l.kind, "note": l.note,
+                      "reason": m.get("reason"), "callbackAt": m.get("callbackAt"), "interest": r.interest, "stage": r.stage, "photos": []})
+    # Photo uploads: one line per intern, café and day.
+    recs_all = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                                 .where(AcquisitionRecord.assigned_to.in_(ids), AcquisitionRecord.is_practice == False))).all()  # noqa: E712
+    for r, c in recs_all:
+        groups: dict[tuple, list] = {}
+        for m in r.media_log or []:
+            try:
+                at = datetime.fromisoformat(m.get("addedAt"))
+            except Exception:
+                continue
+            if since and svc.aware(at) < since:
+                continue
+            groups.setdefault((m.get("addedBy"), svc.aware(at).date()), []).append((svc.aware(at), m))
+        for (by, _d), ms in groups.items():
+            try:
+                uid = UUID(by)
+            except Exception:
+                uid = r.assigned_to
+            if uid not in ids:
+                continue
+            ms.sort(key=lambda x: x[0], reverse=True)
+            items.append({"id": f"p-{r.id}-{_d}", "at": ms[0][0].isoformat(), "internId": str(uid), "internName": names.get(uid, ""), "cafeId": str(c.id),
+                          "cafeName": c.name, "area": c.address_line2, "city": c.city, "kind": "photos", "note": f"{len(ms)} photo{'s' if len(ms) != 1 else ''} added",
+                          "reason": None, "callbackAt": None, "interest": r.interest, "stage": r.stage, "photos": [m.get("url") for _, m in ms][:12]})
+    items.sort(key=lambda x: x["at"], reverse=True)
+    subs = []
+    for r, c in recs_all:
+        if r.submitted_at:
+            tiers = await svc.live_tiers(db, c.id)
+            eff = svc.effective_listing(c, tiers, r.draft or {})
+            subs.append({"cafeId": str(c.id), "cafeName": c.name, "area": c.address_line2, "city": c.city, "internName": names.get(r.assigned_to, ""),
+                         "submittedAt": svc.aware(r.submitted_at).isoformat(), "reviewState": r.review_state, "photoCount": len(eff["photos"]),
+                         "interest": r.interest, "reviewNotes": len(r.review_notes or [])})
+    subs.sort(key=lambda x: x["submittedAt"], reverse=True)
+    return {"items": items[:limit], "submissions": subs[:100], "interns": [{"id": str(i), "name": names.get(i, "")} for i in ids]}

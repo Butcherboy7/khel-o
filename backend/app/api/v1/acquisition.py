@@ -233,6 +233,11 @@ async def admin_resolve_area(payload: AreaResolveIn, admin: User = Depends(requi
     return _ok(await adm.resolve_area(db, admin, payload.city, payload.name, payload.mergeInto))
 
 
+@admin_router.get("/activity")
+async def admin_activity(internId: Optional[str] = Query(None), days: int = Query(7, ge=0, le=365), _a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok(await adm.activity_feed(db, internId, days))
+
+
 @admin_router.get("/indexing")
 async def admin_indexing(_a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
     return _ok({"items": await adm.indexing_list(db)})

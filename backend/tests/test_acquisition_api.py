@@ -508,3 +508,19 @@ async def test_follow_ups_carry_the_cafe_phone(async_client, db_session):
     groups = (await async_client.get(f"{A}/tasks", headers=H(intern))).json()["data"]["groups"]
     tasks = [t for g in groups.values() for t in g]
     assert tasks and tasks[0]["phone"].replace(" ", "").endswith("9848012345")
+
+
+async def test_admin_activity_feed_shows_intern_notes(db_session, async_client):
+    admin, intern, other, cafes = await _setup(db_session, async_client, 1)
+    c = cafes[0]
+    r = await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "interested", "interest": "interested", "note": "Has 12 PCs, wants evening crowd"}, headers=H(intern))
+    assert r.status_code == 201, r.text
+    r = await async_client.get(f"{ADM}/activity?days=7", headers=H(admin, True))
+    assert r.status_code == 200, r.text
+    items = r.json()["data"]["items"]
+    assert any(i["cafeId"] == str(c.id) and i["kind"] == "interested" and "12 PCs" in i["note"] and i["internName"] for i in items)
+    # an intern cannot read the admin feed
+    assert (await async_client.get(f"{ADM}/activity", headers=H(intern))).status_code in (401, 403)
+    # filtering by another intern hides it
+    r = await async_client.get(f"{ADM}/activity?internId={other.id}", headers=H(admin, True))
+    assert r.json()["data"]["items"] == []
