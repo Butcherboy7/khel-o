@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, HelpCircle, Home, ListChecks, LogOut, Search, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CirclePlay, HelpCircle, Home, ListChecks, LogOut, Search, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { getToday } from '@/lib/api/acquisition';
-import { GuideHost } from '@/components/acquisition/Guide';
+import { GuideHost, guideForPath, startGuide } from '@/components/acquisition/Guide';
 import { QuickFind, openQuickFind } from '@/components/acquisition/QuickFind';
 
 const NAV: { label: string; href: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
@@ -48,6 +48,7 @@ export function InternShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="space-y-2 border-t border-border p-3">
+          <button type="button" onClick={() => startGuide(guideForPath(pathname))} className="flex h-11 w-full items-center gap-2 rounded-xl bg-primary/10 px-3 text-body font-semibold text-primary"><CirclePlay className="h-5 w-5" aria-hidden />Tutorial</button>
           <RoleSwitcher />
           <div className="flex items-center gap-2 px-2 text-caption text-text-secondary">
             <span className="min-w-0 flex-1 truncate">{user?.fullName}</span>
@@ -60,6 +61,7 @@ export function InternShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur lg:hidden">
           <p className="flex-1 font-heading text-h3">KHEL-O <span className="text-text-secondary">· Intern</span></p>
           <button type="button" onClick={openQuickFind} aria-label="Find a café" data-tour="find-m" className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-surface"><Search className="h-5 w-5" /></button>
+          <button type="button" onClick={() => startGuide(guideForPath(pathname))} className="flex h-10 items-center gap-1 rounded-xl bg-primary/10 px-3 text-caption font-semibold text-primary"><CirclePlay className="h-4 w-4" aria-hidden />Tutorial</button>
           <RoleSwitcher />
           <button type="button" onClick={() => logout()} aria-label="Log out" className="rounded-lg p-2"><LogOut className="h-5 w-5" /></button>
         </header>

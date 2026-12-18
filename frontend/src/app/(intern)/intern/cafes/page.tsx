@@ -5,7 +5,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
-import { addCafe, getCafes, STAGES } from '@/lib/api/acquisition';
+import { addCafe, getAreas, getCafes, STAGES } from '@/lib/api/acquisition';
 import { ApiError } from '@/lib/api/errors';
 import { Bar, Empty, Field, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { ago, fmtWhen } from '@/lib/acquisition/words';
@@ -75,7 +75,7 @@ function AddCafe({ onClose, start = '' }: { onClose: () => void; start?: string 
             <p className="rounded-lg bg-surface px-3 py-2 text-caption text-text-secondary">Tip: paste a Google Maps or Instagram link into any box. We sort it out.</p>
             <Field label="Café name"><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoFocus={!f.name} enterKeyHint="next" /></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Area"><input className={inputCls} value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="Kompally" autoFocus={!!f.name && !f.area} list="acq-areas" /></Field>
+              <AreaBox value={f.area} city={f.city} onChange={(area) => setF((cur) => ({ ...cur, area }))} autoFocus={!!f.name && !f.area} />
               <Field label="City"><input className={inputCls} value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></Field>
             </div>
             <Field label="Phone (optional)"><input className={inputCls} inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98765 43210" /></Field>
@@ -83,7 +83,6 @@ function AddCafe({ onClose, start = '' }: { onClose: () => void; start?: string 
             <Field label="Instagram (optional)"><input className={inputCls} value={f.instagram} onChange={(e) => setF({ ...f, instagram: e.target.value })} placeholder="@handle" /></Field>
             {err && <p className="text-caption text-error" role="alert">{err}</p>}
             <div className="flex gap-2"><button type="button" className={btnSoft} onClick={onClose}>Cancel</button><button type="submit" className={cn(btnPrimary, 'flex-1')} disabled={!ok || m.isPending}>{m.isPending ? 'Adding…' : 'Add café'}</button></div>
-            <AreaList />
           </form>
         )}
       </div>
@@ -91,11 +90,44 @@ function AddCafe({ onClose, start = '' }: { onClose: () => void; start?: string 
   );
 }
 
-/** Areas from the intern's own cafés, offered while typing so the same area is spelt the same way. */
-function AreaList() {
-  const q = useQuery({ queryKey: ['acq', 'cafes', '', '', 'name'], queryFn: () => getCafes({ sort: 'name' }), staleTime: 60_000 });
-  const areas = Array.from(new Set((q.data?.items ?? []).map((c) => c.area?.trim()).filter(Boolean) as string[])).sort();
-  return <datalist id="acq-areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>;
+/** Edit distance, to spot a typo of a known area ("Kukatpalli" vs "Kukatpally"). */
+function dist(a: string, b: string) {
+  const m = a.length, n = b.length;
+  if (!m || !n) return Math.max(m, n);
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/** One small box: type to see up to 4 known areas, or tap one. A new area is allowed, and a likely typo is flagged. */
+function AreaBox({ value, city, onChange, autoFocus }: { value: string; city: string; onChange: (a: string) => void; autoFocus?: boolean }) {
+  const q = useQuery({ queryKey: ['acq', 'areas', city.trim().toLowerCase()], queryFn: () => getAreas(city.trim()), staleTime: 5 * 60_000, enabled: city.trim().length >= 2 });
+  const [open, setOpen] = useState(false);
+  const all = q.data?.items ?? [];
+  const v = value.trim().toLowerCase();
+  const exact = all.find((a) => a.name.toLowerCase() === v);
+  const shown = (v ? all.filter((a) => a.name.toLowerCase().includes(v)) : all).slice(0, 4);
+  const near = !exact && v.length >= 4 ? all.find((a) => dist(a.name.toLowerCase(), v) <= (v.length > 7 ? 2 : 1)) : undefined;
+  return (
+    <Field label="Area">
+      <div className="relative">
+        <input className={inputCls} value={value} onChange={(e) => { onChange(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Kompally" autoFocus={autoFocus} autoComplete="off" />
+        {open && shown.length > 0 && !exact && (
+          <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+            {shown.map((a) => (
+              <button type="button" key={a.name} className="block w-full px-3 py-2 text-left text-body hover:bg-surface" onMouseDown={(e) => { e.preventDefault(); onChange(a.name); setOpen(false); }}>{a.name}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      {near && <button type="button" className="mt-1 text-caption text-primary underline" onClick={() => onChange(near.name)}>Did you mean {near.name}?</button>}
+      {v.length >= 2 && !exact && !near && all.length > 0 && <p className="mt-1 text-caption text-text-secondary">New area. We will check it.</p>}
+    </Field>
+  );
 }
 
 function List() {

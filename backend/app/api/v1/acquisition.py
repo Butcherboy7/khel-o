@@ -4,6 +4,7 @@
 /admin/acquisition/*  admins only: overview, review, publish, interns, assignment, import/export
 """
 from typing import Optional
+from pydantic import BaseModel, Field
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -51,6 +52,12 @@ async def get_cafes(stage: Optional[str] = None, q: Optional[str] = Query(None, 
         await svc.ensure_lead_records(db)
     return _ok(await act.list_cafes(db, user, _is_admin(user), stage=stage, q=q, sort=sort, page=page, page_size=page_size,
                                     assigned=assigned, include_practice=not _is_admin(user)))
+
+
+@router.get("/areas")
+async def get_areas(city: str = Query("Hyderabad", max_length=60), user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
+    """Known areas of a city (from every café), most used first, so interns pick instead of typing."""
+    return _ok({"items": await act.known_areas(db, city)})
 
 
 @router.post("/cafes", status_code=201)
@@ -208,3 +215,24 @@ async def import_cafes(payload: sch.ImportIn, admin: User = Depends(require_admi
 async def export_csv(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
     return Response(content=await adm.export_csv(db, admin), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="acquisition.csv"'})
+
+
+class AreaResolveIn(BaseModel):
+    city: str = Field(max_length=60)
+    name: str = Field(max_length=80)
+    mergeInto: Optional[str] = Field(None, max_length=80)
+
+
+@admin_router.get("/areas/new")
+async def admin_new_areas(_a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok({"items": await adm.new_areas(db)})
+
+
+@admin_router.post("/areas/resolve")
+async def admin_resolve_area(payload: AreaResolveIn, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok(await adm.resolve_area(db, admin, payload.city, payload.name, payload.mergeInto))
+
+
+@admin_router.get("/indexing")
+async def admin_indexing(_a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok({"items": await adm.indexing_list(db)})

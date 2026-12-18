@@ -332,3 +332,79 @@ async def export_csv(db: AsyncSession, admin: User) -> str:
         w.writerow([i["name"], i["area"] or "", i["city"], i["phone"] or "", i["stageLabel"], i["interest"] or "", i["assignedToName"], i["basicPct"],
                     i["verifiedPct"], i["fullPct"], i["demand"], i["lastContactedAt"] or "", i["nextFollowUp"] or "", i["reviewState"]])
     return buf.getvalue()
+
+
+
+# ------------------------------------------------------------------ areas and indexing
+def _area_key(a: str) -> str:
+    return (a or "").strip().lower()
+
+
+async def new_areas(db: AsyncSession) -> list[dict]:
+    """Areas used only by cafés an intern added by hand (not yet approved), with the closest known area."""
+    from difflib import get_close_matches
+    from app.services.seo_service import cafe_area
+    rows = (await db.execute(select(Cafe.id, Cafe.name, Cafe.city, Cafe.address_line2, Cafe.lead_sources))).all()
+    known: dict[tuple[str, str], str] = {}
+    pending: dict[tuple[str, str], dict] = {}
+    for cid, name, city, a2, src in rows:
+        area = cafe_area(a2)
+        if not area:
+            continue
+        key = ((city or "").strip().lower(), _area_key(area))
+        srcs = src or []
+        if "intern" in srcs and "area_ok" not in srcs:
+            slot = pending.setdefault(key, {"name": area, "city": city, "cafes": []})
+            slot["cafes"].append(name)
+        else:
+            known[key] = area
+    out = []
+    for key, v in pending.items():
+        if key in known:
+            continue
+        pool = [a for (c, _), a in known.items() if c == key[0]]
+        near = get_close_matches(v["name"], pool, n=1, cutoff=0.75)
+        out.append({"name": v["name"], "city": v["city"], "cafes": v["cafes"][:6], "count": len(v["cafes"]), "suggestion": near[0] if near else None})
+    return sorted(out, key=lambda x: (-x["count"], x["name"]))
+
+
+async def resolve_area(db: AsyncSession, admin: User, city: str, name: str, merge_into: Optional[str]) -> dict:
+    """Approve a new area as it is, or merge it into an existing one (renames the area on those cafés)."""
+    from app.services.seo_service import cafe_area
+    target = (merge_into or "").strip()
+    if merge_into is not None and len(target) < 2:
+        raise ValidationException(message="Pick the area to merge into.", error_code="AREA_INVALID")
+    rows = (await db.execute(select(Cafe).where(func.lower(Cafe.city) == (city or "").strip().lower()))).scalars().all()
+    n = 0
+    for c in rows:
+        a = cafe_area(c.address_line2)
+        if not a or _area_key(a) != _area_key(name) or "intern" not in (c.lead_sources or []):
+            continue
+        if target:
+            if (c.address_line1 or "").strip() == (c.address_line2 or "").strip():
+                c.address_line1 = target[:255]
+            c.address_line2 = target
+        else:
+            c.lead_sources = [*(c.lead_sources or []), "area_ok"]
+        n += 1
+    from app.services.acquisition_review import audit
+    if rows:
+        audit(db, admin, "acq.area_merged" if target else "acq.area_approved", rows[0], f"{name} -> {target}" if target else name)
+    await db.commit()
+    return {"updated": n}
+
+
+async def indexing_list(db: AsyncSession) -> list[dict]:
+    """Page links to paste into Google Search Console, best first."""
+    from app.services.seo_service import SeoService
+    base = "https://khel-o.com"
+    items: list[dict] = []
+    cafes = (await db.execute(select(Cafe).where(Cafe.is_active.is_(True), Cafe.is_lead_listing.is_(False)).order_by(Cafe.updated_at.desc()))).scalars().all()
+    for c in cafes:
+        items.append({"url": f"{base}/cafe/{c.slug or c.id}", "title": c.name, "type": "Café page", "rank": 0})
+    for pg in await SeoService(db).list_indexable_pages():
+        t = pg.get("type")
+        items.append({"url": base + pg["path"], "title": pg["title"], "type": {"city": "City page", "area": "Area page"}.get(t, "Filter page"),
+                      "rank": 1 if t == "area" else 2 if t == "city" else 3})
+    items.sort(key=lambda x: x["rank"])
+    return items

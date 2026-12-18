@@ -33,6 +33,7 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<string[]>([]); // local previews while uploading
   const [drag, setDrag] = useState(false);
+  const [tallCover, setTallCover] = useState(false);
   const [last, setLast] = useState<PhotoSource | null>(null);
   useEffect(() => setLast(readLast()), []);
   const photos = eff.photos;
@@ -111,6 +112,8 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
               </span>
               <span className="text-caption text-text-secondary">{photos.length}/{MAX}</span>
             </button>
+            <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-caption text-text-secondary">Tip: turn your phone sideways. The first photo is the cover, so make it a wide shot of the whole room. Then add the PCs or consoles, the entrance and the price board.</p>
+            {tallCover && <p className="mt-2 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-caption text-text-primary" role="status">The cover photo is tall. It will be cut on the website. Turn your phone sideways and take a wide one, or tap Make cover on a wide photo.</p>}
           </div>
         )}
 
@@ -133,7 +136,7 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
             <li key={p.url} className={cn('overflow-hidden rounded-xl border bg-card', p.source === 'permission_pending' ? 'border-warning/50' : 'border-border')}>
               <div className="relative aspect-[16/10] bg-surface">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
+                <img src={p.url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" loading="lazy" onLoad={p.cover ? (e) => setTallCover(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.05) : undefined} />
                 {p.cover && <span className="absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">Cover</span>}
                 {p.live && <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">Already live</span>}
               </div>

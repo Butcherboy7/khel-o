@@ -553,3 +553,19 @@ async def today(db: AsyncSession, user: User) -> dict:
             "dueCount": tl["dueCount"], "overdueCount": tl["overdueCount"], "next": await next_cafe(db, user),
             "continue": [mini(r, c) for r, c in cont[:5]], "recent": [mini(r, c) for r, c in recent],
             "practiceCafeId": str(practice) if practice else None, "stageCounts": counts}
+
+
+async def known_areas(db: AsyncSession, city: str) -> list[dict]:
+    """Distinct clean areas for a city with how many cafés use each, most used first."""
+    from collections import Counter
+    from app.services.seo_service import cafe_area
+    rows = (await db.execute(select(Cafe.address_line2).where(func.lower(Cafe.city) == (city or "").strip().lower()))).scalars().all()
+    names: dict[str, str] = {}
+    count: Counter = Counter()
+    for raw in rows:
+        a = cafe_area(raw)
+        if a:
+            k = a.lower()
+            names.setdefault(k, a)
+            count[k] += 1
+    return [{"name": names[k], "count": n} for k, n in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))]

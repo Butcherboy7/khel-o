@@ -12,16 +12,15 @@ export function startGuide(id: GuideId) {
   window.dispatchEvent(new CustomEvent('acq-guide', { detail: id }));
 }
 const SEEN = (id: GuideId) => `acq-guide-seen-${id}`;
-/** Run a walkthrough once, the first time someone lands on a page. */
-export function useFirstVisitGuide(id: GuideId, ready: boolean) {
-  useEffect(() => {
-    if (!ready) return;
-    let seen = true;
-    try { seen = !!localStorage.getItem(SEEN(id)); } catch { /* private mode: don't nag */ }
-    if (seen) return;
-    const t = setTimeout(() => startGuide(id), 600);
-    return () => clearTimeout(t);
-  }, [id, ready]);
+/** The tour no longer starts by itself (it kept coming back at every login). People open it with the Tutorial button. */
+export function useFirstVisitGuide(_id: GuideId, _ready: boolean) { /* intentionally does nothing */ }
+
+/** Which tour fits the page the person is on. */
+export function guideForPath(path: string): GuideId {
+  if (/^\/intern\/cafes\/[^/]+/.test(path)) return 'cafe';
+  if (path.startsWith('/intern/cafes')) return 'cafes';
+  if (path.startsWith('/intern/follow-ups')) return 'followups';
+  return 'welcome';
 }
 
 function visible(sel: string): HTMLElement | null {

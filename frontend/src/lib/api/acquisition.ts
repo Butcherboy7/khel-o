@@ -173,6 +173,7 @@ export const getToday = () => call<Today>(() => apiClient.get(`${A}/today`));
 export const getNext = (after?: string) => call<{ cafe: NextCafe | null }>(() => apiClient.get(`${A}/next`, { params: { after } }));
 export const getCafes = (p: { stage?: string; q?: string; sort?: string; page?: number; pageSize?: number; assigned?: string }) =>
   call<CafeList>(() => apiClient.get(`${A}/cafes`, { params: p }));
+export const getAreas = (city: string) => call<{ items: { name: string; count: number }[] }>(() => apiClient.get(`${A}/areas`, { params: { city } }));
 export const getWorkspace = (id: string) => call<Workspace>(() => apiClient.get(`${A}/cafes/${id}`));
 export const getHistory = (id: string, before?: string) => call<{ items: LogEntry[] }>(() => apiClient.get(`${A}/cafes/${id}/history`, { params: { before } }));
 export const patchDraft = (id: string, draftVersion: number, patch: Draft) =>
@@ -239,3 +240,9 @@ export const createIntern = (body: { fullName: string; email: string; password?:
 export const setInternActive = (id: string, isActive: boolean) => call<{ id: string; isActive: boolean }>(() => apiClient.patch(`${AA}/interns/${id}`, { isActive }));
 export const importCsv = (csv: string, apply: boolean, internId?: string) => call<ImportResult>(() => apiClient.post(`${AA}/import`, { csv, apply, internId }));
 export const exportUrl = `${AA}/export.csv`;
+
+export interface NewArea { name: string; city: string; count: number; cafes: string[]; suggestion: string | null }
+export const getNewAreas = () => call<{ items: NewArea[] }>(() => apiClient.get('/admin/acquisition/areas/new'));
+export const resolveArea = (body: { city: string; name: string; mergeInto?: string }) => call<{ updated: number }>(() => apiClient.post('/admin/acquisition/areas/resolve', body));
+export interface IndexItem { url: string; title: string; type: string }
+export const getIndexing = () => call<{ items: IndexItem[] }>(() => apiClient.get('/admin/acquisition/indexing'));

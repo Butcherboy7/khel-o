@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getOverview, STAGES, type Range } from '@/lib/api/acquisition';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getNewAreas, getOverview, resolveArea, STAGES, type Range } from '@/lib/api/acquisition';
 import { Bar, Skeleton, StageBadge, btnSoft } from '@/components/acquisition/bits';
 import { cn } from '@/lib/cn';
 
@@ -25,7 +25,10 @@ export default function AcquisitionOverview() {
         </div>
         <Link href="/admin/acquisition/review" className={btnSoft}>Review queue {o.waitingCount > 0 && <span className="rounded-full bg-error px-2 text-caption font-bold text-white">{o.waitingCount}</span>}</Link>
         <Link href="/admin/acquisition/interns" className={btnSoft}>Interns and cafés</Link>
+        <Link href="/admin/acquisition/indexing" className={btnSoft}>Google indexing</Link>
       </div>
+
+      <NewAreas />
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Activity">
         {[['Calls', o.activity.callsAttempted], ['Reached someone', o.activity.connected], ['Interested', o.activity.interested], ['Info collected', o.activity.infoCollected]].map(([l, n]) => (
@@ -62,5 +65,30 @@ export default function AcquisitionOverview() {
         <div className="flex flex-wrap gap-2">{STAGES.map((s) => <StageBadge key={s.value} stage={s.value} label={`${s.label}: ${o.stageCounts[s.value] ?? 0}`} />)}</div>
       </section>
     </div>
+  );
+}
+
+
+/** Areas an intern typed that we have not seen before. Approve it, or say it is the same as an area we have. */
+function NewAreas() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['acq', 'new-areas'], queryFn: getNewAreas });
+  const m = useMutation({ mutationFn: resolveArea, onSuccess: () => { qc.invalidateQueries({ queryKey: ['acq'] }); } });
+  const items = q.data?.items ?? [];
+  if (!items.length) return null;
+  return (
+    <section className="rounded-2xl border border-warning/50 bg-warning/10 p-4" aria-label="New areas">
+      <h2 className="text-h3">New areas to check ({items.length})</h2>
+      <p className="mb-3 text-caption text-text-secondary">An intern typed these. Approve a real new area, or merge a typo into the area it should be.</p>
+      <ul className="space-y-2">
+        {items.map((a) => (
+          <li key={a.city + a.name} className="flex flex-wrap items-center gap-2 rounded-xl bg-card p-3">
+            <div className="min-w-0 flex-1"><p className="text-body font-semibold">{a.name} <span className="font-normal text-text-secondary">· {a.city}</span></p><p className="truncate text-caption text-text-secondary">{a.cafes.join(', ')}</p></div>
+            {a.suggestion && <button className={btnSoft} disabled={m.isPending} onClick={() => m.mutate({ city: a.city, name: a.name, mergeInto: a.suggestion! })}>Same as {a.suggestion}</button>}
+            <button className={cn(btnSoft, 'font-semibold')} disabled={m.isPending} onClick={() => m.mutate({ city: a.city, name: a.name })}>Approve</button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
