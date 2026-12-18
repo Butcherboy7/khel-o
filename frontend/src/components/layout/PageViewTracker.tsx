@@ -37,6 +37,13 @@ export function PageViewTracker() {
       try {
         const host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
         ref = host && host !== window.location.hostname.replace(/^www\./, '') ? host : 'direct';
+        const st = useAnalyticsStore.getState();
+        if (!st.firstTouch) {
+          const clip = (v: string | null) => (v ? v.slice(0, 80) : null);
+          // Set before the page_view below, so this very first event already carries it.
+          st.setFirstTouch({ r: ref, l: pathname.slice(0, 120), s: clip(params.get('utm_source') || (params.get('fbclid') ? 'meta' : null)),
+            m: clip(params.get('utm_medium')), c: clip(params.get('utm_campaign')), at: Date.now() });
+        }
       } catch {
         ref = undefined;
       }

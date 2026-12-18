@@ -27,6 +27,7 @@ import {
 import { cn } from '@/lib/cn';
 import { getCafe, getCafeAvailability } from '@/lib/api/cafes';
 import { fireAnalyticsEvent, trackAction } from '@/lib/api/analyticsEvents';
+import { BookingStateBeacon } from '@/components/customer/BookingStateBeacon';
 import { listBookings, createBooking, getBookingQuote, getPlatformFeePercentage } from '@/lib/api/bookings';
 import { createPaymentOrder, verifyPayment } from '@/lib/api/payments';
 import { queryKeys } from '@/hooks/queries/keys';
@@ -843,6 +844,7 @@ function BookingWizardContent() {
   const handleRegisterFromPrompt = () => navigateToAuth('/register');
 
   const handleCheckout = async () => {
+    trackAction('bk_pay_tap', { signedIn: isAuthenticated, hasPhone: Boolean(user?.phoneNumber) }, cafeId);
     if (!activeTier) {
       setError('Please select a hardware tier to proceed.');
       return;
@@ -1584,6 +1586,16 @@ function BookingWizardContent() {
             )}
           </div>
 
+          <BookingStateBeacon
+            cafeId={cafeId}
+            paid={isProcessing}
+            state={{
+              tier: activeTier?.name ?? null, date: selectedDate, time: selectedTime, hours: durationHours, players: seatsCount,
+              total: Math.round(finalTotal || 0), error: error ? error.slice(0, 90) : null, signedIn: isAuthenticated, hasPhone: Boolean(user?.phoneNumber),
+              blocked: cafe.isEmergencyMode ? 'closed' : cafe.bookingsPaused ? 'paused' : noTimeLeftToday ? 'no_time_today'
+                : windowRemainingSeats < consolesCount ? 'full_at_this_time' : quoteSettling ? null : null,
+            }}
+          />
           <button
             type="button"
             onClick={handleCheckout}

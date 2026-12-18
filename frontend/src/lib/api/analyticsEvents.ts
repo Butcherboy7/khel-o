@@ -27,6 +27,9 @@ export type AnalyticsEventType =
   | 'page_exit'
   | 'signin_completed';
 
+/** One id per page load (a "visit"); the stored sessionId lives as long as the browser keeps it. */
+const VISIT_ID = Math.random().toString(36).slice(2, 10);
+
 export function fireAnalyticsEvent(
   eventType: AnalyticsEventType,
   opts: { cafeId?: string; metadata?: Record<string, unknown> } = {}
@@ -42,6 +45,11 @@ export function fireAnalyticsEvent(
   const metadata: Record<string, unknown> = { ...(opts.metadata ?? {}) };
   if (utm) metadata.utm = utm;
   if (store.internal) metadata.internal = true;
+  // First touch (never changes) and this visit's id, on every event: the server turns them into a source
+  // (Google, ChatGPT, Instagram, WhatsApp…) and credits sign-ups and bookings to it.
+  const ft = store.firstTouch;
+  if (ft) metadata.ft = { r: ft.r, l: ft.l, s: ft.s, m: ft.m, c: ft.c };
+  metadata.v = VISIT_ID;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   try {

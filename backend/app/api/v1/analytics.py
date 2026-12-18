@@ -83,6 +83,48 @@ async def create_analytics_event(
             if created.tzinfo is None:
                 created = created.replace(tzinfo=timezone.utc)
             metadata["new"] = datetime.now(timezone.utc) - created < timedelta(minutes=15)
+    # Source, worked out here so every event (and so every sign-up and booking) carries it:
+    #   fsrc = the browser's first ever visit (ft), src = this event's latest touch (campaign tags, else this landing, else fsrc).
+    from app.services.traffic_source import classify
+    ft = metadata.get("ft") if isinstance(metadata.get("ft"), dict) else None
+    if ft is not None:
+        ft = {k: (str(v)[:120] if v is not None else None) for k, v in ft.items() if k in ("r", "l", "s", "m", "c")}
+        metadata["ft"] = ft
+        metadata["fsrc"] = classify(ft.get("r"), ft.get("s"), ft.get("m"), ft.get("l"))
+    else:
+        metadata.pop("ft", None)
+    utm = metadata.get("utm") if isinstance(metadata.get("utm"), dict) else {}
+    if utm.get("s"):
+        metadata["src"] = classify(None, utm.get("s"), utm.get("m"), str(metadata.get("path") or ""))
+    elif metadata.get("land") and metadata.get("ref"):
+        metadata["src"] = classify(str(metadata.get("ref")), None, None, str(metadata.get("path") or ""))
+    elif metadata.get("fsrc"):
+        metadata["src"] = metadata["fsrc"]
+    if isinstance(metadata.get("v"), str):
+        metadata["v"] = metadata["v"][:12]
+    if current_user is not None and not internal:
+        # Fill what the profile is missing, once, from what this browser already told us. Never overwrites.
+        try:
+            changed = False
+            if payload.event_type == AnalyticsEventType.SIGNIN_COMPLETED and not current_user.acquisition_source and (ft or utm):
+                current_user.acquisition_source = (metadata.get("fsrc") or metadata.get("src") or "direct")[:50]
+                current_user.acquisition_medium = ((ft or {}).get("m") or utm.get("m") or (ft or {}).get("r") or None)
+                current_user.acquisition_campaign = ((ft or {}).get("c") or utm.get("c") or None)
+                if current_user.acquisition_medium:
+                    current_user.acquisition_medium = str(current_user.acquisition_medium)[:50]
+                if current_user.acquisition_campaign:
+                    current_user.acquisition_campaign = str(current_user.acquisition_campaign)[:100]
+                changed = True
+            if payload.event_type == AnalyticsEventType.CITY_SELECTED and not current_user.city and isinstance(metadata.get("city"), str):
+                current_user.city = metadata["city"][:100]
+                changed = True
+            if payload.event_type == AnalyticsEventType.LOCATION_SHARED and not current_user.city and metadata.get("city"):
+                current_user.city = str(metadata["city"])[:100]
+                changed = True
+            if changed:
+                db.add(current_user)
+        except Exception:  # noqa: BLE001 - tracking must never fail the request
+            pass
     ua = request.headers.get("user-agent", "")
     if _BOT_UA.search(ua):
         metadata["bot"] = True

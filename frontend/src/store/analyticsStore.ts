@@ -43,8 +43,14 @@ function touchFromUrl(params: URLSearchParams): LastTouch | null {
 // last arrived through it.
 const TOUCH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** The very first visit this browser made: which site sent it, which page it landed on, any campaign tags.
+ *  Never overwritten, so a booking months later is still credited to Google, ChatGPT, Instagram… */
+export interface FirstTouch { r: string; l: string; s: string | null; m: string | null; c: string | null; at: number }
+
 interface AnalyticsState {
   sessionId: string;
+  firstTouch: FirstTouch | null;
+  setFirstTouch: (ft: FirstTouch) => void;
   attribution: Attribution | null;
   lastTouch: LastTouch | null;
   /** Our own test device (opened once with ?internal=1): events are marked
@@ -61,6 +67,8 @@ export const useAnalyticsStore = create<AnalyticsState>()(
   persist(
     (set, get) => ({
       sessionId: generateSessionId(),
+      firstTouch: null,
+      setFirstTouch: (ft) => { if (!get().firstTouch) set({ firstTouch: ft }); },
       attribution: null,
       lastTouch: null,
       internal: false,
