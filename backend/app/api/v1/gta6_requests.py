@@ -453,29 +453,6 @@ async def my_requests(user: User = Depends(get_current_active_user), db: AsyncSe
     return {"success": True, "data": [await _out(db, r) for r in rows]}
 
 
-@router.get("/open-slots")
-async def open_slots(cafe_id: Optional[UUID] = None, db: AsyncSession = Depends(get_db)):
-    """Slots the founder has confirmed with a café and not yet sold: shown publicly, first to pay gets it.
-    The hand-sent link was the only thing that sold (18 of 26 paid bookings by Dec 2026), so anyone can now see it."""
-    now_ist = datetime.now(IST)
-    q = select(Gta6SlotOffer).where(
-        Gta6SlotOffer.status == "open", Gta6SlotOffer.expires_at > datetime.now(timezone.utc),
-        Gta6SlotOffer.session_date >= now_ist.date())
-    if cafe_id:
-        q = q.where(Gta6SlotOffer.cafe_id == cafe_id)
-    rows = (await db.execute(q.order_by(Gta6SlotOffer.session_date, Gta6SlotOffer.start_time).limit(12))).scalars().all()
-    out = []
-    for o in rows:
-        if o.session_date == now_ist.date() and o.start_time <= now_ist.time().replace(tzinfo=None):
-            continue
-        item = await _offer_out(db, o)
-        if item["status"] != "open":
-            continue
-        item.pop("bookingId", None)
-        out.append(item)
-    return {"success": True, "data": {"offers": out}}
-
-
 @router.get("/{request_id}")
 async def get_request(request_id: UUID, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     await _expire_stale(db)

@@ -1526,7 +1526,7 @@ function BookingWizardContent() {
       <BookingNudge
         cafeId={cafeId}
         cafeName={cafe.name}
-        paying={isProcessing}
+        paying={isProcessing || (askFirst && !offerActive)}
         onShowOffers={() => setOffersOpen(true)}
         slot={{ tier: activeTier?.name ?? null, date: selectedDate, time: selectedTime, hours: durationHours, players: seatsCount, total: Math.round(finalTotal || 0) }}
       />

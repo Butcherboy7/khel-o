@@ -79,7 +79,7 @@ export default function FreeSlotPanel() {
   const [start, setStart] = useState('14:00');
   const [hours, setHours] = useState(3);
   const [game, setGame] = useState<'gta6' | 'other'>('gta6');
-  const [mins, setMins] = useState(120);
+  const [mins, setMins] = useState(30);
   const [phone, setPhone] = useState('');
   const [made, setMade] = useState<Gta6Offer | null>(null);
   const [unit, setUnit] = useState('');
@@ -197,7 +197,6 @@ export default function FreeSlotPanel() {
               </option>
             ))}
           </select>
-          <span className="text-caption font-normal text-text-secondary">While open, it also shows to everyone on Home and the café page as a free slot. First to pay gets it.</span>
         </label>
         <label className={label}>
           Player&apos;s number (optional, opens their chat)

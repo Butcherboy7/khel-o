@@ -40,9 +40,6 @@ export const listGta6Offers = (): Promise<{ offers: Gta6Offer[] }> => call(() =>
 export const cancelGta6Offer = (id: string): Promise<{ offer: Gta6Offer }> =>
   call(() => apiClient.post(`/api/v1/admin/gta6-requests/offers/${id}/cancel`));
 export const getGta6Offer = (token: string): Promise<{ offer: Gta6Offer }> => call(() => apiClient.get(`/api/v1/gta6-requests/offers/${token}`));
-/** Confirmed, unsold slots anyone can book (first to pay). Optional: one café only. */
-export const getOpenSlots = (cafeId?: string): Promise<{ offers: Gta6Offer[] }> =>
-  call(() => apiClient.get('/api/v1/gta6-requests/open-slots', { params: cafeId ? { cafe_id: cafeId } : {} }));
 export const claimGta6Offer = (token: string, pick?: { startTime: string; durationHours: number }): Promise<{ bookingId: string; payBy: string }> =>
   call(() => apiClient.post(`/api/v1/gta6-requests/offers/${token}/claim`, pick ?? {}));
 

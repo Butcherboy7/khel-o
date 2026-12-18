@@ -1,7 +1,6 @@
 'use client';
 
 
-import { OpenSlotsStrip } from '@/components/customer/OpenSlotsStrip';
 import { PhotoViewer } from '@/components/customer/PhotoViewer';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -627,8 +626,6 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           </button>
         </section>
       )}
-
-      {isLead ? <OpenSlotsStrip where="lead" /> : <OpenSlotsStrip where="cafe" cafeId={cafe.id} />}
 
       {(gamingTiers.length > 0 || activityTiers.length > 0) && (
       <section id="setups" className="flex flex-col gap-2.5 scroll-mt-16">
