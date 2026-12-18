@@ -689,7 +689,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
               <>
                 <span className="hidden md:inline">{cfg.title} · </span>
                 {rupees(perPlayer)} per player
-                <span className="block text-[#F2C94C] md:ml-2 md:inline">{max === null ? (registering > 0 ? 'People are registering' : 'Sign-ups are open') : `${left} of ${max} spots left`}</span>
+                <span className="block text-[#F2C94C] md:ml-2 md:inline">{registering > 0 ? 'People are registering. Register soon' : 'Sign-ups are open'}</span>
               </>
             )}
           </p>
@@ -850,8 +850,6 @@ function StatusPanel({ open, notOpenYet, opensAt, full, max, joined, solos, play
   const now = useNow();
   const { d, h, m, s, over, ready } = countdownParts(notOpenYet && opensAt ? opensAt : closesAt, now);
   const filled = max === null ? joined : Math.min(joined, max);
-  const everyone = players + solos; // real count: players seated in teams plus solos waiting for a team
-  const few = open && !full && max !== null && max - filled <= 3;
   return (
     <div className="rounded-xl bg-black/55 px-3 py-2.5 ring-1 ring-inset ring-white/10 backdrop-blur-md" aria-live="polite">
       {open || notOpenYet ? (
@@ -864,26 +862,10 @@ function StatusPanel({ open, notOpenYet, opensAt, full, max, joined, solos, play
       ) : (
         <p className="text-[15px] font-semibold">Sign-ups are closed.</p>
       )}
-      {max !== null && <div className="mt-2 grid grid-cols-[repeat(16,minmax(0,1fr))] gap-[3px] [@media(max-height:780px)]:hidden" aria-hidden>
-        {Array.from({ length: max }, (_, i) => (
-          <span
-            key={i}
-            className={`vx-slot relative h-2 overflow-hidden ${i < filled ? 'vx-slot-lit bg-[#D0463C]' : 'bg-white/15'}`}
-            style={{ animationDelay: `${0.9 + i * 0.04}s`, clipPath: 'polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%)' }}
-          />
-        ))}
-      </div>}
       <p className="mt-1.5 flex justify-between text-[13.5px] font-semibold">
-        <span>{notOpenYet ? `${max ?? 16} team slots` : max === null ? (filled + solos > 0 ? 'People are registering' : 'Sign-ups are open') : full ? 'All teams are full for now' : filled === 0 && solos === 0 ? `${max} team slots open` : `${filled} of ${max} teams in`}</span>
-        <span className={`text-[#F2C94C] ${few ? 'animate-pulse motion-reduce:animate-none' : ''}`}>{notOpenYet ? 'Opens soon' : max === null ? 'Your team can join' : full ? 'Waitlist open' : few ? `Only ${max - filled} left` : `${max - filled} spots left`}</span>
+        <span>{notOpenYet ? `${max ?? 16} team slots` : full ? 'All teams are full for now' : filled + solos > 0 ? 'People are registering' : 'Sign-ups are open'}</span>
+        <span className="text-[#F2C94C]">{notOpenYet ? 'Opens soon' : full ? 'Waitlist open' : 'Register soon'}</span>
       </p>
-      {everyone > 0 && (
-        <p className="mt-1 text-[13px] text-white/80">
-          <b className="text-white">{everyone} {everyone === 1 ? 'player is' : 'players are'} in</b>
-          {players > 0 && solos > 0 ? ` · ${players} in teams, ${solos} solo` : solos > 0 && players === 0 ? ' · all solo, looking for a team' : full ? '' : ' · in teams'}
-          {full ? '. All teams are full for now. Join the free waitlist.' : few ? '. Teams are filling fast.' : ''}
-        </p>
-      )}
     </div>
   );
 }

@@ -325,7 +325,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <span className="block text-[30px] font-semibold tracking-[0.04em] text-[#E8675D]">{cfg.titleBottom}</span>
           </h1>
           <p className="mt-2 text-[15px] font-semibold text-[#DCD7E0]">
-            {cfg.venue.name} · {cfg.edition.dateShort} · {info ? (info.maxTeams === null ? 'Sign-ups open' : `${info.spotsLeft} of ${info.maxTeams} team spots left`) : 'Checking…'}
+            {cfg.venue.name} · {cfg.edition.dateShort} · {info ? (info.maxTeams === null || (info.spotsLeft ?? 1) > 0 ? 'Sign-ups open' : 'Waitlist open') : 'Checking…'}
           </p>
           <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label={`Step ${stepNo} of 4`}>
             {['Log in', 'Choose', 'Details', waitlist ? 'Join' : 'Pay'].map((label, i) => (

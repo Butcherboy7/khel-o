@@ -426,9 +426,6 @@ export function TheField({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
   const now = useNow();
   const target = st.notOpenYet && st.opensAt ? st.opensAt : st.closesAt;
   const { d, h, m, s, ready } = countdownParts(target, now);
-  const taken = Math.min(st.teams, st.max);
-  const left = Math.max(st.max - taken, 0);
-  const few = st.open && !st.full && left > 0 && left <= 4;
   const clock = ready ? `${String(d).padStart(2, '0')}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s` : '--';
 
   return (
@@ -454,33 +451,15 @@ export function TheField({ cfg, st }: { cfg: TeamChallengeConfig; st: RecapState
           </div>
 
           <div>
-            {/* Slot wall: one tile per team slot. */}
-            <ol className="grid grid-cols-4 gap-2 sm:grid-cols-8 md:grid-cols-4" aria-label={`${taken} of ${st.max} team slots taken`}>
-              {Array.from({ length: st.max }, (_, i) => {
-                const lit = i < taken;
-                return (
-                  <li
-                    key={i}
-                    className={`vx-corner-sm relative flex aspect-[5/4] flex-col items-center justify-center ${
-                      lit ? 'bg-[#D0463C] text-white' : st.notOpenYet ? 'bg-[#16121A] text-white/35 ring-1 ring-inset ring-white/10' : 'bg-[#16121A] text-white/55 ring-1 ring-inset ring-[#D0463C]/35'
-                    }`}
-                  >
-                    <span className={`${fightFont.className} text-[22px] font-bold leading-none tabular-nums`}>{String(i + 1).padStart(2, '0')}</span>
-                    {lit ? <Check className="mt-0.5 h-3.5 w-3.5 vx-tick" aria-hidden /> : <span className="mt-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em]">{st.notOpenYet ? 'Soon' : 'Open'}</span>}
-                  </li>
-                );
-              })}
-            </ol>
-
             <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1" aria-live="polite">
               <p className="text-[15px] font-semibold">
                 {st.notOpenYet
                   ? 'Sign-ups open soon'
                   : st.full ? 'All teams are full. Join the free waitlist.'
-                  : st.everyone > 0 ? <><b>{st.everyone} {st.everyone === 1 ? 'player is' : 'players are'} in</b>{st.solos > 0 ? ` · ${st.solos} solo` : ''}</> : 'Be the first team in'}
+                  : st.everyone > 0 ? <b>People are registering</b> : 'Sign-ups are open'}
               </p>
-              <p className={`text-[14px] font-bold text-[#F2C94C] ${few ? 'animate-pulse motion-reduce:animate-none' : ''}`}>
-                {st.notOpenYet ? '' : st.full ? 'Waitlist open' : few ? `Only ${left} left` : `${left} of ${st.max} left`}
+              <p className="text-[14px] font-bold text-[#F2C94C]">
+                {st.notOpenYet ? '' : st.full ? 'Waitlist open' : 'Register soon'}
               </p>
             </div>
 
