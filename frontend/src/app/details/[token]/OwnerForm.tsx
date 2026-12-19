@@ -701,19 +701,12 @@ function PriceInput({ label, value, onChange }: { label: string; value: number |
 
 /** The phone's own clock (the one people set alarms with), shown as a clock face + the time in big type. */
 function ClockTime({ label, value, fallback, onChange, disabled }: { label: string; value: string | null; fallback: string; onChange: (v: string | null) => void; disabled?: boolean }) {
-  const ref = useRef<HTMLInputElement>(null);
   const [h, m] = (value ?? '12:00').split(':').map(Number);
-  const open = () => {
-    const el = ref.current;
-    if (!el) return;
-    if (!el.value) el.value = fallback;
-    try { el.showPicker(); } catch { el.focus(); el.click(); }
-  };
   const hand = (deg: number, len: number) => ({ x2: 20 + len * Math.sin((deg * Math.PI) / 180), y2: 20 - len * Math.cos((deg * Math.PI) / 180) });
   return (
-    <div className={cn('relative rounded-2xl border bg-card', value && !disabled ? 'border-primary' : 'border-border', disabled && 'opacity-40')}>
-      <button type="button" disabled={disabled} onClick={open} className="flex w-full items-center gap-3 p-3 text-left" aria-label={`${label}: ${value ? fmtTime(value) : 'not set'}. Tap to set.`}>
-        <svg viewBox="0 0 40 40" className="h-11 w-11 shrink-0" aria-hidden>
+    <div className={cn('relative rounded-2xl border bg-card focus-within:ring-2 focus-within:ring-primary/40', value && !disabled ? 'border-primary' : 'border-border', disabled && 'opacity-40')}>
+      <div className="flex w-full items-center gap-3 p-3" aria-hidden>
+        <svg viewBox="0 0 40 40" className="h-11 w-11 shrink-0">
           <circle cx="20" cy="20" r="18" className="fill-surface stroke-border" strokeWidth="2" />
           {[0, 90, 180, 270].map((d) => { const t = hand(d, 15); const t2 = hand(d, 17); return <line key={d} x1={t.x2} y1={t.y2} x2={t2.x2} y2={t2.y2} className="stroke-text-secondary" strokeWidth="2" strokeLinecap="round" />; })}
           <line x1="20" y1="20" {...hand(((h % 12) + m / 60) * 30, 9)} className="stroke-text-primary" strokeWidth="3" strokeLinecap="round" />
@@ -724,9 +717,15 @@ function ClockTime({ label, value, fallback, onChange, disabled }: { label: stri
           <span className="block text-caption text-text-secondary">{label}</span>
           <span className={cn('block font-data text-h3 font-bold', value ? 'text-text-primary' : 'text-text-secondary')}>{value ? fmtTime(value) : 'Tap to set'}</span>
         </span>
-      </button>
-      <input ref={ref} type="time" tabIndex={-1} aria-hidden className="pointer-events-none absolute bottom-0 left-3 h-px w-px opacity-0"
-        value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} />
+      </div>
+      {/* The real time input covers the whole tile, so a tap always opens the phone's own clock (Android dial, iPhone wheel),
+          even where showPicker() isn't supported. */}
+      <input type="time" aria-label={`${label} time`} disabled={disabled} value={value ?? ''}
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-2xl text-base opacity-0 disabled:cursor-not-allowed"
+        onPointerDown={(e) => { if (!e.currentTarget.value) e.currentTarget.value = fallback; }}
+        onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* the tap already opened it */ } }}
+        onChange={(e) => onChange(e.target.value || null)}
+        onBlur={(e) => { if (e.target.value && e.target.value !== value) onChange(e.target.value); }} />
     </div>
   );
 }
@@ -762,7 +761,7 @@ function Tour({ at, onAt, onClose }: { at: number; onAt: (n: number) => void; on
     { title: 'Tap a price', body: 'Or type your own. Swipe the row to see more prices.',
       demo: <div className="flex gap-2">{[80, 100, 120].map((p) => <span key={p} className={chip(p === 100)}>₹{p}</span>)}</div> },
     { title: 'Set times like an alarm', body: 'Tap the clock. Your phone’s own clock opens.',
-      demo: <div className="w-44"><ClockTime label="Opens" value="11:00" fallback="11:00" onChange={() => undefined} /></div> },
+      demo: <div className="pointer-events-none w-44"><ClockTime label="Opens" value="11:00" fallback="11:00" onChange={() => undefined} /></div> },
     { title: 'Skip anything. It saves itself.', body: 'Don’t know something? Go Next. Tap ⓘ or Help on any screen if a word is confusing. You can close and come back.',
       demo: <div className="flex items-center gap-2 text-caption text-text-secondary"><Check className="h-5 w-5 text-primary" /> Saved</div> },
   ];

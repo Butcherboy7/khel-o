@@ -167,3 +167,40 @@ async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client
     r = await async_client.put(f"{F}/{token}", json={"answers": {"items": [{"kind": "pc", "qty": 5, "price": 100}], "specials": ["happy", "packages"]}})
     miss = r.json()["data"]["missing"]
     assert "Happy hours: days and time" in miss and "Happy hours prices" in miss and "Package prices" in miss
+
+
+async def test_edge_cases_old_answers_bad_numbers_unticked_specials(db_session, async_client):
+    """Answers saved by the first version (no ids, perPerson flag), silly numbers, a special unticked after filling it."""
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    old = {"items": [{"kind": "ps5", "qty": 2, "price": 150, "perPerson": True}, {"kind": "pc", "qty": 4, "price": 9999999}],
+           "games": [], "whatsapp": "9876543210"}
+    assert (await async_client.put(f"{F}/{token}", json={"answers": old})).status_code == 200
+    got = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
+    ps5 = next(i for i in got["items"] if i["kind"] == "ps5")
+    assert ps5["id"] and ps5["playerMode"] == "per_person"
+    assert next(i for i in got["items"] if i["kind"] == "pc")["price"] is None        # ₹99,99,999 is not a price
+    # Happy-hour price typed, then "Happy hours" unticked: nothing about it may reach the draft.
+    a = {"items": [{"id": "x", "kind": "ps5", "qty": 2, "price": 150, "happyPrice": 90,
+                    "packages": [{"hours": 0, "price": 100}, {"hours": 30, "price": 100}, {"hours": 1, "price": 50}]}],
+         "specials": ["packages"], "whatsapp": "9876543210"}
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": a, "consent": True})
+    assert r.status_code == 200, r.text
+    e = (await _ws(async_client, cafe, intern))["effective"]
+    s = next(x for x in e["setups"] if x["kind"] == "ps5")
+    assert s["packages"] == [] and not (s.get("notes") or "") and not (e["pricingExtras"] or {}).get("offPeak")
+    assert "Package prices" in r.json()["data"]["skipped"]                            # ticked, but no valid package
+
+
+async def test_resubmit_removes_a_type_and_primary_zero_keeps_the_other(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    two = {"items": [{"id": "a", "kind": "ps5", "name": "Sofa", "qty": 2, "price": 300}, {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 3, "price": 200}],
+           "whatsapp": "9876543210"}
+    assert (await async_client.post(f"{F}/{token}/submit", json={"answers": two, "consent": True})).status_code == 200
+    # Change something: the first type set to 0, only bean bags remain.
+    one = {"items": [{"id": "a", "kind": "ps5", "name": "Sofa", "qty": 0, "price": 300}, {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 3, "price": 200}],
+           "whatsapp": "9876543210"}
+    assert (await async_client.post(f"{F}/{token}/submit", json={"answers": one, "consent": True})).status_code == 200
+    e = (await _ws(async_client, cafe, intern))["effective"]
+    assert [(s["name"], s["quantity"], s["price"]["amount"]) for s in e["setups"] if s["kind"] == "ps5"] == [("Bean bags", 3, 200)]
