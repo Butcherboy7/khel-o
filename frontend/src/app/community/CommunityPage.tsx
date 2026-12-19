@@ -517,7 +517,7 @@ function ValorantResultCard() {
       className="flex min-h-[56px] items-center justify-between gap-3 bg-[#0A0809] px-4 py-3 text-white hover:bg-[#1A1114]"
     >
       <span className="min-w-0">
-        <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">VALO 2.0 · 2 &amp; 3 Jan · XQZ</span>
+        <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">VALO 2.0 · 16 &amp; 17 Jan · XQZ</span>
         <span className="block text-body font-bold leading-snug">Think you can dethrone Team NHK?</span>
       </span>
       <span className="flex flex-none items-center gap-1 rounded-full bg-[#FF4655] px-3.5 py-2 text-caption font-bold">Sign up <ArrowRight className="h-4 w-4" aria-hidden /></span>

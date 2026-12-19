@@ -2,7 +2,7 @@ import type { TeamChallengeConfig } from './types';
 import { valorant3v3Xqz as first } from './valorant-5v5-xqz';
 
 /**
- * KHEL-O x XQZ Gaming Cafe Valorant 5v5 Open 2.0, Sat 2 and Sun 3 Jan 2027.
+ * KHEL-O x XQZ Gaming Cafe Valorant 5v5 Open 2.0, Sat 16 and Sun 17 Jan 2027.
  *
  * The second edition of the same system: it reuses the venue, links, photos and PC specs of the first
  * (valorant-5v5-xqz.ts) and replaces the dates, format, rules and the page's "last time" section.
@@ -19,7 +19,7 @@ export const valorantOpen2: TeamChallengeConfig = {
   title: 'Khelo x XQZ Valorant 5v5 Open 2.0',
   titleTop: 'Valorant',
   titleBottom: 'Open 2.0',
-  subtitle: 'Sat 2 and Sun 3 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹8,000.',
+  subtitle: 'Sat 16 and Sun 17 Jan 2027. 16 teams of 5, in person at XQZ Gaming Cafe, Gachibowli. Rewards worth ₹8,000.',
   mode: 'Standard 5v5',
   prizeTotal: 8000,
   prizes: [
@@ -28,11 +28,11 @@ export const valorantOpen2: TeamChallengeConfig = {
   ],
 
   edition: {
-    dateShort: 'Sat 2 & Sun 3 Jan',
-    whenValue: '2 & 3 Jan',
+    dateShort: 'Sat 16 & Sun 17 Jan',
+    whenValue: '16 & 17 Jan',
     whenSub: 'Sat + Sun',
-    checkInNote: 'Check-in from 10 AM, matches 12 PM sharp, Sat 2 Jan',
-    matchDayTitle: 'Two days · 2 and 3 Jan',
+    checkInNote: 'Check-in from 10 AM, matches 12 PM sharp, Sat 16 Jan',
+    matchDayTitle: 'Two days · 16 and 17 Jan',
     formatNote: 'Every match is one standard 5v5 game, first to 13 rounds. Only the Grand Final is a best of 3.',
     practiceNote: null,
     waitlistNote: "it stays open until sign-ups close, and we'll tell you as soon as a spot opens.",
@@ -58,7 +58,7 @@ export const valorantOpen2: TeamChallengeConfig = {
     heroFilm: { wide: '/challenges/valorant-5v5-xqz-2/hero-wide.mp4', tall: '/challenges/valorant-5v5-xqz-2/hero-tall.mp4' },
     days: [
       {
-        day: 'Saturday', date: '2 Jan', checkIn: '10:00',
+        day: 'Saturday', date: '16 Jan', checkIn: '10:00',
         steps: [
           { time: '10:00', text: 'Check-in opens' },
           { time: '12:00', text: 'Round of 16 · waves 1 to 4 (12 PM sharp)' },
@@ -67,7 +67,7 @@ export const valorantOpen2: TeamChallengeConfig = {
         ],
       },
       {
-        day: 'Sunday', date: '3 Jan', checkIn: '10:30',
+        day: 'Sunday', date: '17 Jan', checkIn: '10:30',
         steps: [
           { time: '10:30', text: 'Check-in' },
           { time: '11:00', text: 'Semi-final 1' },
@@ -79,11 +79,11 @@ export const valorantOpen2: TeamChallengeConfig = {
   },
 
   dates: {
-    registrationCloses: '2026-12-28T23:59:00+05:30',
-    bracketDraw: '2026-12-30T19:00:00+05:30',
-    reportingTime: '2027-01-02T10:00:00+05:30',
-    checkInCloses: '2027-01-02T11:30:00+05:30',
-    firstMatch: '2027-01-02T12:00:00+05:30',
+    registrationCloses: '2027-01-11T23:59:00+05:30',
+    bracketDraw: '2027-01-13T19:00:00+05:30',
+    reportingTime: '2027-01-16T10:00:00+05:30',
+    checkInCloses: '2027-01-16T11:30:00+05:30',
+    firstMatch: '2027-01-16T12:00:00+05:30',
   },
 
   provided: {
@@ -115,8 +115,8 @@ export const valorantOpen2: TeamChallengeConfig = {
     { icon: 'card', text: 'Sign up on Khelo. It is ₹350 per player.' },
     { icon: 'whatsapp', text: 'Join the Khelo community and the Valorant group, and follow us on Instagram.' },
     { icon: 'instagram', text: 'We draw the 16-team bracket live on Instagram and send your match time.' },
-    { icon: 'pin', text: 'Saturday 2 Jan: check in at XQZ from 10:00 AM. Matches start at 12:00 PM sharp.' },
-    { icon: 'trophy', text: 'Win and play on. The Grand Final is on Sunday 3 Jan.' },
+    { icon: 'pin', text: 'Saturday 16 Jan: check in at XQZ from 10:00 AM. Matches start at 12:00 PM sharp.' },
+    { icon: 'trophy', text: 'Win and play on. The Grand Final is on Sunday 17 Jan.' },
   ],
 
   instagramReasons: [
@@ -154,10 +154,10 @@ export const valorantOpen2: TeamChallengeConfig = {
       'A captain who wants a map ban must come early and speak to the organisers and the other captain.',
     ] },
     { group: 'Time', items: [
-      'Saturday 2 Jan: check-in opens at 10:00 AM and closes at 11:30 AM. Matches start at 12:00 PM sharp. The Round of 16 and quarter-finals run in 6 waves of 2 matches at the same time, from 12:00 PM to about 5:30 PM.',
+      'Saturday 16 Jan: check-in opens at 10:00 AM and closes at 11:30 AM. Matches start at 12:00 PM sharp. The Round of 16 and quarter-finals run in 6 waves of 2 matches at the same time, from 12:00 PM to about 5:30 PM.',
       'Want to warm up? Come early and book a PC at XQZ for an hour, before the day or on the day. It is paid like any booking.',
       'There is no free warm-up time: the PCs are rented for the tournament from 12:00 PM.',
-      'Sunday 3 Jan: check-in at 10:30 AM. Semi-final 1 at 11:00 AM, Semi-final 2 at 11:55 AM, Grand Final from 1:05 PM.',
+      'Sunday 17 Jan: check-in at 10:30 AM. Semi-final 1 at 11:00 AM, Semi-final 2 at 11:55 AM, Grand Final from 1:05 PM.',
       'Your match starts at the time in the bracket. If your team is not ready 10 minutes after your wave starts, you lose the match.',
       'If only 4 players are there, you can play 4 vs 5 or use your substitute. You cannot wait.',
     ] },
@@ -184,10 +184,10 @@ export const valorantOpen2: TeamChallengeConfig = {
 
   faq: [
     { q: 'How much is it?', a: '₹350 per player. A captain pays once for the team (₹1,750 for 5 players) and the teammates join free with the captain\'s link. Solo players pay ₹350. The substitute is free.' },
-    { q: 'When do sign-ups open and close?', a: 'Sign-ups open on Monday 14 Dec and close on Monday 28 Dec.' },
+    { q: 'When do sign-ups open and close?', a: 'Sign-ups open on Monday 14 Dec and close on Monday 11 Jan.' },
     { q: 'Do I need to bring my own PC or laptop?', a: 'No. We provide top-spec gaming PCs at XQZ. Every seat is the same build and the top-of-the-line peripherals are provided. Just come with your phone and your Valorant ID, log in and play.' },
     { q: 'What game mode is played?', a: 'Standard 5v5, first to 13 rounds. No Swiftplay. Every match is one game, except the Grand Final, which is a best of 3.' },
-    { q: 'Is it online?', a: 'No. Everyone plays in person, on gaming PCs at XQZ Gaming Cafe, Gachibowli, Hyderabad. Your whole team needs to be there on Sat 2 Jan, and the teams still in need to be there on Sun 3 Jan.' },
+    { q: 'Is it online?', a: 'No. Everyone plays in person, on gaming PCs at XQZ Gaming Cafe, Gachibowli, Hyderabad. Your whole team needs to be there on Sat 16 Jan, and the teams still in need to be there on Sun 17 Jan.' },
     { q: 'I do not have a team.', a: 'Sign up as solo for ₹350. We add you and make you into a team with other solo players.' },
     { q: 'My team has fewer than 5 players.', a: 'Sign up as a team and share your link. You can add 1 free substitute. Declare them with their details or they do not count.' },
     { q: 'What rank do I need?', a: 'Any rank can play. You may play against much stronger players.' },
@@ -201,13 +201,13 @@ export const valorantOpen2: TeamChallengeConfig = {
 
   agreeLine: 'I joined the Khelo community and the Valorant group, I follow Khelo and XQZ on Instagram, I read the rules (if my team is late, we lose the match), and I am OK with my photos and videos from the event being posted on Instagram.',
 
-  shareText: 'I signed us up for the Khelo x XQZ Valorant 5v5 Open 2.0, in person at XQZ Gaming Cafe, Hyderabad on 2 and 3 Jan. We provide the gaming PCs, so just bring your phone and Valorant ID. Tap this link, log in, and fill your details: {link}',
+  shareText: 'I signed us up for the Khelo x XQZ Valorant 5v5 Open 2.0, in person at XQZ Gaming Cafe, Hyderabad on 16 and 17 Jan. We provide the gaming PCs, so just bring your phone and Valorant ID. Tap this link, log in, and fill your details: {link}',
   storyLine: "I'm playing the Khelo x XQZ Valorant 5v5 Open 2.0",
   linkPreview: {
     image: '/challenges/valorant-5v5-xqz-2/og-v7.jpg',
     width: 1200,
     height: 630,
-    title: 'KHEL-O × VALO 2.0 · Valorant 5v5 at XQZ, 2 & 3 Jan',
+    title: 'KHEL-O × VALO 2.0 · Valorant 5v5 at XQZ, 16 & 17 Jan',
     description: 'We did 1.0 on 5 Dec: 8 teams, Team NHK won. 2.0 is bigger: 16 teams of 5, two days, in person at XQZ Gaming Cafe, Gachibowli. ₹350 per player. Can your team dethrone NHK?',
   },
 };
