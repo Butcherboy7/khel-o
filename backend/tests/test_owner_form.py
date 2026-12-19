@@ -48,7 +48,7 @@ async def test_open_prefills_what_we_know_and_saves_progress(db_session, async_c
     miss = r.json()["data"]["missing"]
     assert "PlayStation 5 price" in miss and "Photos" in miss and "Opening hours" in miss
     again = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
-    assert again["items"] == [{"kind": "ps5", "qty": 3, "price": None, "perPerson": False, "controllers": None, "games": []}]
+    assert [(i["kind"], i["qty"], i["price"], i["playerMode"]) for i in again["items"]] == [("ps5", 3, None, "same")]
     assert again["whatsapp"] == "+919876543210"
 
 
@@ -125,3 +125,45 @@ async def test_bad_number_never_blocks_saving_only_submit(db_session, async_clie
     assert (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]["whatsapp"] == "98765"
     r = await async_client.post(f"{F}/{token}/submit", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}, "consent": True})
     assert r.status_code == 422 and "WhatsApp number" in r.json()["error"]["message"]
+
+
+async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_client):
+    """Real café patterns: sofa vs bean-bag PS5 prices, +₹ for a 2nd player, happy hours, weekend, packages, 15/30 min."""
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    answers = {
+        "items": [
+            {"id": "a", "kind": "ps5", "name": "Sofa recliner", "qty": 2, "price": 300, "playerMode": "same", "controllers": 2,
+             "weekendPrice": 350, "happyPrice": 250, "packages": [{"hours": 3, "price": 800}, {"hours": 11, "price": 1699}]},
+            {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 2, "price": 200, "playerMode": "extra", "extraPlayer": 70},
+            {"id": "c", "kind": "racing", "qty": 1, "price": 1000, "price15": 350, "price30": 600},
+        ],
+        "specials": ["happy", "weekend", "packages", "short", "membership"],
+        "happy": {"days": "weekdays", "from": "11:00", "to": "16:00"}, "weekendDays": "sat_sun",
+        "memberships": "Monthly pass ₹1500 for 20 hrs", "whatsapp": "9876543210",
+    }
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": True})
+    assert r.status_code == 200, r.text
+    ws = await _ws(async_client, cafe, intern)
+    e = ws["effective"]
+    ps5 = [s for s in e["setups"] if s["kind"] == "ps5"]
+    assert [(s["name"], s["quantity"], s["price"]["amount"], s["price"]["unit"]) for s in ps5] == [
+        ("Sofa recliner", 2, 300, "per_setup_hour"), ("Bean bags", 2, 200, "per_setup_hour")]
+    assert ps5[0]["packages"] == [{"minutes": 180, "amount": 800}, {"minutes": 660, "amount": 1699}]
+    assert "2nd player +₹70/hr" in ps5[1]["notes"] and ps5[1]["playersPerSetup"] == 2
+    racing = e["activities"][0]
+    assert "15 min ₹350" in racing["notes"] and "30 min ₹600" in racing["notes"]
+    pe = e["pricingExtras"]
+    assert pe["offPeak"].startswith("Happy hours Mon–Fri 11 AM–4 PM") and "₹250/hr" in pe["offPeak"]
+    assert pe["weekend"].startswith("Sat–Sun") and "₹350/hr" in pe["weekend"]
+    assert "3 hr ₹800" in pe["dayPass"] and pe["memberships"].startswith("Monthly pass")
+    assert "2nd player +₹70/hr" in pe["groupOffers"]
+    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Photos"]
+
+
+async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    r = await async_client.put(f"{F}/{token}", json={"answers": {"items": [{"kind": "pc", "qty": 5, "price": 100}], "specials": ["happy", "packages"]}})
+    miss = r.json()["data"]["missing"]
+    assert "Happy hours: days and time" in miss and "Happy hours prices" in miss and "Package prices" in miss

@@ -5,13 +5,21 @@ export type OwnerKind =
   | 'pc' | 'ps5' | 'ps4' | 'xbox' | 'switch' | 'other_console'
   | 'vr' | 'racing' | 'snooker' | 'pool' | 'foosball' | 'air_hockey' | 'table_tennis' | 'carrom';
 
+export type PlayerMode = 'same' | 'per_person' | 'extra';
+export type Special = 'happy' | 'weekend' | 'packages' | 'short' | 'group' | 'membership';
+export interface OwnerPackage { hours: number; price: number | null }
+/** One row per type: a café can have two kinds of the same thing at different prices (sofa vs bean bag PS5). */
 export interface OwnerItem {
-  kind: OwnerKind; qty: number; price: number | null; perPerson: boolean;
+  id: string; kind: OwnerKind; name?: string | null; qty: number; price: number | null;
+  playerMode?: PlayerMode; perPerson?: boolean; extraPlayer?: number | null;
+  weekendPrice?: number | null; happyPrice?: number | null; price15?: number | null; price30?: number | null; packages?: OwnerPackage[];
   gpu?: string | null; hz?: number | null; controllers?: number | null; games?: string[];
 }
 export interface OwnerPhoto { url: string; category: string }
 export interface OwnerAnswers {
   items: OwnerItem[]; games: string[];
+  specials: Special[]; happy: { days: 'weekdays' | 'weekends' | 'all' | null; from: string | null; to: string | null };
+  weekendDays: 'sat_sun' | 'fri_sun' | null; groupDeal: string | null; memberships: string | null;
   openingTime: string | null; closingTime: string | null; open24h: boolean; weeklyOff: string | null;
   whatsapp: string | null; instagram: string | null; ownerName: string | null; photos: OwnerPhoto[]; notes: string | null;
 }

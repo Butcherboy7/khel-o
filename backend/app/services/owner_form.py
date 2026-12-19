@@ -117,37 +117,42 @@ def _good_phone(v: Optional[str]) -> Optional[str]:
         return None
 
 
+def _entry_from(k: str, row: dict) -> dict:
+    pr = row.get("price") or {}
+    unit = pr.get("unit")
+    it = {"id": str(row.get("key") or secrets.token_hex(3))[:24], "kind": k, "name": (row.get("name") or row.get("customName") or "")[:40] or None,
+          "qty": int(row.get("quantity") or 0), "price": pr.get("amount"),
+          "playerMode": "per_person" if unit in ("per_person_hour", "per_person_session") else "same",
+          "packages": [{"hours": round(int(p["minutes"]) / 60, 1), "price": p["amount"]} for p in (row.get("packages") or []) if p.get("minutes")]}
+    it["perPerson"] = it["playerMode"] == "per_person"
+    if k == "pc":
+        it["gpu"] = (row.get("specs") or {}).get("gpu")
+        it["hz"] = row.get("refreshRateHz")
+    elif k in SETUP_KINDS:
+        it["controllers"] = row.get("controllers")
+    if row.get("games"):
+        it["games"] = list(row["games"])
+    return it
+
+
 def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
     """Turn what we already know into the form's shape, so the owner only corrects it."""
-    items: dict[str, dict] = {}
+    items: list[dict] = []
     for s in eff.get("setups") or []:
-        k = BACK.get(s.get("kind"), "other_console")
-        it = items.setdefault(k, {"kind": k, "qty": 0, "price": None, "perPerson": False})
-        it["qty"] += int(s.get("quantity") or 0)
-        pr = (s.get("price") or {})
-        if pr.get("amount") and it["price"] is None:
-            it["price"] = pr["amount"]
-            it["perPerson"] = pr.get("unit") == "per_person_hour"
-        sp = s.get("specs") or {}
-        if k == "pc":
-            it["gpu"] = sp.get("gpu") or it.get("gpu")
-            it["hz"] = s.get("refreshRateHz") or it.get("hz")
-        else:
-            it["controllers"] = s.get("controllers") or it.get("controllers")
-        if s.get("games"):
-            it["games"] = list(dict.fromkeys((it.get("games") or []) + s["games"]))
-    for a in eff.get("activities") or []:
-        k = next((kk for kk, tk in ACTIVITY_KINDS.items() if a.get("taxonomyKey") == tk or (a.get("taxonomyKey") or "").startswith(tk.split(".")[0])), None)
-        if not k:
-            continue
-        it = items.setdefault(k, {"kind": k, "qty": 0, "price": None, "perPerson": False})
-        it["qty"] += int(a.get("quantity") or 0)
-        if (a.get("price") or {}).get("amount") and it["price"] is None:
-            it["price"] = a["price"]["amount"]
+        items.append(_entry_from(BACK.get(s.get("kind"), "other_console"), s))
+    for x in eff.get("activities") or []:
+        k = next((kk for kk, tk in ACTIVITY_KINDS.items() if x.get("taxonomyKey") == tk or (x.get("taxonomyKey") or "").startswith(tk.split(".")[0])), None)
+        if k:
+            items.append(_entry_from(k, x))
+    if any(i.get("packages") for i in items):
+        specials = ["packages"]
+    else:
+        specials = []
     prof = eff.get("profile") or {}
     games = sorted({g for s in (eff.get("setups") or []) for g in (s.get("games") or [])})
     return {
-        "items": list(items.values()), "games": games,
+        "items": items, "games": games, "specials": specials, "happy": {"days": None, "from": None, "to": None}, "weekendDays": None,
+        "groupDeal": None, "memberships": None,
         "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
         "weeklyOff": prof.get("weeklyOff"), "whatsapp": _good_phone(prof.get("whatsapp")) or _good_phone(prof.get("phone")),
         "instagram": prof.get("instagram"), "ownerName": cafe.lead_owner_name, "photos": [], "notes": None,
@@ -178,18 +183,42 @@ def _num(v: Any, lo: float, hi: float) -> Optional[float]:
     return f if lo <= f <= hi else None
 
 
+SPECIALS = ("happy", "weekend", "packages", "short", "group", "membership")
+HAPPY_DAYS = ("weekdays", "weekends", "all")
+PLAYER_MODES = ("same", "per_person", "extra")
+
+
+def _money(v: Any) -> Optional[float]:
+    return _num(v, 1, 100000)
+
+
 def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
     if not isinstance(raw, dict):
         raise ValidationException(message="Something went wrong. Please refresh the page.", error_code="FORM_BAD")
     items = []
-    seen = set()
-    for it in (raw.get("items") or [])[:20]:
+    ids: set[str] = set()
+    per_kind: dict[str, int] = {}
+    for it in (raw.get("items") or [])[:30]:
         k = str((it or {}).get("kind") or "")
-        if k not in LABEL or k in seen:
+        if k not in LABEL or per_kind.get(k, 0) >= 4:
             continue
-        seen.add(k)
+        iid = str(it.get("id") or "")[:24] or secrets.token_hex(3)
+        if iid in ids:
+            iid = secrets.token_hex(3)
+        ids.add(iid)
+        per_kind[k] = per_kind.get(k, 0) + 1
         qty = int(_num(it.get("qty"), 0, 200) or 0)
-        out = {"kind": k, "qty": qty, "price": _num(it.get("price"), 1, 100000), "perPerson": bool(it.get("perPerson"))}
+        mode = it.get("playerMode") if it.get("playerMode") in PLAYER_MODES else ("per_person" if it.get("perPerson") else "same")
+        out = {"id": iid, "kind": k, "name": (str(it.get("name") or "").strip()[:40]) or None, "qty": qty, "price": _money(it.get("price")),
+               "playerMode": mode, "perPerson": mode == "per_person",
+               "extraPlayer": _money(it.get("extraPlayer")) if mode == "extra" else None,
+               "weekendPrice": _money(it.get("weekendPrice")), "happyPrice": _num(it.get("happyPrice"), 0, 100000),
+               "price15": _money(it.get("price15")), "price30": _money(it.get("price30"))}
+        pk = []
+        for p in (it.get("packages") or [])[:6]:
+            h = _num((p or {}).get("hours"), 1.5, 12)
+            pk.append({"hours": round(h * 2) / 2 if h else None, "price": _money((p or {}).get("price"))})
+        out["packages"] = [p for p in pk if p["hours"]]
         if k == "pc":
             out["gpu"] = (str(it.get("gpu") or "").strip()[:60]) or None
             hz = _num(it.get("hz"), 24, 1000)
@@ -199,6 +228,7 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
             out["controllers"] = int(c) if c is not None else None
         out["games"] = [str(g).strip()[:40] for g in (it.get("games") or []) if str(g).strip()][:30]
         items.append(out)
+    specials = [x for x in dict.fromkeys(raw.get("specials") or []) if x in SPECIALS]
     t = lambda v: v if isinstance(v, str) and len(v) == 5 and v[2] == ":" and v.replace(":", "").isdigit() else None  # noqa: E731
     photos = []
     from app.services.storage_service import key_from_url
@@ -224,13 +254,30 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
             raise ValidationException(message=f"Instagram: {e}", error_code="FORM_IG")
         ig = str(raw.get("instagram") or "").strip()[:80] or None
     games = [str(g).strip()[:40] for g in (raw.get("games") or []) if str(g).strip()][:40]
+    h = raw.get("happy") if isinstance(raw.get("happy"), dict) else {}
     return {
         "items": items, "games": list(dict.fromkeys(games)),
         "openingTime": t(raw.get("openingTime")), "closingTime": t(raw.get("closingTime")), "open24h": bool(raw.get("open24h")),
         "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:20]) or None, "whatsapp": wa, "instagram": ig,
         "ownerName": (str(raw.get("ownerName") or "").strip()[:120]) or None, "photos": photos,
         "notes": (str(raw.get("notes") or "").strip()[:600]) or None,
+        "specials": specials,
+        "happy": {"days": h.get("days") if h.get("days") in HAPPY_DAYS else None, "from": t(h.get("from")), "to": t(h.get("to"))},
+        "weekendDays": raw.get("weekendDays") if raw.get("weekendDays") in ("sat_sun", "fri_sun") else None,
+        "groupDeal": (str(raw.get("groupDeal") or "").strip()[:200]) or None,
+        "memberships": (str(raw.get("memberships") or "").strip()[:200]) or None,
     }
+
+
+def _label(i: dict) -> str:
+    return f"{LABEL[i['kind']]} ({i['name']})" if i.get("name") else LABEL[i["kind"]]
+
+
+def _hm12(v: Optional[str]) -> str:
+    if not v:
+        return "?"
+    h, m = (int(x) for x in v.split(":"))
+    return f"{h % 12 or 12}{f':{m:02d}' if m else ''} {'PM' if h >= 12 else 'AM'}"
 
 
 def missing(a: dict) -> list[str]:
@@ -241,9 +288,28 @@ def missing(a: dict) -> list[str]:
         out.append("What you have (PCs, consoles…)")
     for i in have:
         if not i.get("price"):
-            out.append(f"{LABEL[i['kind']]} price")
+            out.append(f"{_label(i)} price")
         if i["kind"] == "pc" and not i.get("gpu"):
-            out.append("PC graphics card")
+            out.append(f"{_label(i)} graphics card")
+        if i.get("playerMode") == "extra" and not i.get("extraPlayer"):
+            out.append(f"{_label(i)}: extra player price")
+    sp = set(a.get("specials") or [])
+    if "happy" in sp:
+        h = a.get("happy") or {}
+        if not (h.get("days") and h.get("from") and h.get("to")):
+            out.append("Happy hours: days and time")
+        if not any(i.get("happyPrice") is not None for i in have):
+            out.append("Happy hours prices")
+    if "weekend" in sp and not any(i.get("weekendPrice") for i in have):
+        out.append("Weekend prices")
+    if "packages" in sp and not any(p.get("price") for i in have for p in i.get("packages") or []):
+        out.append("Package prices")
+    if "short" in sp and not any(i.get("price15") or i.get("price30") for i in have):
+        out.append("15 / 30 minute prices")
+    if "group" in sp and not a.get("groupDeal"):
+        out.append("Group deal")
+    if "membership" in sp and not a.get("memberships"):
+        out.append("Membership / pass details")
     if not (a.get("open24h") or (a.get("openingTime") and a.get("closingTime"))):
         out.append("Opening hours")
     if not a.get("photos"):
@@ -269,6 +335,140 @@ async def presign(db: AsyncSession, token: str, content_type: str) -> dict:
 
 
 # ------------------------------------------------------------------ submit -> draft
+HAPPY_WORDS = {"weekdays": "Mon–Fri", "weekends": "Sat–Sun", "all": "Every day"}
+
+
+def _extras_text(i: dict, sp: set) -> str:
+    """The prices the draft has no box for, in one line the founder can read (setup notes)."""
+    bits = []
+    if i.get("playerMode") == "extra" and i.get("extraPlayer"):
+        bits.append(f"2nd player +₹{i['extraPlayer']:g}/hr")
+    if "short" in sp:
+        if i.get("price15"):
+            bits.append(f"15 min ₹{i['price15']:g}")
+        if i.get("price30"):
+            bits.append(f"30 min ₹{i['price30']:g}")
+    if "weekend" in sp and i.get("weekendPrice"):
+        bits.append(f"weekend ₹{i['weekendPrice']:g}/hr")
+    if "happy" in sp and i.get("happyPrice") is not None:
+        bits.append(f"happy hours ₹{i['happyPrice']:g}/hr")
+    return " · ".join(bits)
+
+
+def _packages(i: dict, sp: set) -> list[dict]:
+    if "packages" not in sp:
+        return []
+    out = []
+    for p in i.get("packages") or []:
+        m = int(round(float(p["hours"]) * 60 / 30) * 30)
+        if p.get("price") and 90 <= m <= 720 and m not in {x["minutes"] for x in out}:
+            out.append({"minutes": m, "amount": p["price"]})
+    return sorted(out, key=lambda x: x["minutes"])[:10]
+
+
+def _pricing_extras(a: dict, current: dict) -> Optional[dict]:
+    sp = set(a.get("specials") or [])
+    have = [i for i in a.get("items") or [] if i.get("qty")]
+    pe = dict(current or {})
+    changed = False
+
+    def line(key: str) -> str:
+        return ", ".join(f"{_label(i)} ₹{i[key]:g}/hr" for i in have if i.get(key) is not None and (key != "weekendPrice" or i[key]))
+    if "happy" in sp:
+        h = a.get("happy") or {}
+        when = f"{HAPPY_WORDS.get(h.get('days') or '', 'days?')} {_hm12(h.get('from'))}–{_hm12(h.get('to'))}"
+        pe["offPeak"] = f"Happy hours {when}: {line('happyPrice') or 'prices not given'}"[:300]
+        changed = True
+    if "weekend" in sp and line("weekendPrice"):
+        days = "Fri–Sun" if a.get("weekendDays") == "fri_sun" else "Sat–Sun"
+        pe["weekend"] = f"{days}: {line('weekendPrice')}"[:300]
+        changed = True
+    if "packages" in sp:
+        txt = "; ".join(f"{_label(i)}: " + ", ".join(f"{p['hours']:g} hr ₹{p['price']:g}" for p in i.get("packages") or [] if p.get("price"))
+                        for i in have if any(p.get("price") for p in i.get("packages") or []))
+        if txt:
+            pe["dayPass"] = txt[:300]
+            changed = True
+    group = [a["groupDeal"]] if "group" in sp and a.get("groupDeal") else []
+    group += [f"{_label(i)}: 2nd player +₹{i['extraPlayer']:g}/hr" for i in have if i.get("playerMode") == "extra" and i.get("extraPlayer")]
+    if group:
+        pe["groupOffers"] = "; ".join(group)[:300]
+        changed = True
+    if "membership" in sp and a.get("memberships"):
+        pe["memberships"] = a["memberships"][:300]
+        changed = True
+    return pe if changed else None
+
+
+def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
+    row["quantity"] = i["qty"]
+    if i.get("name"):
+        row["name" if is_setup else "customName"] = i["name"]
+    if i.get("price"):
+        if is_setup:
+            unit = "per_person_hour" if i.get("playerMode") == "per_person" else "per_setup_hour"
+        else:
+            unit = "per_person_hour" if i.get("playerMode") == "per_person" else "per_hour"
+        row["price"] = {**(row.get("price") or {}), "amount": i["price"], "unit": unit, "confirmed": True}
+    pk = _packages(i, sp)
+    if pk:
+        row["packages"] = pk
+    extra = _extras_text(i, sp)
+    if extra:
+        row["notes"] = f"Owner form: {extra}"[:500]
+    row.setdefault("fieldStatus", {})["owner"] = "owner_form"
+    if not is_setup:
+        return
+    if i.get("gpu"):
+        row["specs"] = {**(row.get("specs") or {}), "gpu": i["gpu"]}
+    if i.get("hz"):
+        row["refreshRateHz"] = i["hz"]
+    if i.get("controllers") is not None:
+        row["controllers"] = i["controllers"]
+    if i["kind"] != "pc":
+        # Friends sharing one console: "same price" and "+₹ extra" both mean co-op on; per player = each pays.
+        row["playersPerSetup"] = max(2, int(i.get("controllers") or row.get("playersPerSetup") or 2))
+    games = i.get("games") or []
+    if not games:
+        # Café-wide games go to the setups they fit (PC games on PCs, console games on consoles).
+        pc_only = {"Valorant", "CS2", "Counter-Strike 2", "Dota 2", "League of Legends", "PUBG PC", "Apex Legends", "Minecraft", "Roblox"}
+        is_pc = row.get("kind") == "pc"
+        games = [g for g in a.get("games") or [] if (g in pc_only) == is_pc or g in ("GTA V", "Fortnite", "Call of Duty")]
+    if games:
+        row["games"] = list(dict.fromkeys((row.get("games") or []) + games))[:40]
+
+
+def _merge_rows(existing: list[dict], given: list[dict], kinds: dict, kind_of, a: dict, sp: set, is_setup: bool) -> list[dict]:
+    """The owner's list of a kind replaces ours for that kind (variants in order); kinds they didn't touch stay."""
+    by_kind: dict[str, list[dict]] = {}
+    for i in given:
+        by_kind.setdefault(i["kind"], []).append(i)
+    out: list[dict] = []
+    used: dict[str, int] = {}
+    for row in existing:
+        k = kind_of(row)
+        if k not in by_kind:
+            out.append(row)
+            continue
+        n = used.get(k, 0)
+        live = [i for i in by_kind[k] if i["qty"]]
+        used[k] = n + 1
+        if n < len(live):
+            _fill_row(row, live[n], a, sp, is_setup)
+            out.append(row)
+    for k, lst in by_kind.items():
+        for i in [i for i in lst if i["qty"]][used.get(k, 0):]:
+            if is_setup:
+                row = {"key": f"of-{k}-{secrets.token_hex(3)}", "kind": kinds[k], "name": i.get("name") or LABEL[k], "quantity": i["qty"], "specs": {},
+                       "games": [], "price": {"amount": None, "unit": "per_setup_hour", "confirmed": False}, "packages": [], "fieldStatus": {}}
+            else:
+                row = {"key": f"of-{k}-{secrets.token_hex(3)}", "taxonomyKey": kinds[k], "quantity": i["qty"], "attributes": {},
+                       "price": {"amount": None, "unit": "per_hour", "confirmed": False}, "packages": [], "fieldStatus": {}}
+            _fill_row(row, i, a, sp, is_setup)
+            out.append(row)
+    return out
+
+
 def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> dict:
     """Owner answers win where given; blanks never erase what the intern already typed."""
     patch: dict[str, Any] = {}
@@ -280,53 +480,19 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
         prof["open24h"] = True
     if prof:
         patch["profile"] = prof
-    given = {i["kind"]: i for i in a.get("items") or []}
-    # Setups: keep the intern's rows, update the matching kind, add new kinds, drop kinds the owner set to 0.
-    setups = copy.deepcopy(eff.get("setups") or [])
-    if any(k in SETUP_KINDS for k in given):
-        out = []
-        done = set()
-        for s in setups:
-            k = BACK.get(s.get("kind"), "other_console")
-            if k in given and k not in done:
-                it = given[k]
-                done.add(k)
-                if not it["qty"]:
-                    continue
-                s["quantity"] = it["qty"]
-                _apply_setup(s, it, a)
-                s.setdefault("fieldStatus", {})["owner"] = "owner_form"
-            elif k in given and k in done:
-                continue      # the owner gave one total for this kind
-            out.append(s)
-        for k, it in given.items():
-            if k in SETUP_KINDS and k not in done and it["qty"]:
-                s = {"key": f"of-{k}-{secrets.token_hex(3)}", "kind": SETUP_KINDS[k], "name": LABEL[k], "quantity": it["qty"], "specs": {},
-                     "games": [], "price": {"amount": None, "unit": "per_setup_hour" if k == "pc" else "per_person_hour", "confirmed": False},
-                     "packages": [], "fieldStatus": {"owner": "owner_form"}, "playersPerSetup": None if k == "pc" else 2}
-                _apply_setup(s, it, a)
-                out.append(s)
-        patch["setups"] = out
-    acts = copy.deepcopy(eff.get("activities") or [])
-    if any(k in ACTIVITY_KINDS for k in given):
-        out = []
-        done = set()
-        for x in acts:
-            k = next((kk for kk, tk in ACTIVITY_KINDS.items() if x.get("taxonomyKey") == tk), None)
-            if k and k in given:
-                if k in done or not given[k]["qty"]:
-                    continue
-                done.add(k)
-                x["quantity"] = given[k]["qty"]
-                if given[k].get("price"):
-                    x["price"] = {"amount": given[k]["price"], "unit": "per_person_hour" if given[k].get("perPerson") else "per_hour", "confirmed": True}
-            out.append(x)
-        for k, it in given.items():
-            if k in ACTIVITY_KINDS and k not in done and it["qty"]:
-                out.append({"key": f"of-{k}-{secrets.token_hex(3)}", "taxonomyKey": ACTIVITY_KINDS[k], "quantity": it["qty"], "attributes": {},
-                            "price": {"amount": it.get("price"), "unit": "per_person_hour" if it.get("perPerson") else "per_hour", "confirmed": bool(it.get("price"))},
-                            "packages": [], "fieldStatus": {"owner": "owner_form"}})
-        patch["activities"] = out
+    sp = set(a.get("specials") or [])
+    items = a.get("items") or []
+    setups_in = [i for i in items if i["kind"] in SETUP_KINDS]
+    acts_in = [i for i in items if i["kind"] in ACTIVITY_KINDS]
+    if setups_in:
+        patch["setups"] = _merge_rows(copy.deepcopy(eff.get("setups") or []), setups_in, SETUP_KINDS,
+                                      lambda r: BACK.get(r.get("kind"), "other_console"), a, sp, True)
+    if acts_in:
+        patch["activities"] = _merge_rows(copy.deepcopy(eff.get("activities") or []), acts_in, ACTIVITY_KINDS,
+                                          lambda r: next((kk for kk, tk in ACTIVITY_KINDS.items() if r.get("taxonomyKey") == tk), None), a, sp, False)
+    pe = _pricing_extras(a, eff.get("pricingExtras") or current.get("pricingExtras") or {})
+    if pe:
+        patch["pricingExtras"] = pe
     if a.get("photos"):
         have = list(eff.get("photos") or [])
         known = {p.get("url") for p in have}
@@ -339,8 +505,8 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
         if not any(p.get("cover") for p in have) and have:
             have[0]["cover"] = True
         patch["photos"] = have[:30]
-    what = ["inventory"] if any(i.get("qty") for i in a.get("items") or []) else []
-    if any(i.get("price") for i in a.get("items") or []):
+    what = ["inventory"] if any(i.get("qty") for i in items) else []
+    if any(i.get("price") for i in items):
         what.append("pricing")
     if a.get("open24h") or a.get("openingTime"):
         what.append("hours")
@@ -348,26 +514,6 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
         what.append("photos")
     patch["ownerConfirmed"] = {"at": svc.utcnow().isoformat(), "by": owner or "Owner (details form)", "what": what}
     return patch
-
-
-def _apply_setup(s: dict, it: dict, a: dict) -> None:
-    if it.get("price"):
-        unit = "per_person_hour" if it.get("perPerson") else "per_setup_hour"
-        s["price"] = {**(s.get("price") or {}), "amount": it["price"], "unit": unit, "confirmed": True}
-    if it.get("gpu"):
-        s["specs"] = {**(s.get("specs") or {}), "gpu": it["gpu"]}
-    if it.get("hz"):
-        s["refreshRateHz"] = it["hz"]
-    if it.get("controllers") is not None:
-        s["controllers"] = it["controllers"]
-    games = it.get("games") or []
-    if not games:
-        # Café-wide games go to the setups they fit (PC games on PCs, console games on consoles).
-        pc_only = {"Valorant", "CS2", "Counter-Strike 2", "Dota 2", "League of Legends", "PUBG PC", "Apex Legends", "Minecraft", "Roblox"}
-        is_pc = s.get("kind") == "pc"
-        games = [g for g in a.get("games") or [] if (g in pc_only) == is_pc or g in ("GTA V", "Fortnite", "Call of Duty")]
-    if games:
-        s["games"] = list(dict.fromkeys((s.get("games") or []) + games))[:40]
 
 
 async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict:

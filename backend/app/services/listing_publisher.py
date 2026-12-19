@@ -332,6 +332,12 @@ def build_diff(cafe: Cafe, tiers: list[HardwareTier], draft: dict) -> list[dict]
         pend = len(draft["photos"]) - len(ok)
         out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed or source not chosen)" if pend else "")})
     extras = draft.get("pricingExtras") or {}
-    if any(extras.values()):
-        out.append({"section": "pricing", "kind": "note", "text": "Other price details are saved for the founder and not shown to players."})
+    words = {"offPeak": "Happy hours", "weekend": "Weekend", "dayPass": "Packages", "groupOffers": "Groups", "memberships": "Memberships",
+             "peak": "Peak", "taxesIncluded": "Tax included"}
+    for k, v in extras.items():
+        if v and v != "unknown":
+            out.append({"section": "pricing", "kind": "note", "text": f"{words.get(k, k)}: {v} (make it an offer if you want players to get it)"})
+    for row in (draft.get("setups") or []) + (draft.get("activities") or []):
+        if (row.get("notes") or "").startswith("Owner form:"):
+            out.append({"section": "pricing", "kind": "note", "text": f"{row.get('name') or row.get('customName') or row.get('taxonomyKey')}: {row['notes'][12:]}"})
     return out
