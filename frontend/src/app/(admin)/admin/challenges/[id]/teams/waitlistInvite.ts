@@ -8,7 +8,7 @@ export function waitlistToTwoPointO(first: string): string {
 
 You waited for a spot in 1.0, so you hear about 2.0 before anyone else, and the rewards are bigger now: worth ₹8,000, up from ₹5,000.
 
-Sat 2 and Sun 3 Jan at XQZ, 16 teams of 5. 540Hz monitors, RTX 5060 Ti PCs and Logitech Pro X Superlight 2 mice, all provided. Solo is fine, we will put you in a team.
+Sat 16 and Sun 17 Jan at XQZ, 16 teams of 5. 540Hz monitors, RTX 5060 Ti PCs and Logitech Pro X Superlight 2 mice, all provided. Solo is fine, we will put you in a team.
 
 Now come and prove you can win it. Team NHK are the defending champions. Dethrone them.
 

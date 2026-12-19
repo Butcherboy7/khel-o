@@ -31,7 +31,7 @@ const input = 'h-10 rounded-xl border border-border bg-card px-3 text-body-sm te
  *  The link is always the full https:// address on its own last line, so WhatsApp loads the banner. */
 function inviteToTwoPointO({ first, team, role }: InvitePerson): string {
   const t = team || 'your team';
-  const facts = 'VALO 2.0 is open and you are hearing it first. Sat 2 and Sun 3 Jan at XQZ, 16 teams, rewards worth ₹8,000. 540Hz monitors, RTX 5060 Ti PCs and Logitech Pro X Superlight 2 mice, all provided.';
+  const facts = 'VALO 2.0 is open and you are hearing it first. Sat 16 and Sun 17 Jan at XQZ, 16 teams, rewards worth ₹8,000. 540Hz monitors, RTX 5060 Ti PCs and Logitech Pro X Superlight 2 mice, all provided.';
   const ask = (lead: string) => `${lead} And if you know another team, or a few friends who want in, bring them along. Solo players are welcome too.`;
   const link = 'https://khel-o.com/c/valo2-teams';
   switch (role) {
