@@ -140,7 +140,8 @@ export function OwnerForm({ token }: { token: string }) {
   const items = useMemo(() => a?.items ?? [], [a]);
   const ofKind = (k: OwnerKind) => items.filter((i) => i.kind === k);
   const item = (k: OwnerKind) => ofKind(k)[0];
-  const have = items.filter((i) => i.qty > 0);
+  // Same order everywhere: all PS5 types together, then the next kind.
+  const have = [...GAMING, ...EXTRA].flatMap((g) => items.filter((i) => i.kind === g.kind && i.qty > 0));
   const hasPc = have.some((i) => i.kind === 'pc');
   const hasConsole = have.some((i) => CONSOLE.has(i.kind));
   const sp = new Set(a?.specials ?? []);
