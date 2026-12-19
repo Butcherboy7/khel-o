@@ -1,0 +1,25 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { OwnerForm } from './OwnerForm';
+
+// khel-o.com/details/<token>: the private café details form an intern sends an owner on WhatsApp. No login.
+export const metadata: Metadata = {
+  title: 'Your café on KHEL-O',
+  description: 'Tell gamers what your café has. Takes 3–4 minutes.',
+  robots: { index: false, follow: false },
+};
+
+export default async function DetailsPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  return (
+    <div className="min-h-screen bg-surface">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex h-14 max-w-lg items-center gap-2 px-4">
+          <Image src="/brand/khelo-logo-64.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" priority />
+          <span className="font-heading text-h3 font-bold tracking-tight text-text-primary">KHEL-O</span>
+        </div>
+      </header>
+      <OwnerForm token={token} />
+    </div>
+  );
+}

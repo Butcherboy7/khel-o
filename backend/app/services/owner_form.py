@@ -1,0 +1,416 @@
+"""Café details form: a private link an intern sends a café owner on WhatsApp.
+
+The owner fills what they have (nothing is mandatory), adds photos from their phone, and submits.
+Answers are kept in record.research["ownerForm"] while they type; on submit they are merged into the
+café's DRAFT (never the live page). The intern then checks it and sends it to the founder, who publishes
+it as before, so the founder keeps full control.
+
+No migration: the link is an HMAC of the café id plus a per-café nonce kept in research["ownerForm"].
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import hmac
+import secrets
+import uuid
+from typing import Any, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.core.exceptions import NotFoundException, ValidationException
+from app.models.acquisition import AcquisitionRecord, AcquisitionTask
+from app.models.cafe import Cafe
+from app.models.user import User
+from app.services import acquisition_service as svc
+
+# What the owner can say they have. Consoles become setups; the rest become activities.
+SETUP_KINDS = {"pc": "pc", "ps5": "ps5", "ps4": "ps4", "xbox": "xbox_series_x", "switch": "nintendo", "other_console": "other_console"}
+ACTIVITY_KINDS = {"vr": "vr.station", "racing": "racing-simulator.static", "snooker": "snooker", "pool": "pool",
+                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom"}
+LABEL = {"pc": "Gaming PCs", "ps5": "PlayStation 5", "ps4": "PlayStation 4", "xbox": "Xbox", "switch": "Nintendo Switch",
+         "other_console": "Other console", "vr": "VR", "racing": "Racing simulator", "snooker": "Snooker", "pool": "Pool",
+         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom"}
+BACK = {v: k for k, v in SETUP_KINDS.items()} | {"ps5_slim": "ps5", "ps5_pro": "ps5", "ps4_pro": "ps4", "xbox_series_s": "xbox", "xbox_one": "xbox"}
+PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
+
+
+# ------------------------------------------------------------------ link
+def _sign(cafe_id: uuid.UUID, nonce: str) -> str:
+    return hmac.new(settings.SECRET_KEY.encode(), f"owner-form:{cafe_id.hex}:{nonce}".encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def make_token(cafe_id: uuid.UUID, nonce: str) -> str:
+    return f"{cafe_id.hex}{nonce}{_sign(cafe_id, nonce)}"
+
+
+def _parse(token: str) -> Optional[tuple[uuid.UUID, str]]:
+    t = (token or "").strip().lower()
+    if len(t) != 32 + 8 + 20:
+        return None
+    try:
+        cid = uuid.UUID(t[:32])
+    except ValueError:
+        return None
+    nonce, sig = t[32:40], t[40:]
+    return (cid, nonce) if hmac.compare_digest(sig, _sign(cid, nonce)) else None
+
+
+def _state(rec: AcquisitionRecord) -> dict:
+    return dict((rec.research or {}).get("ownerForm") or {})
+
+
+def _put_state(rec: AcquisitionRecord, st: dict) -> None:
+    rec.research = {**(rec.research or {}), "ownerForm": st}   # reassign so the JSON column is saved
+
+
+def link_url(token: str) -> str:
+    base = (getattr(settings, "FRONTEND_URL", None) or "https://khel-o.com").rstrip("/")
+    return f"{base}/details/{token}"
+
+
+async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> dict:
+    """Same link every time for a café (so a resend never breaks the first one)."""
+    st = _state(rec)
+    if not st.get("nonce"):
+        st["nonce"] = secrets.token_hex(4)
+    st["sentAt"] = svc.utcnow().isoformat()
+    st["sentBy"] = user.full_name
+    _put_state(rec, st)
+    await db.commit()
+    token = make_token(cafe.id, st["nonce"])
+    name, _ = svc.display(cafe, rec)
+    first = (user.full_name or "").split(" ")[0] or "KHEL-O"
+    msg = (f"Hi! This is {first} from KHEL-O. Please fill {name}'s details here (takes 3-4 minutes, no login): {link_url(token)}\n\n"
+           f"Just tap what you have, add prices and a few photos. Skip anything you don't know. We'll check everything before it goes live.")
+    return {"url": link_url(token), "message": msg, "state": public_state(st)}
+
+
+def public_state(st: dict) -> dict:
+    return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped")}
+
+
+async def _load(db: AsyncSession, token: str) -> tuple[Cafe, AcquisitionRecord, dict]:
+    p = _parse(token)
+    bad = NotFoundException(message="This link doesn't work any more. Ask KHEL-O on WhatsApp for a new one.", error_code="FORM_LINK_INVALID")
+    if not p:
+        raise bad
+    cafe = await db.get(Cafe, p[0])
+    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == p[0]))).scalars().first()
+    if cafe is None or rec is None:
+        raise bad
+    st = _state(rec)
+    if st.get("nonce") != p[1]:
+        raise bad
+    return cafe, rec, st
+
+
+# ------------------------------------------------------------------ what the owner sees first
+def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
+    """Turn what we already know into the form's shape, so the owner only corrects it."""
+    items: dict[str, dict] = {}
+    for s in eff.get("setups") or []:
+        k = BACK.get(s.get("kind"), "other_console")
+        it = items.setdefault(k, {"kind": k, "qty": 0, "price": None, "perPerson": False})
+        it["qty"] += int(s.get("quantity") or 0)
+        pr = (s.get("price") or {})
+        if pr.get("amount") and it["price"] is None:
+            it["price"] = pr["amount"]
+            it["perPerson"] = pr.get("unit") == "per_person_hour"
+        sp = s.get("specs") or {}
+        if k == "pc":
+            it["gpu"] = sp.get("gpu") or it.get("gpu")
+            it["hz"] = s.get("refreshRateHz") or it.get("hz")
+        else:
+            it["controllers"] = s.get("controllers") or it.get("controllers")
+        if s.get("games"):
+            it["games"] = list(dict.fromkeys((it.get("games") or []) + s["games"]))
+    for a in eff.get("activities") or []:
+        k = next((kk for kk, tk in ACTIVITY_KINDS.items() if a.get("taxonomyKey") == tk or (a.get("taxonomyKey") or "").startswith(tk.split(".")[0])), None)
+        if not k:
+            continue
+        it = items.setdefault(k, {"kind": k, "qty": 0, "price": None, "perPerson": False})
+        it["qty"] += int(a.get("quantity") or 0)
+        if (a.get("price") or {}).get("amount") and it["price"] is None:
+            it["price"] = a["price"]["amount"]
+    prof = eff.get("profile") or {}
+    games = sorted({g for s in (eff.get("setups") or []) for g in (s.get("games") or [])})
+    return {
+        "items": list(items.values()), "games": games,
+        "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
+        "weeklyOff": prof.get("weeklyOff"), "whatsapp": prof.get("whatsapp") or prof.get("phone"),
+        "instagram": prof.get("instagram"), "ownerName": cafe.lead_owner_name, "photos": [], "notes": None,
+    }
+
+
+async def open_form(db: AsyncSession, token: str) -> dict:
+    cafe, rec, st = await _load(db, token)
+    eff = svc.effective_listing(cafe, await svc.live_tiers(db, cafe.id), rec.draft or {})
+    if not st.get("openedAt"):
+        st["openedAt"] = svc.utcnow().isoformat()
+        _put_state(rec, st)
+        await db.commit()
+        await _tell_intern(db, cafe, rec, f"{svc.display(cafe, rec)[0]} opened the details form", "They're filling it now.", f"form-open-{rec.id}")
+    name, area = svc.display(cafe, rec)
+    answers = st.get("answers") or _prefill(cafe, rec, eff)
+    return {"cafe": {"name": name, "area": area, "city": cafe.city}, "answers": answers,
+            "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
+            "published": rec.review_state == "published"}
+
+
+# ------------------------------------------------------------------ validate what came in
+def _num(v: Any, lo: float, hi: float) -> Optional[float]:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if lo <= f <= hi else None
+
+
+def _clean(raw: dict, cafe: Cafe) -> dict:
+    if not isinstance(raw, dict):
+        raise ValidationException(message="Something went wrong. Please refresh the page.", error_code="FORM_BAD")
+    items = []
+    seen = set()
+    for it in (raw.get("items") or [])[:20]:
+        k = str((it or {}).get("kind") or "")
+        if k not in LABEL or k in seen:
+            continue
+        seen.add(k)
+        qty = int(_num(it.get("qty"), 0, 200) or 0)
+        out = {"kind": k, "qty": qty, "price": _num(it.get("price"), 1, 100000), "perPerson": bool(it.get("perPerson"))}
+        if k == "pc":
+            out["gpu"] = (str(it.get("gpu") or "").strip()[:60]) or None
+            hz = _num(it.get("hz"), 24, 1000)
+            out["hz"] = int(hz) if hz else None
+        if k in SETUP_KINDS and k != "pc":
+            c = _num(it.get("controllers"), 0, 12)
+            out["controllers"] = int(c) if c is not None else None
+        out["games"] = [str(g).strip()[:40] for g in (it.get("games") or []) if str(g).strip()][:30]
+        items.append(out)
+    t = lambda v: v if isinstance(v, str) and len(v) == 5 and v[2] == ":" and v.replace(":", "").isdigit() else None  # noqa: E731
+    photos = []
+    from app.services.storage_service import key_from_url
+    for p in (raw.get("photos") or [])[:20]:
+        url = str((p or {}).get("url") or "")
+        key = key_from_url(url) or ""
+        if not key.startswith(f"cafes/{cafe.id}/"):
+            continue
+        cat = (p or {}).get("category")
+        photos.append({"url": url, "category": cat if cat in PHOTO_CATS else "other"})
+    from app.schemas.acquisition import ig_handle, india_phone
+    try:
+        wa = india_phone(raw.get("whatsapp"))
+    except ValueError as e:
+        raise ValidationException(message=str(e), error_code="FORM_PHONE")
+    try:
+        ig = ig_handle(raw.get("instagram"))
+    except ValueError as e:
+        raise ValidationException(message=str(e), error_code="FORM_IG")
+    games = [str(g).strip()[:40] for g in (raw.get("games") or []) if str(g).strip()][:40]
+    return {
+        "items": items, "games": list(dict.fromkeys(games)),
+        "openingTime": t(raw.get("openingTime")), "closingTime": t(raw.get("closingTime")), "open24h": bool(raw.get("open24h")),
+        "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:20]) or None, "whatsapp": wa, "instagram": ig,
+        "ownerName": (str(raw.get("ownerName") or "").strip()[:120]) or None, "photos": photos,
+        "notes": (str(raw.get("notes") or "").strip()[:600]) or None,
+    }
+
+
+def missing(a: dict) -> list[str]:
+    """What the owner skipped, in plain words (shown to them before submit and to the intern after)."""
+    out = []
+    have = [i for i in a.get("items") or [] if i.get("qty")]
+    if not have:
+        out.append("What you have (PCs, consoles…)")
+    for i in have:
+        if not i.get("price"):
+            out.append(f"{LABEL[i['kind']]} price")
+        if i["kind"] == "pc" and not i.get("gpu"):
+            out.append("PC graphics card")
+    if not (a.get("open24h") or (a.get("openingTime") and a.get("closingTime"))):
+        out.append("Opening hours")
+    if not a.get("photos"):
+        out.append("Photos")
+    if not a.get("whatsapp"):
+        out.append("WhatsApp number")
+    return out
+
+
+async def save(db: AsyncSession, token: str, raw: dict) -> dict:
+    cafe, rec, st = await _load(db, token)
+    st["answers"] = _clean(raw, cafe)
+    st["savedAt"] = svc.utcnow().isoformat()
+    _put_state(rec, st)
+    await db.commit()
+    return {"savedAt": st["savedAt"], "missing": missing(st["answers"])}
+
+
+async def presign(db: AsyncSession, token: str, content_type: str) -> dict:
+    cafe, _rec, _st = await _load(db, token)
+    from app.services.storage_service import create_presigned_upload_at
+    return create_presigned_upload_at(f"cafes/{cafe.id}/pending", content_type)
+
+
+# ------------------------------------------------------------------ submit -> draft
+def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> dict:
+    """Owner answers win where given; blanks never erase what the intern already typed."""
+    patch: dict[str, Any] = {}
+    prof: dict[str, Any] = {}
+    for src, dst in (("openingTime", "openingTime"), ("closingTime", "closingTime"), ("weeklyOff", "weeklyOff"), ("whatsapp", "whatsapp"), ("instagram", "instagram")):
+        if a.get(src):
+            prof[dst] = a[src]
+    if a.get("open24h"):
+        prof["open24h"] = True
+    if prof:
+        patch["profile"] = prof
+    given = {i["kind"]: i for i in a.get("items") or []}
+    # Setups: keep the intern's rows, update the matching kind, add new kinds, drop kinds the owner set to 0.
+    setups = copy.deepcopy(eff.get("setups") or [])
+    if any(k in SETUP_KINDS for k in given):
+        out = []
+        done = set()
+        for s in setups:
+            k = BACK.get(s.get("kind"), "other_console")
+            if k in given and k not in done:
+                it = given[k]
+                done.add(k)
+                if not it["qty"]:
+                    continue
+                s["quantity"] = it["qty"]
+                _apply_setup(s, it, a)
+                s.setdefault("fieldStatus", {})["owner"] = "owner_form"
+            elif k in given and k in done:
+                continue      # the owner gave one total for this kind
+            out.append(s)
+        for k, it in given.items():
+            if k in SETUP_KINDS and k not in done and it["qty"]:
+                s = {"key": f"of-{k}-{secrets.token_hex(3)}", "kind": SETUP_KINDS[k], "name": LABEL[k], "quantity": it["qty"], "specs": {},
+                     "games": [], "price": {"amount": None, "unit": "per_setup_hour" if k == "pc" else "per_person_hour", "confirmed": False},
+                     "packages": [], "fieldStatus": {"owner": "owner_form"}, "playersPerSetup": None if k == "pc" else 2}
+                _apply_setup(s, it, a)
+                out.append(s)
+        patch["setups"] = out
+    acts = copy.deepcopy(eff.get("activities") or [])
+    if any(k in ACTIVITY_KINDS for k in given):
+        out = []
+        done = set()
+        for x in acts:
+            k = next((kk for kk, tk in ACTIVITY_KINDS.items() if x.get("taxonomyKey") == tk), None)
+            if k and k in given:
+                if k in done or not given[k]["qty"]:
+                    continue
+                done.add(k)
+                x["quantity"] = given[k]["qty"]
+                if given[k].get("price"):
+                    x["price"] = {"amount": given[k]["price"], "unit": "per_person_hour" if given[k].get("perPerson") else "per_hour", "confirmed": True}
+            out.append(x)
+        for k, it in given.items():
+            if k in ACTIVITY_KINDS and k not in done and it["qty"]:
+                out.append({"key": f"of-{k}-{secrets.token_hex(3)}", "taxonomyKey": ACTIVITY_KINDS[k], "quantity": it["qty"], "attributes": {},
+                            "price": {"amount": it.get("price"), "unit": "per_person_hour" if it.get("perPerson") else "per_hour", "confirmed": bool(it.get("price"))},
+                            "packages": [], "fieldStatus": {"owner": "owner_form"}})
+        patch["activities"] = out
+    if a.get("photos"):
+        have = list(eff.get("photos") or [])
+        known = {p.get("url") for p in have}
+        n = len(have)
+        for p in a["photos"]:
+            if p["url"] in known:
+                continue
+            n += 1
+            have.append({"url": p["url"], "category": p["category"], "source": "owner_provided", "cover": False, "order": n})
+        if not any(p.get("cover") for p in have) and have:
+            have[0]["cover"] = True
+        patch["photos"] = have[:30]
+    what = ["inventory"] if any(i.get("qty") for i in a.get("items") or []) else []
+    if any(i.get("price") for i in a.get("items") or []):
+        what.append("pricing")
+    if a.get("open24h") or a.get("openingTime"):
+        what.append("hours")
+    if a.get("photos"):
+        what.append("photos")
+    patch["ownerConfirmed"] = {"at": svc.utcnow().isoformat(), "by": owner or "Owner (details form)", "what": what}
+    return patch
+
+
+def _apply_setup(s: dict, it: dict, a: dict) -> None:
+    if it.get("price"):
+        unit = "per_person_hour" if it.get("perPerson") else "per_setup_hour"
+        s["price"] = {**(s.get("price") or {}), "amount": it["price"], "unit": unit, "confirmed": True}
+    if it.get("gpu"):
+        s["specs"] = {**(s.get("specs") or {}), "gpu": it["gpu"]}
+    if it.get("hz"):
+        s["refreshRateHz"] = it["hz"]
+    if it.get("controllers") is not None:
+        s["controllers"] = it["controllers"]
+    games = it.get("games") or []
+    if not games:
+        # Café-wide games go to the setups they fit (PC games on PCs, console games on consoles).
+        pc_only = {"Valorant", "CS2", "Counter-Strike 2", "Dota 2", "League of Legends", "PUBG PC", "Apex Legends", "Minecraft", "Roblox"}
+        is_pc = s.get("kind") == "pc"
+        games = [g for g in a.get("games") or [] if (g in pc_only) == is_pc or g in ("GTA V", "Fortnite", "Call of Duty")]
+    if games:
+        s["games"] = list(dict.fromkeys((s.get("games") or []) + games))[:40]
+
+
+async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict:
+    if not consent:
+        raise ValidationException(message="Please tick the box to say the details are correct.", error_code="FORM_CONSENT")
+    cafe, rec, st = await _load(db, token)
+    a = _clean(raw, cafe)
+    tiers = await svc.live_tiers(db, cafe.id)
+    eff = svc.effective_listing(cafe, tiers, rec.draft or {})
+    patch = to_draft_patch(a, rec.draft or {}, eff, a.get("ownerName"))
+    rec.draft = svc.merge_draft(rec.draft or {}, patch)
+    rec.draft_version += 1
+    if a.get("ownerName") and not cafe.lead_owner_name:
+        cafe.lead_owner_name = a["ownerName"]
+    if a.get("whatsapp") and not cafe.lead_owner_phone:
+        cafe.lead_owner_phone = a["whatsapp"]
+    if a.get("instagram") and not cafe.lead_instagram:
+        cafe.lead_instagram = a["instagram"]
+    if a.get("notes"):
+        note_line = "Owner (details form): " + a["notes"]
+        cafe.lead_notes = "\n".join(x for x in (cafe.lead_notes, note_line) if x)[:4000]
+    now = svc.utcnow()
+    skipped = missing(a)
+    st.update({"answers": a, "savedAt": now.isoformat(), "submittedAt": now.isoformat(), "submitCount": int(st.get("submitCount") or 0) + 1,
+               "ownerName": a.get("ownerName"), "skipped": skipped})
+    _put_state(rec, st)
+    if rec.review_state in ("published", "rejected", "approved"):
+        rec.review_state = "none"
+    # A task in the intern's Follow-ups: check and send to the founder.
+    note = "The owner filled the details form. Check it and tap Send to founder." + (f" They skipped: {', '.join(skipped)}." if skipped else "")
+    open_same = (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
+                                                                 AcquisitionTask.kind == "promised_info"))).scalars().all()
+    for t in open_same:
+        t.status, t.completed_at = "done", now
+    db.add(AcquisitionTask(cafe_id=cafe.id, assigned_to=rec.assigned_to, kind="other", due_at=now, note=note[:500]))
+    await svc.recompute(db, cafe, rec, tiers)
+    await db.commit()
+    name = svc.display(cafe, rec)[0]
+    await _tell_intern(db, cafe, rec, f"{name} filled the details form", note, f"form-sub-{rec.id}-{st['submitCount']}")
+    from app.services.admin_alerts import alert_admins
+    await alert_admins(db, f"Owner filled the form: {name}", note, "/admin/acquisition", dedupe=f"form-sub-{rec.id}-{st['submitCount']}")
+    return {"submittedAt": st["submittedAt"], "skipped": skipped}
+
+
+async def _tell_intern(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, key: str) -> None:
+    """Bell + push to the intern who owns the café. Never raises."""
+    if not rec.assigned_to:
+        return
+    try:
+        from app.models.notification import Notification, NotificationType
+        link = f"/intern/cafes/{cafe.id}"
+        if (await db.execute(select(Notification.id).where(Notification.dedupe_key == key).limit(1))).first():
+            return
+        db.add(Notification(user_id=rec.assigned_to, title=title[:200], message=body[:500], notification_type=NotificationType.SYSTEM, link=link, dedupe_key=key))
+        await db.commit()
+        from app.services.push_service import PushService
+        await PushService().send_to_users(db, [rec.assigned_to], {"title": title, "body": body, "url": link, "type": "system", "dedupeKey": key})
+    except Exception:  # noqa: BLE001
+        await db.rollback()
+

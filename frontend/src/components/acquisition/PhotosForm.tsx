@@ -13,7 +13,7 @@ const OK_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const LAST_SOURCE = 'acq-last-photo-source';
 
 /** Shrink big phone photos (1600px longest side, JPEG) and turn iPhone HEIC into JPEG. Falls back to the original. */
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   try {
     if (file.size < 600_000 && OK_TYPES.includes(file.type)) return file;
     const bmp = await createImageBitmap(file);

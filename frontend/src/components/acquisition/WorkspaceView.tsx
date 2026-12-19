@@ -16,6 +16,7 @@ import { mergeListing, useDraft } from '@/lib/acquisition/draftStore';
 import { Bar, Skeleton, StageBadge, btnPrimary, btnSoft, useToast } from './bits';
 import { CallPanel } from './CallPanel';
 import { ProfileForm } from './ProfileForm';
+import { OwnerFormCard } from './OwnerFormCard';
 import { SetupsForm } from './SetupsForm';
 import { PhotosForm } from './PhotosForm';
 import { ConfirmForm } from './ConfirmForm';
@@ -180,6 +181,7 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
             sending={submit.isPending} onSend={() => submit.mutate()} onNext={nextCafe} finding={finding}
             last={lastCall ? { kind: lastCall.kind, at: lastCall.createdAt } : null} reminder={reminder} onRemind={remind} whatsapp={eff.profile.whatsapp} />
           <CallPanel script={{ cafe: eff.profile.name || ws.cafe.name, city: eff.profile.city || ws.cafe.city || '', me: (me?.fullName ?? '').split(' ')[0], votes: ws.demand.votes, open: r.levels.basic.checks.some((c) => c.key === 'spoke' && !c.ok) }} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} onPhone={canEdit ? (v) => d.update({ profile: { phone: v } }) : undefined} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
+          {!ws.record.isPractice && <OwnerFormCard cafeId={ws.cafe.id} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} state={(ws.record.research as { ownerForm?: Parameters<typeof OwnerFormCard>[0]['state'] }).ownerForm} />}
           <ProfileForm eff={eff} canEdit={canEdit} update={d.update} status={statusFor(r.levels.basic.pct)} />
           <SetupsForm eff={eff} canEdit={canEdit} update={d.update} />
           <PhotosForm cafeId={ws.cafe.id} eff={eff} canEdit={canEdit} update={d.update} onError={(m) => toast(m, 'bad')} />
