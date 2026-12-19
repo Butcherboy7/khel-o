@@ -120,7 +120,10 @@ def _good_phone(v: Optional[str]) -> Optional[str]:
 def _entry_from(k: str, row: dict) -> dict:
     pr = row.get("price") or {}
     unit = pr.get("unit")
-    it = {"id": str(row.get("key") or secrets.token_hex(3))[:24], "kind": k, "name": (row.get("name") or row.get("customName") or "")[:40] or None,
+    nm = (row.get("name") or row.get("customName") or "")[:40]
+    if nm.strip().lower() in (LABEL[k].lower(), k.replace("_", " "), "ps5", "ps4", "playstation 5", "playstation 4", "gaming pc", "gaming pcs"):
+        nm = ""                       # a default name is not a "type"
+    it = {"id": str(row.get("key") or secrets.token_hex(3))[:24], "kind": k, "name": nm or None,
           "qty": int(row.get("quantity") or 0), "price": pr.get("amount"),
           "playerMode": "per_person" if unit in ("per_person_hour", "per_person_session") else "same",
           "packages": [{"hours": round(int(p["minutes"]) / 60, 1), "price": p["amount"]} for p in (row.get("packages") or []) if p.get("minutes")]}

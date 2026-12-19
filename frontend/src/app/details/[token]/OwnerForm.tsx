@@ -51,7 +51,9 @@ const SPECIALS: { key: Special; label: string; eg: string }[] = [
 const PACK_HOURS = [2, 3, 5];
 const nid = () => Math.random().toString(36).slice(2, 8);
 const mode = (i: OwnerItem): PlayerMode => i.playerMode ?? (i.perPerson ? 'per_person' : 'same');
-const nameOf = (i: OwnerItem) => (i.name ? `${LABEL[i.kind]} · ${i.name}` : LABEL[i.kind]);
+// A name that just repeats the kind ("PS5", "PlayStation 5") adds nothing.
+const plain = (i: OwnerItem) => { const n = (i.name ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''); return !n || n === LABEL[i.kind].toLowerCase().replace(/[^a-z0-9]/g, '') || n === i.kind.replace('_', '') || n.startsWith('playstation') && n.length <= 13; };
+const nameOf = (i: OwnerItem) => (plain(i) ? LABEL[i.kind] : `${LABEL[i.kind]} · ${i.name}`);
 const num = (v: string) => Number(v.replace(/\D/g, '')) || null;
 const fmtTime = (t: string) => { const [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 || 12; return `${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${ap}`; };
 // Six short screens. Steps with nothing to ask are skipped.
@@ -358,8 +360,7 @@ export function OwnerForm({ token }: { token: string }) {
   // ------------------------------------------------------------------ screens
   if (step === 'intro') return (
     <Shell>
-      <p className="text-caption font-semibold uppercase tracking-wide text-primary">KHEL-O café details</p>
-      <h1 className="mt-2 font-heading text-[28px] font-bold leading-tight text-text-primary">Hi {data.cafe.name}!</h1>
+      <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary">Hi {data.cafe.name}!</h1>
       <p className="mt-3 text-body text-text-secondary">Tell gamers in {data.cafe.city} what you have, so they can find and book you on KHEL-O.</p>
       <ul className="mt-6 space-y-3 text-body text-text-primary">
         {['Takes 3–4 minutes. Mostly taps.', 'Skip anything you don’t know.', 'It saves by itself. Close and come back any time.', 'We check everything with you before it goes live.'].map((t) => (
