@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
+import { MessageCircle, Phone, Plus, Search } from 'lucide-react';
 import { addCafe, getAreas, getCafes, STAGES } from '@/lib/api/acquisition';
 import { ApiError } from '@/lib/api/errors';
 import { Bar, Empty, Field, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { ago, fmtWhen } from '@/lib/acquisition/words';
 import { parsePaste } from '@/lib/acquisition/smartPaste';
 import { HelpTip } from '@/components/acquisition/Guide';
+import { waNumber } from '@/components/acquisition/CallPanel';
 import { cn } from '@/lib/cn';
 
 const LAST_CITY = 'acq-last-city';
@@ -178,8 +179,8 @@ function List() {
         : (
           <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" data-testid="cafe-list">
             {d.items.map((c, idx) => (
-              <li key={c.id} data-tour={idx === 0 ? 'cafe-card' : undefined}>
-                <Link href={`/intern/cafes/${c.id}`} className="block rounded-2xl border border-border bg-card p-4 hover:bg-surface">
+              <li key={c.id} data-tour={idx === 0 ? 'cafe-card' : undefined} className="overflow-hidden rounded-2xl border border-border bg-card">
+                <Link href={`/intern/cafes/${c.id}`} className="block p-4 hover:bg-surface">
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-h3 text-text-primary">{c.name}{c.isPractice ? ' (practice)' : ''}</p>
@@ -195,6 +196,17 @@ function List() {
                     Last contact {ago(c.lastContactedAt)}{c.nextFollowUp ? ` · next ${fmtWhen(c.nextFollowUp)}` : ''}{c.demand > 0 ? ` · ${c.demand} gamers asking` : ''}
                   </p>
                 </Link>
+                {/* One tap to call or WhatsApp straight from the list; the café opens too, so logging what happened is one more tap. */}
+                <div className="flex gap-2 border-t border-border px-4 py-3">
+                  {c.phone ? (
+                    <>
+                      <a href={`tel:${c.phone}`} onClick={() => router.push(`/intern/cafes/${c.id}`)} className={cn(btnPrimary, 'h-10 flex-1 text-caption')} aria-label={`Call ${c.name}`}><Phone className="h-4 w-4" /> Call</a>
+                      <a href={`https://wa.me/${waNumber(c.whatsapp || c.phone)}`} target="_blank" rel="noreferrer" className={cn(btnPrimary, 'h-10 flex-1 border-transparent bg-[#1f9d55] text-caption hover:bg-[#1a8a4a]')} aria-label={`WhatsApp ${c.name}`}><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+                    </>
+                  ) : (
+                    <Link href={`/intern/cafes/${c.id}#sec-call`} className={cn(btnSoft, 'h-10 flex-1 text-caption')}>No number yet: add it</Link>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

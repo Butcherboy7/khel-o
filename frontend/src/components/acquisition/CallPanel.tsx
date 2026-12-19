@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, Copy, MessageCircle, Phone } from 'lucide-react';
+import { Check, ChevronDown, Copy, MessageCircle, Pencil, Phone } from 'lucide-react';
 import { HelpTip } from './Guide';
 import { cn } from '@/lib/cn';
 import { btnPrimary, btnSmall, btnSoft, Field, inputCls } from './bits';
@@ -11,6 +11,8 @@ import type { CallBody } from '@/lib/api/acquisition';
 
 interface P {
   phone: string | null | undefined; whatsapp?: string | null; lastContactedAt: string | null; ownerName: string | null; disabled?: boolean;
+  /** Save a corrected number right here (same autosave as the form below). Absent = read-only. */
+  onPhone?: (phone: string) => void;
   onLog: (b: CallBody, message: string) => Promise<boolean>; busy: boolean;
   script?: { cafe: string; city: string; me: string; votes: number; open: boolean };
 }
@@ -27,7 +29,12 @@ export function waNumber(phone: string): string {
 }
 const local = (d: Date) => { const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disabled, onLog, busy, script }: P) {
+export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disabled, onLog, busy, script, onPhone }: P) {
+  const [editing, setEditing] = useState(false);
+  const [typed, setTyped] = useState(phone ?? '');
+  const digits = typed.replace(/\D/g, '');
+  const typedOk = digits.length >= 10 && !/^0+$/.test(digits.slice(-10));
+  const savePhone = () => { if (!typedOk || !onPhone) return; onPhone(typed.trim()); setEditing(false); };
   const [mode, setMode] = useState<null | 'callback' | 'owner' | 'staff' | 'note' | 'no' | 'maybe'>(null);
   const [when, setWhen] = useState(local(evening()));
   const [note, setNote] = useState('');
@@ -64,14 +71,27 @@ export function CallPanel({ phone, whatsapp, lastContactedAt, ownerName, disable
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
           <p className="flex items-center text-caption text-text-secondary"><span className="flex-1">Last contact {ago(lastContactedAt)}</span><HelpTip id="call" className="-my-2 sm:hidden" /></p>
-          <p className="font-data text-h2 text-text-primary">{phone || 'No phone yet'}</p>
-          {!phone && <p className="text-caption text-text-secondary">Find it on Google Maps, then type it in “Phone gamers can call” below.</p>}
+          {editing || (!phone && onPhone) ? (
+            <div className="mt-1 flex gap-2">
+              <input aria-label="Café phone number" className={cn(inputCls, 'font-data')} inputMode="tel" autoFocus={editing} placeholder="Type the number, e.g. 98765 43210"
+                value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') savePhone(); if (e.key === 'Escape') { setEditing(false); setTyped(phone ?? ''); } }} />
+              <button type="button" disabled={!typedOk} onClick={savePhone} className={cn(btnPrimary, 'shrink-0')}><Check className="h-4 w-4" /> Save</button>
+              {editing && <button type="button" onClick={() => { setEditing(false); setTyped(phone ?? ''); }} className={cn(btnSmall, 'shrink-0')}>Cancel</button>}
+            </div>
+          ) : (
+            <p className="flex items-center gap-2">
+              <span className="font-data text-h2 text-text-primary">{phone || 'No phone yet'}</span>
+              {phone && onPhone && <button type="button" onClick={() => { setTyped(phone); setEditing(true); }} className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-caption font-semibold text-text-secondary hover:bg-surface hover:text-text-primary" aria-label="Change the phone number"><Pencil className="h-3.5 w-3.5" /> Edit</button>}
+            </p>
+          )}
+          {!phone && <p className="mt-1 text-caption text-text-secondary">No number? Find it on Google Maps or the café’s Instagram, type it here and tap Save.</p>}
+          {editing && typed && !typedOk && <p className="mt-1 text-caption text-text-secondary">Type all 10 digits.</p>}
         </div>
-        {phone && (
+        {phone && !editing && (
           <div className="flex flex-1 gap-2 sm:flex-none" data-tour="call-buttons">
             <a href={`tel:${phone}`} className={cn(btnPrimary, 'flex-1 sm:flex-none')}><Phone className="h-4 w-4" /> Call</a>
-            <button type="button" className={btnSmall} onClick={async () => { try { await navigator.clipboard.writeText(phone); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* no clipboard */ } }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
-            {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnSmall}><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
+            {wa && <a href={wa} target="_blank" rel="noreferrer" className={cn(btnPrimary, 'flex-1 border-transparent bg-[#1f9d55] hover:bg-[#1a8a4a] sm:flex-none')}><MessageCircle className="h-4 w-4" /> WhatsApp</a>}
+            <button type="button" className={btnSmall} aria-label="Copy the number" onClick={async () => { try { await navigator.clipboard.writeText(phone); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* no clipboard */ } }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
           </div>
         )}
         <HelpTip id="call" className="hidden sm:inline-flex" />

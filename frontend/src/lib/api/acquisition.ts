@@ -140,7 +140,7 @@ export interface Workspace {
 }
 
 export interface CafeRow {
-  id: string; name: string; area: string | null; city: string; phone: string | null; stage: Stage; stageLabel: string; priority: number;
+  id: string; name: string; area: string | null; city: string; phone: string | null; whatsapp?: string | null; stage: Stage; stageLabel: string; priority: number;
   basicPct: number; verifiedPct: number; fullPct: number; lastContactedAt: string | null; nextFollowUp: string | null;
   assignedTo: string | null; assignedToName: string; reviewState: string; demand: number; votes: number; requests30: number;
   followers: number; instagram: string | null; isPractice: boolean; interest: string | null;

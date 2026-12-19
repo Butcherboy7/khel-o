@@ -469,7 +469,9 @@ async def list_cafes(db: AsyncSession, user: User, is_admin: bool, *, stage: Opt
         d = demand.get(cafe.id, {})
         items.append({
             "id": str(cafe.id), "name": svc.display(cafe, rec)[0], "area": svc.display(cafe, rec)[1], "city": cafe.city,
-            "phone": cafe.phone_number if cafe.phone_number and cafe.phone_number != PLACEHOLDER_PHONE else None,
+            # The number the intern last typed (draft) wins over the live one, so a corrected number is what the list dials.
+            "phone": (eff["profile"].get("phone") or None) if (eff["profile"].get("phone") or "")[-10:] != PLACEHOLDER_PHONE else None,
+            "whatsapp": eff["profile"].get("whatsapp") or None,
             "stage": rec.stage, "stageLabel": STAGE_LABELS.get(rec.stage, rec.stage), "priority": rec.priority,
             "basicPct": r["levels"]["basic"]["pct"], "verifiedPct": r["levels"]["verified"]["pct"], "fullPct": r["levels"]["full"]["pct"],
             "lastContactedAt": svc.aware(cafe.lead_last_contacted_at).isoformat() if cafe.lead_last_contacted_at else None,
