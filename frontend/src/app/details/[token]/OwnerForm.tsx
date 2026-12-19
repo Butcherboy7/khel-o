@@ -236,7 +236,12 @@ export function OwnerForm({ token }: { token: string }) {
         <input type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-[var(--color-primary,#d9442f)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span className="text-body text-text-primary">These details are correct, and KHEL-O may show them and these photos on its website.</span>
       </label>
-      {sendErr && <p className="mt-3 text-caption font-semibold text-red-700" role="alert">{sendErr}</p>}
+      {sendErr && (
+        <p className="mt-3 flex items-center justify-between gap-3 text-caption font-semibold text-red-700" role="alert">
+          <span>{sendErr}</span>
+          {/WhatsApp|Instagram/.test(sendErr) && <button type="button" onClick={() => { setSendErr(''); setStep('you'); }} className="h-10 shrink-0 rounded-full bg-red-50 px-4 text-red-800">Fix it</button>}
+        </p>
+      )}
       <BottomBar>
         <button type="button" onClick={() => setStep(flow[flow.length - 1])} className={ghostBtn}><ChevronLeft className="h-5 w-5" /> Back</button>
         <button type="button" disabled={!consent || sending || busyUploads > 0} onClick={submit} className={cn(primaryBtn, 'flex-1')}>
@@ -429,7 +434,8 @@ export function OwnerForm({ token }: { token: string }) {
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Your name</span>
             <input className={input} autoComplete="name" value={a.ownerName ?? ''} placeholder="e.g. Ravi" onChange={(e) => update((x) => ({ ...x, ownerName: e.target.value || null }))} /></label>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">WhatsApp number</span>
-            <input className={cn(input, 'font-data')} inputMode="tel" autoComplete="tel" value={a.whatsapp ?? ''} placeholder="98765 43210" onChange={(e) => update((x) => ({ ...x, whatsapp: e.target.value || null }))} /></label>
+            <input className={cn(input, 'font-data')} inputMode="tel" autoComplete="tel" value={a.whatsapp ?? ''} placeholder="98765 43210" onChange={(e) => update((x) => ({ ...x, whatsapp: e.target.value || null }))} />
+            {a.whatsapp && a.whatsapp.replace(/\D/g, '').replace(/^(91|0)/, '').length < 10 && <span className="mt-1 block text-caption text-amber-800">Type all 10 digits.</span>}</label>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Instagram <span className="font-normal text-text-secondary">(optional)</span></span>
             <input className={input} autoCapitalize="off" value={a.instagram ?? ''} placeholder="@yourcafe" onChange={(e) => update((x) => ({ ...x, instagram: e.target.value || null }))} /></label>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Anything else gamers should know? <span className="font-normal text-text-secondary">(optional)</span></span>

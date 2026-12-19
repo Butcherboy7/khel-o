@@ -115,3 +115,13 @@ async def test_owner_zero_removes_kind_and_blank_keeps_intern_data(db_session, a
     assert [s["kind"] for s in eff["setups"]] == ["ps5"]
     assert eff["setups"][0]["quantity"] == 3 and eff["setups"][0]["price"]["amount"] == 100   # blank price keeps the intern's
     assert eff["profile"]["openingTime"] == "10:00"
+
+
+async def test_bad_number_never_blocks_saving_only_submit(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    r = await async_client.put(f"{F}/{token}", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}})
+    assert r.status_code == 200, r.text                     # half-typed number: still saved
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]["whatsapp"] == "98765"
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}, "consent": True})
+    assert r.status_code == 422 and "WhatsApp number" in r.json()["error"]["message"]

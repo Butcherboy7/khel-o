@@ -108,6 +108,15 @@ async def _load(db: AsyncSession, token: str) -> tuple[Cafe, AcquisitionRecord, 
 
 
 # ------------------------------------------------------------------ what the owner sees first
+def _good_phone(v: Optional[str]) -> Optional[str]:
+    """Only prefill a number that would pass on submit (never a placeholder or junk)."""
+    from app.schemas.acquisition import india_phone
+    try:
+        return india_phone(v)
+    except ValueError:
+        return None
+
+
 def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
     """Turn what we already know into the form's shape, so the owner only corrects it."""
     items: dict[str, dict] = {}
@@ -140,7 +149,7 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
     return {
         "items": list(items.values()), "games": games,
         "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
-        "weeklyOff": prof.get("weeklyOff"), "whatsapp": prof.get("whatsapp") or prof.get("phone"),
+        "weeklyOff": prof.get("weeklyOff"), "whatsapp": _good_phone(prof.get("whatsapp")) or _good_phone(prof.get("phone")),
         "instagram": prof.get("instagram"), "ownerName": cafe.lead_owner_name, "photos": [], "notes": None,
     }
 
@@ -169,7 +178,7 @@ def _num(v: Any, lo: float, hi: float) -> Optional[float]:
     return f if lo <= f <= hi else None
 
 
-def _clean(raw: dict, cafe: Cafe) -> dict:
+def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
     if not isinstance(raw, dict):
         raise ValidationException(message="Something went wrong. Please refresh the page.", error_code="FORM_BAD")
     items = []
@@ -201,14 +210,19 @@ def _clean(raw: dict, cafe: Cafe) -> dict:
         cat = (p or {}).get("category")
         photos.append({"url": url, "category": cat if cat in PHOTO_CATS else "other"})
     from app.schemas.acquisition import ig_handle, india_phone
+    # While typing (strict=False) a half-typed number is kept as typed so saving never fails; Submit checks it.
     try:
         wa = india_phone(raw.get("whatsapp"))
     except ValueError as e:
-        raise ValidationException(message=str(e), error_code="FORM_PHONE")
+        if strict:
+            raise ValidationException(message=f"WhatsApp number: {e}", error_code="FORM_PHONE")
+        wa = str(raw.get("whatsapp") or "").strip()[:20] or None
     try:
         ig = ig_handle(raw.get("instagram"))
     except ValueError as e:
-        raise ValidationException(message=str(e), error_code="FORM_IG")
+        if strict:
+            raise ValidationException(message=f"Instagram: {e}", error_code="FORM_IG")
+        ig = str(raw.get("instagram") or "").strip()[:80] or None
     games = [str(g).strip()[:40] for g in (raw.get("games") or []) if str(g).strip()][:40]
     return {
         "items": items, "games": list(dict.fromkeys(games)),
@@ -360,7 +374,7 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict
     if not consent:
         raise ValidationException(message="Please tick the box to say the details are correct.", error_code="FORM_CONSENT")
     cafe, rec, st = await _load(db, token)
-    a = _clean(raw, cafe)
+    a = _clean(raw, cafe, strict=True)
     tiers = await svc.live_tiers(db, cafe.id)
     eff = svc.effective_listing(cafe, tiers, rec.draft or {})
     patch = to_draft_patch(a, rec.draft or {}, eff, a.get("ownerName"))
