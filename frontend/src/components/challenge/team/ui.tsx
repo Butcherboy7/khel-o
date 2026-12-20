@@ -391,7 +391,7 @@ export function FeeTip({ percent }: { percent: number }) {
         i
       </button>
       {open && (
-        <span role="tooltip" className="absolute bottom-full left-1/2 z-20 mb-2 w-60 -translate-x-1/2 rounded-xl border border-[#2C2530] bg-[#1B1620] p-3 text-left text-[13px] font-normal leading-snug text-[#F4F1EC] shadow-lg">
+        <span role="tooltip" className="absolute left-0 top-full z-20 mt-2 w-60 rounded-xl border border-[#2C2530] bg-[#1B1620] p-3 text-left text-[13px] font-normal leading-snug text-[#F4F1EC] shadow-lg">
           This is to run the platform: payment gateway charges and running costs. KHEL-O does not keep this money.
         </span>
       )}
