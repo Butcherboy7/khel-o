@@ -22,6 +22,8 @@ export interface OwnerAnswers {
   weekendDays: 'sat_sun' | 'fri_sun' | null; groupDeal: string | null; memberships: string | null;
   openingTime: string | null; closingTime: string | null; open24h: boolean; weeklyOff: string | null;
   whatsapp: string | null; instagram: string | null; ownerName: string | null; photos: OwnerPhoto[]; notes: string | null;
+  /** Where the café is and what it is like: what Google and gamers search by. */
+  mapsUrl: string | null; address: string | null; area: string | null; pincode: string | null; description: string | null; amenities: string[];
 }
 export interface OwnerFormData {
   cafe: { name: string; area: string | null; city: string };

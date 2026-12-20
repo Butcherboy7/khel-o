@@ -72,7 +72,7 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     assert r.status_code == 422                      # must tick "details are correct"
     r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": True})
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["skipped"] == []
+    assert r.json()["data"]["skipped"] == ["Google Maps link", "Area", "About your café"]   # the SEO questions it didn't answer
 
     ws = await _ws(async_client, cafe, intern)
     eff = ws["effective"]
@@ -158,7 +158,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
     assert pe["weekend"].startswith("Sat–Sun") and "₹350/hr" in pe["weekend"]
     assert "3 hr ₹800" in pe["dayPass"] and pe["memberships"].startswith("Monthly pass")
     assert "2nd player +₹70/hr" in pe["groupOffers"]
-    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Photos"]
+    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Google Maps link", "Area", "About your café", "Photos"]
 
 
 async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client):
@@ -204,3 +204,41 @@ async def test_resubmit_removes_a_type_and_primary_zero_keeps_the_other(db_sessi
     assert (await async_client.post(f"{F}/{token}/submit", json={"answers": one, "consent": True})).status_code == 200
     e = (await _ws(async_client, cafe, intern))["effective"]
     assert [(s["name"], s["quantity"], s["price"]["amount"]) for s in e["setups"] if s["kind"] == "ps5"] == [("Bean bags", 3, 200)]
+
+
+async def test_location_about_and_pool_types_reach_the_draft(db_session, async_client):
+    """SEO answers (Maps link, area, PIN, address, About, amenities) go to the profile; pool types become real pool kinds."""
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    ws = await _ws(async_client, cafe, intern)
+    token = await _link(async_client, cafe, intern)
+    ans = {"items": [{"id": "a", "kind": "pool", "name": "American pool", "qty": 2, "price": 200},
+                     {"id": "b", "kind": "pool", "name": "French (carom)", "qty": 1, "price": 250},
+                     {"id": "c", "kind": "ps5", "name": "Bean bag", "qty": 3, "price": 200}],
+           "mapsUrl": "maps.app.goo.gl/abc123", "area": "Kukatpally", "pincode": "500072", "address": "2nd floor, Sri Plaza",
+           "description": "6 PCs and PS5s on bean bags.", "amenities": ["Parking", "Air Conditioning", "Hot tub"]}
+    # A half-typed link or PIN never blocks saving...
+    r = await async_client.put(f"{F}/{token}", json={"answers": {**ans, "mapsUrl": "my cafe", "pincode": "5000"}})
+    assert r.status_code == 200, r.text
+    # ...but Submit names the problem.
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {**ans, "mapsUrl": "https://example.com/x"}, "consent": True})
+    assert r.status_code in (400, 422) and "Google Maps" in r.text
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {**ans, "pincode": "5000"}, "consent": True})
+    assert r.status_code in (400, 422) and "PIN" in r.text
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": ans, "consent": True})
+    assert r.status_code == 200, r.text
+    assert "Google Maps link" not in r.json()["data"]["skipped"]
+    eff = (await _ws(async_client, cafe, intern))["effective"]
+    p = eff["profile"]
+    assert p["googleMapsUrl"] == "https://maps.app.goo.gl/abc123" and p["area"] == "Kukatpally" and p["pincode"] == "500072"
+    assert p["addressLine1"] == "2nd floor, Sri Plaza" and p["description"].startswith("6 PCs")
+    assert "Parking" in p["amenities"] and "Hot tub" not in p["amenities"]
+    acts = sorted((x["taxonomyKey"], x["quantity"], x["price"]["amount"]) for x in eff["activities"])
+    assert acts == [("carom", 1, 250), ("pool.american", 2, 200)]
+    assert [s["name"] for s in eff["setups"] if s["kind"] == "ps5"] == ["Bean bag"]
+    # Re-open: pool types come back with their names; resubmit does not duplicate them.
+    again = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
+    assert again["area"] == "Kukatpally"
+    r = await async_client.post(f"{F}/{token}/submit", json={"answers": ans, "consent": True})
+    assert r.status_code == 200
+    eff = (await _ws(async_client, cafe, intern))["effective"]
+    assert len(eff["activities"]) == 2

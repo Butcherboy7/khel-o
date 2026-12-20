@@ -13,6 +13,7 @@ import copy
 import hashlib
 import hmac
 import secrets
+import re
 import uuid
 from typing import Any, Optional
 
@@ -34,6 +35,21 @@ LABEL = {"pc": "Gaming PCs", "ps5": "PlayStation 5", "ps4": "PlayStation 4", "xb
          "other_console": "Other console", "vr": "VR", "racing": "Racing simulator", "snooker": "Snooker", "pool": "Pool",
          "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom"}
 BACK = {v: k for k, v in SETUP_KINDS.items()} | {"ps5_slim": "ps5", "ps5_pro": "ps5", "ps4_pro": "ps4", "xbox_series_s": "xbox", "xbox_one": "xbox"}
+# Pool table types the owner can pick (name on the form -> taxonomy key on the listing).
+POOL_TYPES = {"american pool": "pool.american", "english pool": "pool.english", "french (carom)": "carom", "billiards": "billiards"}
+POOL_NAMES = {"pool.american": "American pool", "pool.english": "English pool", "carom": "French (carom)", "billiards": "Billiards"}
+AMENITIES = ("Air Conditioning", "High-Speed Wi-Fi", "Snacks & Beverages", "Parking", "Restrooms", "Private Booths", "Ergonomic Chairs", "Tournament Area")
+PROFILE_KEYS = ("mapsUrl", "address", "area", "pincode", "description", "amenities")
+
+
+def _act_kind(tk: Optional[str]) -> Optional[str]:
+    """Which form kind a listing activity belongs to (pool.american, carom and billiards are all 'pool' types)."""
+    tk = tk or ""
+    if tk in ("carom", "billiards") or tk.startswith("pool"):
+        return "pool"
+    return next((k for k, v in ACTIVITY_KINDS.items() if tk == v or tk.split(".")[0] == v.split(".")[0]), None)
+
+
 PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
 
 
@@ -120,7 +136,7 @@ def _good_phone(v: Optional[str]) -> Optional[str]:
 def _entry_from(k: str, row: dict) -> dict:
     pr = row.get("price") or {}
     unit = pr.get("unit")
-    nm = (row.get("name") or row.get("customName") or "")[:40]
+    nm = (row.get("name") or row.get("customName") or POOL_NAMES.get(row.get("taxonomyKey") or "") or "")[:40]
     if nm.strip().lower() in (LABEL[k].lower(), k.replace("_", " "), "ps5", "ps4", "playstation 5", "playstation 4", "gaming pc", "gaming pcs"):
         nm = ""                       # a default name is not a "type"
     it = {"id": str(row.get("key") or secrets.token_hex(3))[:24], "kind": k, "name": nm or None,
@@ -144,7 +160,7 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
     for s in eff.get("setups") or []:
         items.append(_entry_from(BACK.get(s.get("kind"), "other_console"), s))
     for x in eff.get("activities") or []:
-        k = next((kk for kk, tk in ACTIVITY_KINDS.items() if x.get("taxonomyKey") == tk or (x.get("taxonomyKey") or "").startswith(tk.split(".")[0])), None)
+        k = _act_kind(x.get("taxonomyKey"))
         if k:
             items.append(_entry_from(k, x))
     if any(i.get("packages") for i in items):
@@ -159,7 +175,15 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
         "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
         "weeklyOff": prof.get("weeklyOff"), "whatsapp": _good_phone(prof.get("whatsapp")) or _good_phone(prof.get("phone")),
         "instagram": prof.get("instagram"), "ownerName": cafe.lead_owner_name, "photos": [], "notes": None,
+        **_place_prefill(prof),
     }
+
+
+def _place_prefill(prof: dict) -> dict:
+    """Where the café is and what it is like: what Google and gamers search by."""
+    return {"mapsUrl": prof.get("googleMapsUrl"), "address": prof.get("addressLine1"), "area": prof.get("area"),
+            "pincode": prof.get("pincode"), "description": prof.get("description"),
+            "amenities": [x for x in prof.get("amenities") or [] if x in AMENITIES]}
 
 
 async def open_form(db: AsyncSession, token: str) -> dict:
@@ -172,6 +196,8 @@ async def open_form(db: AsyncSession, token: str) -> dict:
         await _tell_intern(db, cafe, rec, f"{svc.display(cafe, rec)[0]} opened the details form", "They're filling it now.", f"form-open-{rec.id}")
     name, area = svc.display(cafe, rec)
     answers = st.get("answers") or _prefill(cafe, rec, eff)
+    if any(k not in answers for k in PROFILE_KEYS):        # saved before these questions existed
+        answers = {**_place_prefill(eff.get("profile") or {}), **{k: v for k, v in answers.items() if v not in (None, [])}}
     return {"cafe": {"name": name, "area": area, "city": cafe.city}, "answers": answers,
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
             "published": rec.review_state == "published"}
@@ -257,6 +283,19 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
             raise ValidationException(message=f"Instagram: {e}", error_code="FORM_IG")
         ig = str(raw.get("instagram") or "").strip()[:80] or None
     games = [str(g).strip()[:40] for g in (raw.get("games") or []) if str(g).strip()][:40]
+    maps = (str(raw.get("mapsUrl") or "").strip()[:500]) or None
+    if maps:
+        from app.schemas.acquisition import _MAPS_HOSTS, clean_url
+        try:
+            maps = clean_url(maps)
+            if not any(x in maps.lower() for x in _MAPS_HOSTS):
+                raise ValueError("That isn't a Google Maps link. On Google Maps: open your café, tap Share, then Copy link.")
+        except ValueError as e:
+            if strict:
+                raise ValidationException(message=f"Google Maps link: {e}", error_code="FORM_MAPS")
+    pin = re.sub(r"\D", "", str(raw.get("pincode") or ""))[:6] or None
+    if pin and strict and not re.fullmatch(r"[1-9]\d{5}", pin):
+        raise ValidationException(message="PIN code: type all 6 digits, like 500081.", error_code="FORM_PIN")
     h = raw.get("happy") if isinstance(raw.get("happy"), dict) else {}
     return {
         "items": items, "games": list(dict.fromkeys(games)),
@@ -269,6 +308,10 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         "weekendDays": raw.get("weekendDays") if raw.get("weekendDays") in ("sat_sun", "fri_sun") else None,
         "groupDeal": (str(raw.get("groupDeal") or "").strip()[:200]) or None,
         "memberships": (str(raw.get("memberships") or "").strip()[:200]) or None,
+        "mapsUrl": maps, "address": (str(raw.get("address") or "").strip()[:255]) or None,
+        "area": (str(raw.get("area") or "").strip()[:120]) or None, "pincode": pin,
+        "description": (str(raw.get("description") or "").strip()[:600]) or None,
+        "amenities": [x for x in dict.fromkeys(raw.get("amenities") or []) if x in AMENITIES],
     }
 
 
@@ -315,6 +358,12 @@ def missing(a: dict) -> list[str]:
         out.append("Membership / pass details")
     if not (a.get("open24h") or (a.get("openingTime") and a.get("closingTime"))):
         out.append("Opening hours")
+    if not a.get("mapsUrl"):
+        out.append("Google Maps link")
+    if not a.get("area"):
+        out.append("Area")
+    if not a.get("description"):
+        out.append("About your café")
     if not a.get("photos"):
         out.append("Photos")
     if not a.get("whatsapp"):
@@ -405,7 +454,11 @@ def _pricing_extras(a: dict, current: dict) -> Optional[dict]:
 
 def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
     row["quantity"] = i["qty"]
-    if i.get("name"):
+    pool = POOL_TYPES.get((i.get("name") or "").strip().lower()) if i["kind"] == "pool" else None
+    if pool:
+        row["taxonomyKey"] = pool               # "American pool" is a real type on the listing, not just a name
+        row.pop("customName", None)
+    elif i.get("name"):
         row["name" if is_setup else "customName"] = i["name"]
     if i.get("price"):
         if is_setup:
@@ -481,6 +534,11 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
             prof[dst] = a[src]
     if a.get("open24h"):
         prof["open24h"] = True
+    for src, dst in (("mapsUrl", "googleMapsUrl"), ("address", "addressLine1"), ("area", "area"), ("pincode", "pincode"), ("description", "description")):
+        if a.get(src):
+            prof[dst] = a[src]
+    if a.get("amenities"):
+        prof["amenities"] = list(dict.fromkeys((eff.get("profile") or {}).get("amenities") or []) | dict.fromkeys(a["amenities"]))[:20]
     if prof:
         patch["profile"] = prof
     sp = set(a.get("specials") or [])
@@ -492,7 +550,7 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
                                       lambda r: BACK.get(r.get("kind"), "other_console"), a, sp, True)
     if acts_in:
         patch["activities"] = _merge_rows(copy.deepcopy(eff.get("activities") or []), acts_in, ACTIVITY_KINDS,
-                                          lambda r: next((kk for kk, tk in ACTIVITY_KINDS.items() if r.get("taxonomyKey") == tk), None), a, sp, False)
+                                          lambda r: _act_kind(r.get("taxonomyKey")), a, sp, False)
     pe = _pricing_extras(a, eff.get("pricingExtras") or current.get("pricingExtras") or {})
     if pe:
         patch["pricingExtras"] = pe
@@ -515,6 +573,8 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
         what.append("hours")
     if a.get("photos"):
         what.append("photos")
+    if a.get("mapsUrl") or a.get("address"):
+        what.append("location")
     patch["ownerConfirmed"] = {"at": svc.utcnow().isoformat(), "by": owner or "Owner (details form)", "what": what}
     return patch
 
