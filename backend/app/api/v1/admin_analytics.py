@@ -259,3 +259,16 @@ async def get_conversion(
     """Why people don't book: funnels, sources, pages, searches, unpaid payments."""
     from app.services.conversion_report import conversion_report
     return {"success": True, "data": await conversion_report(db, days)}
+
+
+@router.get("/behaviour", status_code=status.HTTP_200_OK)
+async def get_behaviour(
+    start: date | None = Query(None, alias="from"),
+    end: date | None = Query(None, alias="to"),
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """People funnel (visit -> search -> café -> booking -> paid -> showed up), café views vs
+    bookings, activity by hour and city, searches. Inclusive IST dates, default last 30 days."""
+    from app.services.behaviour_report import behaviour_report
+    return {"success": True, "data": await behaviour_report(db, start, end)}
