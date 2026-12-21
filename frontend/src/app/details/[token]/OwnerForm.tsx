@@ -479,19 +479,19 @@ export function OwnerForm({ token }: { token: string }) {
         <button type="button" aria-label="Help" onClick={() => setHelp({ title: `How to fill: ${TITLE[s]}`, lines: HOW[s] })}
           className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-primary"><CircleHelp className="h-5 w-5" /></button>
       </Progress>
-      <h1 className="mt-3 font-heading text-[24px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
+      <h1 className="mt-2 font-heading text-[24px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
 
       {s === 'have' && (
         <div>
-          <p className="mt-1 text-body text-text-secondary">Tap what you have. Then use − and + for how many.</p>
+          <p className="text-body text-text-secondary">Tap what you have, then − and + for how many.</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[...GAMING, ...EXTRA].map((g, n) => {
               const q = item(g.kind)?.qty ?? 0;
               const Icon = ICON[g.kind];
               const name = SHORT[g.kind] ?? g.label;
-              const head = n === GAMING.length && <p key="more" className="col-span-3 -mb-1 mt-1 text-caption font-semibold text-text-secondary">Also have</p>;
+              const head = n === GAMING.length && <span key="gap" className="col-span-3 -my-0.5 border-t border-dashed border-border" aria-hidden />;
               return [head, q > 0 ? (
-                <div key={g.kind} className="flex h-[76px] flex-col justify-between rounded-2xl border-2 border-primary bg-primary/5 p-1.5">
+                <div key={g.kind} className="flex h-[70px] flex-col justify-between rounded-2xl border-2 border-primary bg-primary/5 p-1.5">
                   <p className="flex items-center justify-center gap-1 text-caption font-bold leading-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />{name}</p>
                   <div className="flex items-center justify-between" role="group" aria-label={`How many ${g.label}`}>
                     <button type="button" aria-label={`One less ${g.label}`} onClick={() => setItem(g.kind, { qty: Math.max(0, q - 1) })}
@@ -503,7 +503,7 @@ export function OwnerForm({ token }: { token: string }) {
                 </div>
               ) : (
                 <button key={g.kind} type="button" aria-label={`Add ${g.label}`} onClick={() => setItem(g.kind, { qty: 1 })}
-                  className="flex h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card px-1 text-center active:bg-surface">
+                  className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card px-1 text-center active:bg-surface">
                   <Icon className="h-5 w-5 text-text-secondary" aria-hidden />
                   <span className="text-caption font-semibold leading-tight text-text-primary">{name}</span>
                 </button>
@@ -911,7 +911,7 @@ function Progress({ at, of, save, children }: { at: number; of: number; save: st
   return (
     <div>
       <div className="flex min-h-10 items-center justify-between gap-2 text-caption text-text-secondary">
-        <span className="min-w-0">Step {at} of {of}<span aria-live="polite" className={cn('block', save === 'error' && 'font-semibold text-red-700')}>{save === 'saving' ? 'Saving…' : save === 'saved' ? 'Saved' : save === 'error' ? 'Not saved: check internet' : '\u00a0'}</span></span>
+        <span className="min-w-0">Step {at} of {of}<span aria-live="polite" className={cn(save === 'error' && 'font-semibold text-red-700')}>{save === 'saving' ? ' · Saving…' : save === 'saved' ? ' · Saved' : save === 'error' ? ' · Not saved: check internet' : ''}</span></span>
         {children && <span className="flex shrink-0 items-center gap-1.5">{children}</span>}
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round((at / of) * 100)}%` }} /></div>
@@ -1031,7 +1031,7 @@ function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFor
           </ul>
           {(offers.length > 0 || on('specials')) && <p className={cn('mt-2', ring(on('specials')))}>Offers: {offers.join(', ') || 'Happy hours, packages…'}</p>}
           <p className={cn('mt-2', ring(on('setup')))}>Games: {a.games.slice(0, 6).join(', ') || 'Valorant, GTA V, EA FC…'}</p>
-          <p className={cn('mt-2 line-clamp-3', ring(on('place')))}>{a.description || 'About your café: 2–3 lines that Google shows people searching nearby.'}</p>
+          <p className={cn('mt-2', ring(on('place')))}>{a.description ? (a.description.length > 160 ? `${a.description.slice(0, 157).trimEnd()}…` : a.description) : 'About your café: 2–3 lines that Google shows people searching nearby.'}</p>
           <p className={cn('mt-2 flex items-center gap-1', ring(on('place')))}><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />{a.mapsUrl ? 'Directions on Google Maps' : 'Directions (your Maps link)'}</p>
         </div>
       )}
