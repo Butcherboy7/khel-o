@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonalisedSwitch } from '@/components/profile/PersonalisedSwitch';
 import { TournamentPassCards } from '@/components/customer/TournamentPassCards';
 import { canonicalCity } from '@/lib/cityMatch';
 import { useState } from 'react';
@@ -643,6 +644,8 @@ export default function ProfilePage() {
               <ChevronRight className="h-4 w-4 text-text-secondary" />
             </button>
           )}
+
+          <PersonalisedSwitch />
 
           {/* Google Play requires deletion to be reachable inside the app. */}
           <Link

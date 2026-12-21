@@ -19,7 +19,7 @@ import { useAuthStore } from '@/store/authStore';
 import type { TeamChallengeConfig } from '@/challenges/types';
 import { AccountStep } from './AccountStep';
 import { Labelled, PlayerFields, TEAM_NAME_RE, RIOT_RE, checkPlayer, cleanInsta, cleanRiot, phoneDigits, type PlayerErrors } from './PlayerFields';
-import { TapButton, TeamFooter, Tick, field, instaUrl, istDay, rupees } from './ui';
+import { FeeTip, TapButton, TeamFooter, Tick, field, instaUrl, istDay, rupees } from './ui';
 
 type Step = 'account' | 'kind' | 'details' | 'agree';
 type Kind = 'team' | 'solo';
@@ -72,6 +72,10 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
   const full = !!info && info.signupsOpen && info.spotsLeft !== null && info.spotsLeft <= 0;
   const waitlist = full || query.get('waitlist') === '1';
   const price = kind === 'solo' ? info?.priceSolo ?? 250 : info?.priceTeam ?? 1250;
+  // Platform fee goes on top of the entry price (same maths as the server).
+  const feePct = info?.platformFeePercent ?? 4;
+  const fee = Math.round(price * feePct) / 100;
+  const total = price + fee;
 
   // Live counts: a full challenge turns Pay into "Join the waitlist".
   useEffect(() => {
@@ -412,7 +416,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
               line={waitlist ? 'Free to join the waitlist. If we open more spots, we find you a team.' : 'No team? We put you in a team that needs players.'}
               onClick={() => { setKind('solo'); go('details'); }}
             />
-            {!waitlist && <p className="text-center text-sm text-[#A49EA9]">No booking fee. Nothing added on top.</p>}
+            {!waitlist && <p className="text-center text-sm text-[#A49EA9]">Plus a {feePct}% platform fee at payment.</p>}
           </section>
         )}
 
@@ -525,11 +529,19 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <div className="mt-2 rounded-2xl border border-[#2C2530] bg-[#141017] p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-[16px] font-bold">{kind === 'team' ? `Team of 5 · ${teamName.trim()}` : 'Solo entry'}</span>
-                <span className={`${fightFont.className} text-[36px] font-bold leading-none`}>{waitlist ? 'Free' : rupees(price)}</span>
+                <span className={`${fightFont.className} text-[36px] font-bold leading-none`}>{waitlist ? 'Free' : rupees(total)}</span>
               </div>
-              <p className="mt-1 text-[14px] text-[#B4B0B8]">
-                {waitlist ? 'Waitlist: you pay only if we offer you a spot.' : 'No booking fee. Nothing added on top.'}
-              </p>
+              {waitlist ? (
+                <p className="mt-1 text-[14px] text-[#B4B0B8]">Waitlist: you pay only if we offer you a spot.</p>
+              ) : (
+                <div className="mt-2 flex flex-col gap-1 text-[14px] text-[#B4B0B8]">
+                  <div className="flex items-center justify-between"><span>Entry</span><span>{rupees(price)}</span></div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">Platform fee ({feePct}%) <FeeTip percent={feePct} /></span>
+                    <span>{rupees(fee)}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <p className="flex items-start gap-2.5 rounded-xl border border-[#E8675D]/50 bg-[#D0463C]/15 p-3 text-[14px] leading-snug">
@@ -545,7 +557,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             </Tick>
 
             <PrimaryButton busy={busy} disabled={!agreed || !!signupsClosed || !taps.community || !!hostBlocked} onClick={pay}>
-              {waitlist ? 'Join the waitlist' : kind === 'team' ? `Pay ${rupees(price)} and lock your team` : `Pay ${rupees(price)} and get a team`}
+              {waitlist ? 'Join the waitlist' : kind === 'team' ? `Pay ${rupees(total)} and lock your team` : `Pay ${rupees(total)} and get a team`}
             </PrimaryButton>
             {!agreed && <p className="-mt-2 text-center text-[13px] text-[#A49EA9]">Tick the box to continue.</p>}
             {agreed && !taps.community && <p className="-mt-2 text-center text-[13px] text-[#F2C94C]">Tap “Join the KHEL-O community” above first. That is where we send your match time.</p>}

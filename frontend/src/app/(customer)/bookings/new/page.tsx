@@ -114,6 +114,8 @@ function BookingWizardContent() {
 
   const initialValid = getInitialValidTimeAndOffset();
   const [selectedTime, setSelectedTime] = useState(searchParams.get('time') || initialValid.time);
+  // The time they had on arrival (from a link or the default) is not a pick; only a change is.
+  const firstTimeRef = useRef(selectedTime);
   // How many calendar days past `selectedDate` the current `selectedTime`
   // actually falls on (0 = same day, 1 = the overnight tail past
   // midnight). The value ACTUALLY submitted to the backend and shown to the
@@ -684,6 +686,18 @@ function BookingWizardContent() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cafeId, activeTier?.id]);
+
+  // A time the person picked (not the one they arrived with). Together with
+  // booking_flow_started and payment_opened this shows the step they stopped at.
+  useEffect(() => {
+    if (!selectedTime || selectedTime === firstTimeRef.current) return;
+    firstTimeRef.current = selectedTime;
+    fireAnalyticsEvent('slot_selected', {
+      cafeId,
+      metadata: { time: selectedTime, date: selectedDate, hours: durationHours },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTime]);
 
   // Signed in from the sheet at Pay: carry on to payment once the price for
   // the signed-in customer is in. If signing in changed the total (the

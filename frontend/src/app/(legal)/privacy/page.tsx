@@ -10,7 +10,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p className="prose-legal-updated">Last updated: 18 October 2026</p>
+      <p className="prose-legal-updated">Last updated: 21 December 2026</p>
 
       <p>
         KHEL-O (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;) respects your privacy. This policy explains what
@@ -28,6 +28,21 @@ export default function PrivacyPage() {
         <li><strong>Referral/attribution data:</strong> an anonymous session identifier and, if present, the campaign and ad in the link you arrived from (e.g. <code>utm_source</code>, <code>utm_content</code>), stored in your browser&apos;s local storage. Used only to see in aggregate which channel or ad brought visitors, signups and bookings — never to build a cross-site advertising profile.</li>
       </ul>
       <p>See our <a href="/cookie-policy">Cookie Policy</a> for the full list of what we store in your browser and why.</p>
+
+      <h2 id="activity">Your activity on KHEL-O</h2>
+      <p>
+        To suggest cafés you&apos;ll like and to improve the app, we record what you do <strong>inside KHEL-O</strong>:
+        pages you open, cafés you view or scroll past, what you search for, filters you use, the time slot you
+        pick, and where you stop in a booking. We do <strong>not</strong> see your browsing history, other apps or
+        sites, or what you type into forms.
+      </p>
+      <ul>
+        <li><strong>Before you sign up</strong> this is tied only to a random identifier in your browser, with no name, phone number or email attached.</li>
+        <li><strong>When you sign up or sign in</strong>, that earlier activity is linked to your account. Continuing from the sign-up screen, with the notice shown under the button, is your agreement. If you had an account before this notice, we show you a one-time card.</li>
+        <li><strong>Location:</strong> only an approximate area (a neighbourhood). Precise location is used only if you tap &ldquo;near me&rdquo; and allow it in your phone&apos;s permission prompt.</li>
+        <li><strong>How long:</strong> activity is kept for up to 12 months and then deleted. Bookings and payments are kept as our legal and accounting records.</li>
+        <li><strong>Opt out any time:</strong> Profile &rarr; Personalised recommendations. Switching it off stops this tracking and deletes the activity we stored about you. You can also delete your account, or contact us to see or erase your data.</li>
+      </ul>
 
       <h2>2. How We Use Your Information</h2>
       <ul>

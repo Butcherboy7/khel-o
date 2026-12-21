@@ -25,7 +25,17 @@ export type AnalyticsEventType =
   | 'ui_action'
   // Leaving a page: metadata.secs (time on it) and metadata.scroll (deepest %, 0–100).
   | 'page_exit'
-  | 'signin_completed';
+  | 'signin_completed'
+  // The app/site was opened: metadata.via is 'web' or 'twa' (the Android app).
+  | 'app_opened'
+  // A filter or chip applied: metadata.type, metadata.value.
+  | 'filter_applied'
+  // Registered ahead of a save feature; nothing fires it yet.
+  | 'cafe_saved'
+  // Café cards scrolled past unopened, batched: metadata.cafeIds (<=20), metadata.where.
+  | 'cafe_skipped'
+  // A time slot picked in the booking flow: metadata.time, date, hours.
+  | 'slot_selected';
 
 /** One id per page load (a "visit"); the stored sessionId lives as long as the browser keeps it. */
 const VISIT_ID = Math.random().toString(36).slice(2, 10);

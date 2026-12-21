@@ -88,7 +88,7 @@ async def test_team_pays_and_gets_invite_qr_and_counts(async_client, db_session)
     assert me["team"]["inviteUrl"].endswith(f"/invite/{me['team']['inviteUrl'].rsplit('/', 1)[1]}")
     assert me["player"]["qr"].startswith("data:image/png")
     assert me["player"]["tappedCommunity"] is True
-    assert me["payment"]["amount"] == 750
+    assert me["payment"]["amount"] == 780  # 750 entry + 4% platform fee
 
     pub = (await async_client.get(f"/api/v1/challenges/{ch['slug']}")).json()["data"]
     assert (pub["team"]["teams"], pub["team"]["spotsLeft"]) == (1, 1)
@@ -544,3 +544,11 @@ async def test_host_cafe_owner_cannot_enter_but_other_owners_can(async_client, d
     me2 = (await async_client.get(f"/api/v1/challenges/{ch['slug']}/team/me", headers=auth_headers(other))).json()["data"]
     assert "hostBlocked" not in me2
     assert (await _pay(async_client, ch["slug"], other, _entry(kind="solo"))).status_code == 200
+
+
+def test_platform_fee_is_added_on_top():
+    from decimal import Decimal
+    from app.services.challenge_teams import with_fee
+    assert with_fee(Decimal("1750"), Decimal("4")) == Decimal("1820.00")
+    assert with_fee(Decimal("350"), Decimal("4")) == Decimal("364.00")
+    assert with_fee(Decimal("350"), Decimal("0")) == Decimal("350.00")
