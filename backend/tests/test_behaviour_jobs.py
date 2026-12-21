@@ -43,11 +43,11 @@ async def test_booking_outcomes_become_events_once(db_session):
     await db_session.commit()
 
     assert await behaviour_jobs.derive_booking_events(db_session, now=NOW) > 0
-    assert await behaviour_jobs.derive_booking_events(db_session, now=NOW) == 0  # idempotent
+    assert await behaviour_jobs.derive_booking_events(db_session, now=NOW) == 0  # idempotent (shared DB: counts include other tests' rows)
     kinds = sorted(e.event_type for e in await _events(db_session, user_id=gamer.id))
     # confirmed x3 (confirmed, completed, no-show were all paid), plus one each of the outcomes
     assert kinds == ["booking_cancelled", "booking_confirmed", "booking_confirmed", "booking_confirmed", "no_show", "visit_completed"]
-    cancelled = [e for e in await _events(db_session, event_type="booking_cancelled")][0]
+    cancelled = [e for e in await _events(db_session, event_type="booking_cancelled", user_id=gamer.id)][0]
     assert cancelled.event_metadata["reason"] == "Plans changed" and cancelled.cafe_id == cafe.id
 
 
@@ -56,9 +56,9 @@ async def test_rating_event_from_review(db_session):
     gamer, cafe, tier = await _world(db_session)
     db_session.add(Review(id=uuid4(), cafe_id=cafe.id, gamer_id=gamer.id, booking_id=uuid4(), rating=4, created_at=NOW, updated_at=NOW))
     await db_session.commit()
-    assert await behaviour_jobs.derive_booking_events(db_session, now=NOW) == 1
-    e = (await _events(db_session, event_type="rating_submitted"))[0]
-    assert e.event_metadata["rating"] == 4
+    await behaviour_jobs.derive_booking_events(db_session, now=NOW)
+    mine = await _events(db_session, event_type="rating_submitted", user_id=gamer.id)
+    assert len(mine) == 1 and mine[0].event_metadata["rating"] == 4
 
 
 def _flow(db, session, cafe, minutes_ago, *types, user=None):
@@ -104,8 +104,8 @@ async def test_purge_keeps_service_events_and_recent_activity(db_session):
         db_session.add(AnalyticsEvent(session_id="s-purge-old", event_type=t, event_metadata={}, created_at=old))
     db_session.add(AnalyticsEvent(session_id="s-purge-new", event_type="page_view", event_metadata={}, created_at=NOW))
     await db_session.commit()
-    assert await behaviour_jobs.purge_old(db_session, now=NOW) == 1
-    left = sorted((e.session_id, e.event_type) for e in await _events(db_session))
+    assert await behaviour_jobs.purge_old(db_session, now=NOW) >= 1
+    left = sorted((e.session_id, e.event_type) for e in await _events(db_session) if e.session_id.startswith("s-purge"))
     assert ("s-purge-old", "booking_confirmed") in left and ("s-purge-new", "page_view") in left and ("s-purge-old", "page_view") not in left
 
 
