@@ -192,8 +192,13 @@ def _contact_defaults() -> dict:
 
 def _place_prefill(prof: dict) -> dict:
     """Where the café is and what it is like: what Google and gamers search by."""
-    return {"mapsUrl": prof.get("googleMapsUrl"), "address": prof.get("addressLine1"), "area": prof.get("area"),
-            "pincode": prof.get("pincode"), "description": prof.get("description"),
+    # Lead listings carry placeholders (pincode 000000, address = the area): don't show those to the owner as if they were answers.
+    pin = prof.get("pincode") if re.fullmatch(r"[1-9]\d{5}", str(prof.get("pincode") or "")) else None
+    addr = prof.get("addressLine1")
+    if addr and (addr or "").strip().lower() == (prof.get("area") or "").strip().lower():
+        addr = None
+    return {"mapsUrl": prof.get("googleMapsUrl"), "address": addr, "area": prof.get("area"),
+            "pincode": pin, "description": prof.get("description"),
             "amenities": [x for x in prof.get("amenities") or [] if x in AMENITIES]}
 
 
