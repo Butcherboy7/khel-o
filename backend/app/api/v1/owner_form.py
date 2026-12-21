@@ -81,13 +81,32 @@ class ApplyIn(BaseModel):
     city: str = Field(..., min_length=2, max_length=100)
     area: Optional[str] = Field(None, max_length=255)
     maps_url: Optional[str] = Field(None, alias="mapsUrl", max_length=500)
+    pincode: Optional[str] = Field(None, max_length=10)
+    address: Optional[str] = Field(None, max_length=255)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
     model_config = {"populate_by_name": True}
+
+
+class LocateIn(BaseModel):
+    maps_url: Optional[str] = Field(None, alias="mapsUrl", max_length=500)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    model_config = {"populate_by_name": True}
+
+
+@apply_router.post("/locate")
+async def locate(payload: LocateIn, user: User = Depends(get_current_active_user)):
+    """Google Maps link or GPS -> the café's name, area, city and pincode, so the owner does not type them."""
+    from app.services import owner_locate
+    return _ok(await owner_locate.locate(payload.maps_url, payload.lat, payload.lng))
 
 
 @apply_router.post("")
 async def self_apply(payload: ApplyIn, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     """A signed-in person says "I own a café": they get their own details-form link (or the one they already have)."""
-    return _ok(await owner_apply.self_apply(db, user, payload.cafe_name, payload.city, payload.area, payload.maps_url))
+    return _ok(await owner_apply.self_apply(db, user, payload.cafe_name, payload.city, payload.area, payload.maps_url,
+                                                  payload.pincode, payload.address, payload.lat, payload.lng))
 
 
 @apply_router.get("/mine")

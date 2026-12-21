@@ -6,6 +6,7 @@ claimant. On approval the café moves to their account (see acquisition_review.h
 """
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import timedelta
 from typing import Optional
@@ -54,7 +55,8 @@ async def my_application(db: AsyncSession, user: User) -> Optional[dict]:
             "fixCount": len(of.fix_list(rec))}
 
 
-async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: Optional[str], maps: Optional[str]) -> dict:
+async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: Optional[str], maps: Optional[str],
+                     pincode: Optional[str] = None, address: Optional[str] = None, lat: Optional[float] = None, lng: Optional[float] = None) -> dict:
     now = svc.utcnow()
     mine = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
                              .where(AcquisitionRecord.claimant_user_id == user.id))).all()
@@ -99,6 +101,12 @@ async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: O
     rec.assigned_to, rec.source, rec.interest = None, "self", "interested"
     rec.stage = "info_pending"
     cafe.lead_sources = ["self"]
+    if pincode and re.fullmatch(r"[1-9]\d{5}", pincode):
+        cafe.pincode = pincode
+    if address and address.strip().lower() != area.lower():
+        cafe.address_line1 = address.strip()[:255]
+    if lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180:
+        cafe.latitude, cafe.longitude = lat, lng
     cafe.lead_status = "interested"
     cafe.lead_owner_name = cafe.lead_owner_name or (user.full_name or None)
     if not staff:

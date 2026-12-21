@@ -369,7 +369,7 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
     return {
         "items": items, "games": list(dict.fromkeys(games)),
         "openingTime": t(raw.get("openingTime")), "closingTime": t(raw.get("closingTime")), "open24h": bool(raw.get("open24h")),
-        "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:20]) or None, "whatsapp": wa, "instagram": ig,
+        "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:60]) or None, "whatsapp": wa, "instagram": ig,
         "ownerName": owner_name, "ownerRole": raw.get("ownerRole") if raw.get("ownerRole") in ("owner", "manager", "partner") else None,
         "phone": call, "phoneSame": same, "timePrices": _clean_time_prices(raw.get("timePrices"), {i["id"] for i in items}, t, strict), "photos": photos,
         "notes": (str(raw.get("notes") or "").strip()[:600]) or None,

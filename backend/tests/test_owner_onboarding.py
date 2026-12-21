@@ -315,3 +315,23 @@ async def test_profile_status_says_with_khelo_once_the_form_is_sent(db_session, 
     assert (await async_client.get(f"{APPLY}/mine", headers=H(owner))).json()["data"]["label"] == "Filling in"
     assert (await _submit(db_session, async_client, token, {"items": [{"kind": "ps5", "qty": 2, "price": 150}]}, owner=owner)).status_code == 200
     assert (await async_client.get(f"{APPLY}/mine", headers=H(owner))).json()["data"]["label"] == "With KHEL-O"
+
+
+# ------------------------------------------------------------------ locate from a Maps link
+def test_maps_link_gives_name_and_coordinates():
+    from app.services import owner_locate as ol
+    u = "https://www.google.com/maps/place/Level+Up+Arena/@17.4948,78.3996,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d17.4951234!4d78.3999876"
+    assert ol._place_name(u) == "Level Up Arena"
+    assert ol._coords(u) == (17.4951234, 78.3999876)          # the pin beats the map centre
+    assert ol._coords("https://www.google.com/maps?q=17.5,78.4") == (17.5, 78.4)
+    assert ol._host_ok("https://maps.app.goo.gl/abc") and not ol._host_ok("https://evil.example.com/maps")
+
+
+async def test_apply_keeps_the_real_pincode_and_point(db_session, async_client):
+    owner = await _owner(db_session)
+    await db_session.commit()
+    r = await async_client.post(APPLY, json={"cafeName": "Pin Cafe", "city": "Hyderabad", "area": "Kukatpally", "pincode": "500072",
+                                             "address": "Plot 4, KPHB Road", "lat": 17.49, "lng": 78.39}, headers=H(owner))
+    assert r.status_code == 200, r.text
+    cafe = (await db_session.execute(select(Cafe).where(Cafe.name == "Pin Cafe"))).scalar_one()
+    assert cafe.pincode == "500072" and cafe.address_line1 == "Plot 4, KPHB Road" and float(cafe.latitude) == 17.49

@@ -88,6 +88,13 @@ const SLOT_DEFAULTS = [{ start: '10:00', end: '16:00' }, { start: '16:00', end: 
 const GPU_BRANDS = ['NVIDIA', 'AMD', 'Intel'] as const;
 const brandOf = (g: string) => (/^(GTX|RTX)/.test(g) ? 'NVIDIA' : /^RX/.test(g) ? 'AMD' : 'Intel');
 const POPULAR_BY_BRAND: Record<string, string[]> = { NVIDIA: POPULAR_GPUS, AMD: ['RX 6600', 'RX 6700 XT', 'RX 7600', 'RX 7800 XT', 'RX 7900 XT', 'RX 9070 XT'], Intel: ['Intel Arc A750', 'Intel Arc A770', 'Intel Arc B580'] };
+/** Days closed, stored as "Saturday, Sunday" (or "none"). */
+const offDays = (v: string | null | undefined) => (v ?? '').split(',').map((x) => x.trim()).filter((x) => DAYS.includes(x) && x !== 'none');
+const toggleOff = (v: string | null | undefined, d: string) => {
+  const cur = offDays(v);
+  const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d];
+  return next.length ? DAYS.slice(1).filter((x) => next.includes(x)).join(', ') : null;
+};
 const nid = () => Math.random().toString(36).slice(2, 8);
 const mode = (i: OwnerItem): PlayerMode => i.playerMode ?? (i.perPerson ? 'per_person' : 'same');
 // A name that just repeats the kind ("PS5", "PlayStation 5") adds nothing.
@@ -110,7 +117,7 @@ const HOW: Record<Step, string[]> = {
   setup: ['Tap your graphics card and screen speed if you know them. Gamers check this.', 'Tap every game people can play. Missing one? Type it and tap Add.', 'Don’t know? Tap “Not sure” or skip.'],
   photos: ['Tap Add and pick photos from your gallery. You can pick many at once.', 'Outside, inside and the setups help gamers trust you.', 'No photos now? Skip, and send them on WhatsApp later.'],
   place: ['Paste your Google Maps link. On Google Maps: find your café, tap Share, then Copy link.', 'At the café right now? Tap “Use my location” instead.', 'Tap “Write it for me” for the About box, then change anything you like.'],
-  hours: ['Tap a clock and set the time like an alarm.', 'Open all 7 days? Tap “No day off”.'],
+  hours: ['Tap a clock and set the time like an alarm.', 'Closed on some days? Tap each one. Open all 7 days? Tap “None”.'],
   contact: ['Type your name and your WhatsApp number. KHEL-O messages you there.', 'Calling number different? Untick the box and type it.', 'Then tap Review to see everything before you send.'],
 };
 // Words owners ask about.
@@ -904,8 +911,14 @@ export function OwnerForm({ token }: { token: string }) {
           </div>
           <div>
             <p className="flex items-center gap-1 text-body font-bold text-text-primary">Weekly day off {tip('dayoff')}</p>
-            <div className={cn(row, 'mt-1')}>
-              {DAYS.map((d) => <button key={d} type="button" className={cn(chip(a.weeklyOff === d), 'shrink-0')} onClick={() => update((x) => ({ ...x, weeklyOff: d }))}>{d === 'none' ? 'No day off' : d.slice(0, 3)}</button>)}
+            <p className="mt-1 text-caption text-text-secondary">Tap every day you are closed. You can pick more than one.</p>
+            <div className="mt-2 grid grid-cols-4 gap-2" role="group" aria-label="Days you are closed">
+              {DAYS.slice(1).map((d) => { const on = offDays(a.weeklyOff).includes(d); return <button key={d} type="button" aria-pressed={on} className={cn(chip(on), 'px-0')} onClick={() => update((x) => ({ ...x, weeklyOff: toggleOff(x.weeklyOff, d) }))}>{d.slice(0, 3)}</button>; })}
+              <button type="button" aria-pressed={a.weeklyOff === 'none'} className={cn(chip(a.weeklyOff === 'none'), 'px-0 text-caption')} onClick={() => update((x) => ({ ...x, weeklyOff: 'none' }))}>None</button>
+            </div>
+            <div className={cn(row, 'mt-2')}>
+              <button type="button" className={cn(chip(false), 'shrink-0 text-caption')} onClick={() => update((x) => ({ ...x, weeklyOff: DAYS.slice(1, 6).join(', ') }))}>Open only Sat &amp; Sun</button>
+              <button type="button" className={cn(chip(false), 'shrink-0 text-caption')} onClick={() => update((x) => ({ ...x, weeklyOff: DAYS.slice(6).join(', ') }))}>Open only Mon–Fri</button>
             </div>
           </div>
         </div>
@@ -1052,7 +1065,7 @@ function Summary({ a }: { a: OwnerAnswers }) {
     ['Special prices', specials.length ? specials.join(', ') : 'None'],
     ['Games', a.games.length ? a.games.join(', ') : '—'],
     ['Open', a.open24h ? '24 hours' : a.openingTime && a.closingTime ? `${fmtTime(a.openingTime)} – ${fmtTime(a.closingTime)}` : '—'],
-    ['Day off', a.weeklyOff ? (a.weeklyOff === 'none' ? 'No day off' : a.weeklyOff) : '—'],
+    ['Day off', a.weeklyOff ? (a.weeklyOff === 'none' ? 'No day off' : offDays(a.weeklyOff).map((d) => d.slice(0, 3)).join(', ')) : '—'],
     ['Where', [a.address, a.area, a.pincode].filter(Boolean).join(', ') || '—'],
     ['Maps link', a.mapsUrl ? 'Added' : '—'],
     ['Photos', String(a.photos.length)],

@@ -62,6 +62,11 @@ export async function uploadOwnerPhoto(token: string, file: File): Promise<strin
 export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean }) =>
   call<{ installedAt: string | null; alertsOnAt: string | null }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/device`, body));
 /** "I own a café": a signed-in person gets their own details form (or the one they already have). */
-export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string }) =>
+export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string; pincode?: string; address?: string; lat?: number; lng?: number }) =>
   call<{ token: string; url: string; created: boolean; cafeName: string }>(() => apiClient.post('/api/v1/owner-apply', body));
 export const getMyApplication = () => call<MyApplication | null>(() => apiClient.get('/api/v1/owner-apply/mine'));
+
+export interface LocatedPlace { name: string | null; lat: number | null; lng: number | null; mapsUrl: string | null; city: string | null; area: string | null; pincode: string | null; address: string | null; found: boolean }
+/** A Google Maps link or the phone's GPS point in, the café's name, area, city and pincode out. */
+export const locatePlace = (body: { mapsUrl?: string; lat?: number; lng?: number }) =>
+  call<LocatedPlace>(() => apiClient.post('/api/v1/owner-apply/locate', body, { timeout: 25_000 }));
