@@ -8,9 +8,12 @@ from fastapi import Depends
 from app.api.deps import get_current_user, get_optional_user
 from app.database import get_db
 from app.models.user import User, UserRole
-from app.schemas.analytics import AnalyticsEventCreateRequest, AnalyticsEventType
+from app.schemas.analytics import AnalyticsEventCreateRequest, AnalyticsEventType, SERVICE_EVENT_TYPES
+from app.services import tracking_consent_service as consent
+from pydantic import BaseModel
 from app.repositories.analytics_event_repository import AnalyticsEventRepository
 from app.core.localities import locality_for
+from app.core.exceptions import BadRequestException
 
 import re
 
@@ -70,6 +73,11 @@ async def create_analytics_event(
             return None
         city, locality = locality_for(lat, lng)
         metadata = {**metadata, "city": city, "locality": locality}
+    # "Personalised recommendations" switched off in Settings: their activity
+    # stops being recorded. A completed booking is the business record, so it stays.
+    opted_out = current_user is not None and await consent.is_opted_out(db, current_user.id)
+    if opted_out and payload.event_type.value not in SERVICE_EVENT_TYPES:
+        return None
     # Our own test devices (?internal=1) and staff/owner accounts are kept
     # but marked, so campaign and traffic numbers can leave them out.
     internal = metadata.pop("internal", None) is True or (
@@ -134,6 +142,10 @@ async def create_analytics_event(
         metadata["iab"] = iab
 
     repo = AnalyticsEventRepository(db)
+    # Sign-in (email, Google, or a returning login) ties everything this browser
+    # did before to the account, so the whole journey reads as one timeline.
+    if payload.event_type == AnalyticsEventType.SIGNIN_COMPLETED and current_user is not None and not opted_out:
+        await repo.backfill_session(payload.session_id, current_user.id)
     await repo.create_event({
         "session_id": payload.session_id,
         "user_id": current_user.id if current_user else None,
@@ -160,6 +172,50 @@ async def create_analytics_event(
         except Exception:  # noqa: BLE001 - tracking must never fail the request
             pass
     return None
+
+
+class ConsentAck(BaseModel):
+    # The one-time "We now personalise your cafe picks" card: Got it.
+    status: str = "acknowledged"
+
+
+class PersonalisedToggle(BaseModel):
+    on: bool
+
+
+@router.get("/consent", status_code=status.HTTP_200_OK)
+async def my_consent(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return {"success": True, "data": await consent.state(db, current_user.id)}
+
+
+@router.post("/consent", status_code=status.HTTP_200_OK)
+async def acknowledge_consent(
+    body: ConsentAck,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Records that an existing user saw the notice. Never switches tracking
+    back on for someone who turned it off: that is the Settings toggle."""
+    if body.status != "acknowledged":
+        raise BadRequestException(message="Unknown consent status", error_code="INVALID_CONSENT")
+    if not await consent.is_opted_out(db, current_user.id):
+        await consent.record(db, current_user.id, "acknowledged", "existing_card")
+    return {"success": True, "data": await consent.state(db, current_user.id)}
+
+
+@router.put("/consent/personalised", status_code=status.HTTP_200_OK)
+async def set_personalised(
+    body: PersonalisedToggle,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Settings > Personalised recommendations. Off stops activity tracking and
+    deletes what was stored; bookings, payments and visits are untouched."""
+    result = await consent.set_choice(db, current_user.id, body.on)
+    return {"success": True, "data": {**await consent.state(db, current_user.id), "deleted": result["deleted"]}}
 
 
 def invite_code(user_id) -> str:

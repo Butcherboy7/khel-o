@@ -36,7 +36,23 @@ class AnalyticsEventType(str, Enum):
     # Leaving a page: metadata.secs on it, metadata.scroll deepest %.
     PAGE_EXIT = "page_exit"
     SIGNIN_COMPLETED = "signin_completed"
+    # --- Added 2026-12-21 (behaviour layer). Adding an event = one line here,
+    # one in the TS union (frontend/src/lib/api/analyticsEvents.ts), one fire call.
+    # The browser opened KHEL-O (metadata.via: "web" | "twa" for the Android app).
+    APP_OPENED = "app_opened"
+    # A filter/chip applied: metadata.type, metadata.value.
+    FILTER_APPLIED = "filter_applied"
+    # A café saved. Registered ahead of the feature; nothing fires it yet.
+    CAFE_SAVED = "cafe_saved"
+    # Café cards that scrolled past without being opened: metadata.cafeIds (<=20), metadata.where.
+    CAFE_SKIPPED = "cafe_skipped"
+    # A time slot picked in the booking flow: metadata.time, metadata.date, metadata.hours.
+    SLOT_SELECTED = "slot_selected"
 
+
+# Business record of something the person paid for: never paused or deleted by
+# the "Personalised recommendations" switch. Every other event is activity.
+SERVICE_EVENT_TYPES = {AnalyticsEventType.BOOKING_COMPLETED.value}
 
 MAX_METADATA_BYTES = 2048
 
