@@ -14,7 +14,7 @@ import httpx
 from app.core.exceptions import ValidationException
 
 MAPS_HOSTS = ("google.com", "google.co.in", "goo.gl", "g.co", "maps.app.goo.gl", "share.google")
-UA = "khelo-onboarding/1.0 (place lookup for café owners)"
+UA = "khelo-onboarding/1.0 (place lookup for cafe owners)"
 
 
 def _host_ok(url: str) -> bool:
