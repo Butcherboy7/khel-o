@@ -306,3 +306,12 @@ async def test_backfill_brings_old_applicants_in_dry_run_writes_nothing(db_sessi
     rec = await _rec(db_session, old.id)
     assert rec.source == "self" and rec.claimant_user_id == owner.id and rec.assigned_to is None and rec.interest == "interested"
     assert (await owner_backfill.run(db_session, apply=True)) == [l for l in lines if "SKIP" in l]          # idempotent
+
+
+async def test_profile_status_says_with_khelo_once_the_form_is_sent(db_session, async_client):
+    owner = await _owner(db_session)
+    await db_session.commit()
+    token = (await async_client.post(APPLY, json={"cafeName": "Label Cafe", "city": "Hyderabad"}, headers=H(owner))).json()["data"]["token"]
+    assert (await async_client.get(f"{APPLY}/mine", headers=H(owner))).json()["data"]["label"] == "Filling in"
+    assert (await _submit(db_session, async_client, token, {"items": [{"kind": "ps5", "qty": 2, "price": 150}]}, owner=owner)).status_code == 200
+    assert (await async_client.get(f"{APPLY}/mine", headers=H(owner))).json()["data"]["label"] == "With KHEL-O"

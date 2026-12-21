@@ -46,8 +46,8 @@ async def my_application(db: AsyncSession, user: User) -> Optional[dict]:
     rec, cafe = rows[0]
     label = {"none": "Filling in", "submitted": "With KHEL-O", "changes_requested": "A few things to fix",
              "published": "Approved", "rejected": "Not listed", "approved": "Approved"}.get(rec.review_state, "With KHEL-O")
-    if rec.review_state == "none" and rec.stage in ("ready_for_review",):
-        label = "With KHEL-O"
+    if rec.review_state == "none" and (rec.stage in ("ready_for_review",) or (of._state(rec).get("submittedAt"))):
+        label = "With KHEL-O"          # they sent the form; KHEL-O reviews it next
     link = of.owner_link(cafe, rec)
     return {"cafeName": svc.display(cafe, rec)[0], "state": rec.review_state, "label": label, "url": link,
             "approved": rec.review_state == "published", "handedOver": bool(rec.handed_over_at),
