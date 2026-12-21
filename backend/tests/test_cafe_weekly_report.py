@@ -19,6 +19,8 @@ T = datetime(2026, 12, 16, 9, tzinfo=timezone.utc)   # Wednesday of that week
 
 def test_week_helpers_and_hours():
     assert cw.week_start_of(date(2026, 12, 20)) == date(2026, 12, 14) and cw.week_start_of(WEEK) == WEEK
+    last_complete = cw.week_start_of(None)          # no date = last COMPLETE week, always a Monday in the past
+    assert last_complete.weekday() == 0 and last_complete < cw.week_start_of(datetime.now(IST).date())
     assert cw.open_hours(time(10), time(23)) == list(range(10, 23))
     assert cw.open_hours(time(18), time(2)) == [18, 19, 20, 21, 22, 23, 0, 1]   # past midnight
     assert cw.open_hours(None, None) == list(range(24))

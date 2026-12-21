@@ -42,6 +42,9 @@ def test_funnel_counts_people_and_database_steps():
     # search and café are both measured against visitors (a café can be opened without searching)
     assert f["search"]["fromPrevious"] == 33.3 and f["cafe"]["fromPrevious"] == 66.7 and f["cafe"]["lost"] == 1
     assert f["start"]["fromPrevious"] == 50.0   # 1 of the 2 who opened a café
+    # paid (2) is bigger than started (1): no honest percentage, so it says so instead of 200%
+    assert f["paid"]["notComparable"] and f["paid"]["fromPrevious"] is None
+    assert not f["search"]["notComparable"] and not f["start"]["notComparable"]
     assert r["headline"] == {"visitors": 3, "signups": 5, "paid": 2, "showedUp": 1, "instantBounces": 1}
 
 

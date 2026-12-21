@@ -86,8 +86,9 @@ function Report({ r }: { r: BehaviourReport }) {
                 {i > 0 && (
                   <span className={cn('flex items-center gap-1 pl-1 text-caption', worst ? 'font-semibold text-error' : 'text-text-secondary')}>
                     <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-                    {pct(s.fromPrevious)} of {s.of ? label[s.of] : ''}
-                    {s.lost > 0 && ` · ${fmt(s.lost)} dropped off`}
+                    {s.notComparable
+                      ? `more than “${s.of ? label[s.of] : ''}”: some of these had no tracked browsing (older bookings, or a route we do not watch)`
+                      : <>{pct(s.fromPrevious)} of {s.of ? label[s.of] : ''}{s.lost > 0 && ` · ${fmt(s.lost)} dropped off`}</>}
                   </span>
                 )}
                 <div className="flex items-center gap-3">

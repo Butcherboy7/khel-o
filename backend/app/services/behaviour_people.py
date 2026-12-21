@@ -59,6 +59,10 @@ def describe(event_type: str, meta: dict[str, Any], cafe_name: str | None) -> st
     at = f" · {cafe_name}" if cafe_name else ""
     if event_type == "page_view":
         return f"{base} · {meta.get('path', '')}"
+    if event_type == "ui_action":
+        return "Tapped · " + (str(meta.get("action") or "something").replace("_", " "))
+    if event_type == "page_exit":
+        return f"Left {meta.get('path', 'a page')}".strip()
     if event_type == "search_performed":
         q = (meta.get("queryText") or "").strip()
         return f'{base} "{q}" · {int(meta.get("resultCount") or 0)} results' if q else f"{base} · {int(meta.get('resultCount') or 0)} results"

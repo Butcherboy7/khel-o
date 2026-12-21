@@ -27,6 +27,7 @@ def test_masking():
 def test_describe_reads_like_a_sentence():
     assert bp.describe("search_performed", {"queryText": "gta 6", "resultCount": 0}, None) == 'Searched "gta 6" · 0 results'
     assert bp.describe("booking_abandoned", {"step": "payment"}, "Alpha") == "Left without paying at payment · Alpha"
+    assert bp.describe("ui_action", {"action": "challenge_signup_started"}, None) == "Tapped · challenge signup started"
     assert bp.describe("booking_cancelled", {"reason": "plans"}, "Alpha") == 'Cancelled a booking · Alpha · "plans"'
     assert bp.describe("venue_viewed", {}, "Alpha") == "Opened a café · Alpha"
 
