@@ -450,6 +450,21 @@ def _form_out(kind: str, team_name: Optional[str], captain: dict, sub: Optional[
     }
 
 
+async def fee_percent(db: AsyncSession) -> Decimal:
+    """The platform fee percent the Super Admin set (4% unless changed)."""
+    try:
+        from app.repositories.platform_settings_repository import PlatformSettingsRepository
+        ps = await PlatformSettingsRepository(db).get_or_create()
+        return Decimal(str(ps.platform_fee_percentage))
+    except Exception:  # noqa: BLE001 - never block a sign-up on a settings read
+        return Decimal("4")
+
+
+def with_fee(base: Decimal, percent: Decimal) -> Decimal:
+    """What the customer pays: the entry price plus the platform fee on top."""
+    return base + (base * percent / Decimal("100")).quantize(Decimal("0.01"))
+
+
 async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: dict) -> Started:
     """Check the form, hold a team slot (team only) and make the Razorpay order.
     A second tap while their own hold is still live hands back the same order."""
@@ -464,7 +479,8 @@ async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: di
     sub = clean_sub(payload.get("sub")) if kind == "team" else None
     team_name = clean_team_name(payload.get("teamName") or "") if kind == "team" else None
     taps = _taps(payload.get("taps"))
-    amount = Decimal(str(cfg["priceTeam"] if kind == "team" else cfg["priceSolo"]))
+    base = Decimal(str(cfg["priceTeam"] if kind == "team" else cfg["priceSolo"]))
+    amount = with_fee(base, await fee_percent(db))  # entry price + platform fee
 
     # Their own order still running? Hand it back (the Pay button was tapped twice).
     existing = (await db.execute(
@@ -529,7 +545,7 @@ async def start_payment(db: AsyncSession, ch: Challenge, user: User, payload: di
 async def start_offer_payment(db: AsyncSession, ch: Challenge, user: User) -> Started:
     """A waitlisted team that was offered a slot: the captain pays for it now."""
     cfg = config(ch)
-    amount = Decimal(str(cfg["priceTeam"]))
+    amount = with_fee(Decimal(str(cfg["priceTeam"])), await fee_percent(db))
     me = await player_for(db, ch.id, user.id)
     entry = await svc.entry_for(db, ch.id, entry_id=me.entry_id) if me and me.entry_id else None
     if entry is None or me.role != "captain" or entry.status != "waitlist" or entry.offered_at is None:

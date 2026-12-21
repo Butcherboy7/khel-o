@@ -389,6 +389,34 @@ export async function getConversion(days: number): Promise<ConversionReport> {
   return call(() => apiClient.get('/api/v1/admin/analytics/conversion', { params: { days } }));
 }
 
+// ---- Behaviour: the people funnel ----
+export interface BehaviourStep {
+  key: string;
+  label: string;
+  people: number;
+  /** Which step the percentage is measured against (search and café are both against visitors). */
+  of: string | null;
+  fromPrevious: number | null;
+  lost: number;
+  fromDatabase?: boolean;
+}
+export interface BehaviourReport {
+  from: string;
+  to: string;
+  days: number;
+  headline: { visitors: number; signups: number; paid: number; showedUp: number; instantBounces: number };
+  funnel: BehaviourStep[];
+  cafes: { cafeId: string; name: string; city: string; viewed: number; started: number; booked: number; showedUp: number; skipped: number; viewToBook: number | null }[];
+  hours: { hour: number; sessions: number; booked: number }[];
+  areas: { city: string; sessions: number; started: number; startRate: number | null }[];
+  searches: { top: { query: string; times: number }[]; zeroResults: { query: string; times: number; cities: string[] }[] };
+  filters: { filter: string; people: number }[];
+}
+
+export async function getBehaviour(from: string, to: string): Promise<BehaviourReport> {
+  return call(() => apiClient.get('/api/v1/admin/analytics/behaviour', { params: { from, to } }));
+}
+
 export type MoneyRange = '7d' | '30d' | '90d' | 'all' | 'custom';
 
 export interface MoneyTotals {

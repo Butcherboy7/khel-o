@@ -122,6 +122,9 @@ const adminNavGroups: NavGroup[] = [
   {
     label: 'Insights',
     items: [
+      { label: 'Behaviour', href: '/admin/analytics/behaviour', icon: Filter },
+      { label: 'People', href: '/admin/analytics/people', icon: Users },
+      { label: 'Café weeks', href: '/admin/analytics/cafes', icon: CalendarDays },
       { label: 'Conversion', href: '/admin/analytics/conversion', icon: Filter },
       { label: 'Traffic', href: '/admin/analytics/traffic', icon: TrendingUp },
       { label: 'Campaigns', href: '/admin/analytics/ads', icon: Target },

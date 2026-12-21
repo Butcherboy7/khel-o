@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     EMAIL_ALLOWLIST: str = ""
     # Private founder feed (/admin/pulse): comma-separated user ids or emails. Unset = nobody.
     PULSE_ALLOWED_USER_IDS: str = ""
+    # Who may reveal a person's phone/email in Admin > People (each reveal is written to the audit log).
+    # Comma-separated user ids or emails. Unset = nobody; every other admin sees masked contact only.
+    BEHAVIOUR_CONTACT_ADMIN_IDS: str = ""
 
     # Dev site gate (HTTP basic auth for the whole site). Set both on dev only;
     # empty = gate off. The frontend middleware reads the same two values, so a

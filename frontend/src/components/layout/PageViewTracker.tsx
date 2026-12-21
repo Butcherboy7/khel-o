@@ -53,6 +53,16 @@ export function PageViewTracker() {
     const meta: Record<string, unknown> = ref ? { path: pathname, ref, land: 1 } : { path: pathname };
     if (inv && /^[0-9a-f]{10}$/.test(inv)) meta.inv = inv;
     fireAnalyticsEvent('page_view', { metadata: meta });
+    // One "opened KHEL-O" per tab/app launch, not per page. The Android app is a
+    // Trusted Web Activity: the same site in standalone mode, started from android-app://.
+    try {
+      if (!sessionStorage.getItem('khelo-opened')) {
+        sessionStorage.setItem('khelo-opened', '1');
+        const standalone = window.matchMedia?.('(display-mode: standalone)').matches;
+        const twa = document.referrer.startsWith('android-app://');
+        fireAnalyticsEvent('app_opened', { metadata: { via: twa ? 'twa' : standalone ? 'pwa' : 'web' } });
+      }
+    } catch {}
   }, [pathname]);
 
   // How long they stayed on this page and how far down they scrolled, sent

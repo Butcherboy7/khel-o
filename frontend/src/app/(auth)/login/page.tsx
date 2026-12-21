@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { Button, Input, Card, CardContent } from '@/components/ui';
 import { login } from '@/lib/api/auth';
 import { useAuthStore } from '@/store/authStore';
+import { ActivityNotice } from '@/components/legal/ActivityNotice';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { useBotGuard } from '@/components/auth/BotGuard';
 import { getBookingIntent, clearBookingIntent } from '@/lib/bookingIntent';
@@ -121,6 +122,8 @@ function LoginForm() {
             redirectPath={redirectPath}
             onError={(message) => setError(message)}
           />
+          {/* Google can create the account here too, so the notice sits under it. */}
+          <ActivityNotice className="-mt-2" />
 
           <div className="flex items-center gap-3 py-1">
             <div className="h-px flex-1 bg-border" />

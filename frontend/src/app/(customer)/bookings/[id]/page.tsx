@@ -2,6 +2,7 @@
 
 import { InviteCard } from '@/components/customer/InviteCard';
 import { OneThingAsk } from '@/components/customer/OneThingAsk';
+import { PostBookingNudge } from '@/components/customer/PostBookingNudge';
 import { ShareModal } from '@/components/customer/ShareModal';
 import { CommunityInviteCard, LastChallengeLink } from '@/components/customer/CommunityInvite';
 
@@ -72,6 +73,8 @@ export default function BookingDetailPage() {
   // replays it. `printPass` runs the QR pass's print-in right after.
   const [welcome, setWelcome] = useState(() => searchParams.get('welcome') === '1');
   const [printPass, setPrintPass] = useState(false);
+  // The preference question goes first; the free-text ask waits so only one question is ever on screen.
+  const [nudgeActive, setNudgeActive] = useState(false);
   useEffect(() => {
     if (searchParams.get('welcome') === '1') router.replace(`/bookings/${bookingId}`, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -504,7 +507,8 @@ export default function BookingDetailPage() {
           <CommunityInviteCard where="booking_pass" />
           <InviteCard where="booking_pass" />
           <LastChallengeLink where="booking_pass_challenge" />
-          {isConfirmed && <OneThingAsk where="booking_pass" />}
+          {isConfirmed && <PostBookingNudge bookingId={bookingId} onActive={setNudgeActive} />}
+          {isConfirmed && !nudgeActive && <OneThingAsk where="booking_pass" />}
 
           {data.cafeId && (
             <ShareModal
