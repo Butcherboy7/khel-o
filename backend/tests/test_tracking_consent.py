@@ -28,7 +28,9 @@ async def test_register_records_signup_consent(async_client, db_session):
         "phoneNumber": "9876543210", "sessionId": "s-reg",
     })
     assert r.status_code in (200, 201), r.text
-    rows = (await db_session.execute(select(TrackingConsent))).scalars().all()
+    from app.models.user import User
+    uid = (await db_session.execute(select(User.id).where(User.email == "newbie@test.com"))).scalar_one()
+    rows = (await db_session.execute(select(TrackingConsent).where(TrackingConsent.user_id == uid))).scalars().all()
     assert [(x.status, x.source) for x in rows] == [("accepted", "signup")]
     assert rows[0].version
 
