@@ -35,6 +35,8 @@ export interface Timeline {
   events: TimelineEvent[];
   bookings: TimelineBooking[];
   notes: UserNoteRow[];
+  /** What they told us after bookings (what they play, squad size, snacks, when). */
+  answers: { question: string; key: string; answer: string[]; at: string }[];
   canSeeContact: boolean;
 }
 

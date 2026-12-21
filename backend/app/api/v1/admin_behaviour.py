@@ -55,8 +55,9 @@ async def get_timeline(user_id: uuid.UUID, admin: User = Depends(require_admin),
     data = await behaviour_people.timeline(db, user_id)
     if not data:
         raise NotFoundException("User not found")
+    from app.services.nudge_service import answers_for
     notes = await _notes(db, user_id)
-    return {"success": True, "data": {**data, "notes": notes, "canSeeContact": can_see_contact(admin)}}
+    return {"success": True, "data": {**data, "notes": notes, "answers": await answers_for(db, user_id), "canSeeContact": can_see_contact(admin)}}
 
 
 @router.post("/users/{user_id}/contact", status_code=status.HTTP_200_OK)

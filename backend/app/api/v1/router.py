@@ -20,6 +20,7 @@ from app.api.v1.admin_booking_soon import router as admin_booking_soon_router
 from app.api.v1.admin_search import router as admin_search_router
 from app.api.v1.admin_pulse import router as admin_pulse_router
 from app.api.v1.admin_behaviour import router as admin_behaviour_router
+from app.api.v1.nudge import router as nudge_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.rewards import router as rewards_router
 from app.api.v1.support import router as support_router
@@ -63,6 +64,7 @@ api_router.include_router(owner_router, prefix="/owner", tags=["Owner Dashboard"
 api_router.include_router(owner_payouts_router, prefix="/owner/payouts", tags=["Owner Payouts"])
 api_router.include_router(reviews_router, prefix="/reviews", tags=["Reviews"])
 api_router.include_router(admin_router, prefix="/admin", tags=["Admin"])
+api_router.include_router(nudge_router, prefix="/nudge", tags=["Nudge"])
 api_router.include_router(admin_behaviour_router, prefix="/admin/behaviour", tags=["Admin Behaviour"])
 api_router.include_router(admin_analytics_router, prefix="/admin/analytics", tags=["Admin Analytics"])
 api_router.include_router(admin_cafe_payouts_router, prefix="/admin/cafe-payouts", tags=["Admin Café Payouts"])

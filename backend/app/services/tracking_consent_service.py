@@ -91,8 +91,18 @@ async def _erase_notes(db: AsyncSession, user_id: uuid.UUID) -> None:
     await db.execute(delete(UserNote).where(UserNote.user_id == user_id))
 
 
-# Other behaviour tables (nudge answers) add their delete here.
-_EXTRA_CLEANUPS: list = [_erase_notes]
+async def _erase_answers(db: AsyncSession, user_id: uuid.UUID) -> None:
+    from app.models.user_pref_answer import UserPrefAnswer
+    await db.execute(delete(UserPrefAnswer).where(UserPrefAnswer.user_id == user_id))
+
+
+# Other behaviour tables add their delete here.
+_EXTRA_CLEANUPS: list = [_erase_notes, _erase_answers]
+
+
+async def _my_answers(db: AsyncSession, user_id: uuid.UUID) -> list[dict]:
+    from app.services.nudge_service import answers_for
+    return await answers_for(db, user_id)
 
 
 async def export_my_data(db: AsyncSession, user_id: uuid.UUID, limit: int = 5000) -> dict:
@@ -115,6 +125,7 @@ async def export_my_data(db: AsyncSession, user_id: uuid.UUID, limit: int = 5000
              "device": e.device, "city": e.city, "details": e.event_metadata}
             for e in events
         ],
+        "preferenceAnswers": await _my_answers(db, user_id),
         "note": f"Up to {limit} most recent events. Activity is kept for 12 months.",
     }
 

@@ -44,6 +44,20 @@ export default function PersonTimelinePage() {
             <p className="mt-2 text-caption"><ContactReveal userId={data.user.userId} phone={data.user.phone} email={data.user.email} allowed={data.canSeeContact} /></p>
           </div>
 
+          {data.answers.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="font-heading text-h3 text-text-primary">Their answers after booking</h2>
+              <ul className="flex flex-col gap-1.5">
+                {data.answers.map((a) => (
+                  <li key={a.key} className="rounded-xl border border-border bg-card p-3 text-caption">
+                    <span className="text-text-secondary">{a.question.replace(/ 🎮$/, '')}</span>
+                    <span className="ml-2 font-semibold text-text-primary">{a.answer.join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="flex flex-col gap-2">
             <h2 className="font-heading text-h3 text-text-primary">What they told us</h2>
             <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) save.mutate(); }} className="flex flex-col gap-2">

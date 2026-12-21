@@ -17,6 +17,11 @@ export async function acknowledgeConsent(): Promise<ConsentState> {
   return call(() => apiClient.post('/api/v1/analytics/consent', { status: 'acknowledged' }));
 }
 
+/** The activity and consent history we hold about the signed-in person (for "Download my data"). */
+export async function getMyData(): Promise<unknown> {
+  return call(() => apiClient.get('/api/v1/analytics/my-data'));
+}
+
 /** Settings switch. Off stops activity tracking and deletes what was stored. */
 export async function setPersonalised(on: boolean): Promise<ConsentState & { deleted: number }> {
   return call(() => apiClient.put('/api/v1/analytics/consent/personalised', { on }));

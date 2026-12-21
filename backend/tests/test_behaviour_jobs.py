@@ -76,10 +76,10 @@ async def test_abandoned_marks_idle_unfinished_with_the_step(db_session):
     _flow(db_session, "s-live", cafe.id, 10, "booking_flow_started", "slot_selected")   # still deciding
     await db_session.commit()
 
-    assert await behaviour_jobs.mark_abandoned(db_session, now=NOW) == 2
-    assert await behaviour_jobs.mark_abandoned(db_session, now=NOW) == 0
+    await behaviour_jobs.mark_abandoned(db_session, now=NOW)
+    assert await behaviour_jobs.mark_abandoned(db_session, now=NOW) == 0   # idempotent
     by = {e.session_id: e for e in await _events(db_session, event_type="booking_abandoned")}
-    assert set(by) == {"s-slot", "s-pay"}
+    assert {"s-slot", "s-pay"} <= set(by) and not ({"s-done", "s-live"} & set(by))   # shared DB: other tests' sessions may be here too
     assert by["s-slot"].event_metadata["step"] == "slot" and by["s-slot"].user_id == gamer.id
     assert by["s-pay"].event_metadata["step"] == "payment"
 
@@ -89,10 +89,12 @@ async def test_a_second_attempt_after_an_abandon_counts_separately(db_session):
     gamer, cafe, tier = await _world(db_session)
     _flow(db_session, "s-two", cafe.id, 300, "booking_flow_started")
     await db_session.commit()
-    assert await behaviour_jobs.mark_abandoned(db_session, now=NOW) == 1
+    await behaviour_jobs.mark_abandoned(db_session, now=NOW)
+    assert len(await _events(db_session, event_type="booking_abandoned", session_id="s-two")) == 1
     _flow(db_session, "s-two", cafe.id, 100, "booking_flow_started", "slot_selected")
     await db_session.commit()
-    assert await behaviour_jobs.mark_abandoned(db_session, now=NOW) == 1
+    await behaviour_jobs.mark_abandoned(db_session, now=NOW)
+    assert len(await _events(db_session, event_type="booking_abandoned", session_id="s-two")) == 2
 
 
 @pytest.mark.asyncio

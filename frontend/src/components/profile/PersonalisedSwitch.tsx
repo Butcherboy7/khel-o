@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getConsent, setPersonalised } from '@/lib/api/trackingConsent';
+import { getConsent, getMyData, setPersonalised } from '@/lib/api/trackingConsent';
 
 /** Settings > Personalised recommendations. Off stops activity tracking and deletes what was stored. */
 export function PersonalisedSwitch() {
@@ -16,6 +16,19 @@ export function PersonalisedSwitch() {
   }, []);
 
   if (on === null) return null;
+
+  const download = async () => {
+    try {
+      const blob = new Blob([JSON.stringify(await getMyData(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'khelo-my-data.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      setNote('Could not prepare your data. Try again.');
+    }
+  };
 
   const toggle = async () => {
     if (busy) return;
@@ -40,6 +53,7 @@ export function PersonalisedSwitch() {
           Use your activity on KHEL-O to suggest cafes. Bookings and payments are kept either way.
         </p>
         {note && <p className="mt-1 text-caption text-text-tertiary">{note}</p>}
+        <button type="button" onClick={download} className="mt-1 text-caption font-semibold text-primary underline underline-offset-2">Download my data</button>
       </div>
       <button
         type="button"
