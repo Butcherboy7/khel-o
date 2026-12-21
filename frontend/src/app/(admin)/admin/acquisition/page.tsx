@@ -130,17 +130,19 @@ function InterestedList({ rows }: { rows: NonNullable<Overview['attention']['int
         {rows.map((r) => {
           const f = sent[r.id] && r.form === 'not_sent' ? 'sent' : r.form;
           return (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-              <Link href={`/admin/acquisition/cafes/${r.id}`} className="min-w-0 flex-1 hover:underline">
-                <span className="block truncate text-body font-semibold text-text-primary">{r.name}</span>
-                <span className="block truncate text-caption text-text-secondary">{[r.area, r.assignedToName && `by ${r.assignedToName}`].filter(Boolean).join(' · ')}</span>
+            <li key={r.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+              <Link href={`/admin/acquisition/cafes/${r.id}`} className="min-w-0 sm:flex-1">
+                <span className="block text-body font-semibold text-text-primary hover:underline">{r.name}</span>
+                <span className="block text-caption text-text-secondary">{[r.area, r.assignedToName && `by ${r.assignedToName}`].filter(Boolean).join(' · ')}</span>
               </Link>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
               <span className={`rounded-full px-2.5 py-1 text-caption font-semibold ${FORM[f][1]}`}>{FORM[f][0]}</span>
               {f === 'filled'
                 ? <Link href={`/admin/acquisition/cafes/${r.id}`} className="inline-flex h-10 items-center rounded-full border border-border px-4 text-caption font-bold text-text-primary">Check answers</Link>
                 : <button type="button" disabled={busy === r.id} onClick={() => void send(r)} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1f9d55] px-4 text-caption font-bold text-white disabled:opacity-50">
                     <MessageCircle className="h-4 w-4" /> {f === 'not_sent' ? 'Send form' : 'Remind'}
                   </button>}
+              </div>
             </li>
           );
         })}

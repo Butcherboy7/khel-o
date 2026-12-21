@@ -27,6 +27,8 @@ const EXTRA: { kind: OwnerKind; label: string }[] = [
   { kind: 'pool', label: 'Pool' }, { kind: 'foosball', label: 'Foosball' }, { kind: 'air_hockey', label: 'Air hockey' },
   { kind: 'table_tennis', label: 'Table tennis' }, { kind: 'carrom', label: 'Carrom' },
 ];
+// Short names for the small tiles on screen 1 (the full name is everywhere else).
+const SHORT: Partial<Record<OwnerKind, string>> = { switch: 'Switch', other_console: 'Other console', racing: 'Racing sim', air_hockey: 'Air hockey', table_tennis: 'Table tennis' };
 const LABEL: Record<string, string> = Object.fromEntries([...GAMING, ...EXTRA].map((x) => [x.kind, x.label]));
 const CONSOLE = new Set<OwnerKind>(['ps5', 'ps4', 'xbox', 'switch', 'other_console']);
 const ICON: Record<OwnerKind, LucideIcon> = {
@@ -471,40 +473,44 @@ export function OwnerForm({ token }: { token: string }) {
   const s = step as Step;
   return (
     <Shell>
-      <Progress at={idx + 1} of={flow.length} save={save} />
-      <div className="mt-4 flex items-start justify-between gap-3">
-        <h1 className="font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" onClick={() => setPreview(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-semibold text-text-primary"><Eye className="h-4 w-4 text-primary" /> Preview</button>
-          <button type="button" aria-label="Help" onClick={() => setHelp({ title: `How to fill: ${TITLE[s]}`, lines: HOW[s] })}
-            className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-primary"><CircleHelp className="h-5 w-5" /></button>
-        </div>
-      </div>
+      <Progress at={idx + 1} of={flow.length} save={save}>
+        <button type="button" onClick={() => setPreview(true)}
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-semibold text-text-primary"><Eye className="h-4 w-4 text-primary" /> Preview</button>
+        <button type="button" aria-label="Help" onClick={() => setHelp({ title: `How to fill: ${TITLE[s]}`, lines: HOW[s] })}
+          className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-primary"><CircleHelp className="h-5 w-5" /></button>
+      </Progress>
+      <h1 className="mt-3 font-heading text-[24px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
 
       {s === 'have' && (
         <div>
-          <p className="mt-1 text-body text-text-secondary">Tap what you have, then set how many.</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <p className="mt-1 text-body text-text-secondary">Tap what you have. Then use − and + for how many.</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {[...GAMING, ...EXTRA].map((g, n) => {
               const q = item(g.kind)?.qty ?? 0;
-              const more = ofKind(g.kind).slice(1).reduce((t, i) => t + i.qty, 0);
               const Icon = ICON[g.kind];
-              const head = n === GAMING.length && <p key="more" className="col-span-2 mt-1 text-caption font-semibold text-text-secondary">Also have</p>;
+              const name = SHORT[g.kind] ?? g.label;
+              const head = n === GAMING.length && <p key="more" className="col-span-3 -mb-1 mt-1 text-caption font-semibold text-text-secondary">Also have</p>;
               return [head, q > 0 ? (
-                <div key={g.kind} className="rounded-2xl border border-primary bg-primary/5 p-2">
-                  <p className="flex items-center gap-2 px-1 pb-2 text-body font-bold text-text-primary"><Icon className="h-5 w-5 shrink-0 text-primary" /><span className="truncate">{g.label}</span></p>
-                  <Stepper wide value={q} label={g.label} onChange={(v) => setItem(g.kind, { qty: v })} />
-                  {more > 0 && <p className="px-1 pt-1 text-caption font-semibold text-primary">+{more} of another type</p>}
+                <div key={g.kind} className="flex h-[76px] flex-col justify-between rounded-2xl border-2 border-primary bg-primary/5 p-1.5">
+                  <p className="flex items-center justify-center gap-1 text-caption font-bold leading-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />{name}</p>
+                  <div className="flex items-center justify-between" role="group" aria-label={`How many ${g.label}`}>
+                    <button type="button" aria-label={`One less ${g.label}`} onClick={() => setItem(g.kind, { qty: Math.max(0, q - 1) })}
+                      className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-text-primary"><Minus className="h-4 w-4" /></button>
+                    <span className="font-data text-body font-bold tabular-nums text-text-primary" aria-live="polite">{q}</span>
+                    <button type="button" aria-label={`One more ${g.label}`} onClick={() => setItem(g.kind, { qty: Math.min(200, q + 1) })}
+                      className="grid h-9 w-9 place-items-center rounded-full bg-primary text-white"><Plus className="h-4 w-4" /></button>
+                  </div>
                 </div>
               ) : (
-                <button key={g.kind} type="button" onClick={() => setItem(g.kind, { qty: 1 })}
-                  className="flex min-h-12 items-center gap-2 rounded-2xl border border-border bg-card px-3 text-left active:bg-surface">
-                  <Icon className="h-5 w-5 shrink-0 text-text-secondary" /><span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text-primary">{g.label}</span><Plus className="h-4 w-4 shrink-0 text-primary" />
+                <button key={g.kind} type="button" aria-label={`Add ${g.label}`} onClick={() => setItem(g.kind, { qty: 1 })}
+                  className="flex h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card px-1 text-center active:bg-surface">
+                  <Icon className="h-5 w-5 text-text-secondary" aria-hidden />
+                  <span className="text-caption font-semibold leading-tight text-text-primary">{name}</span>
                 </button>
               )];
             })}
           </div>
+          {items.some((i) => i.qty > 9) && <p className="mt-2 text-caption text-text-secondary">Got many? Type the exact number on the next screen.</p>}
         </div>
       )}
 
@@ -520,31 +526,30 @@ export function OwnerForm({ token }: { token: string }) {
                   {rows.map((i, n) => (
                     <div key={i.id} className="rounded-2xl border border-border bg-card p-4">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-body font-bold text-text-primary">{nameOf(i)} {!many && <span className="font-normal text-text-secondary">· {i.qty}</span>}</p>
-                        {n > 0 && <button type="button" aria-label="Remove this type" onClick={() => removeEntry(i.id)} className="-my-2 grid h-10 w-10 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>}
+                        <p className="min-w-0 text-body font-bold text-text-primary">{nameOf(i)}</p>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <Stepper value={i.qty} label={nameOf(i)} onChange={(q) => setEntry(i.id, { qty: q })} />
+                          {n > 0 && <button type="button" aria-label="Remove this type" onClick={() => removeEntry(i.id)} className="grid h-10 w-9 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>}
+                        </span>
                       </div>
-                      <p className="mt-3 flex items-center gap-1 text-caption font-semibold text-text-secondary">{k === 'pool' ? 'Which pool table?' : 'Type or seating (optional)'} {tip('types')}</p>
-                      <div className="mt-1 flex items-center gap-2">
-                        <input aria-label={`Type of ${LABEL[k]}`} className={cn(input, 'min-w-0 flex-1')} value={i.name ?? ''}
-                          placeholder={TYPES[k] ? `e.g. ${TYPES[k]![k === 'pc' ? 1 : 0]}` : 'e.g. Big table'}
-                          onChange={(e) => setEntry(i.id, { name: e.target.value })} />
-                        {many && <Stepper value={i.qty} label={`${LABEL[k]} of this type`} onChange={(q) => setEntry(i.id, { qty: q })} />}
+                      <p className="mt-2 flex items-center gap-1 text-caption font-semibold text-text-secondary">{k === 'pool' ? 'Which pool table?' : 'Type or seating (optional)'} {tip('types')}</p>
+                      <div className={cn(row, 'mt-1')} aria-label="Pick a type">
+                        {(TYPES[k] ?? []).map((t) => <button key={t} type="button" aria-pressed={i.name === t} className={cn(chip(i.name === t), 'min-h-10 shrink-0 px-3 text-caption')}
+                          onClick={() => setEntry(i.id, { name: i.name === t ? '' : t })}>{t}</button>)}
+                        <input aria-label={`Type of ${LABEL[k]} in your own words`} className={cn(input, 'h-10 w-36 shrink-0 rounded-full px-3 text-caption', i.name && !(TYPES[k] ?? []).includes(i.name) && 'border-primary')}
+                          placeholder="Or type your own" value={i.name && !(TYPES[k] ?? []).includes(i.name) ? i.name : ''} onChange={(e) => setEntry(i.id, { name: e.target.value })} />
                       </div>
-                      {TYPES[k] && (
-                        <div className={cn(row, 'mt-2')} aria-label="Pick a type">
-                          {TYPES[k]!.map((t) => <button key={t} type="button" aria-pressed={i.name === t} className={cn(chip(i.name === t), 'min-h-10 shrink-0 px-3 text-caption')}
-                            onClick={() => setEntry(i.id, { name: i.name === t ? '' : t })}>{t}</button>)}
-                        </div>
-                      )}
                       <PriceInput label={`${nameOf(i)} price per hour`} chips={priceChips(k)} value={i.price} onChange={(v) => setEntry(i.id, { price: v })} />
                       {CONSOLE.has(k) && (
-                        <div className="mt-4">
-                          <p className="flex items-center gap-1 text-body font-semibold text-text-primary">If 2 friends play on one {LABEL[k]}? {tip('friends')}</p>
-                          <div className="mt-2 grid gap-2" role="radiogroup" aria-label="Price when friends share">
-                            {([['same', 'Same price, they share it'], ['per_person', 'Each player pays this price'], ['extra', 'Extra for the 2nd player']] as [PlayerMode, string][]).map(([m, t]) => (
-                              <button key={m} type="button" role="radio" aria-checked={mode(i) === m} className={cn(chip(mode(i) === m), 'w-full text-left')} onClick={() => setEntry(i.id, { playerMode: m, perPerson: m === 'per_person' })}>{t}</button>
+                        <div className="mt-3">
+                          <p className="flex items-center gap-1 text-caption font-semibold text-text-secondary">2 friends on one {LABEL[k]}? {tip('friends')}</p>
+                          <div className="mt-1 grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="Price when friends share">
+                            {([['same', 'Same price'], ['per_person', 'Each pays'], ['extra', '+ Extra']] as [PlayerMode, string][]).map(([m, t]) => (
+                              <button key={m} type="button" role="radio" aria-checked={mode(i) === m} onClick={() => setEntry(i.id, { playerMode: m, perPerson: m === 'per_person' })}
+                                className={cn('min-h-10 rounded-xl px-1 text-caption font-semibold', mode(i) === m ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{t}</button>
                             ))}
                           </div>
+                          <p className="mt-1 text-caption text-text-secondary">{mode(i) === 'per_person' ? `Each friend pays${i.price ? ` ₹${i.price}` : ' the price'}.` : mode(i) === 'extra' ? 'The 2nd friend pays a little more.' : `They share it and pay${i.price ? ` ₹${i.price}` : ' one price'} together.`}</p>
                           {mode(i) === 'extra' && (
                             <div className="mt-3 flex items-center gap-2">
                               <span className="text-body text-text-primary">2nd player pays +₹</span>
@@ -902,12 +907,12 @@ function Summary({ a }: { a: OwnerAnswers }) {
   );
 }
 
-function Progress({ at, of, save }: { at: number; of: number; save: string }) {
+function Progress({ at, of, save, children }: { at: number; of: number; save: string; children?: React.ReactNode }) {
   return (
     <div>
-      <div className="flex items-center justify-between text-caption text-text-secondary">
-        <span>Step {at} of {of}</span>
-        <span aria-live="polite">{save === 'saving' ? 'Saving…' : save === 'saved' ? 'Saved' : save === 'error' ? 'Not saved: check internet' : ''}</span>
+      <div className="flex min-h-10 items-center justify-between gap-2 text-caption text-text-secondary">
+        <span className="min-w-0">Step {at} of {of}<span aria-live="polite" className={cn('block', save === 'error' && 'font-semibold text-red-700')}>{save === 'saving' ? 'Saving…' : save === 'saved' ? 'Saved' : save === 'error' ? 'Not saved: check internet' : '\u00a0'}</span></span>
+        {children && <span className="flex shrink-0 items-center gap-1.5">{children}</span>}
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round((at / of) * 100)}%` }} /></div>
     </div>
@@ -926,7 +931,7 @@ function BottomBar({ children }: { children: React.ReactNode }) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-6">{children}</div>;
+  return <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-3">{children}</div>;
 }
 
 /** A first draft of "About" from what the owner already told us. They can change every word. */
@@ -1019,7 +1024,7 @@ function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFor
           <ul className={cn('mt-2 space-y-1.5', ring(on('prices', 'setup', 'have')))}>
             {(have.length ? have : [{ id: 'eg', kind: 'pc', qty: 6, price: 100, gpu: 'RTX 3060', hz: 144 } as OwnerItem]).slice(0, 5).map((i) => (
               <li key={i.id} className="flex justify-between gap-2">
-                <span className="min-w-0 truncate"><b className="text-text-primary">{nameOf(i)}</b>{[i.gpu, i.hz && `${i.hz} Hz`].filter(Boolean).length ? ` · ${[i.gpu, i.hz && `${i.hz} Hz`].filter(Boolean).join(' · ')}` : ''}</span>
+                <span className="min-w-0"><b className="text-text-primary">{nameOf(i)}</b>{[i.gpu, i.hz && `${i.hz} Hz`].filter(Boolean).length ? ` · ${[i.gpu, i.hz && `${i.hz} Hz`].filter(Boolean).join(' · ')}` : ''}</span>
                 <span className="shrink-0 font-data text-text-primary">{i.price ? `₹${i.price}/hr` : '₹—'}</span>
               </li>
             ))}
