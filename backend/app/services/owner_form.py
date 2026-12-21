@@ -197,7 +197,8 @@ async def open_form(db: AsyncSession, token: str) -> dict:
     name, area = svc.display(cafe, rec)
     answers = st.get("answers") or _prefill(cafe, rec, eff)
     if any(k not in answers for k in PROFILE_KEYS):        # saved before these questions existed
-        answers = {**_place_prefill(eff.get("profile") or {}), **{k: v for k, v in answers.items() if v not in (None, [])}}
+        place = _place_prefill(eff.get("profile") or {})
+        answers = {**answers, **{k: v for k, v in place.items() if answers.get(k) in (None, [])}}
     return {"cafe": {"name": name, "area": area, "city": cafe.city}, "answers": answers,
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
             "published": rec.review_state == "published"}

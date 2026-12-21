@@ -167,11 +167,11 @@ export function OwnerForm({ token }: { token: string }) {
     getOwnerForm(token)
       .then((d) => {
         const raw = d.answers as Partial<OwnerAnswers> & Pick<OwnerAnswers, 'items'>;
-        const ans = { ...raw, specials: raw.specials ?? [], happy: raw.happy ?? { days: null, from: null, to: null }, weekendDays: raw.weekendDays ?? null,
+        const ans = { ...raw, photos: raw.photos ?? [], games: raw.games ?? [], open24h: !!raw.open24h, specials: raw.specials ?? [], happy: raw.happy ?? { days: null, from: null, to: null }, weekendDays: raw.weekendDays ?? null,
           groupDeal: raw.groupDeal ?? null, memberships: raw.memberships ?? null,
           mapsUrl: raw.mapsUrl ?? null, address: raw.address ?? null, area: raw.area ?? d.cafe.area ?? null, pincode: raw.pincode ?? null,
           description: raw.description ?? null, amenities: raw.amenities ?? [],
-          items: raw.items.map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
+          items: (raw.items ?? []).map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
         setData(d); setA(ans); latest.current = ans; if (d.submittedAt) setStep('done');
       })
       .catch((e: ApiError) => setErr(e?.message || 'This link doesn’t work. Ask KHEL-O on WhatsApp for a new one.'));

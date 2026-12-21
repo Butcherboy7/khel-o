@@ -242,3 +242,16 @@ async def test_location_about_and_pool_types_reach_the_draft(db_session, async_c
     assert r.status_code == 200
     eff = (await _ws(async_client, cafe, intern))["effective"]
     assert len(eff["activities"]) == 2
+
+
+async def test_answers_saved_before_the_location_questions_still_open(db_session, async_client):
+    """Old saved answers (no mapsUrl etc.) open with every list intact: empty photos must not vanish."""
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalars().first()
+    st = dict(rec.research["ownerForm"])
+    st["answers"] = {"items": [], "games": [], "photos": [], "specials": [], "openingTime": None, "whatsapp": None}
+    rec.research = {**rec.research, "ownerForm": st}
+    await db_session.commit()
+    a = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
+    assert a["photos"] == [] and a["items"] == [] and a["games"] == [] and "mapsUrl" in a and a["amenities"] == []
