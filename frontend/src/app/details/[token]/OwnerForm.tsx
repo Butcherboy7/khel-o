@@ -595,6 +595,7 @@ export function OwnerForm({ token }: { token: string }) {
           {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Send to KHEL-O
         </button>
       </BottomBar>
+      {overlays}
     </Shell>
   );
 
