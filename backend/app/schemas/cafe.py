@@ -193,6 +193,8 @@ class CafeResponse(CafeBase):
     lead_rigs_confirmed_at: Optional[datetime] = None
     # {"gta6": "yes|no|unknown", ...}. Only meaningful (and only shown) once rigs are confirmed.
     lead_games: Dict[str, Any] = Field(default_factory=dict)
+    # Prices that change by time of day / weekday vs weekend, as the owner stated them (shown on the page; bookings charge the hourly price).
+    time_prices: Optional[Dict[str, Any]] = None
     average_rating: float = 0.0
     total_reviews: int = 0
     booking_cap_total: float = 0.0

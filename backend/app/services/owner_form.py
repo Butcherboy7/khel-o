@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.core.exceptions import NotFoundException, ValidationException
+from app.core.exceptions import AuthException, ConflictException, NotFoundException, ValidationException
 from app.models.acquisition import AcquisitionRecord, AcquisitionTask
 from app.models.cafe import Cafe
 from app.models.user import User
@@ -99,13 +99,19 @@ async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user
     token = make_token(cafe.id, st["nonce"])
     name, _ = svc.display(cafe, rec)
     first = (user.full_name or "").split(" ")[0] or "KHEL-O"
-    msg = (f"Hi! This is {first} from KHEL-O. Please fill {name}'s details here (takes 3-4 minutes, no login): {link_url(token)}\n\n"
+    msg = (f"Hi! This is {first} from KHEL-O. Please fill {name}'s details here (takes 3-4 minutes). You only sign in with Google at the very end, to send it: {link_url(token)}\n\n"
            f"Just tap what you have, add prices and a few photos. Skip anything you don't know. We'll check everything before it goes live.")
-    return {"url": link_url(token), "message": msg, "state": public_state(st)}
+    fixes = fix_list(rec)
+    if fixes:       # the founder asked for changes: the WhatsApp text lists them
+        lines = "\n".join(f"{n}. {f['message']}" for n, f in enumerate(fixes, 1))
+        who = f" {st['ownerName']}" if st.get("ownerName") else ""
+        msg = (f"Hi{who}! This is {first} from KHEL-O. We checked {name}'s details, a few small things to fix:\n{lines}\n\n"
+               f"Open the same link, the steps to fix are marked in red: {link_url(token)}")
+    return {"url": link_url(token), "message": msg, "state": public_state(st), "fixCount": len(fixes)}
 
 
 def public_state(st: dict) -> dict:
-    return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped")}
+    return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped", "fixedAt", "installedAt", "alertsOnAt")}
 
 
 async def _load(db: AsyncSession, token: str) -> tuple[Cafe, AcquisitionRecord, dict]:
@@ -175,8 +181,13 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
         "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
         "weeklyOff": prof.get("weeklyOff"), "whatsapp": _good_phone(prof.get("whatsapp")) or _good_phone(prof.get("phone")),
         "instagram": prof.get("instagram"), "ownerName": cafe.lead_owner_name, "photos": [], "notes": None,
-        **_place_prefill(prof),
+        **_contact_defaults(), **_place_prefill(prof),
     }
+
+
+def _contact_defaults() -> dict:
+    return {"ownerRole": None, "phone": None, "phoneSame": True,
+            "timePrices": {"on": False, "weekendDifferent": False, "slots": [], "prices": {}}}
 
 
 def _place_prefill(prof: dict) -> dict:
@@ -184,6 +195,29 @@ def _place_prefill(prof: dict) -> dict:
     return {"mapsUrl": prof.get("googleMapsUrl"), "address": prof.get("addressLine1"), "area": prof.get("area"),
             "pincode": prof.get("pincode"), "description": prof.get("description"),
             "amenities": [x for x in prof.get("amenities") or [] if x in AMENITIES]}
+
+
+FIELD_STEP = {"profile": "place", "inventory": "have", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
+WORD_STEP = (("graphics", "setup"), ("gpu", "setup"), ("refresh", "setup"), ("controller", "setup"), ("game", "setup"),
+             ("hour", "hours"), ("opening", "hours"), ("closing", "hours"), ("maps", "place"), ("address", "place"), ("area", "place"),
+             ("pin", "place"), ("about", "place"), ("describ", "place"), ("amenit", "place"), ("photo", "photos"), ("price", "prices"),
+             ("rate", "prices"), ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
+
+
+def step_for(note: dict) -> str:
+    """Which form step a founder's note is about: by the words in it, else by the field it was filed under."""
+    msg = (note.get("message") or "").lower()
+    for word, step in WORD_STEP:
+        if word in msg:
+            return step
+    return FIELD_STEP.get(note.get("field") or "general", "review")
+
+
+def fix_list(rec: AcquisitionRecord) -> list[dict]:
+    if rec.review_state != "changes_requested":
+        return []
+    return [{"id": n.get("id"), "step": step_for(n), "message": n.get("message"), "by": n.get("by"), "at": n.get("at")}
+            for n in (rec.review_notes or []) if not n.get("resolved")]
 
 
 async def open_form(db: AsyncSession, token: str) -> dict:
@@ -199,9 +233,15 @@ async def open_form(db: AsyncSession, token: str) -> dict:
     if any(k not in answers for k in PROFILE_KEYS):        # saved before these questions existed
         place = _place_prefill(eff.get("profile") or {})
         answers = {**answers, **{k: v for k, v in place.items() if answers.get(k) in (None, [])}}
+    answers = {**_contact_defaults(), **answers}
+    notes = fix_list(rec)
+    intern = (await svc.user_names(db, [rec.assigned_to])).get(rec.assigned_to) if rec.assigned_to else None
     return {"cafe": {"name": name, "area": area, "city": cafe.city}, "answers": answers,
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
-            "published": rec.review_state == "published"}
+            "published": rec.review_state == "published", "reviewState": rec.review_state, "notes": notes,
+            "fixSteps": sorted({n["step"] for n in notes}), "source": rec.source, "claimed": bool(rec.claimant_user_id),
+            "handedOver": bool(rec.handed_over_at), "internName": (intern or "").split(" ")[0] or None,
+            "rejectionReason": rec.rejection_reason if rec.review_state == "rejected" else None}
 
 
 # ------------------------------------------------------------------ validate what came in
@@ -243,7 +283,12 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
                "playerMode": mode, "perPerson": mode == "per_person",
                "extraPlayer": _money(it.get("extraPlayer")) if mode == "extra" else None,
                "weekendPrice": _money(it.get("weekendPrice")), "happyPrice": _num(it.get("happyPrice"), 0, 100000),
-               "price15": _money(it.get("price15")), "price30": _money(it.get("price30"))}
+               "price15": _money(it.get("price15")), "price30": _money(it.get("price30")),
+               "coopMax": int(_num(it.get("coopMax"), 2, 4) or 2), "coop30": _money(it.get("coop30")) if mode == "extra" else None}
+        if strict and out["price"] and out["price30"] and out["price30"] > out["price"]:
+            raise ValidationException(message=f"{_label(out)}: the 30 minute price can't be more than the hourly price.", error_code="FORM_PRICE")
+        if strict and out["price15"] and out["price30"] and out["price15"] > out["price30"]:
+            raise ValidationException(message=f"{_label(out)}: the 15 minute price can't be more than the 30 minute price.", error_code="FORM_PRICE")
         pk = []
         for p in (it.get("packages") or [])[:6]:
             h = _num((p or {}).get("hours"), 1.5, 12)
@@ -259,6 +304,10 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         out["games"] = [str(g).strip()[:40] for g in (it.get("games") or []) if str(g).strip()][:30]
         items.append(out)
     specials = [x for x in dict.fromkeys(raw.get("specials") or []) if x in SPECIALS]
+    # "Also sell for" chips: any short price or bundle switches the matching special on.
+    for flag, hit in (("short", any(i["price15"] or i["price30"] for i in items)), ("packages", any(i["packages"] for i in items))):
+        if hit and flag not in specials:
+            specials.append(flag)
     t = lambda v: v if isinstance(v, str) and len(v) == 5 and v[2] == ":" and v.replace(":", "").isdigit() else None  # noqa: E731
     photos = []
     from app.services.storage_service import key_from_url
@@ -298,11 +347,26 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
     if pin and strict and not re.fullmatch(r"[1-9]\d{5}", pin):
         raise ValidationException(message="PIN code: type all 6 digits, like 500081.", error_code="FORM_PIN")
     h = raw.get("happy") if isinstance(raw.get("happy"), dict) else {}
+    try:
+        call = india_phone(raw.get("phone"))
+    except ValueError as e:
+        if strict and not raw.get("phoneSame"):
+            raise ValidationException(message=f"Calling number: {e}", error_code="FORM_PHONE")
+        call = str(raw.get("phone") or "").strip()[:20] or None
+    same = bool(raw.get("phoneSame", True))
+    owner_name = (str(raw.get("ownerName") or "").strip()[:120]) or None
+    if strict and not owner_name:
+        raise ValidationException(message="Your name: tell us who we should ask for.", error_code="FORM_NAME")
+    if strict and not wa:
+        raise ValidationException(message="WhatsApp number: we need a number to reach you on.", error_code="FORM_PHONE")
+    if strict and not same and not call:
+        raise ValidationException(message="Calling number: type it, or tick 'same as WhatsApp'.", error_code="FORM_PHONE")
     return {
         "items": items, "games": list(dict.fromkeys(games)),
         "openingTime": t(raw.get("openingTime")), "closingTime": t(raw.get("closingTime")), "open24h": bool(raw.get("open24h")),
         "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:20]) or None, "whatsapp": wa, "instagram": ig,
-        "ownerName": (str(raw.get("ownerName") or "").strip()[:120]) or None, "photos": photos,
+        "ownerName": owner_name, "ownerRole": raw.get("ownerRole") if raw.get("ownerRole") in ("owner", "manager", "partner") else None,
+        "phone": call, "phoneSame": same, "timePrices": _clean_time_prices(raw.get("timePrices"), {i["id"] for i in items}, t, strict), "photos": photos,
         "notes": (str(raw.get("notes") or "").strip()[:600]) or None,
         "specials": specials,
         "happy": {"days": h.get("days") if h.get("days") in HAPPY_DAYS else None, "from": t(h.get("from")), "to": t(h.get("to"))},
@@ -314,6 +378,57 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         "description": (str(raw.get("description") or "").strip()[:600]) or None,
         "amenities": [x for x in dict.fromkeys(raw.get("amenities") or []) if x in AMENITIES],
     }
+
+
+def _minutes(v: str) -> int:
+    h, m = (int(x) for x in v.split(":"))
+    return h * 60 + m
+
+
+def _ranges(a: str, b: str) -> list[tuple[int, int]]:
+    s, e = _minutes(a), _minutes(b)
+    return [(s, e)] if e > s else [(s, 1440), (0, e)]       # 6 PM to 2 AM crosses midnight
+
+
+def _clean_time_prices(raw: Any, item_ids: set, t, strict: bool) -> dict:
+    """Prices that change by time of day / weekday vs weekend. Stored as the owner typed them; shown on the café page."""
+    tp = raw if isinstance(raw, dict) else {}
+    slots = []
+    for sl in (tp.get("slots") or [])[:4]:
+        a, b = t((sl or {}).get("start")), t((sl or {}).get("end"))
+        if a and b:
+            slots.append({"start": a, "end": b})
+    if strict and tp.get("on"):
+        taken: list[tuple[int, int]] = []
+        for n, sl in enumerate(slots, 1):
+            if sl["start"] == sl["end"]:
+                raise ValidationException(message=f"Time slot {n}: the start and the end are the same time.", error_code="FORM_SLOT")
+            mine = _ranges(sl["start"], sl["end"])
+            if any(x < y2 and x2 < y for (x, y) in mine for (x2, y2) in taken):
+                raise ValidationException(message=f"Time slot {n} overlaps an earlier slot. Make the times not touch.", error_code="FORM_SLOT")
+            taken += mine
+    prices: dict[str, list] = {}
+    for iid, rows in (tp.get("prices") or {}).items() if isinstance(tp.get("prices"), dict) else []:
+        if iid not in item_ids or not isinstance(rows, list):
+            continue
+        prices[iid] = [{"weekday": _money((r or {}).get("weekday")), "weekend": _money((r or {}).get("weekend"))} for r in rows[:4]]
+    return {"on": bool(tp.get("on")), "weekendDifferent": bool(tp.get("weekendDifferent")), "slots": slots, "prices": prices}
+
+
+def _time_prices_draft(a: dict) -> Optional[dict]:
+    """The cleaned answers in the draft's shape (one block per type that has at least one price)."""
+    tp = a.get("timePrices") or {}
+    if not tp.get("on") or not tp.get("slots"):
+        return None
+    types = []
+    for i in a.get("items") or []:
+        if not i.get("qty"):
+            continue
+        rows = [{"slot": n, "weekday": r.get("weekday"), "weekend": r.get("weekend") if tp.get("weekendDifferent") else None}
+                for n, r in enumerate((tp.get("prices") or {}).get(i["id"]) or []) if n < len(tp["slots"]) and (r.get("weekday") or r.get("weekend"))]
+        if rows:
+            types.append({"key": i["id"], "name": _label(i), "base": i.get("price"), "rows": rows})
+    return {"weekendDifferent": bool(tp.get("weekendDifferent")), "slots": tp["slots"], "types": types} if types else None
 
 
 def _label(i: dict) -> str:
@@ -369,6 +484,15 @@ def missing(a: dict) -> list[str]:
         out.append("Photos")
     if not a.get("whatsapp"):
         out.append("WhatsApp number")
+    if not a.get("ownerName"):
+        out.append("Your name")
+    if not a.get("phoneSame") and not a.get("phone"):
+        out.append("Calling number")
+    tp = a.get("timePrices") or {}
+    if tp.get("on") and not tp.get("slots"):
+        out.append("Time slots for your changing prices")
+    if tp.get("on") and tp.get("slots") and not any(r.get("weekday") or r.get("weekend") for rows in (tp.get("prices") or {}).values() for r in rows):
+        out.append("Prices for your time slots")
     return out
 
 
@@ -379,6 +503,19 @@ async def save(db: AsyncSession, token: str, raw: dict) -> dict:
     _put_state(rec, st)
     await db.commit()
     return {"savedAt": st["savedAt"], "missing": missing(st["answers"])}
+
+
+async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool]) -> dict:
+    """The owner's phone tells us whether the app is installed and alerts are on, so the intern knows if a push will land."""
+    _cafe, rec, st = await _load(db, token)
+    now = svc.utcnow().isoformat()
+    if installed:
+        st["installedAt"] = st.get("installedAt") or now
+    if alerts is not None:
+        st["alertsOnAt"] = (st.get("alertsOnAt") or now) if alerts else None
+    _put_state(rec, st)
+    await db.commit()
+    return {"installedAt": st.get("installedAt"), "alertsOnAt": st.get("alertsOnAt")}
 
 
 async def presign(db: AsyncSession, token: str, content_type: str) -> dict:
@@ -470,6 +607,9 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
     pk = _packages(i, sp)
     if pk:
         row["packages"] = pk
+    short = {k: i[f"price{k}"] for k in ("15", "30") if "short" in sp and i.get(f"price{k}")}
+    if short:
+        row["shortPrices"] = short
     extra = _extras_text(i, sp)
     if extra:
         row["notes"] = f"Owner form: {extra}"[:500]
@@ -483,8 +623,11 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
     if i.get("controllers") is not None:
         row["controllers"] = i["controllers"]
     if i["kind"] != "pc":
-        # Friends sharing one console: "same price" and "+₹ extra" both mean co-op on; per player = each pays.
-        row["playersPerSetup"] = max(2, int(i.get("controllers") or row.get("playersPerSetup") or 2))
+        # Friends sharing one console: same price / each pays / an extra per player, up to coopMax players.
+        mode = i.get("playerMode") or "same"
+        row["coop"] = {"mode": "each" if mode == "per_person" else mode, "maxPlayers": int(i.get("coopMax") or 2),
+                       "extra": i.get("extraPlayer") if mode == "extra" else None, "price30": i.get("coop30") if mode == "extra" else None}
+        row["playersPerSetup"] = max(2, int(i.get("coopMax") or 2))
     games = i.get("games") or []
     if not games:
         # Café-wide games go to the setups they fit (PC games on PCs, console games on consoles).
@@ -535,6 +678,9 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
             prof[dst] = a[src]
     if a.get("open24h"):
         prof["open24h"] = True
+    calling = a.get("whatsapp") if a.get("phoneSame") else a.get("phone")
+    if calling:
+        prof["phone"] = calling
     for src, dst in (("mapsUrl", "googleMapsUrl"), ("address", "addressLine1"), ("area", "area"), ("pincode", "pincode"), ("description", "description")):
         if a.get(src):
             prof[dst] = a[src]
@@ -552,6 +698,12 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
     if acts_in:
         patch["activities"] = _merge_rows(copy.deepcopy(eff.get("activities") or []), acts_in, ACTIVITY_KINDS,
                                           lambda r: _act_kind(r.get("taxonomyKey")), a, sp, False)
+    contact = {k: v for k, v in (("name", a.get("ownerName")), ("role", a.get("ownerRole")), ("whatsapp", a.get("whatsapp")), ("phone", calling)) if v}
+    if contact:
+        patch["ownerContact"] = contact
+    tpd = _time_prices_draft(a)
+    if tpd:
+        patch["timePrices"] = tpd
     pe = _pricing_extras(a, eff.get("pricingExtras") or current.get("pricingExtras") or {})
     if pe:
         patch["pricingExtras"] = pe
@@ -580,11 +732,34 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
     return patch
 
 
-async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict:
+async def _is_staff(db: AsyncSession, user: User) -> bool:
+    from app.models.user import UserRole
+    from app.models.user_role import UserRoleMapping
+    roles = (await db.execute(select(UserRoleMapping.role).where(UserRoleMapping.user_id == user.id))).scalars().all()
+    return any(r in (UserRole.ADMIN, UserRole.INTERN) for r in roles)
+
+
+async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: Optional[User] = None) -> dict:
     if not consent:
         raise ValidationException(message="Please tick the box to say the details are correct.", error_code="FORM_CONSENT")
     cafe, rec, st = await _load(db, token)
+    if user is None:
+        # Keep what they typed, then ask them to sign in: nothing is lost and the café gets a real owner to lock in.
+        st["answers"] = _clean(raw, cafe)
+        st["savedAt"] = svc.utcnow().isoformat()
+        _put_state(rec, st)
+        await db.commit()
+        raise AuthException(message="Sign in to send this to KHEL-O. Your answers are saved.", error_code="SIGN_IN_TO_SUBMIT")
     a = _clean(raw, cafe, strict=True)
+    was_changes = rec.review_state == "changes_requested"
+    name = svc.display(cafe, rec)[0]
+    second: Optional[str] = None
+    if not await _is_staff(db, user):          # an intern or admin filling it for the owner is not the owner
+        if rec.claimant_user_id is None:
+            rec.claimant_user_id, rec.claimed_at = user.id, svc.utcnow()
+        elif rec.claimant_user_id != user.id:
+            second = user.email
+            st["otherSubmitters"] = list(dict.fromkeys([*(st.get("otherSubmitters") or []), user.email]))[:5]
     tiers = await svc.live_tiers(db, cafe.id)
     eff = svc.effective_listing(cafe, tiers, rec.draft or {})
     patch = to_draft_patch(a, rec.draft or {}, eff, a.get("ownerName"))
@@ -603,38 +778,41 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict
     skipped = missing(a)
     st.update({"answers": a, "savedAt": now.isoformat(), "submittedAt": now.isoformat(), "submitCount": int(st.get("submitCount") or 0) + 1,
                "ownerName": a.get("ownerName"), "skipped": skipped})
+    if was_changes:
+        st["fixedAt"] = now.isoformat()
     _put_state(rec, st)
     if rec.review_state in ("published", "rejected", "approved"):
         rec.review_state = "none"
     # A task in the intern's Follow-ups: check and send to the founder.
-    note = "The owner filled the details form. Check it and tap Send to founder." + (f" They skipped: {', '.join(skipped)}." if skipped else "")
+    note = ("The owner fixed what the founder asked. Check it and tap Send to founder." if was_changes
+            else "The owner filled the details form. Check it and tap Send to founder.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
     open_same = (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
-                                                                 AcquisitionTask.kind == "promised_info"))).scalars().all()
+                                                                 AcquisitionTask.kind.in_(("promised_info", "nudge_owner"))))).scalars().all()
     for t in open_same:
         t.status, t.completed_at = "done", now
     db.add(AcquisitionTask(cafe_id=cafe.id, assigned_to=rec.assigned_to, kind="other", due_at=now, note=note[:500]))
     await svc.recompute(db, cafe, rec, tiers)
     await db.commit()
-    name = svc.display(cafe, rec)[0]
-    await _tell_intern(db, cafe, rec, f"{name} filled the details form", note, f"form-sub-{rec.id}-{st['submitCount']}")
+    key = f"form-sub-{rec.id}-{st['submitCount']}"
+    title = f"{name} fixed it" if was_changes else f"{name} filled the details form"
+    await _tell_intern(db, cafe, rec, title, note, key)
     from app.services.admin_alerts import alert_admins
-    await alert_admins(db, f"Owner filled the form: {name}", note, "/admin/acquisition", dedupe=f"form-sub-{rec.id}-{st['submitCount']}")
-    return {"submittedAt": st["submittedAt"], "skipped": skipped}
+    if not rec.assigned_to:
+        await alert_admins(db, f"New café application: {name}", f"Nobody is assigned yet. {note}", "/admin/acquisition", dedupe=key)
+    if second:
+        await alert_admins(db, f"Two people applied for {name}", f"{second} also sent the form. Check who runs the café before approving.",
+                           f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"form-2nd-{rec.id}-{second}")
+    return {"submittedAt": st["submittedAt"], "skipped": skipped, "claimed": rec.claimant_user_id == user.id, "secondPerson": bool(second)}
 
 
 async def _tell_intern(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, key: str) -> None:
     """Bell + push to the intern who owns the café. Never raises."""
-    if not rec.assigned_to:
-        return
-    try:
-        from app.models.notification import Notification, NotificationType
-        link = f"/intern/cafes/{cafe.id}"
-        if (await db.execute(select(Notification.id).where(Notification.dedupe_key == key).limit(1))).first():
-            return
-        db.add(Notification(user_id=rec.assigned_to, title=title[:200], message=body[:500], notification_type=NotificationType.SYSTEM, link=link, dedupe_key=key))
-        await db.commit()
-        from app.services.push_service import PushService
-        await PushService().send_to_users(db, [rec.assigned_to], {"title": title, "body": body, "url": link, "type": "system", "dedupeKey": key})
-    except Exception:  # noqa: BLE001
-        await db.rollback()
+    if rec.assigned_to:
+        from app.services.onboarding_notify import tell
+        await tell(db, [rec.assigned_to], title, body, f"/intern/cafes/{cafe.id}", key)
 
+
+def owner_link(cafe: Cafe, rec: AcquisitionRecord) -> Optional[str]:
+    """The café's details link (path only), or None if no link was ever made."""
+    st = _state(rec)
+    return f"/details/{make_token(cafe.id, st['nonce'])}" if st.get("nonce") else None

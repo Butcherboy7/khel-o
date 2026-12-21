@@ -3,21 +3,23 @@
 /acquisition/cafes/{id}/owner-form   intern/admin: make (or re-share) the café's private link
 /owner-form/{token}                  public, no login: the owner opens, saves, uploads photos, submits
 """
-from typing import Any
+from typing import Any, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_intern_or_admin
+from app.api.deps import get_current_active_user, get_optional_user, require_intern_or_admin
 from app.database import get_db
 from app.models.user import User
 from app.services import acquisition_service as svc
+from app.services import owner_apply
 from app.services import owner_form as of
 
 intern_router = APIRouter(prefix="/acquisition", tags=["Intern acquisition"])
 public_router = APIRouter(prefix="/owner-form", tags=["Café details form"])
+apply_router = APIRouter(prefix="/owner-apply", tags=["Café owner application"])
 
 
 def _ok(data):
@@ -59,6 +61,35 @@ async def presign(token: str, payload: PresignIn, db: AsyncSession = Depends(get
     return _ok(await of.presign(db, token, payload.content_type))
 
 
+class DeviceIn(BaseModel):
+    installed: Optional[bool] = None
+    alerts: Optional[bool] = None
+
+
+@public_router.post("/{token}/device")
+async def device(token: str, payload: DeviceIn, db: AsyncSession = Depends(get_db)):
+    return _ok(await of.device(db, token, payload.installed, payload.alerts))
+
+
 @public_router.post("/{token}/submit")
-async def submit(token: str, payload: SubmitIn, db: AsyncSession = Depends(get_db)):
-    return _ok(await of.submit(db, token, payload.answers, payload.consent))
+async def submit(token: str, payload: SubmitIn, user: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+    return _ok(await of.submit(db, token, payload.answers, payload.consent, user))
+
+
+class ApplyIn(BaseModel):
+    cafe_name: str = Field(..., alias="cafeName", min_length=2, max_length=255)
+    city: str = Field(..., min_length=2, max_length=100)
+    area: Optional[str] = Field(None, max_length=255)
+    maps_url: Optional[str] = Field(None, alias="mapsUrl", max_length=500)
+    model_config = {"populate_by_name": True}
+
+
+@apply_router.post("")
+async def self_apply(payload: ApplyIn, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    """A signed-in person says "I own a café": they get their own details-form link (or the one they already have)."""
+    return _ok(await owner_apply.self_apply(db, user, payload.cafe_name, payload.city, payload.area, payload.maps_url))
+
+
+@apply_router.get("/mine")
+async def my_application(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    return _ok(await owner_apply.my_application(db, user))

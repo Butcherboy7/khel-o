@@ -819,6 +819,33 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
+      {/* Prices by time of day, as the café states them (the booking itself uses the hourly price) */}
+      {cafe.timePrices?.slots?.length && cafe.timePrices.types?.length ? (
+        <section className="flex flex-col gap-2" aria-label="Prices by time of day">
+          <h2 className="font-heading text-h2 text-text-primary">Prices by time</h2>
+          <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+            <table className="w-full text-left text-body">
+              <thead><tr className="border-b border-border text-caption text-text-secondary">
+                <th className="p-3 font-semibold">&nbsp;</th>
+                {cafe.timePrices.slots.map((sl, n) => <th key={n} className="whitespace-nowrap p-3 font-semibold">{formatTime(sl.start)}–{formatTime(sl.end)}</th>)}
+              </tr></thead>
+              <tbody>
+                {cafe.timePrices.types.map((t) => (
+                  <tr key={t.key} className="border-b border-border last:border-0">
+                    <th className="p-3 font-semibold text-text-primary">{t.name}</th>
+                    {cafe.timePrices!.slots!.map((_, n) => {
+                      const r = t.rows.find((x) => x.slot === n);
+                      return <td key={n} className="whitespace-nowrap p-3 font-data text-text-primary">{r?.weekday ? `₹${r.weekday}` : '—'}{cafe.timePrices!.weekendDifferent && r?.weekend ? <span className="block text-caption text-text-secondary">Sat–Sun ₹{r.weekend}</span> : null}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-caption text-text-secondary">As told by the café. Your booking shows the exact price before you pay.</p>
+        </section>
+      ) : null}
+
       {/* About */}
       {cafe.description && (
         <section className="flex flex-col gap-2">

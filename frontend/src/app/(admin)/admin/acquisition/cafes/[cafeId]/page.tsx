@@ -1,5 +1,6 @@
 'use client';
 
+import { OwnerStrip } from '@/components/acquisition/OwnerStrip';
 import Link from 'next/link';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
@@ -178,10 +179,12 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
         </div>
 
         <div className="space-y-5">
+          <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
           <Checklist readiness={w.readiness} />
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
             <h2 className="text-h3">Decide</h2>
             <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!canAct || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
+            {canAct && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
             {!canAct && <p className="text-caption text-text-secondary">Only cafés that have been sent for review can be published.</p>}
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-caption font-semibold">Ask for changes</p>

@@ -113,6 +113,9 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
         st = (r.research or {}).get("ownerForm") or {}
         prof = (r.draft or {}).get("profile") or {}
         return {**card(r, c), "form": form_state(r), "formAt": st.get("submittedAt") or st.get("openedAt") or st.get("sentAt"),
+                "source": r.source, "claimed": bool(r.claimant_user_id), "unassigned": r.assigned_to is None, "installed": bool(st.get("installedAt")),
+                "alertsOn": bool(st.get("alertsOnAt")), "fixCount": len([n for n in (r.review_notes or []) if not n.get("resolved")]) if r.review_state == "changes_requested" else 0,
+                "reviewState": r.review_state,
                 "skipped": st.get("skipped") or [], "phone": next((g for g in map(_good_phone, (prof.get("whatsapp"), prof.get("phone"), c.lead_owner_phone, c.phone_number)) if g), None)}
     return {"funnel": f, "stageCounts": stage_counts, "activity": acts, "range": rng,
             "attention": {"waiting": [card(r, c) for r, c in waiting], "escalated": [{"id": str(t.id), "cafeId": str(t.cafe_id), "cafeName": cname.get(t.cafe_id, ""), "note": t.note} for t in esc],
@@ -139,7 +142,7 @@ async def review_queue(db: AsyncSession) -> list[dict]:
                     "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None, "basicPct": rr["levels"]["basic"]["pct"],
                     "verifiedPct": rr["levels"]["verified"]["pct"], "photoCount": len(photos),
                     "pendingPhotos": len([p for p in photos if p.get("source") == "permission_pending"]),
-                    "changes": len(listing_publisher.build_diff(c, tiers, r.draft or {}))})
+                    "changes": len(listing_publisher.build_diff(c, tiers, r.draft or {})), "owner": await svc.owner_block(db, c, r, True)})
     return out
 
 

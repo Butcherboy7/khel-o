@@ -14,7 +14,13 @@ export interface OwnerItem {
   playerMode?: PlayerMode; perPerson?: boolean; extraPlayer?: number | null;
   weekendPrice?: number | null; happyPrice?: number | null; price15?: number | null; price30?: number | null; packages?: OwnerPackage[];
   gpu?: string | null; hz?: number | null; controllers?: number | null; games?: string[];
+  /** Most players on one console, and the 30-minute price for the 2nd player (co-op). */
+  coopMax?: number | null; coop30?: number | null;
 }
+export interface TimeSlot { start: string; end: string }
+export interface TimePriceRow { weekday: number | null; weekend: number | null }
+/** Prices that change by time of day (and weekday vs weekend). Shown on the café page; bookings still charge the hourly price. */
+export interface TimePrices { on: boolean; weekendDifferent: boolean; slots: TimeSlot[]; prices: Record<string, TimePriceRow[]> }
 export interface OwnerPhoto { url: string; category: string }
 export interface OwnerAnswers {
   items: OwnerItem[]; games: string[];
@@ -22,13 +28,18 @@ export interface OwnerAnswers {
   weekendDays: 'sat_sun' | 'fri_sun' | null; groupDeal: string | null; memberships: string | null;
   openingTime: string | null; closingTime: string | null; open24h: boolean; weeklyOff: string | null;
   whatsapp: string | null; instagram: string | null; ownerName: string | null; photos: OwnerPhoto[]; notes: string | null;
+  ownerRole?: 'owner' | 'manager' | 'partner' | null; phone?: string | null; phoneSame?: boolean; timePrices?: TimePrices;
   /** Where the café is and what it is like: what Google and gamers search by. */
   mapsUrl: string | null; address: string | null; area: string | null; pincode: string | null; description: string | null; amenities: string[];
 }
 export interface OwnerFormData {
   cafe: { name: string; area: string | null; city: string };
   answers: OwnerAnswers; photosWeHave: number; submittedAt: string | null; savedAt: string | null; published: boolean;
+  reviewState?: 'none' | 'submitted' | 'changes_requested' | 'published' | 'rejected' | 'approved';
+  notes?: FixNote[]; fixSteps?: string[]; source?: 'intern' | 'self'; claimed?: boolean; handedOver?: boolean; internName?: string | null; rejectionReason?: string | null;
 }
+export interface FixNote { id?: string; step: string; message: string; by?: string; at?: string }
+export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number }
 export interface OwnerFormLink { url: string; message: string }
 
 const enc = encodeURIComponent;
@@ -47,3 +58,10 @@ export async function uploadOwnerPhoto(token: string, file: File): Promise<strin
   if (!res.ok) throw new Error('The photo could not be uploaded. Try again.');
   return publicUrl;
 }
+
+export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean }) =>
+  call<{ installedAt: string | null; alertsOnAt: string | null }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/device`, body));
+/** "I own a café": a signed-in person gets their own details form (or the one they already have). */
+export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string }) =>
+  call<{ token: string; url: string; created: boolean; cafeName: string }>(() => apiClient.post('/api/v1/owner-apply', body));
+export const getMyApplication = () => call<MyApplication | null>(() => apiClient.get('/api/v1/owner-apply/mine'));

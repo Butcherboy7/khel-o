@@ -134,6 +134,12 @@ function InterestedList({ rows }: { rows: NonNullable<Overview['attention']['int
               <Link href={`/admin/acquisition/cafes/${r.id}`} className="min-w-0 sm:flex-1">
                 <span className="block text-body font-semibold text-text-primary hover:underline">{r.name}</span>
                 <span className="block text-caption text-text-secondary">{[r.area, r.assignedToName && `by ${r.assignedToName}`].filter(Boolean).join(' · ')}</span>
+                <span className="mt-1 flex flex-wrap gap-1">
+                  {r.source === 'self' && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">Applied themselves</span>}
+                  {r.unassigned && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">No intern</span>}
+                  {r.claimed && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">Signed in</span>}
+                  {r.alertsOn ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">Alerts on</span> : r.installed ? <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-text-secondary">Installed</span> : null}
+                </span>
               </Link>
               <div className="flex items-center justify-between gap-2 sm:justify-end">
               <span className={`rounded-full px-2.5 py-1 text-caption font-semibold ${FORM[f][1]}`}>{FORM[f][0]}</span>

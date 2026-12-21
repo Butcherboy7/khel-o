@@ -121,6 +121,11 @@ export interface Research {
   [k: string]: unknown;
 }
 
+export interface OwnerBlock {
+  source: 'intern' | 'self'; claimed: boolean; claimantEmail: string | null; claimantName: string | null; claimedAt: string | null; handedOverAt: string | null;
+  contact: { name?: string | null; role?: string | null; whatsapp?: string | null; phone?: string | null }; claimantOwns: string | null;
+  otherSubmitters: { email?: string; at?: string }[]; installedAt: string | null; alertsOnAt: string | null; fixedAt: string | null;
+}
 export interface Workspace {
   cafe: { id: string; name: string; slug: string | null; city: string; area: string | null; isLeadListing: boolean; isActive: boolean; leadStatus: string };
   live: Omit<Listing, 'pricingExtras' | 'ownerConfirmed'>;
@@ -132,6 +137,7 @@ export interface Workspace {
     ownerFeedback: { tag: string; text: string; at: string; by: string }[]; draftVersion: number; priority: number; assignedTo: string | null;
     assignedToName: string; submittedAt: string | null; publishedAt: string | null; rejectionReason: string | null; isPractice: boolean; updatedAt: string | null;
   };
+  owner?: OwnerBlock;
   readiness: Readiness;
   demand: { votes: number; requests30: number; players30: number; attended30: number };
   history: LogEntry[];
@@ -214,7 +220,7 @@ export interface Overview {
   attention: {
     waiting: AttentionCard[]; hot: AttentionCard[];
     /** Owners who said yes, with how far the details form got. */
-    interested?: (AttentionCard & { form: 'filled' | 'opened' | 'sent' | 'not_sent'; formAt: string | null; skipped: string[]; phone: string | null })[]; escalated: { id: string; cafeId: string; cafeName: string; note: string | null }[];
+    interested?: (AttentionCard & { form: 'filled' | 'opened' | 'sent' | 'not_sent'; source?: 'intern' | 'self'; claimed?: boolean; unassigned?: boolean; installed?: boolean; alertsOn?: boolean; fixCount?: number; formAt: string | null; skipped: string[]; phone: string | null })[]; escalated: { id: string; cafeId: string; cafeName: string; note: string | null }[];
     overdueByIntern: { internId: string; name: string; overdue: number }[]; wrongPhone: number; unassigned: number;
   };
   waitingCount: number;
@@ -254,3 +260,5 @@ export interface ActivityItem { id: string; at: string; internId: string; intern
   setups?: string | null; gta6?: string | null; photosBy?: string | null; competitor?: string | null; founderCall?: boolean; calledAt?: string | null }
 export interface ActivitySub { cafeId: string; cafeName: string; area: string | null; city: string; internName: string; submittedAt: string; reviewState: string; photoCount: number; interest: string | null; reviewNotes: number }
 export const getActivity = (internId: string, days: number) => call<{ items: ActivityItem[]; submissions: ActivitySub[]; interns: { id: string; name: string }[] }>(() => apiClient.get(`${AA}/activity`, { params: { internId: internId || undefined, days } }));
+
+export const takeBackCafe = (id: string) => call<{ ok: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/take-back`));

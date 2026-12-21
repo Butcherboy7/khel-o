@@ -40,7 +40,7 @@ export function ChangesRequestedView({ cafeName = 'Your Café', note, onRefreshS
       )}
 
       <div className="flex items-center gap-3">
-        <Link href="/owner/onboarding">
+        <Link href="/list-your-cafe">
           <Button variant="primary" className="gap-2">
             <span>Fix and Resubmit</span>
             <ArrowRight className="h-4 w-4" />

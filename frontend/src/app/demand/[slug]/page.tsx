@@ -149,7 +149,7 @@ export default async function CafeDemandPage({ params }: PageProps) {
                 Listing is free. The moment you open bookings, every one of them gets an email saying they can book.
               </p>
               <Link
-                href="/partner"
+                href="/list-your-cafe"
                 className="btn-depth inline-flex min-h-btn items-center justify-center rounded-2xl bg-primary px-5 font-heading text-btn font-semibold text-white hover:bg-primary-dark"
               >
                 List {cafeName} on KHEL-O

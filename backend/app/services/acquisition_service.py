@@ -26,7 +26,7 @@ from app.services.acquisition_stage import STAGE_LABELS, compute_stage, mirror_l
 
 PLACEHOLDER_PHONE = "0000000000"
 NO_CONTACT_UPDATE = ("note", "stage_change", "submitted", "review")
-DRAFT_SECTIONS = ("profile", "setups", "activities", "pricingExtras", "photos", "ownerConfirmed")
+DRAFT_SECTIONS = ("profile", "setups", "activities", "pricingExtras", "photos", "ownerConfirmed", "timePrices", "ownerContact")
 CATEGORY_TO_WS = {"exterior": "exterior", "entrance": "exterior", "ambience": "interior", "seating": "interior", "play_area": "other_activity", "equipment": "pc"}
 
 
@@ -290,6 +290,20 @@ def can_edit(cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> tuple[bool, 
     return True, None
 
 
+async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> dict:
+    """Who applied and how to reach them. The claimant's login email is for the founder only."""
+    claimant = await db.get(User, rec.claimant_user_id) if rec.claimant_user_id else None
+    st = (rec.research or {}).get("ownerForm") or {}
+    other = None
+    if claimant is not None and is_admin:
+        other = (await db.execute(select(Cafe.name).where(Cafe.owner_id == claimant.id, Cafe.id != cafe.id).limit(1))).scalar()
+    return {"source": rec.source, "claimed": claimant is not None, "claimantEmail": claimant.email if (claimant and is_admin) else None,
+            "claimantName": claimant.full_name if claimant else None, "claimedAt": aware(rec.claimed_at).isoformat() if rec.claimed_at else None,
+            "handedOverAt": aware(rec.handed_over_at).isoformat() if rec.handed_over_at else None, "contact": (rec.draft or {}).get("ownerContact") or {},
+            "claimantOwns": other, "otherSubmitters": st.get("otherSubmitters") or [] if is_admin else [],
+            "installedAt": st.get("installedAt"), "alertsOnAt": st.get("alertsOnAt"), "fixedAt": st.get("fixedAt")}
+
+
 async def workspace(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, is_admin: bool) -> dict:
     tiers = await live_tiers(db, cafe.id)
     draft = rec.draft or {}
@@ -318,6 +332,7 @@ async def workspace(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: 
                    "publishedAt": rec.published_at.isoformat() if rec.published_at else None,
                    "rejectionReason": rec.rejection_reason, "isPractice": rec.is_practice,
                    "updatedAt": aware(rec.updated_at).isoformat() if rec.updated_at else None},
+        "owner": await owner_block(db, cafe, rec, is_admin),
         "readiness": ready, "demand": {k: v for k, v in demand.items() if k != "score"},
         "history": [log_out(l, names) for l in logs[:8]], "tasks": [task_out(t) for t in tasks],
         "permissions": {"canEdit": ok, "readOnlyReason": why, "canSubmit": ok and ready["basicReady"] and rec.review_state in ("none", "changes_requested", "published", "rejected"),

@@ -38,7 +38,7 @@ export default function KnowTheOwnerPage() {
 
       <p className="text-center text-caption text-text-secondary">
         You own the café?{' '}
-        <Link href="/partner" className="font-semibold text-primary hover:underline">
+        <Link href="/list-your-cafe" className="font-semibold text-primary hover:underline">
           List it yourself for free
         </Link>
       </p>

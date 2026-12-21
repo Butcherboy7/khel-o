@@ -157,7 +157,7 @@ export default function PartnerIntroPage() {
         <Button
           variant="primary"
           size="lg"
-          onClick={() => router.push('/owner/onboarding')}
+          onClick={() => router.push('/list-your-cafe')}
           className="gap-2 min-w-[280px]"
         >
           <Store className="h-5 w-5" />

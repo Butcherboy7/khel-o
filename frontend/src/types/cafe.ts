@@ -113,6 +113,8 @@ export interface Cafe {
   leadRigsConfirmedAt?: string | null;
   /** Booking soon only: what the café told us about games, e.g. {gta6: 'yes'}. Shown only once rigs are confirmed. */
   leadGames?: Record<string, 'yes' | 'no' | 'unknown'>;
+  /** Prices the owner stated by time of day / weekday vs weekend. Shown on the page; bookings charge the hourly price. */
+  timePrices?: { weekendDifferent?: boolean; slots?: { start: string; end: string }[]; types?: { key: string; name: string; base?: number | null; rows: { slot: number; weekday: number | null; weekend: number | null }[] }[] } | null;
   googleMapsUrl?: string | null;
   createdAt: string;
   updatedAt: string;

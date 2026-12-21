@@ -9,6 +9,21 @@ from tests.test_acquisition_api import A, H, _fresh, _save, _setup, _ws
 F = "/api/v1/owner-form"
 
 
+async def _owner(db_session):
+    from app.models.user import UserRole
+    from tests.test_acquisition_api import create_test_user
+    u = await create_test_user(db_session, role=UserRole.GAMER)
+    await db_session.commit()
+    return u
+
+
+async def _submit(db_session, async_client, token, answers, owner=None, **extra):
+    """Submit as a signed-in owner (the form needs a sign-in to send). Name and WhatsApp are filled in unless the test sets them."""
+    owner = owner or await _owner(db_session)
+    a = {"ownerName": "Ravi", "whatsapp": "9876543210", **answers}
+    return await async_client.post(f"{F}/{token}/submit", json={"answers": a, "consent": True, **extra}, headers=H(owner))
+
+
 async def _link(async_client, cafe, intern):
     r = await async_client.post(f"{A}/cafes/{cafe.id}/owner-form", headers=H(intern))
     assert r.status_code == 200, r.text
@@ -70,7 +85,7 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     }
     r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": False})
     assert r.status_code == 422                      # must tick "details are correct"
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": True})
+    r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
     assert r.json()["data"]["skipped"] == ["Google Maps link", "Area", "About your café"]   # the SEO questions it didn't answer
 
@@ -109,7 +124,7 @@ async def test_owner_zero_removes_kind_and_blank_keeps_intern_data(db_session, a
     await _save(async_client, cafe, intern, ws["record"]["draftVersion"], {"setups": [pc, ps], "profile": {"openingTime": "10:00", "closingTime": "22:00"}})
     token = await _link(async_client, cafe, intern)
     # Owner says: no PCs; PS5 count only (no price); no hours given.
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {"items": [{"kind": "pc", "qty": 0}, {"kind": "ps5", "qty": 3}]}, "consent": True})
+    r = await _submit(db_session, async_client, token, {"items": [{"kind": "pc", "qty": 0}, {"kind": "ps5", "qty": 3}]})
     assert r.status_code == 200, r.text
     eff = (await _ws(async_client, cafe, intern))["effective"]
     assert [s["kind"] for s in eff["setups"]] == ["ps5"]
@@ -123,7 +138,7 @@ async def test_bad_number_never_blocks_saving_only_submit(db_session, async_clie
     r = await async_client.put(f"{F}/{token}", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}})
     assert r.status_code == 200, r.text                     # half-typed number: still saved
     assert (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]["whatsapp"] == "98765"
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}, "consent": True})
+    r = await _submit(db_session, async_client, token, {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"})
     assert r.status_code == 422 and "WhatsApp number" in r.json()["error"]["message"]
 
 
@@ -142,7 +157,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
         "happy": {"days": "weekdays", "from": "11:00", "to": "16:00"}, "weekendDays": "sat_sun",
         "memberships": "Monthly pass ₹1500 for 20 hrs", "whatsapp": "9876543210",
     }
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": True})
+    r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
     ws = await _ws(async_client, cafe, intern)
     e = ws["effective"]
@@ -184,7 +199,7 @@ async def test_edge_cases_old_answers_bad_numbers_unticked_specials(db_session, 
     a = {"items": [{"id": "x", "kind": "ps5", "qty": 2, "price": 150, "happyPrice": 90,
                     "packages": [{"hours": 0, "price": 100}, {"hours": 30, "price": 100}, {"hours": 1, "price": 50}]}],
          "specials": ["packages"], "whatsapp": "9876543210"}
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": a, "consent": True})
+    r = await _submit(db_session, async_client, token, a)
     assert r.status_code == 200, r.text
     e = (await _ws(async_client, cafe, intern))["effective"]
     s = next(x for x in e["setups"] if x["kind"] == "ps5")
@@ -197,11 +212,11 @@ async def test_resubmit_removes_a_type_and_primary_zero_keeps_the_other(db_sessi
     token = await _link(async_client, cafe, intern)
     two = {"items": [{"id": "a", "kind": "ps5", "name": "Sofa", "qty": 2, "price": 300}, {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 3, "price": 200}],
            "whatsapp": "9876543210"}
-    assert (await async_client.post(f"{F}/{token}/submit", json={"answers": two, "consent": True})).status_code == 200
+    assert (await _submit(db_session, async_client, token, two)).status_code == 200
     # Change something: the first type set to 0, only bean bags remain.
     one = {"items": [{"id": "a", "kind": "ps5", "name": "Sofa", "qty": 0, "price": 300}, {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 3, "price": 200}],
            "whatsapp": "9876543210"}
-    assert (await async_client.post(f"{F}/{token}/submit", json={"answers": one, "consent": True})).status_code == 200
+    assert (await _submit(db_session, async_client, token, one)).status_code == 200
     e = (await _ws(async_client, cafe, intern))["effective"]
     assert [(s["name"], s["quantity"], s["price"]["amount"]) for s in e["setups"] if s["kind"] == "ps5"] == [("Bean bags", 3, 200)]
 
@@ -220,11 +235,11 @@ async def test_location_about_and_pool_types_reach_the_draft(db_session, async_c
     r = await async_client.put(f"{F}/{token}", json={"answers": {**ans, "mapsUrl": "my cafe", "pincode": "5000"}})
     assert r.status_code == 200, r.text
     # ...but Submit names the problem.
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {**ans, "mapsUrl": "https://example.com/x"}, "consent": True})
+    r = await _submit(db_session, async_client, token, {**ans, "mapsUrl": "https://example.com/x"})
     assert r.status_code in (400, 422) and "Google Maps" in r.text
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {**ans, "pincode": "5000"}, "consent": True})
+    r = await _submit(db_session, async_client, token, {**ans, "pincode": "5000"})
     assert r.status_code in (400, 422) and "PIN" in r.text
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": ans, "consent": True})
+    r = await _submit(db_session, async_client, token, ans)
     assert r.status_code == 200, r.text
     assert "Google Maps link" not in r.json()["data"]["skipped"]
     eff = (await _ws(async_client, cafe, intern))["effective"]
@@ -238,7 +253,7 @@ async def test_location_about_and_pool_types_reach_the_draft(db_session, async_c
     # Re-open: pool types come back with their names; resubmit does not duplicate them.
     again = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
     assert again["area"] == "Kukatpally"
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": ans, "consent": True})
+    r = await _submit(db_session, async_client, token, ans)
     assert r.status_code == 200
     eff = (await _ws(async_client, cafe, intern))["effective"]
     assert len(eff["activities"]) == 2

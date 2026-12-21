@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera, Car, Check, ChevronLeft, ChevronRight, CircleDot, CircleHelp, Clipboard, Clock, Disc3, ExternalLink, Eye, Gamepad2, Glasses, Goal,
-  ImagePlus, Info, Loader2, LocateFixed, MapPin, Minus, Monitor, Plus, Search, Trash2, X, type LucideIcon,
+  ImagePlus, Info, Loader2, LocateFixed, MapPin, Minus, Monitor, Phone, Plus, Search, Smartphone, Trash2, X, BellRing, Hourglass, type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { useAuthStore } from '@/store/authStore';
+import { enablePush, resolvePushState } from '@/lib/alerts/subscribe';
+import { canPromptInstall, detectPlatform, isInstalled, promptInstall, subscribeInstall } from '@/lib/pwa/install';
 import { cn } from '@/lib/cn';
 import { shrink } from '@/components/acquisition/PhotosForm';
 import type { ApiError } from '@/lib/api/errors';
 import {
-  getOwnerForm, saveOwnerForm, submitOwnerForm, uploadOwnerPhoto,
-  type OwnerAnswers, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
+  getOwnerForm, saveOwnerForm, setOwnerDevice, submitOwnerForm, uploadOwnerPhoto,
+  type FixNote, type OwnerAnswers, type TimePrices, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
 } from '@/lib/api/ownerForm';
 
 // ------------------------------------------------------------------ words
@@ -43,7 +48,7 @@ const TYPES: Partial<Record<OwnerKind, string[]>> = {
   pc: ['Normal PCs', 'Pro PCs', 'Streaming PCs', 'Private room'],
   ps5: ['Bean bag', 'Sofa / recliner', 'Private room', 'Normal seats'], ps4: ['Bean bag', 'Sofa / recliner', 'Private room'],
   xbox: ['Series X', 'Series S', 'Sofa / recliner', 'Private room'], switch: ['Switch OLED', 'Switch 2'],
-  pool: ['American pool', 'English pool', 'French (carom)', 'Billiards'], snooker: ['Full size', 'Mini table'],
+  pool: ['American pool', 'English pool', 'French (carom)', 'Billiards'], snooker: ['Full size', 'Mini table', 'English snooker', 'French billiards'],
   vr: ['VR headset', 'Free-roam VR'], racing: ['Racing seat', 'Motion rig'],
 };
 // Every card a café is likely to have; typing "3060" or "rtx" narrows it.
@@ -78,6 +83,11 @@ const SPECIALS: { key: Special; label: string; eg: string }[] = [
   { key: 'membership', label: 'Membership or monthly pass', eg: 'e.g. ₹1,500 for 20 hours, student offer' },
 ];
 const PACK_HOURS = [2, 3, 5];
+const NO_TP: TimePrices = { on: false, weekendDifferent: false, slots: [], prices: {} };
+const SLOT_DEFAULTS = [{ start: '10:00', end: '16:00' }, { start: '16:00', end: '23:00' }, { start: '23:00', end: '02:00' }];
+const GPU_BRANDS = ['NVIDIA', 'AMD', 'Intel'] as const;
+const brandOf = (g: string) => (/^(GTX|RTX)/.test(g) ? 'NVIDIA' : /^RX/.test(g) ? 'AMD' : 'Intel');
+const POPULAR_BY_BRAND: Record<string, string[]> = { NVIDIA: POPULAR_GPUS, AMD: ['RX 6600', 'RX 6700 XT', 'RX 7600', 'RX 7800 XT', 'RX 7900 XT', 'RX 9070 XT'], Intel: ['Intel Arc A750', 'Intel Arc A770', 'Intel Arc B580'] };
 const nid = () => Math.random().toString(36).slice(2, 8);
 const mode = (i: OwnerItem): PlayerMode => i.playerMode ?? (i.perPerson ? 'per_person' : 'same');
 // A name that just repeats the kind ("PS5", "PlayStation 5") adds nothing.
@@ -86,11 +96,11 @@ const nameOf = (i: OwnerItem) => (plain(i) ? LABEL[i.kind] : `${LABEL[i.kind]} �
 const num = (v: string) => Number(v.replace(/\D/g, '')) || null;
 const fmtTime = (t: string) => { const [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 || 12; return `${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${ap}`; };
 // Six short screens. Steps with nothing to ask are skipped.
-const STEPS = ['have', 'prices', 'specials', 'setup', 'photos', 'place', 'hours'] as const;
+const STEPS = ['have', 'prices', 'specials', 'setup', 'photos', 'place', 'hours', 'contact'] as const;
 type Step = (typeof STEPS)[number];
 const TITLE: Record<Step, string> = {
   have: 'What do you have?', prices: 'Price per hour', specials: 'Any special prices?', setup: 'Your setup and games',
-  photos: 'Add photos', place: 'Where is your café?', hours: 'Timings and contact',
+  photos: 'Add photos', place: 'Where is your café?', hours: 'Opening hours', contact: 'How do we reach you?',
 };
 // "How do I fill this?" for every screen, in the owner's words.
 const HOW: Record<Step, string[]> = {
@@ -100,7 +110,8 @@ const HOW: Record<Step, string[]> = {
   setup: ['Tap your graphics card and screen speed if you know them. Gamers check this.', 'Tap every game people can play. Missing one? Type it and tap Add.', 'Don’t know? Tap “Not sure” or skip.'],
   photos: ['Tap Add and pick photos from your gallery. You can pick many at once.', 'Outside, inside and the setups help gamers trust you.', 'No photos now? Skip, and send them on WhatsApp later.'],
   place: ['Paste your Google Maps link. On Google Maps: find your café, tap Share, then Copy link.', 'At the café right now? Tap “Use my location” instead.', 'Tap “Write it for me” for the About box, then change anything you like.'],
-  hours: ['Tap a clock and set the time like an alarm.', 'Check your WhatsApp number. KHEL-O will message you here.', 'Then tap Review to see everything before you send.'],
+  hours: ['Tap a clock and set the time like an alarm.', 'Open all 7 days? Tap “No day off”.'],
+  contact: ['Type your name and your WhatsApp number. KHEL-O messages you there.', 'Calling number different? Untick the box and type it.', 'Then tap Review to see everything before you send.'],
 };
 // Words owners ask about.
 const TIPS = {
@@ -114,6 +125,7 @@ const TIPS = {
   maps: ['Google Maps link', 'Gamers tap it to get directions, and Google uses it to show your café to people searching nearby.\nOn Google Maps: search your café, tap Share, then Copy link. Come back and paste it here.'],
   about: ['About your café', 'Two or three lines on your café page. Say what you have and what is special: RTX PCs, sofa PS5s, food, parking.\nPeople search for these words on Google, so they help gamers find you.'],
   types: ['Type or seating', 'Give each kind its own name, like “Bean bag” or “Sofa / recliner” for PS5s, or “American pool” for a pool table. Gamers see this name with its price.'],
+  timeprice: ['Price by time of day', 'Some cafés charge less in the afternoon and more in the evening, or a different price on Sat–Sun. Add the time slots and the price for each. Gamers see these on your page. Bookings still use your normal hourly price for now.'],
   dayoff: ['Weekly day off', 'The day your café stays closed every week. Open all 7 days? Tap “No day off”.'],
 } as const;
 type TipKey = keyof typeof TIPS;
@@ -148,7 +160,9 @@ export function OwnerForm({ token }: { token: string }) {
   const [data, setData] = useState<OwnerFormData | null>(null);
   const [err, setErr] = useState('');
   const [a, setA] = useState<OwnerAnswers | null>(null);
-  const [step, setStep] = useState<Step | 'intro' | 'review' | 'done'>('intro');
+  const [step, setStep] = useState<Step | 'intro' | 'review' | 'done' | 'status'>('intro');
+  const [signIn, setSignIn] = useState(false);
+  const [signErr, setSignErr] = useState('');
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [uploading, setUploading] = useState<Record<string, number>>({});
   const [consent, setConsent] = useState(false);
@@ -173,8 +187,12 @@ export function OwnerForm({ token }: { token: string }) {
           groupDeal: raw.groupDeal ?? null, memberships: raw.memberships ?? null,
           mapsUrl: raw.mapsUrl ?? null, address: raw.address ?? null, area: raw.area ?? d.cafe.area ?? null, pincode: raw.pincode ?? null,
           description: raw.description ?? null, amenities: raw.amenities ?? [],
+          ownerRole: raw.ownerRole ?? null, phone: raw.phone ?? null, phoneSame: raw.phoneSame ?? true, timePrices: raw.timePrices ?? NO_TP,
           items: (raw.items ?? []).map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
-        setData(d); setA(ans); latest.current = ans; if (d.submittedAt) setStep('done');
+        setData(d); setA(ans); latest.current = ans;
+        if (d.reviewState === 'published' || d.reviewState === 'rejected') setStep('status');
+        else if (d.reviewState === 'changes_requested') setStep('intro');
+        else if (d.submittedAt) setStep('done');
       })
       .catch((e: ApiError) => setErr(e?.message || 'This link doesn’t work. Ask KHEL-O on WhatsApp for a new one.'));
   }, [token]);
@@ -250,7 +268,10 @@ export function OwnerForm({ token }: { token: string }) {
     if (!a.area) m.push({ what: 'Area', step: 'place' });
     if (!a.description) m.push({ what: 'About your café', step: 'place' });
     if (!a.photos.length) m.push({ what: 'Photos', step: 'photos' });
-    if (!a.whatsapp) m.push({ what: 'WhatsApp number', step: 'hours' });
+    if (!a.ownerName) m.push({ what: 'Your name', step: 'contact' });
+    if (!a.whatsapp) m.push({ what: 'WhatsApp number', step: 'contact' });
+    if (a.phoneSame === false && !a.phone) m.push({ what: 'Calling number', step: 'contact' });
+    if (a.timePrices?.on && !a.timePrices.slots.length) m.push({ what: 'Time slots for your prices', step: 'specials' });
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a]);
@@ -277,8 +298,9 @@ export function OwnerForm({ token }: { token: string }) {
     setSending(true); setSendErr('');
     try {
       const r = await submitOwnerForm(token, a, consent);
-      setSkipped(r.skipped); setStep('done'); window.scrollTo({ top: 0 });
+      setSkipped(r.skipped); setSignIn(false); setStep('done'); window.scrollTo({ top: 0 });
     } catch (e) {
+      if ((e as ApiError)?.code === 'SIGN_IN_TO_SUBMIT') { setSignIn(true); setSending(false); return; }
       setSendErr((e as ApiError)?.message || 'Couldn’t send. Check your internet and try again.');
     } finally { setSending(false); }
   };
@@ -294,6 +316,12 @@ export function OwnerForm({ token }: { token: string }) {
         <button type="button" onClick={() => { setHelp(null); setTour(0); }} className="mt-5 w-full py-2 text-center text-caption font-semibold text-primary">Show me the 4-step guide</button>
       </Sheet>}
       {tour !== null && <Tour at={tour} onAt={setTour} onClose={() => setTour(null)} />}
+      {signIn && <Sheet title="Sign in to send it" onClose={() => setSignIn(false)} cta="Not now">
+        <p className="text-body text-text-primary">Your answers are saved. Sign in with Google so KHEL-O knows it’s you, and you get your café login when you’re approved.</p>
+        <div className="mt-4 flex justify-center"><GoogleSignInButton onSuccess={() => { setSignErr(''); void submit(); }} onError={setSignErr} inAppKeeps="Come back to this page. Your answers are saved." /></div>
+        {signErr && <p role="alert" className="mt-2 text-center text-caption text-red-700">{signErr}</p>}
+        <p className="mt-3 text-center"><Link href={`/login?redirect=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '/')}`} className="inline-flex min-h-11 items-center text-caption font-semibold text-text-secondary underline">Use email instead</Link></p>
+      </Sheet>}
       {preview && data && a && <Sheet title="How gamers will see you" onClose={() => setPreview(false)}>
         <p className="mb-3 text-caption text-text-secondary">{typeof step === 'string' && (STEPS as readonly string[]).includes(step) ? 'The parts in a red outline come from this screen.' : 'Your answers fill this in.'}</p>
         <div className="max-h-[58vh] overflow-y-auto"><CafePreview a={a} cafe={data.cafe} focus={step as Step} page /></div>
@@ -396,6 +424,68 @@ export function OwnerForm({ token }: { token: string }) {
     return <textarea aria-label="Membership or pass" className={cn(input, 'h-20 py-3')} placeholder="e.g. Monthly pass ₹1,500 for 20 hours. Students 10% off with ID." value={a.memberships ?? ''} onChange={(e) => update((x) => ({ ...x, memberships: e.target.value || null }))} />;
   };
 
+  const tp = a?.timePrices ?? NO_TP;
+  const setTp = (fn: (t: TimePrices) => TimePrices) => update((x) => ({ ...x, timePrices: fn(x.timePrices ?? NO_TP) }));
+  const setCell = (id: string, n: number, key: 'weekday' | 'weekend', v: number | null) => setTp((t) => {
+    const rows = [...(t.prices[id] ?? [])];
+    while (rows.length <= n) rows.push({ weekday: null, weekend: null });
+    rows[n] = { ...rows[n], [key]: v };
+    return { ...t, prices: { ...t.prices, [id]: rows } };
+  });
+  // "Different price by time of day": slots first (clock tiles), then one row per type and slot.
+  function timeBlock() {
+    return (
+      <div className={cn('mt-2 rounded-2xl border', tp.on ? 'border-primary bg-primary/5' : 'border-border bg-card')}>
+        <div className="flex items-center pr-2">
+          <button type="button" aria-pressed={tp.on} onClick={() => setTp((t) => ({ ...t, on: !t.on, slots: !t.on && !t.slots.length ? SLOT_DEFAULTS.slice(0, 2) : t.slots }))} className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">
+            <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-md border-2', tp.on ? 'border-primary bg-primary text-white' : 'border-border')}>{tp.on && <Check className="h-4 w-4" />}</span>
+            <span className="min-w-0 flex-1"><span className="block text-body font-bold text-text-primary">Different price by time of day</span><span className="block text-caption text-text-secondary">e.g. ₹80 from 10 AM–4 PM, ₹120 from 5–11 PM</span></span>
+          </button>
+          {tip('timeprice')}
+        </div>
+        {tp.on && (
+          <div className="space-y-4 border-t border-primary/20 px-4 pb-4 pt-3">
+            <div className="space-y-2">
+              {tp.slots.map((sl, n) => (
+                <div key={n} className="flex items-center gap-2">
+                  <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+                    <ClockTime label="From" value={sl.start} fallback={SLOT_DEFAULTS[n]?.start ?? '10:00'} onChange={(v) => setTp((t) => ({ ...t, slots: t.slots.map((q, j) => (j === n ? { ...q, start: v ?? q.start } : q)) }))} />
+                    <ClockTime label="Till" value={sl.end} fallback={SLOT_DEFAULTS[n]?.end ?? '16:00'} onChange={(v) => setTp((t) => ({ ...t, slots: t.slots.map((q, j) => (j === n ? { ...q, end: v ?? q.end } : q)) }))} />
+                  </div>
+                  <button type="button" aria-label={`Remove time slot ${n + 1}`} onClick={() => setTp((t) => ({ ...t, slots: t.slots.filter((_, j) => j !== n) }))} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>
+                </div>
+              ))}
+              {tp.slots.length < 3 && <button type="button" onClick={() => setTp((t) => ({ ...t, slots: [...t.slots, SLOT_DEFAULTS[t.slots.length] ?? SLOT_DEFAULTS[0]] }))} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-caption font-semibold text-primary"><Plus className="h-4 w-4" /> Add a time slot</button>}
+            </div>
+            <label className="flex min-h-11 items-center gap-3 text-body text-text-primary">
+              <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary,#d9442f)]" checked={tp.weekendDifferent} onChange={(e) => setTp((t) => ({ ...t, weekendDifferent: e.target.checked }))} /> Sat–Sun prices are different
+            </label>
+            {tp.slots.length > 0 && have.map((i) => (
+              <div key={i.id}>
+                <p className="text-body font-semibold text-text-primary">{nameOf(i)}</p>
+                {tp.slots.map((sl, n) => (
+                  <div key={n} className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="w-full text-caption text-text-secondary">{fmtTime(sl.start)} – {fmtTime(sl.end)}</span>
+                    <span className="text-body text-text-primary">₹</span>
+                    <input aria-label={`${nameOf(i)} ${fmtTime(sl.start)} to ${fmtTime(sl.end)} price`} inputMode="numeric" className={cn(input, 'h-11 w-24 font-data')} placeholder={i.price ? String(i.price) : ''}
+                      value={tp.prices[i.id]?.[n]?.weekday ?? ''} onChange={(e) => setCell(i.id, n, 'weekday', num(e.target.value))} />
+                    <span className="text-caption text-text-secondary">{tp.weekendDifferent ? 'Mon–Fri' : '/hr'}</span>
+                    {tp.weekendDifferent && <>
+                      <span className="ml-2 text-body text-text-primary">₹</span>
+                      <input aria-label={`${nameOf(i)} ${fmtTime(sl.start)} to ${fmtTime(sl.end)} weekend price`} inputMode="numeric" className={cn(input, 'h-11 w-24 font-data')}
+                        value={tp.prices[i.id]?.[n]?.weekend ?? ''} onChange={(e) => setCell(i.id, n, 'weekend', num(e.target.value))} />
+                      <span className="text-caption text-text-secondary">Sat–Sun</span></>}
+                  </div>
+                ))}
+              </div>
+            ))}
+            <p className="text-caption text-text-secondary">Gamers see these on your page. Bookings still use your normal hourly price for now.</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (err) return <Shell><div className="rounded-2xl border border-border bg-card p-6 text-center"><p className="text-h3 text-text-primary">Link not working</p><p className="mt-2 text-body text-text-secondary">{err}</p></div></Shell>;
   if (!data || !a) return <Shell><div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading" /></div></Shell>;
   const busyUploads = Object.keys(uploading).length;
@@ -404,7 +494,19 @@ export function OwnerForm({ token }: { token: string }) {
   if (step === 'intro') return (
     <Shell>
       <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary">Hi {data.cafe.name}!</h1>
-      <p className="mt-2 text-body text-text-secondary">This is how gamers in {data.cafe.city} will find you on KHEL-O and Google. Your answers fill it in.</p>
+      {(data.notes ?? []).length > 0 ? (
+        <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-body font-bold text-amber-900">{data.internName ? `${data.internName} from KHEL-O` : 'KHEL-O'} needs {(data.notes ?? []).length === 1 ? 'one change' : `${(data.notes ?? []).length} changes`}</p>
+          <ul className="mt-2 divide-y divide-amber-200">
+            {(data.notes ?? []).map((n, k) => (
+              <li key={n.id ?? k} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 text-body text-amber-950">{n.message}</span>
+                <button type="button" onClick={() => setStep(n.step as Step)} className="h-10 shrink-0 rounded-full bg-white px-4 text-caption font-bold text-amber-900 shadow-sm">Fix</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : <p className="mt-2 text-body text-text-secondary">This is how gamers in {data.cafe.city} will find you on KHEL-O and Google. Your answers fill it in.</p>}
       <div className="mt-4"><CafePreview a={a} cafe={data.cafe} /></div>
       <ul className="mt-4 space-y-2 text-body text-text-primary">
         {['3–4 minutes, mostly taps. Skip anything you don’t know.', 'It saves by itself. We check everything with you before it goes live.'].map((t) => (
@@ -421,15 +523,41 @@ export function OwnerForm({ token }: { token: string }) {
 
   if (step === 'done') return (
     <Shell>
-      <div className="py-6 text-center">
+      <div className="py-4 text-center">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-white"><Check className="h-8 w-8" /></div>
         <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">Thank you!</h1>
-        <p className="mt-2 text-body text-text-secondary">We got {data.cafe.name}’s details. KHEL-O will check them and message you on WhatsApp before your café goes live.</p>
+        <p className="mt-2 text-body text-text-secondary">We got {data.cafe.name}’s details. KHEL-O checks them and messages you on WhatsApp. If something needs a change, we tell you here.</p>
         {skipped.length > 0 && (
           <p className="mt-4 rounded-xl bg-surface p-3 text-caption text-text-secondary">We’ll ask you later about: {skipped.join(', ')}.</p>
         )}
-        <button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-6')}>Change something</button>
       </div>
+      <ol className="space-y-2 rounded-2xl border border-border bg-card p-4 text-body text-text-primary">
+        {['KHEL-O checks your details (usually within a day)', 'We message you if anything needs a change', 'You get your café login, and go live'].map((t, n) => (
+          <li key={t} className="flex items-center gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary">{n + 1}</span>{t}</li>
+        ))}
+      </ol>
+      <GetTheApp token={token} />
+      <div className="text-center"><button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-2')}>Change something</button></div>
+    </Shell>
+  );
+
+  if (step === 'status') return (
+    <Shell>
+      {data.reviewState === 'published' ? (
+        <div className="py-6 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success text-white"><Check className="h-8 w-8" /></div>
+          <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">{data.cafe.name} is approved</h1>
+          <p className="mt-2 text-body text-text-secondary">{data.handedOver ? 'Your café login is ready. Manage bookings, prices and photos from your dashboard.' : 'KHEL-O is setting up your café page. We message you when it goes live.'}</p>
+          {data.handedOver && <Link href="/owner/dashboard" className={cn(primaryBtn, 'mt-5 w-full')}>Open my café dashboard</Link>}
+        </div>
+      ) : (
+        <div className="py-6 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface text-text-secondary"><Hourglass className="h-8 w-8" /></div>
+          <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">Not listed this time</h1>
+          <p className="mt-2 text-body text-text-secondary">{data.rejectionReason || 'KHEL-O could not list this café right now.'} You can apply again after 30 days.</p>
+        </div>
+      )}
+      {data.reviewState === 'published' && <GetTheApp token={token} />}
     </Shell>
   );
 
@@ -480,6 +608,9 @@ export function OwnerForm({ token }: { token: string }) {
           className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-primary"><CircleHelp className="h-5 w-5" /></button>
       </Progress>
       <h1 className="mt-2 font-heading text-[24px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
+      {(data.notes ?? []).filter((n: FixNote) => n.step === s).map((n: FixNote, k: number) => (
+        <p key={n.id ?? k} className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-caption font-semibold text-amber-900">KHEL-O asked: {n.message}</p>
+      ))}
 
       {s === 'have' && (
         <div>
@@ -558,6 +689,12 @@ export function OwnerForm({ token }: { token: string }) {
                               <span className="text-body text-text-secondary">/hr</span>
                             </div>
                           )}
+                          {(mode(i) === 'extra' || mode(i) === 'per_person') && (
+                            <div className="mt-3">
+                              <p className="text-caption font-semibold text-text-secondary">Most players on one {LABEL[k]}</p>
+                              <div className="mt-1 flex gap-2">{[2, 3, 4].map((n) => <button key={n} type="button" aria-pressed={(i.coopMax ?? 2) === n} className={cn(chip((i.coopMax ?? 2) === n), 'min-h-10 w-14 px-0')} onClick={() => setEntry(i.id, { coopMax: n })}>{n}</button>)}</div>
+                            </div>
+                          )}
                         </div>
                       )}
                       {!CONSOLE.has(k) && k !== 'pc' && (
@@ -600,7 +737,8 @@ export function OwnerForm({ token }: { token: string }) {
               );
             })}
           </div>
-          <button type="button" onClick={() => { update((x) => ({ ...x, specials: [] })); go(1); }} className={cn(chip(false), 'mt-4 w-full')}>None of these</button>
+          {timeBlock()}
+          <button type="button" onClick={() => { update((x) => ({ ...x, specials: [], timePrices: NO_TP })); go(1); }} className={cn(chip(false), 'mt-4 w-full')}>None of these</button>
         </div>
       )}
 
@@ -769,11 +907,30 @@ export function OwnerForm({ token }: { token: string }) {
               {DAYS.map((d) => <button key={d} type="button" className={cn(chip(a.weeklyOff === d), 'shrink-0')} onClick={() => update((x) => ({ ...x, weeklyOff: d }))}>{d === 'none' ? 'No day off' : d.slice(0, 3)}</button>)}
             </div>
           </div>
+        </div>
+      )}
+
+      {s === 'contact' && (
+        <div className="mt-3 space-y-5">
+          <p className="text-body text-text-secondary">So KHEL-O can reach the right person about {data.cafe.name}.</p>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Your name</span>
             <input className={input} autoComplete="name" value={a.ownerName ?? ''} placeholder="e.g. Ravi" onChange={(e) => update((x) => ({ ...x, ownerName: e.target.value || null }))} /></label>
+          <div>
+            <p className="mb-1 text-body font-semibold text-text-primary">You are the</p>
+            <div className="flex gap-2">{([['owner', 'Owner'], ['manager', 'Manager'], ['partner', 'Partner']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={a.ownerRole === v} className={chip(a.ownerRole === v)} onClick={() => update((x) => ({ ...x, ownerRole: v }))}>{t}</button>)}</div>
+          </div>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">WhatsApp number</span>
             <input className={cn(input, 'font-data')} inputMode="tel" autoComplete="tel" value={a.whatsapp ?? ''} placeholder="98765 43210" onChange={(e) => update((x) => ({ ...x, whatsapp: e.target.value || null }))} />
             {a.whatsapp && a.whatsapp.replace(/\D/g, '').replace(/^(91|0)/, '').length < 10 && <span className="mt-1 block text-caption text-amber-800">Type all 10 digits.</span>}</label>
+          <div>
+            <label className="flex min-h-11 items-center gap-3 text-body text-text-primary">
+              <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary,#d9442f)]" checked={a.phoneSame !== false} onChange={(e) => update((x) => ({ ...x, phoneSame: e.target.checked }))} /> I take calls on this same number
+            </label>
+            {a.phoneSame === false && (
+              <label className="mt-2 block"><span className="mb-1 flex items-center gap-1 text-body font-semibold text-text-primary"><Phone className="h-4 w-4" aria-hidden /> Calling number</span>
+                <input className={cn(input, 'font-data')} inputMode="tel" value={a.phone ?? ''} placeholder="98765 43210" onChange={(e) => update((x) => ({ ...x, phone: e.target.value || null }))} /></label>
+            )}
+          </div>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Instagram <span className="font-normal text-text-secondary">(optional)</span></span>
             <input className={input} autoCapitalize="off" value={a.instagram ?? ''} placeholder="@yourcafe" onChange={(e) => update((x) => ({ ...x, instagram: e.target.value || null }))} /></label>
         </div>
@@ -836,7 +993,7 @@ function ClockTime({ label, value, fallback, onChange, disabled }: { label: stri
 }
 
 /** A bottom sheet: how phone apps show help. */
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Sheet({ title, onClose, children, cta = 'Got it' }: { title: string; onClose: () => void; children: React.ReactNode; cta?: string }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -852,7 +1009,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
           <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-text-secondary active:bg-surface"><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-3">{children}</div>
-        <button type="button" onClick={onClose} className={cn(primaryBtn, 'mt-4 w-full')}>Got it</button>
+        <button type="button" onClick={onClose} className={cn(primaryBtn, 'mt-4 w-full')}>{cta}</button>
       </div>
     </div>
   );
@@ -898,7 +1055,8 @@ function Summary({ a }: { a: OwnerAnswers }) {
     ['Where', [a.address, a.area, a.pincode].filter(Boolean).join(', ') || '—'],
     ['Maps link', a.mapsUrl ? 'Added' : '—'],
     ['Photos', String(a.photos.length)],
-    ['WhatsApp', a.whatsapp || '—'],
+    ['Contact', [a.ownerName, a.whatsapp && `WhatsApp ${a.whatsapp}`, a.phoneSame === false && a.phone ? `Call ${a.phone}` : null].filter(Boolean).join(' · ') || '—'],
+    ['By time', a.timePrices?.on && a.timePrices.slots.length ? a.timePrices.slots.map((t) => `${fmtTime(t.start)}–${fmtTime(t.end)}`).join(', ') : 'Same all day'],
   ];
   return (
     <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-card">
@@ -970,9 +1128,10 @@ function about(a: OwnerAnswers, cafe: OwnerFormData['cafe']): string {
 /** Type a card ("3060", "rtx") and it narrows; tap to pick. Anything not in the list is kept as typed. */
 function GpuPicker({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
   const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const [brand, setBrand] = useState<string>('NVIDIA');
   const q = norm(value ?? '');
   const picked = !!value && GPUS.includes(value);
-  const list = !q || picked ? POPULAR_GPUS.filter((g) => g !== value).concat(picked ? [value!] : []) : GPUS.filter((g) => norm(g).includes(q)).slice(0, 9);
+  const list = !q || picked ? (POPULAR_BY_BRAND[picked ? brandOf(value!) : brand] ?? POPULAR_GPUS).filter((g) => g !== value).concat(picked ? [value!] : []) : GPUS.filter((g) => norm(g).includes(q)).slice(0, 9);
   return (
     <div className="mt-2">
       <div className="relative">
@@ -981,6 +1140,10 @@ function GpuPicker({ value, onChange }: { value: string | null; onChange: (v: st
           placeholder="Type it, e.g. 3060" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} />
         {value && <button type="button" aria-label="Clear graphics card" onClick={() => onChange(null)} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-text-secondary"><X className="h-5 w-5" /></button>}
       </div>
+      {(!q || picked) && <div className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="Card brand">
+        {GPU_BRANDS.map((b) => <button key={b} type="button" role="radio" aria-checked={(picked ? brandOf(value!) : brand) === b} onClick={() => setBrand(b)}
+          className={cn('min-h-10 rounded-xl text-caption font-semibold', (picked ? brandOf(value!) : brand) === b ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{b}</button>)}
+      </div>}
       <p className="mt-2 text-caption text-text-secondary">{!q || picked ? 'Popular' : list.length ? 'Tap yours' : `Not in our list. We’ll keep “${value}”.`}</p>
       {list.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-2">
@@ -1043,5 +1206,50 @@ function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFor
         </div>
       )}
     </div>
+  );
+}
+
+/** After sending: put KHEL-O on the home screen and turn alerts on, so a note from KHEL-O reaches the owner as a notification. */
+function GetTheApp({ token }: { token: string }) {
+  const user = useAuthStore((st) => st.user);
+  const [installed, setInstalled] = useState(false);
+  const [canPrompt, setCanPrompt] = useState(false);
+  const [alerts, setAlerts] = useState<'idle' | 'busy' | 'on' | 'blocked' | 'needs-install'>('idle');
+  const [howTo, setHowTo] = useState(false);
+  const platform = typeof window === 'undefined' ? 'desktop' : detectPlatform();
+  useEffect(() => {
+    const sync = () => { setInstalled(isInstalled()); setCanPrompt(canPromptInstall()); };
+    sync();
+    const off = subscribeInstall(sync);
+    void resolvePushState().then((p) => { if (p === 'granted') setAlerts('on'); else if (p === 'denied') setAlerts('blocked'); else if (p === 'needs-install') setAlerts('needs-install'); });
+    return off;
+  }, []);
+  useEffect(() => { if (installed) void setOwnerDevice(token, { installed: true }).catch(() => undefined); }, [installed, token]);
+  useEffect(() => { if (alerts === 'on') void setOwnerDevice(token, { alerts: true }).catch(() => undefined); }, [alerts, token]);
+  const install = async () => {
+    if (canPrompt) { const ok = await promptInstall(); if (ok) setInstalled(true); return; }
+    setHowTo(true);
+  };
+  const turnOn = async () => {
+    setAlerts('busy');
+    try { const r = await enablePush(); setAlerts(r === 'granted' ? 'on' : r === 'denied' ? 'blocked' : 'needs-install'); } catch { setAlerts('idle'); }
+  };
+  return (
+    <section className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Get the KHEL-O app">
+      <p className="font-heading text-h3 font-bold text-text-primary">Get a message when we reply</p>
+      <p className="text-caption text-text-secondary">Put KHEL-O on your phone and turn on alerts. If we need a change, you see it right away.</p>
+      <button type="button" onClick={() => void install()} disabled={installed} className={cn(primaryBtn, 'w-full')}>
+        {installed ? <><Check className="h-5 w-5" /> App installed</> : <><Smartphone className="h-5 w-5" /> Add KHEL-O to my phone</>}
+      </button>
+      {howTo && !installed && <p className="rounded-xl bg-surface p-3 text-caption text-text-primary">{platform === 'ios' ? 'Tap the Share button in Safari, then “Add to Home Screen”.' : 'Open the browser menu (⋮), then tap “Install app” or “Add to Home screen”.'}</p>}
+      {user ? (
+        <button type="button" onClick={() => void turnOn()} disabled={alerts === 'on' || alerts === 'busy'} className={cn(chip(alerts === 'on'), 'inline-flex w-full items-center justify-center gap-2')}>
+          {alerts === 'busy' ? <Loader2 className="h-5 w-5 animate-spin" /> : alerts === 'on' ? <Check className="h-5 w-5" /> : <BellRing className="h-5 w-5 text-primary" />}
+          {alerts === 'on' ? 'Alerts are on' : 'Turn on alerts'}
+        </button>
+      ) : null}
+      {alerts === 'blocked' && <p className="text-caption text-amber-800">Alerts are blocked in your phone’s settings for this site. We’ll message you on WhatsApp instead.</p>}
+      {alerts === 'needs-install' && !installed && <p className="text-caption text-text-secondary">On iPhone, add KHEL-O to your home screen first, then open it from there to turn on alerts.</p>}
+    </section>
   );
 }
