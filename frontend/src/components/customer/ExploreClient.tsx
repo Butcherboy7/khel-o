@@ -10,6 +10,7 @@ import { listCafes, listActivities } from '@/lib/api/cafes';
 import { queryKeys } from '@/hooks/queries/keys';
 import { useTaxonomy } from '@/lib/taxonomy';
 import { fireAnalyticsEvent, trackAction } from '@/lib/api/analyticsEvents';
+import { useSkippedCafes } from '@/lib/useSkippedCafes';
 import { useDebounce } from '@/hooks/useDebounce';
 import { calculateDistance, isCafeOpenNow, getCafeOpenStatus } from '@/lib/format';
 import { ActivityIcon } from '@/components/icons/PlatformIcons';
@@ -363,6 +364,10 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
   }, [activities, activity]);
 
   const cafes = data?.items || [];
+  const { watch: watchCafe, opened: cafeOpened } = useSkippedCafes('explore');
+  // A chip or control the person used (not one set from the URL or by Clear all).
+  const filterApplied = (type: string, value: unknown) =>
+    fireAnalyticsEvent('filter_applied', { metadata: { type, value: value == null ? null : String(value).slice(0, 40) } });
 
   // Fire once per completed search, not on every render — the dependency
   // array is exactly the search inputs that feed the useQuery above plus
@@ -378,6 +383,14 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
         maxPrice: maxPrice ?? null,
         queryText: debouncedQuery || null,
         resultCount: data.items?.length ?? 0,
+        // What was switched on alongside the search, so a zero-result search can be read in context.
+        filters: {
+          style: style ?? null,
+          sort: sortBy !== 'recommended' ? sortBy : null,
+          distance: distance !== 'any' ? distance : null,
+          openNow: openStatus === 'open_now' || null,
+          amenities: selectedAmenities.length || null,
+        },
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -565,22 +578,22 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
       hasLocation={hasLocation}
       onRequestLocation={handleDetectLocation}
       distance={distance}
-      onDistanceChange={setDistance}
+      onDistanceChange={(d) => { filterApplied('distance', d); setDistance(d); }}
       openNow={openStatus === 'open_now'}
-      onOpenNowChange={(on) => setOpenStatus(on ? 'open_now' : 'any')}
+      onOpenNowChange={(on) => { filterApplied('open_now', on); setOpenStatus(on ? 'open_now' : 'any'); }}
       showOpenNow={facets.openNow}
       sortBy={sortBy}
-      onSortChange={setSortBy}
+      onSortChange={(v) => { filterApplied('sort', v); setSortBy(v); }}
       priceRange={priceRange}
       onPriceRangeChange={setPriceRange}
       selectedAmenities={selectedAmenities}
-      onAmenitiesChange={setSelectedAmenities}
+      onAmenitiesChange={(a) => { filterApplied('amenities', a.join(',')); setSelectedAmenities(a); }}
       activities={activities}
       activity={activity}
-      onActivityChange={setActivity}
+      onActivityChange={(a) => { filterApplied('activity', a); setActivity(a); }}
       styleOptions={styleOptions}
       style={style}
-      onStyleChange={setStyle}
+      onStyleChange={(s) => { filterApplied('style', s); setStyle(s); }}
       resultCount={sortedCafes.length}
       hasAdvancedFilters={advancedFilterCount > 0}
       showPrice={facets.price}
@@ -594,7 +607,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
         <button
           key={key ?? 'any'}
           type="button"
-          onClick={() => setStyle(key)}
+          onClick={() => { filterApplied('style', key); setStyle(key); }}
           aria-pressed={style === key}
           className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3 min-h-[36px] text-caption font-semibold transition-colors ${
             style === key
@@ -658,7 +671,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
             if (v && tab !== 'cafes') setTab('cafes');
           }}
           onSelectCity={setSelectedCity}
-          onSelectTag={setActivity}
+          onSelectTag={(a) => { filterApplied('activity', a); setActivity(a); }}
           cities={SUPPORTED_CITIES}
           activities={activities}
         />
@@ -813,7 +826,16 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
             {gridCafes.map((cafe, i) => (
               // On a phone the list is a long scroll; past the first few cards
               // the rest wait behind one button. Wider screens show everything.
-              <div key={cafe.id} className={!showAllOnPhone && i >= PHONE_CARD_LIMIT ? 'hidden sm:block sm:h-full' : 'h-full'}>
+              <div
+                key={cafe.id}
+                ref={watchCafe(cafe.id)}
+                // Opening a card removes it from "skipped" and tells the café page where they came from.
+                onClickCapture={() => {
+                  cafeOpened(cafe.id);
+                  try { sessionStorage.setItem('khelo-cafe-source', debouncedQuery ? 'search' : 'list'); } catch {}
+                }}
+                className={!showAllOnPhone && i >= PHONE_CARD_LIMIT ? 'hidden sm:block sm:h-full' : 'h-full'}
+              >
                 <CafeCard cafe={cafe} priority={i === 0} />
               </div>
             ))}

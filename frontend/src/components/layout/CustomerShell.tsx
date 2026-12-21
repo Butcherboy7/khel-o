@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
+import { ActivityNoticeCard } from '@/components/layout/ActivityNoticeCard';
 import { usePageLoaded } from '@/hooks/usePageLoaded';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { ResumeLastMode } from '@/components/layout/ResumeLastMode';
@@ -306,6 +307,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       {pathname !== '/bookings/new' && !pathname.startsWith('/drops/') && <CustomerBottomNav />}
       <CampaignBadgeClaimer />
       <ChallengePopup />
+      <ActivityNoticeCard />
     </div>
   );
 }

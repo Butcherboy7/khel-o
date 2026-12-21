@@ -82,6 +82,13 @@ class AuthService:
             await self.user_repo.update_role(user.id, UserRole.STAFF, cafe_id=inv.venue_id)
             await inv_repo.update_status(inv.id, "accepted")
 
+    async def _record_signup_consent(self, user: User) -> None:
+        """The notice under the sign-up button ("We use your activity on KHEL-O
+        to suggest cafes you'll love") was on screen; tapping Continue is the
+        consent. Logged with the notice version, for the record."""
+        from app.services import tracking_consent_service
+        await tracking_consent_service.record(self.user_repo.db, user.id, "accepted", "signup")
+
     async def register_with_email(self, user_data: UserCreateRequest) -> Dict[str, Any]:
         clean_email = user_data.email.strip().lower()
         existing = await self.user_repo.get_by_email(clean_email)
@@ -111,6 +118,7 @@ class AuthService:
 
         created_user = await self.user_repo.create(user_dict)
         await self._claim_pending_staff_invitations(created_user)
+        await self._record_signup_consent(created_user)
 
         if user_data.session_id:
             from app.repositories.analytics_event_repository import AnalyticsEventRepository
@@ -231,6 +239,7 @@ class AuthService:
             }
             user = await self.user_repo.create(user_dict)
             await self._claim_pending_staff_invitations(user)
+            await self._record_signup_consent(user)
 
         access_token, refresh_token = self.create_tokens(user)
         return {

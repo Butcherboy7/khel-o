@@ -1461,6 +1461,7 @@ async def team_public(db: AsyncSession, ch: Challenge) -> dict:
         "maxSubs": cfg["maxSubs"],
         "priceTeam": cfg["priceTeam"],
         "priceSolo": cfg["priceSolo"],
+        "platformFeePercent": float(await teams.fee_percent(db)),
         "maxTeams": cfg["maxTeams"],
         "minTeams": cfg["minTeams"],
         "holdMinutes": cfg["holdMinutes"],

@@ -40,6 +40,7 @@ class Ev:
     at: datetime
     meta: dict[str, Any]
     user: str | None = None
+    cafe: str | None = None
 
 
 @dataclass
@@ -140,6 +141,21 @@ def is_instant_bounce(s: Session) -> bool:
     return all(x <= 1 for x in secs)
 
 
+def real_sessions(events: Iterable[Ev]) -> tuple[list[Session], list[Session]]:
+    """(real customer sessions, instant bounces). Our own devices and owner/admin pages are left out."""
+    sessions: dict[str, Session] = {}
+    for e in sorted(events, key=lambda e: e.at):
+        if e.meta.get("internal"):
+            continue
+        sessions.setdefault(e.session, Session(e.session)).events.append(e)
+    bots = [s for s in sessions.values() if is_instant_bounce(s)]
+    real = [
+        s for s in sessions.values()
+        if s not in bots and s.views and not all(str(v.meta.get("path", "")).startswith(NOT_CUSTOMER) for v in s.views)
+    ]
+    return real, bots
+
+
 def build_report(
     events: Iterable[Ev],
     *,
@@ -148,17 +164,7 @@ def build_report(
     paid_drops: int,
     unpaid: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    sessions: dict[str, Session] = {}
-    for e in sorted(events, key=lambda e: e.at):
-        if e.meta.get("internal"):
-            continue
-        sessions.setdefault(e.session, Session(e.session)).events.append(e)
-
-    bots = [s for s in sessions.values() if is_instant_bounce(s)]
-    real = [
-        s for s in sessions.values()
-        if s not in bots and s.views and not all(str(v.meta.get("path", "")).startswith(NOT_CUSTOMER) for v in s.views)
-    ]
+    real, bots = real_sessions(events)
     n = len(real)
 
     # ---- funnels -------------------------------------------------------

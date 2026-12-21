@@ -40,6 +40,7 @@ export interface TeamInfo {
   maxSubs: number;
   priceTeam: number;
   priceSolo: number;
+  platformFeePercent?: number;
   maxTeams: number | null;
   minTeams: number;
   holdMinutes: number;

@@ -102,7 +102,13 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
   const cafeId = initialCafe?.id ?? (params.id as string);
 
   useEffect(() => {
-    fireAnalyticsEvent('venue_viewed', { cafeId });
+    // Where they came from: the list or a search (set when a card is tapped), else a direct link.
+    let source = 'direct';
+    try {
+      source = sessionStorage.getItem('khelo-cafe-source') || 'direct';
+      sessionStorage.removeItem('khelo-cafe-source');
+    } catch {}
+    fireAnalyticsEvent('venue_viewed', { cafeId, metadata: { source } });
     // Fires exactly once per mount of a given café's detail page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cafeId]);

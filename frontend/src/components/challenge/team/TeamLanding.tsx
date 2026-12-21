@@ -469,7 +469,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
                 />
               </div>
               )}
-              {!(full && open && !inIt) && <p className="mt-2.5 text-[13px] text-[#B4B0B8]">No booking fee. Nothing added on top.</p>}
+              {!(full && open && !inIt) && <p className="mt-2.5 text-[13px] text-[#B4B0B8]">Plus a {team?.platformFeePercent ?? 4}% platform fee at payment. It runs the platform; KHEL-O does not keep it.</p>}
             </div>
           </div>
         </div>

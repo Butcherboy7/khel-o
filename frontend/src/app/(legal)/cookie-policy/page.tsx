@@ -49,7 +49,7 @@ export default function CookiePolicyPage() {
             <td>Until you change it or clear site data</td>
           </tr>
           <tr>
-            <td>Anonymous session ID &amp; referral source (e.g. <code>utm_source</code>)</td>
+            <td>Anonymous browser ID, referral source (e.g. <code>utm_source</code>) and your activity inside KHEL-O (taps, searches, cafés viewed). Linked to your account only after you sign in; switch off in Profile &rarr; Personalised recommendations</td>
             <td>
               Lets us see which channel (e.g. Instagram, Google, a referral link) brought a signup to the
               Platform, and count visits and which of our pages are opened, purely in aggregate. Not used to

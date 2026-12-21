@@ -12,6 +12,7 @@ import { useBotGuard } from '@/components/auth/BotGuard';
 import { useAuthStore } from '@/store/authStore';
 import { useLocationStore } from '@/store/locationStore';
 import { useAnalyticsStore } from '@/store/analyticsStore';
+import { ActivityNotice } from '@/components/legal/ActivityNotice';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { returnTarget } from '@/lib/returnTo';
 import { getBookingIntent, clearBookingIntent } from '@/lib/bookingIntent';
@@ -260,6 +261,7 @@ function RegisterForm() {
             redirectPath={redirectPath}
             onError={(message) => setError(message)}
           />
+          <ActivityNotice />
         </form>
       </CardContent>
     </Card>
