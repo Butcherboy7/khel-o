@@ -71,7 +71,7 @@ export default function CafeWeekPage() {
           <section className="flex flex-col gap-2">
             <h2 className="font-heading text-h3 text-text-primary">Empty slots</h2>
             <p className="max-w-[70ch] text-caption text-text-secondary">The evenings and weekend hours that were emptiest over the last 4 weeks{r.capacitySeats ? ` (${r.capacitySeats} bookable seats)` : ''}. Good ones to talk to the owner about.</p>
-            {r.emptySlots.length === 0 ? <p className="text-caption text-text-secondary">No opening hours on file.</p> : (
+            {r.emptySlots.length === 0 ? <p className="text-caption text-text-secondary">No opening hours on file.</p> : r.whoBooks.bookings === 0 ? <p className="text-caption text-text-secondary">No bookings through KHEL-O in the last {r.whoBooks.basedOnWeeks} weeks, so every slot was empty. Nothing to compare yet.</p> : (
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {r.emptySlots.map((s) => (
                   <li key={`${s.day}-${s.hour}`} className="rounded-xl border border-border bg-card p-3 text-caption">

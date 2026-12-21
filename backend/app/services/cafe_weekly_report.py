@@ -38,7 +38,9 @@ HISTORY_WEEKS = 4
 
 
 def week_start_of(d: date | None) -> date:
-    d = d or datetime.now(IST).date()
+    """Monday of the week containing d. With no date: the last COMPLETE week (the current one is barely started)."""
+    if d is None:
+        d = datetime.now(IST).date() - timedelta(days=7)
     return d - timedelta(days=d.weekday())
 
 

@@ -84,7 +84,10 @@ def build_behaviour(
     by_key = {st["key"]: st for st in steps}
     for st in steps:
         parent = by_key.get(st["of"]) if st["of"] else None
-        st["fromPrevious"] = _pct(st["people"], parent["people"]) if parent else None
+        # A step bigger than the one above it (bookings made before the browser tracked that step, or by a
+        # route we do not watch) has no honest percentage: say so instead of showing 300%.
+        st["notComparable"] = bool(parent and st["people"] > parent["people"])
+        st["fromPrevious"] = None if st["notComparable"] else (_pct(st["people"], parent["people"]) if parent else None)
         st["lost"] = max(0, parent["people"] - st["people"]) if parent else 0
 
     # ---- cafés: looked at vs booked ------------------------------------

@@ -397,6 +397,8 @@ export interface BehaviourStep {
   /** Which step the percentage is measured against (search and café are both against visitors). */
   of: string | null;
   fromPrevious: number | null;
+  /** True when this step is bigger than the one above it, so a percentage would be misleading. */
+  notComparable?: boolean;
   lost: number;
   fromDatabase?: boolean;
 }
