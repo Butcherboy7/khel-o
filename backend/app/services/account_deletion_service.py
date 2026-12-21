@@ -128,6 +128,9 @@ async def delete_account(db: AsyncSession, user: User) -> dict:
         .values(contact=None, phone=None, contact_method=None, unsubscribed_at=now)
     )
 
+    from app.services import tracking_consent_service
+    await tracking_consent_service.erase_behaviour(db, user.id)
+
     user.email = f"deleted-{user.id.hex}@{DELETED_EMAIL_DOMAIN}"
     user.full_name = DELETED_NAME
     user.password_hash = None

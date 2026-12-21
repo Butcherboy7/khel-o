@@ -48,11 +48,36 @@ class AnalyticsEventType(str, Enum):
     CAFE_SKIPPED = "cafe_skipped"
     # A time slot picked in the booking flow: metadata.time, metadata.date, metadata.hours.
     SLOT_SELECTED = "slot_selected"
+    # --- Server-written (services/behaviour_jobs.py): from bookings, reviews and
+    # the abandon sweep. The events endpoint refuses them from browsers.
+    BOOKING_CONFIRMED = "booking_confirmed"
+    VISIT_COMPLETED = "visit_completed"
+    NO_SHOW = "no_show"
+    BOOKING_CANCELLED = "booking_cancelled"   # metadata.reason when given
+    RATING_SUBMITTED = "rating_submitted"     # metadata.rating
+    BOOKING_ABANDONED = "booking_abandoned"   # metadata.step: started | slot | login | payment
 
 
 # Business record of something the person paid for: never paused or deleted by
 # the "Personalised recommendations" switch. Every other event is activity.
-SERVICE_EVENT_TYPES = {AnalyticsEventType.BOOKING_COMPLETED.value}
+SERVER_ONLY_EVENT_TYPES = {
+    AnalyticsEventType.BOOKING_CONFIRMED.value,
+    AnalyticsEventType.VISIT_COMPLETED.value,
+    AnalyticsEventType.NO_SHOW.value,
+    AnalyticsEventType.BOOKING_CANCELLED.value,
+    AnalyticsEventType.RATING_SUBMITTED.value,
+    AnalyticsEventType.BOOKING_ABANDONED.value,
+}
+# What happened to a booking is the business record of it, not activity: kept
+# when someone turns personalisation off. booking_abandoned is activity.
+SERVICE_EVENT_TYPES = {
+    AnalyticsEventType.BOOKING_COMPLETED.value,
+    AnalyticsEventType.BOOKING_CONFIRMED.value,
+    AnalyticsEventType.VISIT_COMPLETED.value,
+    AnalyticsEventType.NO_SHOW.value,
+    AnalyticsEventType.BOOKING_CANCELLED.value,
+    AnalyticsEventType.RATING_SUBMITTED.value,
+}
 
 MAX_METADATA_BYTES = 2048
 

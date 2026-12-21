@@ -8,7 +8,7 @@ from fastapi import Depends
 from app.api.deps import get_current_user, get_optional_user
 from app.database import get_db
 from app.models.user import User, UserRole
-from app.schemas.analytics import AnalyticsEventCreateRequest, AnalyticsEventType, SERVICE_EVENT_TYPES
+from app.schemas.analytics import AnalyticsEventCreateRequest, AnalyticsEventType, SERVICE_EVENT_TYPES, SERVER_ONLY_EVENT_TYPES
 from app.services import tracking_consent_service as consent
 from pydantic import BaseModel
 from app.repositories.analytics_event_repository import AnalyticsEventRepository
@@ -49,6 +49,9 @@ async def create_analytics_event(
     db: AsyncSession = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
+    # Written by the server from bookings and payments only; a browser can't claim them.
+    if payload.event_type.value in SERVER_ONLY_EVENT_TYPES:
+        return None
     # Staff browsing the admin console isn't product traffic — drop it here too,
     # not just in the client, so a stale bundle can't inflate the numbers.
     if payload.event_type in (AnalyticsEventType.PAGE_VIEW, AnalyticsEventType.PAGE_EXIT) and str(
@@ -150,6 +153,8 @@ async def create_analytics_event(
         "session_id": payload.session_id,
         "user_id": current_user.id if current_user else None,
         "event_type": payload.event_type.value,
+        "device": device,
+        "city": (str(metadata["city"])[:100] if isinstance(metadata.get("city"), str) else None),
         "cafe_id": payload.cafe_id,
         "event_metadata": metadata,
     })
@@ -216,6 +221,15 @@ async def set_personalised(
     deletes what was stored; bookings, payments and visits are untouched."""
     result = await consent.set_choice(db, current_user.id, body.on)
     return {"success": True, "data": {**await consent.state(db, current_user.id), "deleted": result["deleted"]}}
+
+
+@router.get("/my-data", status_code=status.HTTP_200_OK)
+async def download_my_data(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """"Download my data": the activity and consent history we hold about the signed-in person."""
+    return {"success": True, "data": await consent.export_my_data(db, current_user.id)}
 
 
 def invite_code(user_id) -> str:

@@ -70,6 +70,50 @@ async def delete_activity(db: AsyncSession, user_id: uuid.UUID) -> int:
     return n
 
 
+async def erase_behaviour(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Account deletion: remove everything we hold about how this person used the app.
+
+    Activity events go (theirs, and what their browser recorded before sign-in).
+    Booking-outcome events are the business record of bookings that stay on the
+    cafés' books, so they stay but stop pointing at anyone. The consent log is
+    kept: it holds no personal data and is the proof of what they were shown.
+    Later tables (notes, preference answers) register their cleanup here too.
+    """
+    from sqlalchemy import update
+    await delete_activity(db, user_id)
+    await db.execute(update(AnalyticsEvent).where(AnalyticsEvent.user_id == user_id).values(user_id=None))
+    for cleanup in _EXTRA_CLEANUPS:
+        await cleanup(db, user_id)
+
+
+# Other behaviour tables (admin notes, nudge answers) add their delete here.
+_EXTRA_CLEANUPS: list = []
+
+
+async def export_my_data(db: AsyncSession, user_id: uuid.UUID, limit: int = 5000) -> dict:
+    """The "download my data" JSON: consent history and the activity we recorded."""
+    consents = (await db.execute(
+        select(TrackingConsent).where(TrackingConsent.user_id == user_id).order_by(TrackingConsent.created_at)
+    )).scalars().all()
+    sessions = (await db.execute(
+        select(AnalyticsEvent.session_id).where(AnalyticsEvent.user_id == user_id).distinct()
+    )).scalars().all()
+    events = (await db.execute(
+        select(AnalyticsEvent)
+        .where((AnalyticsEvent.user_id == user_id) | (AnalyticsEvent.session_id.in_(sessions) & AnalyticsEvent.user_id.is_(None)))
+        .order_by(AnalyticsEvent.created_at.desc()).limit(limit)
+    )).scalars().all()
+    return {
+        "consent": [{"status": c.status, "source": c.source, "version": c.version, "at": c.created_at.isoformat()} for c in consents],
+        "activity": [
+            {"at": e.created_at.isoformat(), "event": e.event_type, "cafeId": str(e.cafe_id) if e.cafe_id else None,
+             "device": e.device, "city": e.city, "details": e.event_metadata}
+            for e in events
+        ],
+        "note": f"Up to {limit} most recent events. Activity is kept for 12 months.",
+    }
+
+
 async def set_choice(db: AsyncSession, user_id: uuid.UUID, on: bool) -> dict:
     """The Settings toggle. Turning it off deletes the activity stored so far."""
     deleted = 0
