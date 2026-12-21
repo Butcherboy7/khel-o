@@ -56,3 +56,41 @@ export async function revealContact(userId: string): Promise<{ phone: string | n
 export async function addNote(userId: string, body: string): Promise<{ notes: UserNoteRow[] }> {
   return call(() => apiClient.post(`/api/v1/admin/behaviour/users/${userId}/notes`, { body }));
 }
+
+// ---- Café weekly report ----
+export interface WeekRange { start: string; end: string }
+export interface CafeWeekRow { cafeId: string; name: string; city: string; views: number; viewsLastWeek: number; started: number; bookings: number }
+export interface CountRow { label: string; count: number }
+export interface CafeWeekly {
+  cafe: { id: string; name: string; city: string };
+  week: WeekRange;
+  views: number; viewsLastWeek: number; startedBooking: number;
+  bookingsMade: number; bookingsLastWeek: number; revenue: number; viewToBookPct: number | null;
+  sessionsPlayed: number; noShows: number; skippedOnList: number;
+  emptySlots: { day: string; hour: number; avgSeatsBooked: number; fillPct: number | null }[];
+  capacitySeats: number;
+  searchesInCity: { city: string; total: number; top: CountRow[]; noResults: CountRow[] };
+  whoBooks: {
+    basedOnWeeks: number; bookings: number; bookers: number; answeredBy: number;
+    squadFromBookings: CountRow[]; gamesFromBookings: CountRow[];
+    gamesTheySay: CountRow[]; squadTheySay: CountRow[]; snacksTheySay: CountRow[]; whenTheySay: CountRow[];
+  };
+}
+
+export async function getCafeWeeks(week?: string): Promise<{ week: WeekRange; cafes: CafeWeekRow[] }> {
+  return call(() => apiClient.get('/api/v1/admin/behaviour/cafes', { params: { week } }));
+}
+export async function getCafeWeekly(cafeId: string, week?: string): Promise<CafeWeekly> {
+  return call(() => apiClient.get(`/api/v1/admin/behaviour/cafes/${cafeId}/weekly`, { params: { week } }));
+}
+export async function downloadCafeWeeklyCsv(cafeId: string, week: string): Promise<void> {
+  const res = await apiClient.get(`/api/v1/admin/behaviour/cafes/${cafeId}/weekly.csv`, { params: { week }, responseType: 'blob' });
+  const href = URL.createObjectURL(res.data as Blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = `cafe-week-${week}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(href);
+}

@@ -6,7 +6,10 @@ each reveal is written to the audit log.
 """
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from datetime import date
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +21,7 @@ from app.database import get_db
 from app.models.admin_audit_log import AdminAuditLog
 from app.models.user import User
 from app.models.user_note import UserNote
-from app.services import behaviour_people
+from app.services import behaviour_people, cafe_weekly_report
 
 router = APIRouter()
 
@@ -95,3 +98,28 @@ async def add_note(user_id: uuid.UUID, body: NoteIn, admin: User = Depends(requi
     db.add(UserNote(user_id=user_id, author_id=admin.id, body=body.body.strip()))
     await db.commit()
     return {"success": True, "data": {"notes": await _notes(db, user_id)}}
+
+
+# ---- Café weekly report (admin-only for now; the service has no admin dependency, so an owner route can reuse it) ----
+@router.get("/cafes", status_code=status.HTTP_200_OK)
+async def cafes_overview(week: Optional[date] = Query(None), admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return {"success": True, "data": await cafe_weekly_report.weekly_overview(db, week)}
+
+
+@router.get("/cafes/{cafe_id}/weekly", status_code=status.HTTP_200_OK)
+async def cafe_weekly(cafe_id: uuid.UUID, week: Optional[date] = Query(None), admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    data = await cafe_weekly_report.weekly_cafe_report(db, cafe_id, week)
+    if data is None:
+        raise NotFoundException("Café not found")
+    return {"success": True, "data": data}
+
+
+@router.get("/cafes/{cafe_id}/weekly.csv")
+async def cafe_weekly_csv(cafe_id: uuid.UUID, week: Optional[date] = Query(None), admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    data = await cafe_weekly_report.weekly_cafe_report(db, cafe_id, week)
+    if data is None:
+        raise NotFoundException("Café not found")
+    name = "".join(c if c.isalnum() else "-" for c in data["cafe"]["name"]).strip("-").lower() or "cafe"
+    return Response(content=cafe_weekly_report.report_csv(data), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}-week-{data["week"]["start"]}.csv"'})
+
