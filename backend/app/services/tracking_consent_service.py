@@ -86,8 +86,13 @@ async def erase_behaviour(db: AsyncSession, user_id: uuid.UUID) -> None:
         await cleanup(db, user_id)
 
 
-# Other behaviour tables (admin notes, nudge answers) add their delete here.
-_EXTRA_CLEANUPS: list = []
+async def _erase_notes(db: AsyncSession, user_id: uuid.UUID) -> None:
+    from app.models.user_note import UserNote
+    await db.execute(delete(UserNote).where(UserNote.user_id == user_id))
+
+
+# Other behaviour tables (nudge answers) add their delete here.
+_EXTRA_CLEANUPS: list = [_erase_notes]
 
 
 async def export_my_data(db: AsyncSession, user_id: uuid.UUID, limit: int = 5000) -> dict:

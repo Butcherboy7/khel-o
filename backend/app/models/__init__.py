@@ -21,6 +21,7 @@ from app.models.platform_setting import PlatformSetting
 from app.models.password_reset_token import PasswordResetToken
 from app.models.analytics_event import AnalyticsEvent
 from app.models.tracking_consent import TrackingConsent
+from app.models.user_note import UserNote
 from app.models.cafe_waitlist import CafeWaitlistEntry
 from app.models.campaign import Campaign
 from app.models.location import Location
@@ -74,6 +75,7 @@ __all__ = [
     "PasswordResetToken",
     "AnalyticsEvent",
     "TrackingConsent",
+    "UserNote",
     "CafeWaitlistEntry",
     "Location",
     "PushSubscription",
