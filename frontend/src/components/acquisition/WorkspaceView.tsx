@@ -179,7 +179,8 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
         <div className={cn('space-y-4', tab !== 'work' && 'hidden lg:block')}>
           <NextStep readiness={r} phone={eff.profile.phone} interest={meta.interest} reviewState={meta.reviewState} canEdit={ready} unresolved={unresolved.length}
             sending={submit.isPending} onSend={() => submit.mutate()} onNext={nextCafe} finding={finding}
-            last={lastCall ? { kind: lastCall.kind, at: lastCall.createdAt } : null} reminder={reminder} onRemind={remind} whatsapp={eff.profile.whatsapp} />
+            last={lastCall ? { kind: lastCall.kind, at: lastCall.createdAt } : null} reminder={reminder} onRemind={remind} whatsapp={eff.profile.whatsapp}
+            form={formStage((ws.record.research as { ownerForm?: Record<string, string> }).ownerForm)} />
           <CallPanel script={{ cafe: eff.profile.name || ws.cafe.name, city: eff.profile.city || ws.cafe.city || '', me: (me?.fullName ?? '').split(' ')[0], votes: ws.demand.votes, open: r.levels.basic.checks.some((c) => c.key === 'spoke' && !c.ok) }} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} onPhone={canEdit ? (v) => d.update({ profile: { phone: v } }) : undefined} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
           {!ws.record.isPractice && <OwnerFormCard cafeId={ws.cafe.id} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} state={(ws.record.research as { ownerForm?: Parameters<typeof OwnerFormCard>[0]['state'] }).ownerForm} />}
           <ProfileForm eff={eff} canEdit={canEdit} update={d.update} status={statusFor(r.levels.basic.pct)} />
@@ -235,4 +236,8 @@ export function WorkspaceView({ cafeId }: { cafeId: string }) {
   if (!q.data) return <div className="space-y-4"><Skeleton className="h-12 w-72" /><Skeleton className="h-40" /><Skeleton className="h-64" /></div>;
   // Remount on refresh so the draft hook takes the fresh server version (after undo / withdraw / submit).
   return <Inner key={`${q.data.cafe.id}-${gen}`} ws={q.data} refresh={() => { qc.removeQueries({ queryKey: ['acq', 'ws', cafeId] }); void q.refetch().then(() => setGen((g) => g + 1)); }} />;
+}
+
+function formStage(st?: Record<string, string>): 'not_sent' | 'sent' | 'opened' | 'filled' {
+  return st?.submittedAt ? 'filled' : st?.openedAt ? 'opened' : st?.sentAt ? 'sent' : 'not_sent';
 }

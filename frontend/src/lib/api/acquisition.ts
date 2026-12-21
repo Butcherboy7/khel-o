@@ -212,7 +212,9 @@ export interface Overview {
   funnel: Funnel; stageCounts: Record<string, number>; range: string;
   activity: { callsAttempted: number; connected: number; interested: number; infoCollected: number };
   attention: {
-    waiting: AttentionCard[]; hot: AttentionCard[]; escalated: { id: string; cafeId: string; cafeName: string; note: string | null }[];
+    waiting: AttentionCard[]; hot: AttentionCard[];
+    /** Owners who said yes, with how far the details form got. */
+    interested?: (AttentionCard & { form: 'filled' | 'opened' | 'sent' | 'not_sent'; formAt: string | null; skipped: string[]; phone: string | null })[]; escalated: { id: string; cafeId: string; cafeName: string; note: string | null }[];
     overdueByIntern: { internId: string; name: string; overdue: number }[]; wrongPhone: number; unassigned: number;
   };
   waitingCount: number;

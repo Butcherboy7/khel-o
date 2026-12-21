@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getNewAreas, getOverview, resolveArea, STAGES, type Range } from '@/lib/api/acquisition';
+import { MessageCircle } from 'lucide-react';
+import { getNewAreas, getOverview, resolveArea, STAGES, type Overview, type Range } from '@/lib/api/acquisition';
+import { makeOwnerFormLink } from '@/lib/api/ownerForm';
+import { waNumber } from '@/components/acquisition/CallPanel';
 import { Bar, Skeleton, StageBadge, btnSoft } from '@/components/acquisition/bits';
 import { cn } from '@/lib/cn';
 
@@ -36,6 +39,8 @@ export default function AcquisitionOverview() {
           <div key={l as string} className="rounded-2xl border border-border bg-card p-4"><p className="font-heading text-price-lg">{n}</p><p className="text-caption text-text-secondary">{l}</p></div>
         ))}
       </section>
+
+      {(o.attention.interested?.length ?? 0) > 0 && <InterestedList rows={o.attention.interested!} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card p-4" aria-label="Funnel">
@@ -89,6 +94,56 @@ function NewAreas() {
             <button className={cn(btnSoft, 'font-semibold')} disabled={m.isPending} onClick={() => m.mutate({ city: a.city, name: a.name })}>Approve</button>
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+const FORM: Record<string, [string, string]> = {
+  filled: ['Owner filled the form', 'bg-emerald-50 text-emerald-900'], opened: ['Opened, not sent yet', 'bg-amber-50 text-amber-900'],
+  sent: ['Form sent, not opened', 'bg-surface text-text-secondary'], not_sent: ['Form not sent', 'bg-red-50 text-red-800'],
+};
+
+/** Every café whose owner said yes, so nothing interested is lost: open it, or send the owner the details form in one tap. */
+function InterestedList({ rows }: { rows: NonNullable<Overview['attention']['interested']> }) {
+  const [busy, setBusy] = useState('');
+  const [sent, setSent] = useState<Record<string, boolean>>({});
+  const notSent = rows.filter((r) => r.form === 'not_sent' && !sent[r.id]).length;
+  const send = async (r: (typeof rows)[number]) => {
+    const w = r.phone ? window.open('', '_blank') : null;      // open first so the browser doesn't block it
+    setBusy(r.id);
+    try {
+      const l = await makeOwnerFormLink(r.id);
+      const url = `https://wa.me/${r.phone ? waNumber(r.phone) : ''}?text=${encodeURIComponent(l.message)}`;
+      if (w) w.location.href = url; else window.open(url, '_blank');
+      setSent((x) => ({ ...x, [r.id]: true }));
+    } catch { w?.close(); } finally { setBusy(''); }
+  };
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4" aria-label="Interested cafés">
+      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-h3">Interested cafés ({rows.length})</h2>
+        {notSent > 0 && <p className="text-caption font-semibold text-red-800">{notSent} still need the details form</p>}
+      </div>
+      <p className="mb-3 text-caption text-text-secondary">Owners who said yes on a call. The details form lets them fill prices, photos and timings themselves in about 3 minutes.</p>
+      <ul className="divide-y divide-border">
+        {rows.map((r) => {
+          const f = sent[r.id] && r.form === 'not_sent' ? 'sent' : r.form;
+          return (
+            <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+              <Link href={`/admin/acquisition/cafes/${r.id}`} className="min-w-0 flex-1 hover:underline">
+                <span className="block truncate text-body font-semibold text-text-primary">{r.name}</span>
+                <span className="block truncate text-caption text-text-secondary">{[r.area, r.assignedToName && `by ${r.assignedToName}`].filter(Boolean).join(' · ')}</span>
+              </Link>
+              <span className={`rounded-full px-2.5 py-1 text-caption font-semibold ${FORM[f][1]}`}>{FORM[f][0]}</span>
+              {f === 'filled'
+                ? <Link href={`/admin/acquisition/cafes/${r.id}`} className="inline-flex h-10 items-center rounded-full border border-border px-4 text-caption font-bold text-text-primary">Check answers</Link>
+                : <button type="button" disabled={busy === r.id} onClick={() => void send(r)} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1f9d55] px-4 text-caption font-bold text-white disabled:opacity-50">
+                    <MessageCircle className="h-4 w-4" /> {f === 'not_sent' ? 'Send form' : 'Remind'}
+                  </button>}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

@@ -98,9 +98,26 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
         return {"id": str(c.id), "name": c.name, "area": c.address_line2, "city": c.city, "stage": r.stage, "stageLabel": STAGE_LABELS.get(r.stage, r.stage),
                 "assignedToName": names.get(r.assigned_to, ""), "demand": demand.get(c.id, {}).get("score", 0),
                 "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None}
+    # Owners who said yes: the founder sees each one, how far the details form got, and can send it in one tap.
+    def form_state(r):
+        st = (r.research or {}).get("ownerForm") or {}
+        return "filled" if st.get("submittedAt") else "opened" if st.get("openedAt") else "sent" if st.get("sentAt") else "not_sent"
+    order = {"filled": 0, "opened": 1, "sent": 2, "not_sent": 3}
+    interested = sorted([(r, c) for r, c in recs if (r.interest == "interested" or r.stage == "info_pending")
+                         and r.review_state not in ("submitted", "published") and not r.is_practice],
+                        key=lambda x: (order[form_state(x[0])], x[1].name.lower()))
+
+    from app.services.owner_form import _good_phone
+
+    def interested_card(r, c):
+        st = (r.research or {}).get("ownerForm") or {}
+        prof = (r.draft or {}).get("profile") or {}
+        return {**card(r, c), "form": form_state(r), "formAt": st.get("submittedAt") or st.get("openedAt") or st.get("sentAt"),
+                "skipped": st.get("skipped") or [], "phone": next((g for g in map(_good_phone, (prof.get("whatsapp"), prof.get("phone"), c.lead_owner_phone, c.phone_number)) if g), None)}
     return {"funnel": f, "stageCounts": stage_counts, "activity": acts, "range": rng,
             "attention": {"waiting": [card(r, c) for r, c in waiting], "escalated": [{"id": str(t.id), "cafeId": str(t.cafe_id), "cafeName": cname.get(t.cafe_id, ""), "note": t.note} for t in esc],
                           "hot": [card(r, c) for r, c in hot[:10]],
+                          "interested": [interested_card(r, c) for r, c in interested],
                           "overdueByIntern": [{"internId": str(i), "name": inames.get(i, ""), "overdue": n} for i, n in overdue_by.items()],
                           "wrongPhone": len([1 for r, _ in recs if (r.research or {}).get("phoneVerified") is False]),
                           "unassigned": len([1 for r, _ in recs if r.assigned_to is None])},
