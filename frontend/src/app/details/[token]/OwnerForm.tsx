@@ -942,12 +942,19 @@ function about(a: OwnerAnswers, cafe: OwnerFormData['cafe']): string {
   const pcQty = pcs.reduce((t, i) => t + i.qty, 0);
   if (pcQty) {
     const gpu = pcs.map((i) => i.gpu).find(Boolean); const hz = pcs.map((i) => i.hz).find(Boolean);
-    parts.push(`${pcQty} gaming PC${pcQty > 1 ? 's' : ''}${gpu || hz ? ` (${[gpu, hz && `${hz} Hz`].filter(Boolean).join(', ')})` : ''}`);
+    const bits = [...Array.from(new Set(pcs.filter((i) => !plain(i)).map((i) => i.name!.trim()))), gpu, hz && `${hz} Hz`].filter(Boolean);
+    parts.push(`${pcQty} gaming PC${pcQty > 1 ? 's' : ''}${bits.length ? ` (${bits.join(', ')})` : ''}`);
   }
-  have.filter((i) => i.kind !== 'pc').forEach((i) => {
-    const base = LABEL[i.kind];
-    parts.push(`${i.qty} ${base}${i.qty > 1 && !/s$/.test(base) ? 's' : ''}${plain(i) ? '' : ` (${i.name})`}`);
+  // One phrase per kind: "5 PS5s (Bean bag, Sofa / recliner)", never one per type.
+  [...GAMING, ...EXTRA].filter((g) => g.kind !== 'pc').forEach((g) => {
+    const rows = have.filter((i) => i.kind === g.kind);
+    const n = rows.reduce((t, i) => t + i.qty, 0);
+    if (!n) return;
+    const types = Array.from(new Set(rows.filter((i) => !plain(i)).map((i) => i.name!.trim())));
+    const base = g.kind === 'pool' || g.kind === 'snooker' || g.kind === 'table_tennis' || g.kind === 'air_hockey' || g.kind === 'foosball' || g.kind === 'carrom' ? `${g.label} table` : g.label;
+    parts.push(`${n} ${base}${n > 1 && !/s$/.test(base) ? 's' : ''}${types.length ? ` (${types.join(', ')})` : ''}`);
   });
+
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
   const where = a.area ? `${a.area}, ${cafe.city}` : cafe.city;
   const out = [`${cafe.name} is a gaming café in ${where}${list ? ` with ${list}` : ''}.`];
