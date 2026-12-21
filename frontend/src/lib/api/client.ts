@@ -120,7 +120,10 @@ apiClient.interceptors.response.use(
     const isAuthEndpoint =
       original?.url?.includes('/auth/login') ||
       original?.url?.includes('/auth/register') ||
-      original?.url?.includes('/auth/refresh');
+      original?.url?.includes('/auth/refresh') ||
+      // The café details form answers an anonymous "send" with 401 SIGN_IN_TO_SUBMIT; the page shows its own sign-in
+      // sheet, so this must not be treated as an expired session (which would bounce the owner to /login and lose the place).
+      (!!original?.url?.includes('/owner-form/') && typeof window !== 'undefined' && !localStorage.getItem('accessToken'));
 
     // Handle 403 Forbidden - auto-refetch /auth/me once and retry
     if (error.response?.status === 403 && !original?._role_retry && !isAuthEndpoint && typeof window !== 'undefined') {
