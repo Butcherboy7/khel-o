@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { ActivityIcon } from '@/components/icons/ActivityIcons';
 import type { HardwareTier } from '@/types/tier';
@@ -126,8 +127,8 @@ function HowBowlingWorks({ tier, readOnly }: { tier: HardwareTier; readOnly: boo
     'How to play: 10 turns each, up to two rolls a turn. Knock down the most pins to win.',
   ].filter(Boolean) as string[];
   return (
-    <details className="rounded-2xl border border-border bg-card px-4 py-1">
-      <summary className="flex min-h-11 cursor-pointer items-center text-body font-semibold text-text-primary">How bowling works here</summary>
+    <details className="group rounded-2xl border border-border bg-card px-4 py-1">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between text-body font-semibold text-text-primary">How bowling works here <ChevronDown className="h-5 w-5 text-text-secondary transition-transform group-open:rotate-180" aria-hidden /></summary>
       <ul className="list-disc space-y-1.5 pb-3 pl-5 text-caption text-text-secondary">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
     </details>
   );

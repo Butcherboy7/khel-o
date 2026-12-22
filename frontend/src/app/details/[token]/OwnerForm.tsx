@@ -599,7 +599,7 @@ export function OwnerForm({ token }: { token: string }) {
       {data.reviewState === 'published' ? (
         <div className="py-6 text-center">
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success text-white"><Check className="h-8 w-8" /></div>
-          <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">{data.cafe.name} is approved</h1>
+          <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">{data.cafe.name} is {data.pageUrl ? 'live' : 'approved'}</h1>
           <p className="mt-2 text-body text-text-secondary">{data.handedOver ? 'Your café login is ready. Manage bookings, prices and photos from your dashboard.' : data.pageUrl ? 'Players can find and book your café on KHEL-O.' : 'KHEL-O is setting up your café page. We message you when it goes live.'}</p>
           {data.handedOver && <Link href="/owner/dashboard" className={cn(primaryBtn, 'mt-5 w-full')}>Open my café dashboard</Link>}
         </div>
@@ -611,7 +611,7 @@ export function OwnerForm({ token }: { token: string }) {
         </div>
       )}
       {data.pageUrl && <MapsWebsiteCard token={token} url={data.pageUrl} done={!!data.mapsWebsiteAt} />}
-      {data.reviewState === 'published' && <GetTheApp token={token} />}
+      {data.reviewState === 'published' && <GetTheApp token={token} live={!!data.pageUrl && !!data.handedOver} />}
     </Shell>
   );
 
@@ -1260,10 +1260,11 @@ function about(a: OwnerAnswers, cafe: OwnerFormData['cafe']): string {
 /** Type a card ("3060", "rtx") and it narrows; tap to pick. Anything not in the list is kept as typed. */
 function GpuPicker({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
   const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const [brand, setBrand] = useState<string>('NVIDIA');
   const q = norm(value ?? '');
   const picked = !!value && GPUS.includes(value);
-  const list = !q || picked ? (POPULAR_BY_BRAND[picked ? brandOf(value!) : brand] ?? POPULAR_GPUS).filter((g) => g !== value).concat(picked ? [value!] : []) : GPUS.filter((g) => norm(g).includes(q)).slice(0, 9);
+  const [brand, setBrand] = useState<string>(picked ? brandOf(value!) : 'NVIDIA');
+  const popular = POPULAR_BY_BRAND[brand] ?? POPULAR_GPUS;
+  const list = !q || picked ? (picked && brandOf(value!) === brand && !popular.includes(value!) ? [...popular, value!] : popular) : GPUS.filter((g) => norm(g).includes(q)).slice(0, 9);
   return (
     <div className="mt-2">
       <div className="relative">
@@ -1273,13 +1274,13 @@ function GpuPicker({ value, onChange }: { value: string | null; onChange: (v: st
         {value && <button type="button" aria-label="Clear graphics card" onClick={() => onChange(null)} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-text-secondary"><X className="h-5 w-5" /></button>}
       </div>
       {(!q || picked) && <div className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="Card brand">
-        {GPU_BRANDS.map((b) => <button key={b} type="button" role="radio" aria-checked={(picked ? brandOf(value!) : brand) === b} onClick={() => setBrand(b)}
-          className={cn('min-h-10 rounded-xl text-caption font-semibold', (picked ? brandOf(value!) : brand) === b ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{b}</button>)}
+        {GPU_BRANDS.map((b) => <button key={b} type="button" role="radio" aria-checked={brand === b} onClick={() => setBrand(b)}
+          className={cn('min-h-10 rounded-xl text-caption font-semibold', brand === b ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{b}</button>)}
       </div>}
       <p className="mt-2 text-caption text-text-secondary">{!q || picked ? 'Popular' : list.length ? 'Tap yours' : `Not in our list. We’ll keep “${value}”.`}</p>
       {list.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-2">
-          {list.map((g) => <button key={g} type="button" aria-pressed={value === g} className={cn(chip(value === g), 'min-h-10 px-3 text-caption')} onClick={() => onChange(value === g ? null : g)}>{value === g && <Check className="mr-1 inline h-4 w-4" />}{g}</button>)}
+          {list.map((g) => <button key={g} type="button" aria-pressed={value === g} className={cn(chip(value === g), 'min-h-10 px-3 text-caption')} onClick={() => { setBrand(brandOf(g)); onChange(value === g ? null : g); }}>{value === g && <Check className="mr-1 inline h-4 w-4" />}{g}</button>)}
         </div>
       )}
     </div>
@@ -1367,7 +1368,7 @@ function MapsWebsiteCard({ token, url, done }: { token: string; url: string; don
 }
 
 /** After sending: put KHEL-O on the home screen and turn alerts on, so a note from KHEL-O reaches the owner as a notification. */
-function GetTheApp({ token }: { token: string }) {
+function GetTheApp({ token, live }: { token: string; live?: boolean }) {
   const user = useAuthStore((st) => st.user);
   const [installed, setInstalled] = useState(false);
   const [canPrompt, setCanPrompt] = useState(false);
@@ -1393,8 +1394,8 @@ function GetTheApp({ token }: { token: string }) {
   };
   return (
     <section className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Get the KHEL-O app">
-      <p className="font-heading text-h3 font-bold text-text-primary">Get a message when we reply</p>
-      <p className="text-caption text-text-secondary">Put KHEL-O on your phone and turn on alerts. If we need a change, you see it right away.</p>
+      <p className="font-heading text-h3 font-bold text-text-primary">{live ? 'Know the moment someone books' : 'Get a message when we reply'}</p>
+      <p className="text-caption text-text-secondary">Put KHEL-O on your phone and turn on alerts. {live ? 'Your bookings show up like any other notification.' : 'If we need a change, you see it right away.'}</p>
       <button type="button" onClick={() => void install()} disabled={installed} className={cn(primaryBtn, 'w-full')}>
         {installed ? <><Check className="h-5 w-5" /> App installed</> : <><Smartphone className="h-5 w-5" /> Add KHEL-O to my phone</>}
       </button>
