@@ -52,7 +52,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const [reject, setReject] = useState<null | { reason: string; not: boolean }>(null);
   const done = () => { qc.invalidateQueries({ queryKey: ['acq'] }); };
   const pub = useMutation({ mutationFn: () => publishCafe(cafeId, diff.data!.draftVersion, excluded), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
-  const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+  const rc = useMutation({ mutationFn: () => requestChanges(cafeId, draft.message.trim() ? [...notes, draft] : notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); setDraft({ ...draft, message: '' }); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
   const live = useMutation({ mutationFn: (on: boolean) => setCafeLive(cafeId, on), onSuccess: (r) => { toast(r.live ? 'Live: players can book this café now' : 'Back to Booking soon'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
@@ -206,9 +206,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               <div className="grid grid-cols-[110px_1fr_auto] gap-2">
                 <select aria-label="Which part" className={inputCls} value={draft.field} onChange={(e) => setDraft({ ...draft, field: e.target.value })}>{FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <input aria-label="What to fix" className={inputCls} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
-                <button className={btnSoft} disabled={!draft.message.trim()} onClick={() => { setNotes([...notes, draft]); setDraft({ ...draft, message: '' }); }}>Add</button>
+                <button className={btnSoft} disabled={!draft.message.trim()} onClick={() => { setNotes([...notes, draft]); setDraft({ ...draft, message: '' }); }}>Add another</button>
               </div>
-              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!(canAct || waiting) || notes.length === 0 || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
+              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!(canAct || waiting) || (notes.length === 0 && !draft.message.trim()) || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
               {w.owner?.submittedAt && <p className="mt-1 text-caption text-text-secondary">{w.owner.claimed ? 'The owner sees your note in their form and gets a notification.' : 'The owner sees your note when they open their form link. They have not signed in, so message them too.'}</p>}
             </div>
             <div className="border-t border-border pt-3">
