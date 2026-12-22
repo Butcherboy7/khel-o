@@ -1,7 +1,7 @@
 'use client';
 
 import Script from 'next/script';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { googleAuth } from '@/lib/api/auth';
 import { useAuthStore } from '@/store/authStore';
@@ -26,6 +26,9 @@ export function GoogleSignInButton({ redirectPath, onError, onSuccess, inAppKeep
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const setAuth = useAuthStore((s) => s.setAuth);
+  // Pages built ahead of time don't have the runtime client ID, so the server and the browser must start the same.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   const handleCredentialResponse = useCallback(
     async (response: { credential: string }) => {
@@ -94,9 +97,10 @@ export function GoogleSignInButton({ redirectPath, onError, onSuccess, inAppKeep
   }, [handleCredentialResponse]);
 
   useEffect(() => {
-    if (window.google?.accounts?.id) initialize();
-  }, [initialize]);
+    if (ready && window.google?.accounts?.id) initialize();
+  }, [initialize, ready]);
 
+  if (!ready) return <div className="h-10 w-full" aria-hidden />;
   if (!getPublicEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID')) return null;
 
   return (
