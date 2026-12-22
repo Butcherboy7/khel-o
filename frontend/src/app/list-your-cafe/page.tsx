@@ -36,6 +36,9 @@ export default function ListYourCafePage() {
   const isStaff = user?.role === 'admin' || user?.role === 'cafe_owner' || user?.role === 'staff';
 
   // An intern's link carries ?by=…: keep it through the Google sign-in, so the café goes to them.
+  // Set after load: the server doesn't know the address, and a link made there would send people Home after login.
+  const [loginBack, setLoginBack] = useState('/list-your-cafe');
+  useEffect(() => setLoginBack(hereForLogin()), []);
   useEffect(() => {
     const by = new URLSearchParams(window.location.search).get('by');
     try { if (by) sessionStorage.setItem('khelo_cafe_by', by); } catch { /* private window: the café just has no intern yet */ }
@@ -95,8 +98,8 @@ export default function ListYourCafePage() {
       <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pb-28 pt-6 md:pb-12">
         <header className="flex flex-col gap-2">
           <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-primary">For café owners</p>
-          <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary md:text-[34px]">Get your café on KHEL-O</h1>
-          <p className="text-body text-text-secondary">Free to list. Gamers near you find your café, see your free slots, book and pay online. A few short screens, mostly taps, about five minutes. We check it, and you get your café login once you’re approved.</p>
+          <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary md:text-[34px]">Get your café on <span className="whitespace-nowrap">KHEL-O</span></h1>
+          <p className="text-body text-text-secondary">Free to list. Gamers near you find you, book and pay online. 6 short steps, mostly taps, about 5 minutes.</p>
           <p className="flex items-center gap-1.5 text-caption font-semibold text-text-secondary"><ShieldCheck className="h-4 w-4 text-success" aria-hidden /> We ask for your payment details later, never now.</p>
         </header>
 
@@ -106,7 +109,7 @@ export default function ListYourCafePage() {
             <p className="text-body text-text-secondary">It locks your application to you, so we can message you here when it’s approved.</p>
             <GoogleSignInButton onSuccess={() => setSignInError('')} onError={setSignInError} inAppKeeps="Come back to this page after." />
             {signInError && <p role="alert" className="text-caption text-error">{signInError}</p>}
-            <Link href={`/login?redirect=${encodeURIComponent(hereForLogin())}`} className="min-h-[44px] content-center text-caption font-semibold text-text-secondary underline">Use email instead</Link>
+            <Link href={`/login?redirect=${encodeURIComponent(loginBack)}`} className="min-h-[44px] content-center text-caption font-semibold text-text-secondary underline">Use email instead</Link>
           </section>
         ) : isStaff ? (
           <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
