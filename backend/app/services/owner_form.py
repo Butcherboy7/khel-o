@@ -53,7 +53,7 @@ def _act_kind(tk: Optional[str]) -> Optional[str]:
     return next((k for k, v in ACTIVITY_KINDS.items() if tk == v or tk.split(".")[0] == v.split(".")[0]), None)
 
 
-PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
+PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "price_menu", "other")
 
 
 # ------------------------------------------------------------------ link
@@ -251,7 +251,7 @@ def _place_prefill(prof: dict) -> dict:
 
 FIELD_STEP = {"profile": "place", "inventory": "prices", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
 # Specs, players and prices share one card per setup; games and extras share a screen; timings sit with the address.
-WORD_STEP = (("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
+WORD_STEP = (("menu", "photos"), ("rate card", "photos"), ("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
              ("opening", "place"), ("closing", "place"), ("timing", "place"), ("price", "prices"), ("rate", "prices"), ("hour", "place"), ("maps", "place"), ("address", "place"), ("area", "place"),
              ("pin", "place"), ("about", "review"), ("describ", "review"), ("amenit", "specials"), ("photo", "photos"),
              ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
@@ -293,6 +293,7 @@ async def open_form(db: AsyncSession, token: str) -> dict:
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
             "published": rec.review_state == "published", "reviewState": rec.review_state, "notes": notes,
             "fixSteps": sorted({n["step"] for n in notes}), "source": rec.source, "claimed": bool(rec.claimant_user_id),
+            "appAdded": bool(st.get("installedAt") or st.get("installSaidAt")),
             "pageUrl": public_page(cafe) if _is_live(cafe) else None, "mapsWebsiteAt": st.get("mapsWebsiteAt"),
             "handedOver": bool(rec.handed_over_at), "internName": (intern or "").split(" ")[0] or None,
             "rejectionReason": rec.rejection_reason if rec.review_state == "rejected" else None}
@@ -545,7 +546,10 @@ def missing(a: dict) -> list[str]:
         out.append("Area")
     if not a.get("description"):
         out.append("About your café")
-    if not a.get("photos"):
+    kinds = [p.get("category") for p in a.get("photos") or []]
+    if "price_menu" not in kinds:
+        out.append("Price menu photo")
+    if not any(k != "price_menu" for k in kinds):
         out.append("Photos")
     if not a.get("whatsapp"):
         out.append("WhatsApp number")
@@ -580,7 +584,7 @@ async def locate(db: AsyncSession, token: str, maps_url: Optional[str], lat: Opt
     return await owner_locate.locate(maps_url, lat, lng)
 
 
-async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool], maps_website: Optional[bool] = None) -> dict:
+async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool], maps_website: Optional[bool] = None, install_said: Optional[bool] = None) -> dict:
     """The owner's phone tells us whether the app is installed and alerts are on, so the intern knows if a push will land."""
     cafe, rec, st = await _load(db, token)
     now = svc.utcnow().isoformat()
@@ -591,6 +595,8 @@ async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts
                 t.status, t.completed_at = "done", svc.utcnow()
     if installed:
         st["installedAt"] = st.get("installedAt") or now
+    if install_said:                                         # "I've added it": phones that never tell the website
+        st["installSaidAt"] = st.get("installSaidAt") or now
     if alerts is not None:
         st["alertsOnAt"] = (st.get("alertsOnAt") or now) if alerts else None
     _put_state(rec, st)
@@ -814,8 +820,9 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
                 continue
             n += 1
             have.append({"url": p["url"], "category": p["category"], "source": "owner_provided", "cover": False, "order": n})
-        if not any(p.get("cover") for p in have) and have:
-            have[0]["cover"] = True
+        first = next((p for p in have if p.get("category") != "price_menu"), None)       # the menu is never the cover
+        if first and not any(p.get("cover") for p in have):
+            first["cover"] = True
         patch["photos"] = have[:30]
     what = ["inventory"] if any(i.get("qty") for i in items) else []
     if any(i.get("price") for i in items):
@@ -896,7 +903,8 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
     await _tell_intern(db, cafe, rec, title, note, key)
     from app.services.admin_alerts import alert_admins
     if not rec.assigned_to:
-        await alert_admins(db, f"New café application: {name}", f"Nobody is assigned yet. {note}", "/admin/acquisition", dedupe=key)
+        await alert_admins(db, title if was_changes else f"New café application: {name}", f"Nobody is assigned yet. {note.replace('tap Send to founder', 'move it to review')}",
+                           f"/admin/acquisition/cafes/{cafe.id}", dedupe=key)
     if second:
         await alert_admins(db, f"Two people applied for {name}", f"{second} also sent the form. Check who runs the café before approving.",
                            f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"form-2nd-{rec.id}-{second}")

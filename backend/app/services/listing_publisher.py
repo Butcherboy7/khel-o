@@ -20,6 +20,7 @@ from app.models.cafe import Cafe
 from app.models.hardware_tier import HardwareTier, PlatformType
 from app.schemas.hardware_tier import HardwareTierCreate
 from app.services import acquisition_service as svc
+from app.services.acquisition_readiness import TEAM_ONLY_PHOTO, photo_ok
 from app.services.platform_derivation import derive_tier_display
 
 PLACEHOLDER_PHONE = "0000000000"
@@ -283,7 +284,7 @@ async def publish(db: AsyncSession, cafe: Cafe, rec, admin, exclude_photo_urls: 
     published_photos = 0
     if draft.get("photos") is not None:
         existing = {svc.photo_url(x): x for x in (cafe.photos if isinstance(cafe.photos, list) else []) if svc.photo_url(x)}
-        ordered = sorted([x for x in draft["photos"] if x.get("source") and x.get("source") != "permission_pending" and x["url"] not in exclude],
+        ordered = sorted([x for x in draft["photos"] if photo_ok(x) and x["url"] not in exclude],
                          key=lambda x: (not x.get("cover"), x.get("order", 0)))
         photos = []
         for x in ordered:
@@ -366,9 +367,10 @@ def build_diff(cafe: Cafe, tiers: list[HardwareTier], draft: dict) -> list[dict]
             if t.tier_type == "activity" and str(t.id) not in seen:
                 out.append({"section": "inventory", "kind": "remove", "text": f"Will be switched off: '{t.name}'"})
     if draft.get("photos") is not None:
-        ok = [p for p in draft["photos"] if p.get("source") and p.get("source") != "permission_pending"]
-        pend = len(draft["photos"]) - len(ok)
-        out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed or source not chosen)" if pend else "")})
+        ok = [p for p in draft["photos"] if photo_ok(p)]
+        menus = sum(p.get("category") == TEAM_ONLY_PHOTO for p in draft["photos"])
+        pend = len(draft["photos"]) - len(ok) - menus
+        out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed or source not chosen)" if pend else "") + ("; price menu kept for the team only" if menus else "")})
     extras = draft.get("pricingExtras") or {}
     words = {"offPeak": "Happy hours", "weekend": "Weekend", "dayPass": "Packages", "groupOffers": "Groups", "memberships": "Memberships",
              "peak": "Peak", "taxesIncluded": "Tax included"}

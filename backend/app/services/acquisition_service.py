@@ -301,7 +301,8 @@ async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_a
             "claimantName": claimant.full_name if claimant else None, "claimedAt": aware(rec.claimed_at).isoformat() if rec.claimed_at else None,
             "handedOverAt": aware(rec.handed_over_at).isoformat() if rec.handed_over_at else None, "contact": (rec.draft or {}).get("ownerContact") or {},
             "claimantOwns": other, "otherSubmitters": st.get("otherSubmitters") or [] if is_admin else [],
-            "installedAt": st.get("installedAt"), "alertsOnAt": st.get("alertsOnAt"), "fixedAt": st.get("fixedAt")}
+            "installedAt": st.get("installedAt"), "alertsOnAt": st.get("alertsOnAt"), "fixedAt": st.get("fixedAt"),
+            "installSaidAt": st.get("installSaidAt"), "mapsWebsiteAt": st.get("mapsWebsiteAt"), "submittedAt": st.get("submittedAt"), "skipped": st.get("skipped") or []}
 
 
 async def workspace(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, is_admin: bool) -> dict:

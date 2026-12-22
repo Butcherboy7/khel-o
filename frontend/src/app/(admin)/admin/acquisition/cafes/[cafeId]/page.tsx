@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDiff, getHistory, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
+import { getDiff, getHistory, getWorkspace, publishCafe, rejectCafe, requestChanges, submitCafe } from '@/lib/api/acquisition';
 import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
@@ -37,7 +37,7 @@ function metaText(h: LogEntry): string {
   return bits.join(' · ');
 }
 
-const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['other', 'Something else']] as const;
+const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['contact', 'Contact'], ['general', 'Something else']] as const;
 
 export default function ReviewCafe({ params }: { params: Promise<{ cafeId: string }> }) {
   const { cafeId } = use(params);
@@ -52,7 +52,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const [reject, setReject] = useState<null | { reason: string; not: boolean }>(null);
   const done = () => { qc.invalidateQueries({ queryKey: ['acq'] }); };
   const pub = useMutation({ mutationFn: () => publishCafe(cafeId, diff.data!.draftVersion, excluded), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
-  const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent back to the intern'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+  const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+  const toReview = useMutation({ mutationFn: () => submitCafe(cafeId), onSuccess: () => { toast('In review. You can publish it now'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
   const live = useMutation({ mutationFn: (on: boolean) => setCafeLive(cafeId, on), onSuccess: (r) => { toast(r.live ? 'Live: players can book this café now' : 'Back to Booking soon'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
@@ -62,6 +63,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const state = w.record.reviewState;
   const photos = w.effective.photos;
   const canAct = state === 'submitted' || state === 'approved';
+  // The owner has sent the form but nobody moved it to review yet: the founder can still ask for changes, or take it to review.
+  const waiting = !canAct && ['none', 'changes_requested'].includes(state) && !!w.owner?.submittedAt;
+  const menus = photos.filter((p) => p.category === 'price_menu');
   const eff = w.effective;
   const prof = eff.profile;
   const owner = w.internal;
@@ -124,6 +128,15 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Setups and prices">
             <h2 className="mb-3 text-h3">Setups and prices</h2>
+            {menus.length > 0 ? (
+              <div className="mb-3 rounded-xl bg-surface p-3">
+                <p className="text-caption font-semibold">Owner’s price menu: check it against the prices below. Players don’t see it.</p>
+                <div className="mt-2 flex flex-wrap gap-2">{menus.map((p) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <a key={p.url} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Price menu, tap to open full size" className="h-40 rounded-lg border border-border object-contain" /></a>
+                ))}</div>
+              </div>
+            ) : <p className="mb-3 text-caption text-text-secondary">No price menu photo from the owner yet.</p>}
             {eff.setups.length === 0 && eff.activities.length === 0 ? <p className="text-body text-text-secondary">No setups added yet.</p> : (
               <ul className="space-y-2">{eff.setups.map((st) => (
                 <li key={st.key} className="rounded-xl border border-border p-3 text-body">
@@ -163,7 +176,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Photos">
             <h2 className="mb-3 text-h3">Photos</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.map((p) => {
+            {photos.length === 0 && <p className="text-body text-text-secondary">No photos yet.</p>}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.filter((p) => p.category !== 'price_menu').map((p) => {
               const off = excluded.includes(p.url) || p.source === 'permission_pending';
               return (
                 <div key={p.url} className={cn('overflow-hidden rounded-xl border', off ? 'border-warning/60 opacity-60' : 'border-border')}>
@@ -185,6 +199,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
             <h2 className="text-h3">Decide</h2>
             <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!canAct || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
             {canAct && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
+            {waiting && <button type="button" className={cn(btnSoft, 'w-full')} disabled={toReview.isPending} onClick={() => toReview.mutate()}>{toReview.isPending ? 'Moving…' : 'I checked it, move to review'}</button>}
             {!canAct && <p className="text-caption text-text-secondary">Only cafés that have been sent for review can be published.</p>}
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-caption font-semibold">Ask for changes</p>
@@ -194,7 +209,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 <input aria-label="What to fix" className={inputCls} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
                 <button className={btnSoft} disabled={!draft.message.trim()} onClick={() => { setNotes([...notes, draft]); setDraft({ ...draft, message: '' }); }}>Add</button>
               </div>
-              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!canAct || notes.length === 0 || rc.isPending} onClick={() => rc.mutate()}>Send back to the intern</button>
+              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!(canAct || waiting) || notes.length === 0 || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
+              {w.owner?.submittedAt && <p className="mt-1 text-caption text-text-secondary">{w.owner.claimed ? 'The owner sees your note in their form and gets a notification.' : 'The owner sees your note when they open their form link. They have not signed in, so message them too.'}</p>}
             </div>
             <div className="border-t border-border pt-3">
               {reject ? (

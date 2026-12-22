@@ -65,12 +65,13 @@ class DeviceIn(BaseModel):
     installed: Optional[bool] = None
     alerts: Optional[bool] = None
     maps_website: Optional[bool] = Field(None, alias="mapsWebsite")
+    install_said: Optional[bool] = Field(None, alias="installSaid")
     model_config = {"populate_by_name": True}
 
 
 @public_router.post("/{token}/device")
 async def device(token: str, payload: DeviceIn, db: AsyncSession = Depends(get_db)):
-    return _ok(await of.device(db, token, payload.installed, payload.alerts, payload.maps_website))
+    return _ok(await of.device(db, token, payload.installed, payload.alerts, payload.maps_website, payload.install_said))
 
 
 @public_router.post("/{token}/submit")

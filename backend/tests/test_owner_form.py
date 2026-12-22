@@ -87,7 +87,7 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     assert r.status_code == 422                      # must tick "details are correct"
     r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["skipped"] == ["Snooker: most players on one table", "Google Maps link", "Area", "About your café"]   # the SEO questions it didn't answer
+    assert r.json()["data"]["skipped"] == ["Snooker: most players on one table", "Google Maps link", "Area", "About your café", "Price menu photo"]   # the SEO questions it didn't answer
 
     ws = await _ws(async_client, cafe, intern)
     eff = ws["effective"]
@@ -173,7 +173,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
     assert pe["weekend"].startswith("Sat–Sun") and "₹350/hr" in pe["weekend"]
     assert "3 hr ₹800" in pe["dayPass"] and pe["memberships"].startswith("Monthly pass")
     assert "2nd player +₹70/hr" in pe["groupOffers"]
-    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Google Maps link", "Area", "About your café", "Photos"]
+    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Google Maps link", "Area", "About your café", "Price menu photo", "Photos"]
 
 
 async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client):
@@ -332,3 +332,36 @@ async def test_going_live_asks_for_the_google_maps_link_once(db_session, async_c
     db_session.expire_all()
     assert [t.status for t in (await db_session.execute(q)).scalars()] == ["done"]
     assert (await async_client.get(f"{F}/{token}")).json()["data"]["mapsWebsiteAt"]
+
+
+async def test_price_menu_reaches_the_team_but_never_the_cover_or_the_public_page(db_session, async_client):
+    from app.services import acquisition_readiness as rd, listing_publisher as lp
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    menu, room = (build_public_url(f"cafes/{cafe.id}/pending/{n}.jpg") for n in ("menu", "room"))
+    r = await _submit(db_session, async_client, token, {"photos": [{"url": menu, "category": "price_menu"}, {"url": room, "category": "interior"}]})
+    assert r.status_code == 200, r.text
+    assert "Price menu photo" not in r.json()["data"]["skipped"]
+    ws = await _ws(async_client, cafe, admin)
+    got = {p["url"]: p for p in ws["effective"]["photos"]}
+    assert got[menu]["category"] == "price_menu" and not got[menu]["cover"] and got[room]["cover"]
+    assert not rd.photo_ok(got[menu]) and rd.photo_ok(got[room])
+    text = " ".join(d["text"] for d in lp.build_diff(await _fresh(db_session, cafe.id), [], {"photos": list(got.values())}))
+    assert "1 photos will be shown" in text and "price menu kept for the team only" in text
+
+
+async def test_app_added_and_founder_can_ask_the_owner_directly(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    assert (await _submit(db_session, async_client, token, {})).status_code == 200
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["appAdded"] is False
+    assert (await async_client.post(f"{F}/{token}/device", json={"installSaid": True})).status_code == 200
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["appAdded"] is True
+    owner = (await _ws(async_client, cafe, admin))["owner"]
+    assert owner["installSaidAt"] and not owner["installedAt"] and owner["submittedAt"] and "Photos" in owner["skipped"]
+    # Nobody sent it to review yet; the founder can still ask, and the owner lands on the right screen.
+    r = await async_client.post(f"/api/v1/admin/acquisition/cafes/{cafe.id}/request-changes", headers=H(admin),
+                                json={"notes": [{"field": "general", "message": "Please send a clearer price menu"}]})
+    assert r.status_code == 200, r.text
+    d = (await async_client.get(f"{F}/{token}")).json()["data"]
+    assert d["fixSteps"] == ["photos"] and d["notes"][0]["message"] == "Please send a clearer price menu"

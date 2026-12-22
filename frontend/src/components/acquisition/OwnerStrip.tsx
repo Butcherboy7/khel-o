@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BellRing, Phone, Smartphone, UserCheck } from 'lucide-react';
+import { BellRing, MapPin, Phone, Smartphone, UserCheck } from 'lucide-react';
 import { takeBackCafe, type OwnerBlock } from '@/lib/api/acquisition';
 import type { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
@@ -15,7 +15,7 @@ export function OwnerStrip({ cafeId, owner, isAdmin, noIntern, onChanged }: { ca
   const [msg, setMsg] = useState('');
   if (!owner) return null;
   const c = owner.contact ?? {};
-  const has = owner.source === 'self' || owner.claimed || c.whatsapp || c.phone || owner.installedAt || owner.alertsOnAt;
+  const has = owner.source === 'self' || owner.claimed || c.whatsapp || c.phone || owner.installedAt || owner.alertsOnAt || owner.submittedAt;
   if (!has) return null;
   const takeBack = async () => {
     if (!window.confirm('Take the café login back from this owner? The café stays published.')) return;
@@ -39,9 +39,11 @@ export function OwnerStrip({ cafeId, owner, isAdmin, noIntern, onChanged }: { ca
           {c.phone && c.phone !== c.whatsapp && <a className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary" href={`tel:${c.phone}`}><Phone className="h-4 w-4" aria-hidden /> Call {c.phone}</a>}
         </p>
       )}
+      {owner.submittedAt && <p className="text-caption text-text-secondary">Form sent {ago(owner.submittedAt)}{owner.fixedAt ? ` · fixed your notes ${ago(owner.fixedAt)}` : ''}{owner.skipped?.length ? `. Skipped: ${owner.skipped.join(', ')}` : '. Nothing skipped'}</p>}
       <div className="flex flex-wrap gap-2">
-        <span className={chip(!!owner.installedAt)}><Smartphone className="h-4 w-4" aria-hidden /> {owner.installedAt ? 'App installed' : 'App not installed'}</span>
+        <span className={chip(!!(owner.installedAt || owner.installSaidAt))}><Smartphone className="h-4 w-4" aria-hidden /> {owner.installedAt ? 'App installed' : owner.installSaidAt ? 'Says app is added' : 'App not installed'}</span>
         <span className={chip(!!owner.alertsOnAt)}><BellRing className="h-4 w-4" aria-hidden /> {owner.alertsOnAt ? 'Alerts on' : 'Alerts off'}</span>
+        {owner.mapsWebsiteAt && <span className={chip(true)}><MapPin className="h-4 w-4" aria-hidden /> Link on Google Maps</span>}
       </div>
       {isAdmin && owner.claimantEmail && <p className="text-caption text-text-secondary">Login: {owner.claimantEmail}{owner.claimantOwns ? ` · already owns “${owner.claimantOwns}”` : ''}</p>}
       {isAdmin && owner.otherSubmitters.length > 0 && <p className="text-caption text-amber-900">Someone else also sent this form: {owner.otherSubmitters.map((o) => o.email).filter(Boolean).join(', ')}</p>}

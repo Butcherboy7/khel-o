@@ -23,7 +23,7 @@ export const STAGES: { value: Stage; label: string }[] = [
 
 export type PriceUnit = 'per_setup_hour' | 'per_person_hour' | 'per_hour' | 'per_session' | 'per_game' | 'per_person_session';
 export type PhotoSource = 'owner_provided' | 'owner_approved_public' | 'other_authorised' | 'permission_pending';
-export type WsPhotoCategory = 'exterior' | 'interior' | 'pc' | 'playstation' | 'xbox' | 'vr' | 'racing' | 'other_activity' | 'food' | 'other';
+export type WsPhotoCategory = 'exterior' | 'interior' | 'pc' | 'playstation' | 'xbox' | 'vr' | 'racing' | 'other_activity' | 'food' | 'price_menu' | 'other';
 export type GamingKind =
   | 'pc' | 'ps5' | 'ps5_slim' | 'ps5_pro' | 'ps4' | 'ps4_pro' | 'xbox_series_x' | 'xbox_series_s' | 'xbox_one' | 'nintendo' | 'other_console';
 export type FieldStatus = 'owner_confirmed' | 'unverified' | 'unknown';
@@ -125,6 +125,7 @@ export interface OwnerBlock {
   source: 'intern' | 'self'; claimed: boolean; claimantEmail: string | null; claimantName: string | null; claimedAt: string | null; handedOverAt: string | null;
   contact: { name?: string | null; role?: string | null; whatsapp?: string | null; phone?: string | null }; claimantOwns: string | null;
   otherSubmitters: { email?: string; at?: string }[]; installedAt: string | null; alertsOnAt: string | null; fixedAt: string | null;
+  installSaidAt?: string | null; mapsWebsiteAt?: string | null; submittedAt?: string | null; skipped?: string[];
 }
 export interface Workspace {
   cafe: { id: string; name: string; slug: string | null; city: string; area: string | null; isLeadListing: boolean; isActive: boolean; leadStatus: string };

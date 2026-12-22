@@ -42,7 +42,7 @@ export interface OwnerFormData {
   reviewState?: 'none' | 'submitted' | 'changes_requested' | 'published' | 'rejected' | 'approved';
   notes?: FixNote[]; fixSteps?: string[]; source?: 'intern' | 'self'; claimed?: boolean; handedOver?: boolean; internName?: string | null; rejectionReason?: string | null;
   /** Live only: the café's public page, to paste as the website on Google Maps. */
-  pageUrl?: string | null; mapsWebsiteAt?: string | null;
+  pageUrl?: string | null; mapsWebsiteAt?: string | null; appAdded?: boolean;
 }
 export interface FixNote { id?: string; step: string; message: string; by?: string; at?: string }
 export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number }
@@ -65,7 +65,7 @@ export async function uploadOwnerPhoto(token: string, file: File): Promise<strin
   return publicUrl;
 }
 
-export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean; mapsWebsite?: boolean }) =>
+export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean; mapsWebsite?: boolean; installSaid?: boolean }) =>
   call<{ installedAt: string | null; alertsOnAt: string | null }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/device`, body));
 /** "I own a café": a signed-in person gets their own details form (or the one they already have). */
 export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string; pincode?: string; address?: string; lat?: number; lng?: number }) =>

@@ -74,6 +74,7 @@ const PC_GAMES = ['Valorant', 'CS2', 'GTA V', 'Fortnite', 'PUBG PC', 'Apex Legen
 const CONSOLE_GAMES = ['EA FC 25', 'GTA V', 'Tekken 8', 'Call of Duty', 'Fortnite', 'Mortal Kombat 1', 'WWE 2K', 'Spider-Man 2', 'NBA 2K', 'Gran Turismo 7'];
 const DAYS = ['none', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PHOTO_SLOTS = [
+  { cat: 'price_menu', label: 'Price menu', tip: 'Your rate card or price board. Only our team sees it.' },
   { cat: 'exterior', label: 'Outside / name board', tip: 'So gamers can find you' },
   { cat: 'interior', label: 'Inside the café', tip: 'Seating, lights, the room' },
   { cat: 'pc', label: 'PC setups', tip: 'A row of PCs, one close-up' },
@@ -122,7 +123,7 @@ const HOW: Record<Step, string[]> = {
   have: ['Tap what you have, then + for how many. Tap − if you added one too many.', 'Bowling, pool, VR or a racing seat? They are in the lower rows.', 'Leave everything else alone.'],
   prices: ['One card for each thing you have. Tap a card to open it.', 'Tap a price, or type your own in the ₹ box.', 'Two kinds at different prices (sofa seats and normal seats)? Tap “Another type”.', 'Not sure about something? Leave it empty and go Next.'],
   specials: ['Tap every game people can play. Missing one? Type it and tap Add.', 'Tap what your place has, like AC or parking.', 'No happy hours or packages? Leave it on “No, same price always”.'],
-  photos: ['Tap Add and pick photos from your gallery. You can pick many at once.', 'Outside, inside and the setups help gamers trust you.', 'No photos now? Skip, and send them on WhatsApp later.'],
+  photos: ['Tap Add and pick photos from your gallery. You can pick many at once.', 'Price menu: a photo of your rate card or price board. We use it to check your prices. Players don’t see it.', 'Outside, inside and the setups help gamers trust you.', 'No photos now? Skip, and send them on WhatsApp later.'],
   place: ['Paste your Google Maps link, or tap “I’m at the café”. We fill the area and PIN code for you.', 'Tap a clock and set the time like an alarm.', 'Closed on some days? Tap each one. Open all 7 days? Tap “None”.'],
   contact: ['Type your name and your WhatsApp number. KHEL-O messages you there.', 'Calling number different? Untick the box and type it.', 'Then tap Review to see everything before you send.'],
 };
@@ -174,7 +175,7 @@ export function OwnerForm({ token }: { token: string }) {
   const [data, setData] = useState<OwnerFormData | null>(null);
   const [err, setErr] = useState('');
   const [a, setA] = useState<OwnerAnswers | null>(null);
-  const [step, setStep] = useState<Step | 'intro' | 'review' | 'done' | 'status'>('intro');
+  const [step, setStep] = useState<Step | 'intro' | 'review' | 'app' | 'done' | 'status'>('intro');
   const [signIn, setSignIn] = useState(false);
   const [signErr, setSignErr] = useState('');
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -210,7 +211,7 @@ export function OwnerForm({ token }: { token: string }) {
         setData(d); setA(ans); latest.current = ans;
         if (d.reviewState === 'published' || d.reviewState === 'rejected') setStep('status');
         else if (d.reviewState === 'changes_requested') setStep('intro');
-        else if (d.submittedAt) setStep('done');
+        else if (d.submittedAt) setStep(d.appAdded || isInstalled() || isStaff() ? 'done' : 'app');
       })
       .catch((e: ApiError) => setErr(e?.message || 'This link doesn’t work. Ask KHEL-O on WhatsApp for a new one.'));
   }, [token]);
@@ -308,7 +309,8 @@ export function OwnerForm({ token }: { token: string }) {
     if (!(a.open24h || (a.openingTime && a.closingTime))) m.push({ what: 'Opening hours', step: 'place' });
     if (!a.mapsUrl) m.push({ what: 'Google Maps link', step: 'place' });
     if (!a.area) m.push({ what: 'Area', step: 'place' });
-    if (!a.photos.length) m.push({ what: 'Photos', step: 'photos' });
+    if (!a.photos.some((p) => p.category === 'price_menu')) m.push({ what: 'Price menu photo', step: 'photos' });
+    if (!a.photos.some((p) => p.category !== 'price_menu')) m.push({ what: 'Photos of your café', step: 'photos' });
     if (!a.ownerName) m.push({ what: 'Your name', step: 'contact' });
     if (!a.whatsapp) m.push({ what: 'WhatsApp number', step: 'contact' });
     if (a.phoneSame === false && !a.phone) m.push({ what: 'Calling number', step: 'contact' });
@@ -351,7 +353,7 @@ export function OwnerForm({ token }: { token: string }) {
     setSending(true); setSendErr('');
     try {
       const r = await submitOwnerForm(token, a, consent);
-      setSkipped(r.skipped); setSignIn(false); setStep('done'); window.scrollTo({ top: 0 });
+      setSkipped(r.skipped); setSignIn(false); setStep(data?.appAdded || isInstalled() || isStaff() ? 'done' : 'app'); window.scrollTo({ top: 0 });
     } catch (e) {
       if ((e as ApiError)?.code === 'SIGN_IN_TO_SUBMIT') { setSignIn(true); setSending(false); return; }
       setSendErr((e as ApiError)?.message || 'Couldn’t send. Check your internet and try again.');
@@ -574,6 +576,15 @@ export function OwnerForm({ token }: { token: string }) {
     </Shell>
   );
 
+  if (step === 'app') return (
+    <Shell>
+      <p className="mt-4 flex items-center justify-center gap-2 text-body font-semibold text-success"><Check className="h-5 w-5" /> We got {data.cafe.name}’s details</p>
+      <h1 className="mt-3 text-center font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">Last step: add KHEL-O to your phone</h1>
+      <GetTheApp token={token} onDone={() => { setData((d) => (d ? { ...d, appAdded: true } : d)); setStep('done'); window.scrollTo({ top: 0 }); }} />
+      <div className="text-center"><button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-2')}>Change my details</button></div>
+    </Shell>
+  );
+
   if (step === 'done') return (
     <Shell>
       <div className="py-4 text-center">
@@ -584,7 +595,7 @@ export function OwnerForm({ token }: { token: string }) {
           <p className="mt-4 rounded-xl bg-surface p-3 text-caption text-text-secondary">We’ll ask you later about: {skipped.join(', ')}.</p>
         )}
       </div>
-      <GetTheApp token={token} />
+      <GetTheApp token={token} added={data.appAdded} />
       <ol className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-body text-text-primary">
         {['KHEL-O checks your details (usually within a day)', 'We message you if anything needs a change', 'You get your café login, and go live'].map((t, n) => (
           <li key={t} className="flex items-center gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary">{n + 1}</span>{t}</li>
@@ -611,7 +622,7 @@ export function OwnerForm({ token }: { token: string }) {
         </div>
       )}
       {data.pageUrl && <MapsWebsiteCard token={token} url={data.pageUrl} done={!!data.mapsWebsiteAt} />}
-      {data.reviewState === 'published' && <GetTheApp token={token} live={!!data.pageUrl && !!data.handedOver} />}
+      {data.reviewState === 'published' && <GetTheApp token={token} added={data.appAdded} live={!!data.pageUrl && !!data.handedOver} />}
     </Shell>
   );
 
@@ -640,7 +651,7 @@ export function OwnerForm({ token }: { token: string }) {
       <Summary a={a} />
       <label className="mt-6 flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
         <input type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-[var(--color-primary,#d9442f)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span className="text-body text-text-primary">These details are correct, and KHEL-O may show them and these photos on its website.</span>
+        <span className="text-body text-text-primary">These details are correct, and KHEL-O may show them and these photos on its website (not the price menu).</span>
       </label>
       {sendErr && (
         <p className="mt-3 flex items-center justify-between gap-3 text-caption font-semibold text-red-700" role="alert">
@@ -1294,7 +1305,7 @@ function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFor
   const from = prices.length ? Math.min(...prices) : null;
   const byKind = [...GAMING, ...EXTRA].map((g) => [g, have.filter((i) => i.kind === g.kind).reduce((t, i) => t + i.qty, 0)] as const).filter(([, n]) => n > 0);
   const kit = byKind.slice(0, 3).map(([g, n]) => `${n} ${g.kind === 'pc' ? (n > 1 ? 'PCs' : 'PC') : g.kind === 'bowling' ? `bowling lane${n > 1 ? 's' : ''}` : g.label}`).join(' · ');
-  const photo = a.photos[0]?.url;
+  const photo = a.photos.find((p) => p.category !== 'price_menu')?.url;
   const on = (...st: string[]) => !!focus && st.includes(focus);
   const ring = (x: boolean) => cn('rounded-md transition-shadow', x && 'ring-2 ring-primary ring-offset-2 ring-offset-card');
   const eg = 'text-text-secondary';
@@ -1367,47 +1378,71 @@ function MapsWebsiteCard({ token, url, done }: { token: string; url: string; don
   );
 }
 
-/** After sending: put KHEL-O on the home screen and turn alerts on, so a note from KHEL-O reaches the owner as a notification. */
-function GetTheApp({ token, live }: { token: string; live?: boolean }) {
+/** An intern or admin filling the form for an owner should not be asked to install the owner's app on their own phone. */
+const isStaff = () => { const r = useAuthStore.getState().user?.roles ?? []; return r.some((x) => (x as string) === 'admin' || (x as string) === 'intern'); };
+
+/**
+ * KHEL-O on their home screen, then alerts. With `onDone` it is a step they must do: there is no skip.
+ * Many phones never tell a website that it was added (iPhone, Instagram's browser), so after the steps are shown we take their word for it.
+ */
+function GetTheApp({ token, live, added, onDone }: { token: string; live?: boolean; added?: boolean; onDone?: () => void }) {
   const user = useAuthStore((st) => st.user);
-  const [installed, setInstalled] = useState(false);
+  const [installed, setInstalled] = useState(!!added);
   const [canPrompt, setCanPrompt] = useState(false);
   const [alerts, setAlerts] = useState<'idle' | 'busy' | 'on' | 'blocked' | 'needs-install'>('idle');
   const [howTo, setHowTo] = useState(false);
+  const [copied, setCopied] = useState(false);
   const platform = typeof window === 'undefined' ? 'desktop' : detectPlatform();
+  const inApp = typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|FB_IAB/.test(navigator.userAgent);
   useEffect(() => {
-    const sync = () => { setInstalled(isInstalled()); setCanPrompt(canPromptInstall()); };
+    const sync = () => { const now = isInstalled(); if (now) void setOwnerDevice(token, { installed: true }).catch(() => undefined); setInstalled((v) => v || now); setCanPrompt(canPromptInstall()); };
     sync();
     const off = subscribeInstall(sync);
     void resolvePushState().then((p) => { if (p === 'granted') setAlerts('on'); else if (p === 'denied') setAlerts('blocked'); else if (p === 'needs-install') setAlerts('needs-install'); });
     return off;
-  }, []);
-  useEffect(() => { if (installed) void setOwnerDevice(token, { installed: true }).catch(() => undefined); }, [installed, token]);
+  }, [token]);
   useEffect(() => { if (alerts === 'on') void setOwnerDevice(token, { alerts: true }).catch(() => undefined); }, [alerts, token]);
   const install = async () => {
-    if (canPrompt) { const ok = await promptInstall(); if (ok) setInstalled(true); return; }
+    if (canPrompt && await promptInstall()) { setInstalled(true); void setOwnerDevice(token, { installed: true }).catch(() => undefined); return; }
     setHowTo(true);
   };
+  const said = () => { setInstalled(true); void setOwnerDevice(token, { installSaid: true }).catch(() => undefined); };
   const turnOn = async () => {
     setAlerts('busy');
     try { const r = await enablePush(); setAlerts(r === 'granted' ? 'on' : r === 'denied' ? 'blocked' : 'needs-install'); } catch { setAlerts('idle'); }
   };
+  const copy = async () => { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); } catch { setCopied(false); } };
+  const steps = inApp ? ['Tap the ⋯ menu at the top', `Tap “Open in ${platform === 'ios' ? 'Safari' : 'Chrome'}”`, 'Then add KHEL-O to your home screen from there']
+    : platform === 'ios' ? ['Tap the Share button (square with an arrow)', 'Scroll down and tap “Add to Home Screen”', 'Tap “Add” at the top']
+    : platform === 'android' ? ['Tap the ⋮ menu at the top right', 'Tap “Add to Home screen” or “Install app”', 'Tap “Install” or “Add”']
+    : ['Copy this link and open it on your phone', 'Add KHEL-O to your home screen there'];
   return (
     <section className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Get the KHEL-O app">
       <p className="font-heading text-h3 font-bold text-text-primary">{live ? 'Know the moment someone books' : 'Get a message when we reply'}</p>
-      <p className="text-caption text-text-secondary">Put KHEL-O on your phone and turn on alerts. {live ? 'Your bookings show up like any other notification.' : 'If we need a change, you see it right away.'}</p>
-      <button type="button" onClick={() => void install()} disabled={installed} className={cn(primaryBtn, 'w-full')}>
-        {installed ? <><Check className="h-5 w-5" /> App installed</> : <><Smartphone className="h-5 w-5" /> Add KHEL-O to my phone</>}
-      </button>
-      {howTo && !installed && <p className="rounded-xl bg-surface p-3 text-caption text-text-primary">{platform === 'ios' ? 'Tap the Share button in Safari, then “Add to Home Screen”.' : 'Open the browser menu (⋮), then tap “Install app” or “Add to Home screen”.'}</p>}
-      {user ? (
+      <p className="text-caption text-text-secondary">{live ? 'Your bookings show up like any other notification.' : 'If we need a change, or your café goes live, you see it right away.'}</p>
+      {(onDone || !installed) && (
+        <button type="button" onClick={() => void install()} disabled={installed} className={cn(installed ? chip(true) : primaryBtn, 'inline-flex w-full items-center justify-center gap-2')}>
+          {installed ? <><Check className="h-5 w-5" /> KHEL-O is on your phone</> : <><Smartphone className="h-5 w-5" /> Add KHEL-O to my phone</>}
+        </button>
+      )}
+      {howTo && !installed && (
+        <div className="rounded-xl bg-surface p-3">
+          <ol className="space-y-2 text-body text-text-primary">
+            {steps.map((t, n) => <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-card font-data text-caption font-bold text-primary">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>)}
+          </ol>
+          {(platform === 'desktop' || inApp) && <button type="button" onClick={() => void copy()} className={cn(chip(copied), 'mt-3 inline-flex w-full items-center justify-center gap-2')}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'Link copied' : 'Copy my link'}</button>}
+          <button type="button" onClick={said} className={cn(chip(false), 'mt-3 w-full')}>I’ve added it</button>
+        </div>
+      )}
+      {user && (installed || !onDone) ? (
         <button type="button" onClick={() => void turnOn()} disabled={alerts === 'on' || alerts === 'busy'} className={cn(chip(alerts === 'on'), 'inline-flex w-full items-center justify-center gap-2')}>
           {alerts === 'busy' ? <Loader2 className="h-5 w-5 animate-spin" /> : alerts === 'on' ? <Check className="h-5 w-5" /> : <BellRing className="h-5 w-5 text-primary" />}
           {alerts === 'on' ? 'Alerts are on' : 'Turn on alerts'}
         </button>
       ) : null}
       {alerts === 'blocked' && <p className="text-caption text-amber-800">Alerts are blocked in your phone’s settings for this site. We’ll message you on WhatsApp instead.</p>}
-      {alerts === 'needs-install' && !installed && <p className="text-caption text-text-secondary">On iPhone, add KHEL-O to your home screen first, then open it from there to turn on alerts.</p>}
+      {alerts === 'needs-install' && installed && <p className="text-caption text-text-secondary">On iPhone, open KHEL-O from your home screen to turn on alerts.</p>}
+      {onDone && <button type="button" disabled={!installed} onClick={onDone} className={cn(primaryBtn, 'w-full')}>Finish <ChevronRight className="h-5 w-5" /></button>}
     </section>
   );
 }

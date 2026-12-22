@@ -28,9 +28,12 @@ def _item_name(it: dict) -> str:
     return _s(it.get("name") or it.get("customName") or it.get("taxonomyKey") or "this setup")
 
 
+TEAM_ONLY_PHOTO = "price_menu"      # the owner's rate card: for checking prices, never shown to players
+
+
 def photo_ok(p: dict) -> bool:
-    """Only photos we know we may use: a source is chosen and it isn't 'permission pending'."""
-    return bool(p.get("source")) and p.get("source") != "permission_pending"
+    """Only photos we know we may use: a source is chosen, it isn't 'permission pending', and it isn't the price menu (team only)."""
+    return p.get("category") != TEAM_ONLY_PHOTO and bool(p.get("source")) and p.get("source") != "permission_pending"
 
 
 def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:

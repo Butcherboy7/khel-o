@@ -8,7 +8,7 @@ from pydantic.alias_generators import to_camel
 GAMING_KINDS = ("pc", "ps5", "ps5_slim", "ps5_pro", "ps4", "ps4_pro", "xbox_series_x", "xbox_series_s", "xbox_one", "nintendo", "other_console")
 PRICE_UNITS = ("per_setup_hour", "per_person_hour", "per_hour", "per_session", "per_game", "per_person_session")
 PHOTO_SOURCES = ("owner_provided", "owner_approved_public", "other_authorised", "permission_pending")
-PHOTO_CATEGORIES_WS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
+PHOTO_CATEGORIES_WS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "price_menu", "other")
 FIELD_STATUS = ("owner_confirmed", "unverified", "unknown")
 
 CONTACT_KINDS = ("call_connected", "no_answer", "busy", "call_back", "wrong_number", "spoke_staff", "spoke_owner",
