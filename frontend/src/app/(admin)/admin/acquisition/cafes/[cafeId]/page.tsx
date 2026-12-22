@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDiff, getHistory, getWorkspace, publishCafe, rejectCafe, requestChanges, submitCafe } from '@/lib/api/acquisition';
+import { getDiff, getHistory, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
 import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
@@ -53,7 +53,6 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const done = () => { qc.invalidateQueries({ queryKey: ['acq'] }); };
   const pub = useMutation({ mutationFn: () => publishCafe(cafeId, diff.data!.draftVersion, excluded), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
-  const toReview = useMutation({ mutationFn: () => submitCafe(cafeId), onSuccess: () => { toast('In review. You can publish it now'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
   const live = useMutation({ mutationFn: (on: boolean) => setCafeLive(cafeId, on), onSuccess: (r) => { toast(r.live ? 'Live: players can book this café now' : 'Back to Booking soon'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
@@ -84,7 +83,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/acquisition/review" className="text-body text-primary underline">Review queue</Link>
+        <Link href="/admin/acquisition/review" className="text-body text-primary underline">Waiting for you</Link>
         <h1 className="flex-1 text-h1">{w.cafe.name}</h1>
         <StageBadge stage={w.record.stage} label={w.record.stageLabel} />
         <Link className={btnSoft} href={`/intern/cafes/${cafeId}`}>Open workspace</Link>
@@ -197,10 +196,10 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           <Checklist readiness={w.readiness} />
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
             <h2 className="text-h3">Decide</h2>
-            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!canAct || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
-            {canAct && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
-            {waiting && <button type="button" className={cn(btnSoft, 'w-full')} disabled={toReview.isPending} onClick={() => toReview.mutate()}>{toReview.isPending ? 'Moving…' : 'I checked it, move to review'}</button>}
-            {!canAct && <p className="text-caption text-text-secondary">Only cafés that have been sent for review can be published.</p>}
+            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
+            {(canAct || waiting) && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
+            {waiting && <p className="text-caption text-text-secondary">Sent by the owner. You can publish it or ask for changes now, no need to wait for the intern.</p>}
+            {!canAct && !waiting && <p className="text-caption text-text-secondary">You can publish once the owner sends the form or the intern sends it for review.</p>}
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-caption font-semibold">Ask for changes</p>
               {notes.map((n, i) => <p key={i} className="mb-1 flex justify-between text-body"><span><b>{n.field}</b>: {n.message}</span><button onClick={() => setNotes(notes.filter((_, j) => j !== i))} aria-label="Remove note">✕</button></p>)}
@@ -217,7 +216,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 <div className="space-y-2"><input aria-label="Reason" className={inputCls} value={reject.reason} onChange={(e) => setReject({ ...reject, reason: e.target.value })} placeholder="Why not?" />
                   <label className="flex items-center gap-2 text-body"><input type="checkbox" checked={reject.not} onChange={(e) => setReject({ ...reject, not: e.target.checked })} /> Also mark the café “not interested”</label>
                   <div className="flex gap-2"><button className={btnSoft} onClick={() => setReject(null)}>Cancel</button><button className={cn(btnPrimary, 'flex-1 !bg-error')} disabled={!reject.reason.trim() || rj.isPending} onClick={() => rj.mutate()}>Confirm: don’t publish</button></div></div>
-              ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!canAct} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
+              ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!(canAct || waiting)} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
             </div>
           </section>
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="After approval">

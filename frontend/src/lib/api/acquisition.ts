@@ -163,7 +163,7 @@ export interface Today {
   practiceCafeId: string | null; stageCounts: Record<string, number>;
   /** Cafés the founder sent back, newest first, with the first few things to fix. */
   decisions?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; result: 'published' | 'rejected'; reason: string | null; at: string }[];
-  changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number }[];
+  changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number; ownerFixed?: boolean; phone?: string | null }[];
 }
 export interface TaskGroups { groups: Record<'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'waitingOwner' | 'waitingFounder', Task[]>; dueCount: number; overdueCount: number }
 
@@ -226,7 +226,7 @@ export interface Overview {
   };
   waitingCount: number;
 }
-export interface ReviewItem { id: string; name: string; area: string | null; city: string; intern: string; submittedAt: string | null; basicPct: number; verifiedPct: number; photoCount: number; pendingPhotos: number; changes: number }
+export interface ReviewItem { id: string; name: string; area: string | null; city: string; intern: string; submittedAt: string | null; basicPct: number; verifiedPct: number; photoCount: number; pendingPhotos: number; changes: number; from?: 'intern' | 'sent' | 'fixed' | null }
 export interface DiffLine { section: string; kind: 'add' | 'change' | 'remove' | 'note'; text: string }
 export interface InternRow {
   id: string; name: string; email: string; isActive: boolean; assigned: number; callsAttempted: number; connected: number; connectRate: number;

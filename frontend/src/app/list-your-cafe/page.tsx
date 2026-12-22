@@ -32,6 +32,12 @@ export default function ListYourCafePage() {
   const cities = useMemo(() => Object.values(CITIES_BY_STATE).flat().filter((c, i, a) => a.indexOf(c) === i).sort(), []);
   const isStaff = user?.role === 'admin' || user?.role === 'cafe_owner' || user?.role === 'staff';
 
+  // An intern's link carries ?by=…: keep it through the Google sign-in, so the café goes to them.
+  useEffect(() => {
+    const by = new URLSearchParams(window.location.search).get('by');
+    try { if (by) sessionStorage.setItem('khelo_cafe_by', by); } catch { /* private window: the café just has no intern yet */ }
+  }, []);
+
   useEffect(() => {
     if (!user) { setMine(undefined); return; }
     getMyApplication().then(setMine).catch(() => setMine(null));
@@ -67,10 +73,12 @@ export default function ListYourCafePage() {
     if (cafeName.trim().length < 2) return setError('Add your café name.');
     if (!city.trim()) return setError('Add your city.');
     setBusy(true);
+    let by = new URLSearchParams(window.location.search).get('by') ?? undefined;
+    try { by = by ?? sessionStorage.getItem('khelo_cafe_by') ?? undefined; } catch { /* no storage */ }
     try {
       const r = await applyAsOwner({
         cafeName: cafeName.trim(), city: city.trim(), area: area.trim() || undefined, mapsUrl: place?.mapsUrl || undefined,
-        pincode: place?.pincode || undefined, address: place?.address || undefined, lat: place?.lat ?? undefined, lng: place?.lng ?? undefined,
+        pincode: place?.pincode || undefined, address: place?.address || undefined, lat: place?.lat ?? undefined, lng: place?.lng ?? undefined, by,
       });
       router.push(r.url);
     } catch (e) {

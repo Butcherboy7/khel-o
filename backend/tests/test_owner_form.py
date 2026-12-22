@@ -365,3 +365,38 @@ async def test_app_added_and_founder_can_ask_the_owner_directly(db_session, asyn
     assert r.status_code == 200, r.text
     d = (await async_client.get(f"{F}/{token}")).json()["data"]
     assert d["fixSteps"] == ["photos"] and d["notes"][0]["message"] == "Please send a clearer price menu"
+
+
+async def test_founder_sees_it_at_once_and_the_intern_is_told_to_call(db_session, async_client):
+    from app.models.notification import Notification
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    queue = lambda: async_client.get("/api/v1/admin/acquisition/review", headers=H(admin))
+    mine = lambda r: next((i for i in r.json()["data"]["items"] if i["id"] == str(cafe.id)), None)
+    assert mine(await queue()) is None
+    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    assert mine(await queue())["from"] == "sent"                                   # the intern pushed nothing
+    r = await async_client.post(f"/api/v1/admin/acquisition/cafes/{cafe.id}/request-changes", headers=H(admin),
+                                json={"notes": [{"field": "pricing", "message": "PS5 price looks wrong"}]})
+    assert r.status_code == 200, r.text
+    assert mine(await queue()) is None                                             # it's the owner's turn
+    told = (await db_session.execute(select(Notification).where(Notification.user_id == intern.id))).scalars().all()
+    assert any(n.title.startswith("Fix needed: call") and "PS5 price looks wrong" in n.message for n in told)
+    fix = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]
+    assert fix["phone"] and fix["ownerFixed"] is False
+    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    assert mine(await queue())["from"] == "fixed"
+    assert (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]["ownerFixed"] is True
+
+
+async def test_owner_from_an_interns_link_goes_to_that_intern(db_session, async_client):
+    admin, intern, other, _ = await _setup(db_session, async_client)
+    owner = await _owner(db_session)
+    r = await async_client.post("/api/v1/owner-apply", headers=H(owner), json={"cafeName": "Link Test Arena", "city": "Hyderabad", "by": str(intern.id)})
+    assert r.status_code == 200, r.text
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.claimant_user_id == owner.id))).scalar_one()
+    assert rec.assigned_to == intern.id
+    fake = await _owner(db_session)                                                 # a link with someone who isn't an intern gives nobody the café
+    r = await async_client.post("/api/v1/owner-apply", headers=H(fake), json={"cafeName": "Other Test Arena", "city": "Hyderabad", "by": str(owner.id)})
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.claimant_user_id == fake.id))).scalar_one()
+    assert rec.assigned_to is None

@@ -68,7 +68,7 @@ export async function uploadOwnerPhoto(token: string, file: File): Promise<strin
 export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean; mapsWebsite?: boolean; installSaid?: boolean }) =>
   call<{ installedAt: string | null; alertsOnAt: string | null }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/device`, body));
 /** "I own a café": a signed-in person gets their own details form (or the one they already have). */
-export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string; pincode?: string; address?: string; lat?: number; lng?: number }) =>
+export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string; pincode?: string; address?: string; lat?: number; lng?: number; by?: string }) =>
   call<{ token: string; url: string; created: boolean; cafeName: string }>(() => apiClient.post('/api/v1/owner-apply', body));
 export const getMyApplication = () => call<MyApplication | null>(() => apiClient.get('/api/v1/owner-apply/mine'));
 

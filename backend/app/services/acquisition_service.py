@@ -290,6 +290,17 @@ def can_edit(cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> tuple[bool, 
     return True, None
 
 
+def owner_turn_done(rec: AcquisitionRecord) -> Optional[str]:
+    """The owner has done their part and the founder can look now, with or without the intern: "sent", "fixed", or None."""
+    st = (rec.research or {}).get("ownerForm") or {}
+    if rec.is_practice or not st.get("submittedAt"):
+        return None
+    if rec.review_state == "none":
+        return "sent"
+    asked = max((n.get("at") or "" for n in (rec.review_notes or []) if not n.get("resolved")), default="")
+    return "fixed" if rec.review_state == "changes_requested" and (st.get("fixedAt") or "") > asked else None
+
+
 async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> dict:
     """Who applied and how to reach them. The claimant's login email is for the founder only."""
     claimant = await db.get(User, rec.claimant_user_id) if rec.claimant_user_id else None

@@ -176,7 +176,7 @@ async def test_submit_review_publish_flow(db_session, async_client):
     # intern can still log calls
     assert (await async_client.post(f"{A}/cafes/{c.id}/calls", json={"kind": "note", "note": "thinking"}, headers=H(intern))).status_code == 201
     q = (await async_client.get(f"{ADM}/review", headers=H(admin, True))).json()["data"]["items"]
-    assert [i["id"] for i in q] == [str(c.id)]
+    assert [i["from"] for i in q if i["id"] == str(c.id)] == ["intern"]          # the queue also holds cafés other tests' owners sent
     diff = (await async_client.get(f"{ADM}/cafes/{c.id}/diff", headers=H(admin, True))).json()["data"]
     texts = " | ".join(d["text"] for d in diff["diff"])
     assert "10 × RTX 3060 PCs" in texts and "3 hr for ₹200" in texts and "held back" in texts

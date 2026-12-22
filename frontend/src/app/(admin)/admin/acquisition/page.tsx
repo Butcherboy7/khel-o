@@ -26,7 +26,7 @@ export default function AcquisitionOverview() {
         <div className="flex gap-1 rounded-xl bg-surface p-1" role="tablist" aria-label="Time range">
           {RANGES.map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} onClick={() => setRange(k)} className={cn('h-9 rounded-lg px-3 text-caption font-semibold', range === k ? 'bg-card shadow-sm' : 'text-text-secondary')}>{l}</button>)}
         </div>
-        <Link href="/admin/acquisition/review" className={btnSoft}>Review queue {o.waitingCount > 0 && <span className="rounded-full bg-error px-2 text-caption font-bold text-white">{o.waitingCount}</span>}</Link>
+        <Link href="/admin/acquisition/review" className={btnSoft}>Waiting for you {o.waitingCount > 0 && <span className="rounded-full bg-error px-2 text-caption font-bold text-white">{o.waitingCount}</span>}</Link>
         <Link href="/admin/acquisition/activity" className={btnSoft}>Intern notes</Link>
         <Link href="/admin/acquisition/interns" className={btnSoft}>Interns and cafés</Link>
         <Link href="/admin/acquisition/indexing" className={btnSoft}>Google indexing</Link>

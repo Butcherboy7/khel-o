@@ -10,8 +10,9 @@ import re
 import secrets
 from datetime import timedelta
 from typing import Optional
+from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictException, ValidationException
@@ -25,6 +26,18 @@ from app.services import owner_form as of
 
 REAPPLY_DAYS = 30
 PER_DAY = 3
+
+
+async def _intern_from(db: AsyncSession, by: Optional[str]) -> Optional[UUID]:
+    """The intern whose shared link brought this owner (?by=<id>), so the café is theirs to follow up."""
+    from app.models.user import UserRole
+    from app.models.user_role import UserRoleMapping
+    try:
+        uid = UUID(by or "")
+    except ValueError:
+        return None
+    has_role = select(UserRoleMapping.id).where(UserRoleMapping.user_id == uid, UserRoleMapping.role == UserRole.INTERN).exists()
+    return (await db.execute(select(User.id).where(User.id == uid, User.is_active.is_(True), or_(User.role == UserRole.INTERN, has_role)))).scalar()
 
 
 def _result(cafe: Cafe, rec: AcquisitionRecord, created: bool) -> dict:
@@ -56,7 +69,7 @@ async def my_application(db: AsyncSession, user: User) -> Optional[dict]:
 
 
 async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: Optional[str], maps: Optional[str],
-                     pincode: Optional[str] = None, address: Optional[str] = None, lat: Optional[float] = None, lng: Optional[float] = None) -> dict:
+                     pincode: Optional[str] = None, address: Optional[str] = None, lat: Optional[float] = None, lng: Optional[float] = None, by: Optional[str] = None) -> dict:
     now = svc.utcnow()
     mine = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
                              .where(AcquisitionRecord.claimant_user_id == user.id))).all()
@@ -89,16 +102,16 @@ async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: O
             await alert_admins(db, f"Second person applied: {cafe.name}", f"{user.email} tried to claim a café someone else already claimed.",
                                f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"apply-2nd-{rec.id}-{user.id}")
             raise ConflictException(message="Someone has already applied for this café. We'll call you to sort it out.", error_code="ALREADY_CLAIMED")
+        rec.assigned_to = rec.assigned_to or await _intern_from(db, by)
         if not staff:
             rec.claimant_user_id, rec.claimed_at = user.id, now
         out = _result(cafe, rec, False)
         await db.commit()
         return out
     made = await act.add_new_cafe(db, user, NewCafeIn(name=name, area=area, city=city, maps_url=maps, force=True), assign_to=None)
-    from uuid import UUID
     cafe = await db.get(Cafe, UUID(made["id"]))
     rec = await svc.ensure_record(db, cafe, None)
-    rec.assigned_to, rec.source, rec.interest = None, "self", "interested"
+    rec.assigned_to, rec.source, rec.interest = await _intern_from(db, by), "self", "interested"
     rec.stage = "info_pending"
     cafe.lead_sources = ["self"]
     if pincode and re.fullmatch(r"[1-9]\d{5}", pincode):
@@ -114,6 +127,6 @@ async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: O
     out = _result(cafe, rec, True)
     await db.commit()
     from app.services.admin_alerts import alert_admins
-    await alert_admins(db, f"New café application: {name}", f"{user.full_name or user.email} applied from the app. No intern yet.",
+    await alert_admins(db, f"New café application: {name}", f"{user.full_name or user.email} applied from the app." + ("" if rec.assigned_to else " No intern yet."),
                        "/admin/acquisition", dedupe=f"apply-new-{rec.id}")
     return out

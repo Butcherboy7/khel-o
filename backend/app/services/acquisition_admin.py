@@ -74,7 +74,7 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
     demand = await svc.demand_for(db, ids)
     names = await svc.user_names(db, [r.assigned_to for r, _ in recs])
     now = svc.utcnow()
-    waiting = sorted([(r, c) for r, c in recs if r.review_state == "submitted"], key=lambda x: svc.aware(x[0].submitted_at) or now)
+    waiting = sorted([(r, c) for r, c in recs if r.review_state == "submitted" or svc.owner_turn_done(r)], key=lambda x: svc.aware(x[0].submitted_at) or now)
     hot = sorted([(r, c) for r, c in recs if r.interest == "interested" and r.review_state != "published" and demand.get(c.id, {}).get("score", 0) >= 5],
                  key=lambda x: -demand[x[1].id]["score"])
     tasks = list((await db.execute(select(AcquisitionTask).where(AcquisitionTask.status == "open"))).scalars().all())
@@ -129,7 +129,14 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
 
 async def review_queue(db: AsyncSession) -> list[dict]:
     recs = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
-                             .where(AcquisitionRecord.review_state == "submitted").order_by(AcquisitionRecord.submitted_at))).all()
+                             .where(AcquisitionRecord.review_state.in_(("submitted", "none", "changes_requested"))))).all()
+    # The founder sees a café as soon as its owner sends the form; the intern's "Send to founder" is no longer needed for that.
+    recs = [(r, c) for r, c in recs if r.review_state == "submitted" or svc.owner_turn_done(r)]
+
+    def since(r) -> str:
+        st = (r.research or {}).get("ownerForm") or {}
+        return svc.aware(r.submitted_at).isoformat() if r.review_state == "submitted" and r.submitted_at else st.get("submittedAt") or ""
+    recs.sort(key=lambda x: since(x[0]), reverse=True)
     names = await svc.user_names(db, [r.assigned_to for r, _ in recs])
     out = []
     from app.services import acquisition_readiness as rd
@@ -137,9 +144,9 @@ async def review_queue(db: AsyncSession) -> list[dict]:
         tiers = await svc.live_tiers(db, c.id)
         eff = svc.effective_listing(c, tiers, r.draft or {})
         rr = rd.evaluate(eff, {l.kind for l in await svc.recent_logs(db, c.id)}, {"research": r.research, "interest": r.interest})
-        photos = [p for p in eff["photos"]]
+        photos = [p for p in eff["photos"] if p.get("category") != rd.TEAM_ONLY_PHOTO]
         out.append({"id": str(c.id), "name": c.name, "area": c.address_line2, "city": c.city, "intern": names.get(r.assigned_to, ""),
-                    "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None, "basicPct": rr["levels"]["basic"]["pct"],
+                    "submittedAt": since(r) or None, "from": "intern" if r.review_state == "submitted" else svc.owner_turn_done(r), "basicPct": rr["levels"]["basic"]["pct"],
                     "verifiedPct": rr["levels"]["verified"]["pct"], "photoCount": len(photos),
                     "pendingPhotos": len([p for p in photos if p.get("source") == "permission_pending"]),
                     "changes": len(listing_publisher.build_diff(c, tiers, r.draft or {})), "owner": await svc.owner_block(db, c, r, True)})

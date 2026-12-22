@@ -889,8 +889,8 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
     if rec.review_state in ("published", "rejected", "approved"):
         rec.review_state = "none"
     # A task in the intern's Follow-ups: check and send to the founder.
-    note = ("The owner fixed what the founder asked. Check it and tap Send to founder." if was_changes
-            else "The owner filled the details form. Check it and tap Send to founder.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
+    note = ("The owner fixed what the founder asked. Your founder can see it now. Check it too." if was_changes
+            else "The owner filled the details form. Your founder can see it now. Check it and fill anything missing.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
     open_same = (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
                                                                  AcquisitionTask.kind.in_(("promised_info", "nudge_owner"))))).scalars().all()
     for t in open_same:
@@ -902,9 +902,10 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
     title = f"{name} fixed it" if was_changes else f"{name} filled the details form"
     await _tell_intern(db, cafe, rec, title, note, key)
     from app.services.admin_alerts import alert_admins
-    if not rec.assigned_to:
-        await alert_admins(db, title if was_changes else f"New café application: {name}", f"Nobody is assigned yet. {note.replace('tap Send to founder', 'move it to review')}",
-                           f"/admin/acquisition/cafes/{cafe.id}", dedupe=key)
+    # The founder hears about it straight away; checking it no longer waits for the intern.
+    await alert_admins(db, title if was_changes else f"{name} sent their café details",
+                       ("Check the change and publish." if was_changes else "Check it, ask for changes, or publish.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
+                       + ("" if rec.assigned_to else " No intern yet."), f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"{key}-admin")
     if second:
         await alert_admins(db, f"Two people applied for {name}", f"{second} also sent the form. Check who runs the café before approving.",
                            f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"form-2nd-{rec.id}-{second}")

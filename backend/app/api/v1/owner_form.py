@@ -88,6 +88,7 @@ class ApplyIn(BaseModel):
     address: Optional[str] = Field(None, max_length=255)
     lat: Optional[float] = None
     lng: Optional[float] = None
+    by: Optional[str] = Field(None, max_length=40)          # the intern whose link they opened
     model_config = {"populate_by_name": True}
 
 
@@ -114,7 +115,7 @@ async def locate(payload: LocateIn, user: User = Depends(get_current_active_user
 async def self_apply(payload: ApplyIn, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     """A signed-in person says "I own a café": they get their own details-form link (or the one they already have)."""
     return _ok(await owner_apply.self_apply(db, user, payload.cafe_name, payload.city, payload.area, payload.maps_url,
-                                                  payload.pincode, payload.address, payload.lat, payload.lng))
+                                                  payload.pincode, payload.address, payload.lat, payload.lng, payload.by))
 
 
 @apply_router.get("/mine")

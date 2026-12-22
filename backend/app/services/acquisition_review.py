@@ -66,7 +66,8 @@ async def submit(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: Use
     await db.flush()
     out = await _finish(db, cafe, rec, user)
     from app.services.admin_alerts import alert_admins
-    await alert_admins(db, "New café to review", f"{cafe.name} was submitted by {user.full_name}.", "/admin/acquisition/review", dedupe=f"acq-submit-{rec.id}-{rec.draft_version}")
+    if not is_admin:                    # they are looking at it already
+        await alert_admins(db, "New café to review", f"{cafe.name} was submitted by {user.full_name}.", "/admin/acquisition/review", dedupe=f"acq-submit-{rec.id}-{rec.draft_version}")
     return out
 
 
@@ -118,12 +119,13 @@ async def withdraw(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
 
 async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
     now = svc.utcnow().isoformat()
+    asked = "; ".join(n.message.strip() for n in notes)
     existing = [n for n in (rec.review_notes or []) if not n.get("resolved")]
     rec.review_notes = existing + [{"id": uuid.uuid4().hex[:8], "field": n.field, "message": n.message.strip(), "by": admin.full_name, "at": now, "resolved": False} for n in notes]
     rec.review_state = "changes_requested"
     rec.reviewed_at, rec.reviewed_by = svc.utcnow(), admin.id
     await _close_review_tasks(db, cafe)
-    svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Fix {len(notes)} thing(s) the founder asked for", admin.id)
+    svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Call the owner and ask them to change: {asked}"[:500], admin.id)
     for t in (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
                                                               AcquisitionTask.kind == "nudge_owner"))).scalars().all():
         t.status, t.completed_at = "done", svc.utcnow()
@@ -132,7 +134,7 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     _log(db, cafe, admin, "review", "Changes requested: " + "; ".join(n.message for n in notes)[:900])
     audit(db, admin, "acq.changes_requested", cafe, "; ".join(n.message for n in notes))
     out = await _finish(db, cafe, rec, admin)
-    await tell_intern(db, rec, cafe, f"Fix needed: {cafe.name}", f"Your founder asked for {len(notes)} change(s). Open the café, fix them, then resubmit.")
+    await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap for their number and form link.")
     await _tell_owner(db, cafe, rec, f"KHEL-O needs {len(notes)} small fix{'es' if len(notes) != 1 else ''} for {svc.display(cafe, rec)[0]}",
                       "Tap to see what to change. It takes a minute.", "chg")
     return out
