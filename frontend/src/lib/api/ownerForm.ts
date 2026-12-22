@@ -3,7 +3,7 @@ import { apiClient, call } from './client';
 /** What the café owner can say they have. Consoles become setups; the rest become activities (server maps them). */
 export type OwnerKind =
   | 'pc' | 'ps5' | 'ps4' | 'xbox' | 'switch' | 'other_console'
-  | 'vr' | 'racing' | 'snooker' | 'pool' | 'foosball' | 'air_hockey' | 'table_tennis' | 'carrom' | 'bowling';
+  | 'vr' | 'racing' | 'snooker' | 'pool' | 'foosball' | 'air_hockey' | 'table_tennis' | 'carrom' | 'bowling' | 'custom';
 
 export type PlayerMode = 'same' | 'per_person' | 'extra';
 export type Special = 'happy' | 'weekend' | 'packages' | 'short' | 'group' | 'membership';
@@ -13,6 +13,8 @@ export interface OwnerItem {
   id: string; kind: OwnerKind; name?: string | null; qty: number; price: number | null;
   playerMode?: PlayerMode; perPerson?: boolean; extraPlayer?: number | null;
   weekendPrice?: number | null; happyPrice?: number | null; price15?: number | null; price30?: number | null; packages?: OwnerPackage[];
+  /** The exact console ('ps5_slim', 'series_s'…), or 'not_sure'. */
+  model?: string | null;
   gpu?: string | null; hz?: number | null; controllers?: number | null; games?: string[];
   /** Most players on one console, and the 30-minute price for the 2nd player (co-op). */
   coopMax?: number | null; coop30?: number | null;

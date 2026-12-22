@@ -98,6 +98,9 @@ def gaming_fields(s: dict) -> dict:
         f.update(platform=PlatformType.PC, model=None, specs=specs, name=(s.get("name") or "").strip() or ((specs.get("gpu") or "Gaming") + " PCs"))
     else:
         plat, model = _PLATFORM_FOR[kind]
+        from app.services.owner_form import MODELS
+        exact = next((m for g in MODELS.values() for k, m in g.items() if k == (s.get("specs") or {}).get("consoleModel") and m[0] == kind), None)
+        model = exact[1] if exact else model                    # the exact console the owner picked (PS4 Slim, One X, Switch OLED…)
         specs, suggested = derive_tier_display(plat, model, False) if plat != PlatformType.OTHER else ({"other": model}, model)
         extra_specs = {k: str(v) for k, v in (s.get("specs") or {}).items() if k in ("controllers",) and v}
         if s.get("controllers") is not None:

@@ -15,8 +15,8 @@ SIZE=$(wc -c < $W/k.b64)
 echo "bundle base64 size: $SIZE"
 : > $W/send.sh
 if [ "$SIZE" -gt 60000 ]; then
-  # SSM command limit (~97KB after ssm.sh base64s it again): send the bundle in 20KB pieces first.
-  split -b 20000 -d -a 3 $W/k.b64 $W/chunk_
+  # SSM command limit (~97KB after ssm.sh base64s it again): send the bundle in 60KB pieces first.
+  split -b 60000 -d -a 3 $W/k.b64 $W/chunk_
   echo "printf '' > /tmp/kprod$N.b64" > $W/c0.sh; bash $OPS/ssm.sh $W/c0.sh >/dev/null
   for c in $W/chunk_*; do
     echo "printf %s $(cat $c) >> /tmp/kprod$N.b64" > $W/c.sh
