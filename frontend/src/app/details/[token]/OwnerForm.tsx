@@ -47,8 +47,16 @@ const ICON: Record<OwnerKind, ComponentType<{ className?: string }>> = {
   pc: Monitor, ps5: PlayStationIcon, ps4: PlayStationIcon, xbox: XboxIcon, switch: Gamepad2, other_console: Gamepad2, vr: Glasses, racing: Car,
   snooker: SnookerIcon, pool: PoolIcon, foosball: FoosballIcon, air_hockey: AirHockeyIcon, table_tennis: TableTennisIcon, carrom: CarromIcon, bowling: BowlingIcon,
 };
-// A real photo is quicker to recognise than any icon (credits: public/consoles/CREDITS.md).
-const PICTURE: Partial<Record<OwnerKind, string>> = { ps5: '/consoles/ps5.webp', ps4: '/consoles/ps4.webp', xbox: '/consoles/seriesx.webp', switch: '/consoles/switch.webp' };
+// Real console photos (credits: public/consoles/CREDITS.md) and our own drawings: quicker to recognise than an outline icon.
+const PICTURE: Partial<Record<OwnerKind, string>> = {
+  ps5: '/consoles/ps5.webp', ps4: '/consoles/ps4.webp', xbox: '/consoles/seriesx.webp', switch: '/consoles/switch.webp',
+  ...Object.fromEntries((['pc', 'vr', 'racing', 'snooker', 'pool', 'foosball', 'air_hockey', 'table_tennis', 'carrom', 'bowling'] as const).map((k) => [k, `/setups/${k}.webp`])),
+};
+function Pic({ kind, className }: { kind: OwnerKind; className: string }) {
+  const Icon = ICON[kind];
+  // eslint-disable-next-line @next/next/no-img-element
+  return PICTURE[kind] ? <img src={PICTURE[kind]} alt="" className={cn('shrink-0 object-contain', className)} /> : <Icon className={cn('shrink-0 text-text-primary', className)} aria-hidden />;
+}
 // Quick prices sized to what each thing really costs in Indian cafés.
 const priceChips = (k: OwnerKind) => (k === 'pc' ? [50, 60, 70, 80, 100, 120, 150, 200]
   : CONSOLE.has(k) ? [80, 100, 120, 150, 200, 250, 300] : k === 'bowling' ? [600, 800, 1000, 1200, 1500, 2000] : k === 'vr' || k === 'racing' ? [100, 150, 200, 250, 300, 400] : [50, 100, 150, 200, 250, 300]);
@@ -697,12 +705,11 @@ export function OwnerForm({ token }: { token: string }) {
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[...GAMING, ...EXTRA].map((g, n) => {
               const q = item(g.kind)?.qty ?? 0;
-              const Icon = ICON[g.kind];
               const name = SHORT[g.kind] ?? g.label;
               const head = n === GAMING.length && <span key="gap" className="col-span-3 -my-0.5 border-t border-dashed border-border" aria-hidden />;
               return [head, q > 0 ? (
                 <div key={g.kind} className="flex h-[70px] flex-col justify-between rounded-2xl border-2 border-primary bg-primary/5 p-1.5">
-                  <p className="flex items-center justify-center gap-1 text-caption font-bold leading-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />{name}</p>
+                  <p className="flex items-center justify-center gap-1 text-caption font-bold leading-tight text-text-primary"><Pic kind={g.kind} className="h-5 w-6" />{name}</p>
                   <div className="flex items-center justify-between" role="group" aria-label={`How many ${g.label}`}>
                     <button type="button" aria-label={`One less ${g.label}`} onClick={() => setItem(g.kind, { qty: Math.max(0, q - 1) })}
                       className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-text-primary"><Minus className="h-4 w-4" /></button>
@@ -714,8 +721,7 @@ export function OwnerForm({ token }: { token: string }) {
               ) : (
                 <button key={g.kind} type="button" aria-label={`Add ${g.label}`} onClick={() => setItem(g.kind, { qty: 1 })}
                   className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card px-1 text-center active:bg-surface">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {PICTURE[g.kind] ? <img src={PICTURE[g.kind]} alt="" className="h-8 w-14 object-contain" /> : <Icon className="h-6 w-6 text-text-primary" aria-hidden />}
+                  <Pic kind={g.kind} className={g.kind === 'other_console' ? 'h-7 w-7' : 'h-9 w-14'} />
                   <span className="text-caption font-semibold leading-tight text-text-primary">{name}</span>
                 </button>
               )];
@@ -730,7 +736,6 @@ export function OwnerForm({ token }: { token: string }) {
           <p className="text-body text-text-secondary">One card for each. Not sure about something? Leave it empty.</p>
           {cards.map((i, n) => {
             const k = i.kind;
-            const Icon = ICON[k];
             const open = openCard === i.id;
             const rows = ofKind(k);
             const first = rows[0]?.id === i.id;
@@ -752,7 +757,7 @@ export function OwnerForm({ token }: { token: string }) {
               <div key={i.id} className="space-y-3">
                 <section id={`card-${i.id}`} aria-label={nameOf(i)} className={cn('scroll-mt-3 rounded-2xl border bg-card', open ? 'border-primary' : 'border-border')}>
                   <button type="button" aria-expanded={open} onClick={() => setOpenCard(open ? null : i.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left">
-                    <Icon className={cn('h-5 w-5 shrink-0', open ? 'text-primary' : 'text-text-secondary')} />
+                    <Pic kind={k} className="h-8 w-9" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-bold text-text-primary">{nameOf(i)}</span>
                       {!open && <span className={cn('block truncate text-caption', cardDone(i) ? 'text-text-secondary' : 'font-semibold text-amber-800')}>{cardLine(i, cardDone(i))}</span>}
