@@ -391,6 +391,8 @@ async def test_founder_sees_it_at_once_and_the_intern_is_told_to_call(db_session
     assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
     assert mine(await queue())["from"] == "fixed"
     assert (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]["ownerFixed"] is True
+    left = (await db_session.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open"))).scalars().all()
+    assert not left, [t.note for t in left]                                        # nothing left for the intern after the fix
 
 
 async def test_owner_from_an_interns_link_goes_to_that_intern(db_session, async_client):

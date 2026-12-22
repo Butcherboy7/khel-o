@@ -18,7 +18,7 @@ import uuid
 from datetime import timedelta
 from typing import Any, Optional
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -892,10 +892,11 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
     note = ("The owner fixed what the founder asked. Your founder can see it now. Check it too." if was_changes
             else "The owner filled the details form. Your founder can see it now. Check it and fill anything missing.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
     open_same = (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
-                                                                 AcquisitionTask.kind.in_(("promised_info", "nudge_owner"))))).scalars().all()
+                                                                 or_(AcquisitionTask.kind.in_(("promised_info", "nudge_owner", "fix_changes")), AcquisitionTask.note.like("The owner filled the details form.%"))))).scalars().all()
     for t in open_same:
         t.status, t.completed_at = "done", now
-    db.add(AcquisitionTask(cafe_id=cafe.id, assigned_to=rec.assigned_to, kind="other", due_at=now, note=note[:500]))
+    if not was_changes:                 # a fix goes back to the founder: nothing left for the intern to do
+        db.add(AcquisitionTask(cafe_id=cafe.id, assigned_to=rec.assigned_to, kind="other", due_at=now, note=note[:500]))
     await svc.recompute(db, cafe, rec, tiers)
     await db.commit()
     key = f"form-sub-{rec.id}-{st['submitCount']}"
