@@ -579,7 +579,7 @@ export function OwnerForm({ token }: { token: string }) {
   if (step === 'app') return (
     <Shell>
       <p className="mt-4 flex items-center justify-center gap-2 text-body font-semibold text-success"><Check className="h-5 w-5" /> We got {data.cafe.name}’s details</p>
-      <h1 className="mt-3 text-center font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">Last step: add KHEL-O to your phone</h1>
+      <h1 className="mt-3 text-center font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">Last step: add <span className="whitespace-nowrap">KHEL-O</span> to your phone</h1>
       <GetTheApp token={token} onDone={() => { setData((d) => (d ? { ...d, appAdded: true } : d)); setStep('done'); window.scrollTo({ top: 0 }); }} />
       <div className="text-center"><button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-2')}>Change my details</button></div>
     </Shell>

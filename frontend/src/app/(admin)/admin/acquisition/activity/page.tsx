@@ -40,7 +40,7 @@ export default function InternActivity() {
         <Link href="/admin/acquisition" className="text-body text-primary underline">Acquisition</Link>
         <h1 className="flex-1 text-h1">Interns</h1>
         <Link href="/admin/acquisition/interns" className={btnSoft}>Add or manage interns</Link>
-        <Link href="/admin/acquisition/review" className={btnSoft}>Review queue</Link>
+        <Link href="/admin/acquisition/review" className={btnSoft}>Cafés to check</Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
