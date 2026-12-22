@@ -211,9 +211,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-caption font-semibold">Ask for changes</p>
               {notes.map((n, i) => <p key={i} className="mb-1 flex justify-between text-body"><span><b>{n.field}</b>: {n.message}</span><button onClick={() => setNotes(notes.filter((_, j) => j !== i))} aria-label="Remove note">✕</button></p>)}
-              <div className="grid grid-cols-[110px_1fr_auto] gap-2">
+              <div className="grid grid-cols-[1fr_auto] gap-2">
                 <select aria-label="Which part" className={inputCls} value={draft.field} onChange={(e) => setDraft({ ...draft, field: e.target.value })}>{FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                <input aria-label="What to fix" className={inputCls} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
+                <textarea aria-label="What to fix" rows={2} className={cn(inputCls, 'order-last col-span-2 h-auto py-2')} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
                 <button className={btnSoft} disabled={!draft.message.trim()} onClick={() => { setNotes([...notes, draft]); setDraft({ ...draft, message: '' }); }}>Add another</button>
               </div>
               <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!(canAct || waiting) || (notes.length === 0 && !draft.message.trim()) || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
