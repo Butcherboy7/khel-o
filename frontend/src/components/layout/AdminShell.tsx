@@ -89,7 +89,7 @@ const adminNavGroups: NavGroup[] = [
       { label: 'Outreach', href: '/admin/lead-desk', icon: Phone },
       { label: 'Acquisition', href: '/admin/acquisition', icon: UserPlus },
       { label: 'Interns', href: '/admin/acquisition/activity', icon: UserPlus },
-      { label: 'Intern approvals', href: '/admin/acquisition/review', icon: UserPlus },
+      { label: 'Cafés to check', href: '/admin/acquisition/review', icon: UserPlus },
       { label: 'Demand', href: '/admin/leads', icon: Megaphone },
       { label: 'Setups', href: '/admin/inventory/setups', icon: Monitor },
       { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },

@@ -301,6 +301,20 @@ def owner_turn_done(rec: AcquisitionRecord) -> Optional[str]:
     return "fixed" if rec.review_state == "changes_requested" and (st.get("fixedAt") or "") > asked else None
 
 
+async def waiting_for_founder(db: AsyncSession) -> list[tuple[AcquisitionRecord, Cafe, str]]:
+    """Every café the founder can act on now, newest first, with when it was sent: from the intern, or straight from the owner."""
+    rows = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                             .where(AcquisitionRecord.review_state.in_(("submitted", "none", "changes_requested"))))).all()
+
+    def since(r) -> str:
+        if r.review_state == "submitted":
+            return aware(r.submitted_at).isoformat() if r.submitted_at else ""
+        st = (r.research or {}).get("ownerForm") or {}
+        return st.get("fixedAt") if r.review_state == "changes_requested" else st.get("submittedAt") or ""
+    out = [(r, c, since(r)) for r, c in rows if r.review_state == "submitted" or owner_turn_done(r)]
+    return sorted(out, key=lambda x: x[2], reverse=True)
+
+
 async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> dict:
     """Who applied and how to reach them. The claimant's login email is for the founder only."""
     claimant = await db.get(User, rec.claimant_user_id) if rec.claimant_user_id else None

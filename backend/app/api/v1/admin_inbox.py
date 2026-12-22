@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_admin
 from app.database import get_db
 from app.models.cafe import Cafe, VerificationStatus
-from app.models.acquisition import AcquisitionRecord
 from app.models.cafe_suggestion import CafeSuggestion
 from app.models.community import CommunityContribution
 from app.models.contact_message import ContactMessage
@@ -24,6 +23,7 @@ from app.models.lead_request import LeadSlotRequest
 from app.models.owner_intro import OwnerIntro
 from app.models.support_ticket import SupportTicket, SupportTicketStatus
 from app.models.user import User
+from app.services.acquisition_service import waiting_for_founder
 
 router = APIRouter(prefix="/admin/inbox", tags=["Admin inbox"])
 SHOW = 5
@@ -77,7 +77,11 @@ async def inbox(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin
     async def app_row(r: Cafe):
         return {"title": r.name, "subtitle": f"{r.city} · application waiting", "at": _iso(r.created_at), "href": "/admin/verification-queue"}
 
+    cafes = await waiting_for_founder(db)
     groups = [
+        {"key": "cafe-details", "label": "Cafés to check", "hint": "The owner or an intern sent the details. Publish, or ask for changes.", "count": len(cafes),
+         "href": "/admin/acquisition/review", "items": [{"title": c.name, "subtitle": f"{c.city} · " + ("sent by an intern" if r.review_state == "submitted" else "sent by the owner"),
+                                                         "at": at or None, "href": f"/admin/acquisition/cafes/{c.id}"} for r, c, at in cafes[:SHOW]]},
         await _group(db, "lead", "Slot requests, Booking soon cafés", "Call the café, then tap Seat free or Not free.", "/admin/lead-desk",
                      LeadSlotRequest, LeadSlotRequest.status == "requested", LeadSlotRequest.created_at, lead_row),
         await _group(db, "gta6", "GTA 6 slot requests", "Check with the café, then Allow or Decline.", "/admin/gta6-requests",
@@ -112,6 +116,6 @@ async def badges(db: AsyncSession = Depends(get_db), _admin=Depends(require_admi
         "/admin/community": await n(CommunityContribution, CommunityContribution.status == "new"),
         "/admin/leads": await n(OwnerIntro, OwnerIntro.status == "new"),
         "/admin/careers": await n(JobApplication, JobApplication.status == "new"),
-        "/admin/acquisition/review": await n(AcquisitionRecord, AcquisitionRecord.review_state == "submitted"),
+        "/admin/acquisition/review": len(await waiting_for_founder(db)),
     }
     return {"success": True, "data": {"counts": {k: v for k, v in out.items() if v}}}
