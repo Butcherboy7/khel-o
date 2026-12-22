@@ -30,6 +30,30 @@ export function FoosballIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function TableTennisIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg role="img" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <title>Table tennis</title>
+      <circle cx="10" cy="9.5" r="7" fill="currentColor" />
+      <path d="M13.4 15.6 19 21.2" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
+      <path d="M8 16.2 16.6 7.6" stroke="#ffffff" strokeWidth="1.3" />
+      <circle cx="20" cy="6" r="2.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function CarromIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg role="img" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <title>Carrom</title>
+      <rect x="2" y="2" width="20" height="20" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+      {[[5.6, 5.6], [18.4, 5.6], [5.6, 18.4], [18.4, 18.4]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" fill="currentColor" />)}
+      <circle cx="12" cy="12" r="3.6" stroke="currentColor" strokeWidth="1.3" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Preset chips the owner picks from when adding an activity — deliberately
  *  a frontend-only suggestion list, not a backend enum. `key` is what gets
  *  sent as `activityKind`; "Other" is handled specially by the caller (free

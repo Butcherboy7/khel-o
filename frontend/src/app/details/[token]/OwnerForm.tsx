@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import {
-  Camera, Car, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, CircleHelp, Clipboard, Clock, Disc3, ExternalLink, Eye, Gamepad2, Glasses, Goal,
+  AirVent, Armchair, Camera, Car, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CircleParking, Clipboard, Clock, CupSoda, DoorClosed, ExternalLink, Eye, Gamepad2, Glasses, Toilet, Trophy, Wifi,
   ImagePlus, Info, Loader2, LocateFixed, MapPin, Minus, Monitor, Phone, Plus, Search, Smartphone, Trash2, X, BellRing, Copy, Hourglass,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -11,7 +11,8 @@ import { useAuthStore } from '@/store/authStore';
 import { enablePush, resolvePushState } from '@/lib/alerts/subscribe';
 import { canPromptInstall, detectPlatform, isInstalled, promptInstall, subscribeInstall } from '@/lib/pwa/install';
 import { cn } from '@/lib/cn';
-import { BowlingIcon } from '@/components/icons/PlatformIcons';
+import { BowlingIcon, PlayStationIcon, PoolIcon, SnookerIcon, XboxIcon } from '@/components/icons/PlatformIcons';
+import { AirHockeyIcon, CarromIcon, FoosballIcon, TableTennisIcon } from '@/components/icons/ActivityIcons';
 import { shrink } from '@/components/acquisition/PhotosForm';
 import type { ApiError } from '@/lib/api/errors';
 import {
@@ -34,7 +35,7 @@ const EXTRA: { kind: OwnerKind; label: string }[] = [
   { kind: 'table_tennis', label: 'Table tennis' }, { kind: 'carrom', label: 'Carrom' }, { kind: 'bowling', label: 'Bowling' },
 ];
 // Short names for the small tiles on screen 1 (the full name is everywhere else).
-const SHORT: Partial<Record<OwnerKind, string>> = { switch: 'Switch', other_console: 'Other console', racing: 'Racing sim', air_hockey: 'Air hockey', table_tennis: 'Table tennis' };
+const SHORT: Partial<Record<OwnerKind, string>> = { pc: 'PCs', switch: 'Switch', other_console: 'Other console', racing: 'Racing sim', air_hockey: 'Air hockey', table_tennis: 'Table tennis' };
 const LABEL: Record<string, string> = Object.fromEntries([...GAMING, ...EXTRA].map((x) => [x.kind, x.label]));
 const CONSOLE = new Set<OwnerKind>(['ps5', 'ps4', 'xbox', 'switch', 'other_console']);
 // Booked whole, by the hour: the price never depends on how many people play.
@@ -43,9 +44,11 @@ const ASK_SEATS = new Set<OwnerKind>(['snooker', 'pool', 'bowling']);
 // One lane fits about six person-games in an hour (roughly ten minutes a person), so ₹200 a game is about ₹1,200 a lane-hour.
 const GAMES_PER_LANE_HOUR = 6;
 const ICON: Record<OwnerKind, ComponentType<{ className?: string }>> = {
-  pc: Monitor, ps5: Gamepad2, ps4: Gamepad2, xbox: Gamepad2, switch: Gamepad2, other_console: Gamepad2, vr: Glasses, racing: Car,
-  snooker: CircleDot, pool: CircleDot, foosball: Goal, air_hockey: Disc3, table_tennis: Disc3, carrom: Disc3, bowling: BowlingIcon,
+  pc: Monitor, ps5: PlayStationIcon, ps4: PlayStationIcon, xbox: XboxIcon, switch: Gamepad2, other_console: Gamepad2, vr: Glasses, racing: Car,
+  snooker: SnookerIcon, pool: PoolIcon, foosball: FoosballIcon, air_hockey: AirHockeyIcon, table_tennis: TableTennisIcon, carrom: CarromIcon, bowling: BowlingIcon,
 };
+// A real photo is quicker to recognise than any icon (credits: public/consoles/CREDITS.md).
+const PICTURE: Partial<Record<OwnerKind, string>> = { ps5: '/consoles/ps5.webp', ps4: '/consoles/ps4.webp', xbox: '/consoles/seriesx.webp', switch: '/consoles/switch.webp' };
 // Quick prices sized to what each thing really costs in Indian cafés.
 const priceChips = (k: OwnerKind) => (k === 'pc' ? [50, 60, 70, 80, 100, 120, 150, 200]
   : CONSOLE.has(k) ? [80, 100, 120, 150, 200, 250, 300] : k === 'bowling' ? [600, 800, 1000, 1200, 1500, 2000] : k === 'vr' || k === 'racing' ? [100, 150, 200, 250, 300, 400] : [50, 100, 150, 200, 250, 300]);
@@ -68,6 +71,10 @@ const POPULAR_GPUS = ['GTX 1650', 'RTX 3050', 'RTX 3060', 'RTX 4060', 'RTX 4070'
 const HZ = [144, 165, 180, 240, 60, 75, 100, 120, 280, 360, 500];
 const AMENITIES: [string, string][] = [['Air Conditioning', 'AC'], ['High-Speed Wi-Fi', 'Wi-Fi'], ['Snacks & Beverages', 'Snacks & drinks'], ['Parking', 'Parking'],
   ['Restrooms', 'Washroom'], ['Ergonomic Chairs', 'Gaming chairs'], ['Private Booths', 'Private room'], ['Tournament Area', 'Tournaments']];
+const AMENITY_ICON: Record<string, ComponentType<{ className?: string }>> = {
+  'Air Conditioning': AirVent, 'High-Speed Wi-Fi': Wifi, 'Snacks & Beverages': CupSoda, Parking: CircleParking,
+  Restrooms: Toilet, 'Ergonomic Chairs': Armchair, 'Private Booths': DoorClosed, 'Tournament Area': Trophy,
+};
 const MAPS_HOSTS = ['google.com/maps', 'maps.app.goo.gl', 'goo.gl/maps', 'maps.google.com', 'google.co.in/maps', 'g.co/kgs', 'share.google'];
 const isMaps = (v: string) => MAPS_HOSTS.some((h) => v.toLowerCase().includes(h));
 const PC_GAMES = ['Valorant', 'CS2', 'GTA V', 'Fortnite', 'PUBG PC', 'Apex Legends', 'Call of Duty', 'Dota 2', 'Minecraft', 'Roblox'];
@@ -561,8 +568,8 @@ export function OwnerForm({ token }: { token: string }) {
             ))}
           </ul>
         </div>
-      ) : <p className="mt-2 text-body text-text-secondary">This is how gamers in {data.cafe.city} will find you on KHEL-O and Google. Your answers fill it in.</p>}
-      <div className="mt-4"><CafePreview a={a} cafe={data.cafe} /></div>
+      ) : <p className="mt-2 text-body text-text-secondary">{have.length ? 'Your page so far. Your answers fill it in.' : 'Here’s a finished example. Yours will look like this to gamers near you.'}</p>}
+      <div className="mt-4">{have.length ? <CafePreview a={a} cafe={data.cafe} /> : <ExampleCafe />}</div>
       <ul className="mt-4 space-y-2 text-body text-text-primary">
         {['3–4 minutes, mostly taps. Skip anything you don’t know.', 'It saves by itself. We check everything with you before it goes live.'].map((t) => (
           <li key={t} className="flex gap-3"><Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{t}</li>
@@ -707,7 +714,8 @@ export function OwnerForm({ token }: { token: string }) {
               ) : (
                 <button key={g.kind} type="button" aria-label={`Add ${g.label}`} onClick={() => setItem(g.kind, { qty: 1 })}
                   className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card px-1 text-center active:bg-surface">
-                  <Icon className="h-5 w-5 text-text-secondary" aria-hidden />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {PICTURE[g.kind] ? <img src={PICTURE[g.kind]} alt="" className="h-8 w-14 object-contain" /> : <Icon className="h-6 w-6 text-text-primary" aria-hidden />}
                   <span className="text-caption font-semibold leading-tight text-text-primary">{name}</span>
                 </button>
               )];
@@ -843,10 +851,18 @@ export function OwnerForm({ token }: { token: string }) {
           </form>
           </div>}
           <p className="text-body font-bold text-text-primary">What your place has</p>
-          <div className="mb-6 mt-2 flex flex-wrap gap-2">
+          <div className="mb-6 mt-2 grid grid-cols-4 gap-2">
             {AMENITIES.map(([v, t]) => {
               const on = a.amenities.includes(v);
-              return <button key={v} type="button" aria-pressed={on} className={cn(chip(on), 'px-3')} onClick={() => update((x) => ({ ...x, amenities: on ? x.amenities.filter((y) => y !== v) : [...x.amenities, v] }))}>{on && <Check className="mr-1 inline h-4 w-4" />}{t}</button>;
+              const Icon = AMENITY_ICON[v];
+              return (
+                <button key={v} type="button" aria-pressed={on} onClick={() => update((x) => ({ ...x, amenities: on ? x.amenities.filter((y) => y !== v) : [...x.amenities, v] }))}
+                  className={cn('relative flex h-[72px] flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-center', on ? 'border-2 border-primary bg-primary/5' : 'border border-border bg-card active:bg-surface')}>
+                  <Icon className={cn('h-5 w-5', on ? 'text-primary' : 'text-text-primary')} />
+                  <span className="text-[11px] font-semibold leading-tight text-text-primary">{t}</span>
+                  {on && <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-primary text-white"><Check className="h-3 w-3" /></span>}
+                </button>
+              );
             })}
           </div>
           {have.length > 0 && <>
@@ -1345,10 +1361,36 @@ function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFor
           </ul>
           {(offers.length > 0 || on('specials')) && <p className={cn('mt-2', ring(on('specials')))}>Offers: {offers.join(', ') || 'Happy hours, packages…'}</p>}
           <p className={cn('mt-2', ring(on('specials')))}>Games: {a.games.slice(0, 6).join(', ') || 'Valorant, GTA V, EA FC…'}</p>
+          {a.amenities.length > 0 && <p className={cn('mt-2 flex flex-wrap gap-x-3 gap-y-1', ring(on('specials')))}>{AMENITIES.filter(([v]) => a.amenities.includes(v)).map(([v, t]) => { const Icon = AMENITY_ICON[v]; return <span key={v} className="inline-flex items-center gap-1"><Icon className="h-3.5 w-3.5" />{t}</span>; })}</p>}
           <p className={cn('mt-2', ring(on('place')))}>{a.description ? (a.description.length > 160 ? `${a.description.slice(0, 157).trimEnd()}…` : a.description) : 'About your café: 2–3 lines that Google shows people searching nearby.'}</p>
           <p className={cn('mt-2 flex items-center gap-1', ring(on('place')))}><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />{a.mapsUrl ? 'Directions on Google Maps' : 'Directions (your Maps link)'}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+// A made-up café, always labelled as an example.
+const EXAMPLE: OwnerAnswers = {
+  items: [
+    { id: 'e1', kind: 'pc', qty: 10, price: 80, gpu: 'RTX 3060', hz: 144 }, { id: 'e2', kind: 'ps5', qty: 3, price: 150 },
+    { id: 'e3', kind: 'pool', qty: 1, price: 200, maxPlayers: 4 }, { id: 'e4', kind: 'bowling', qty: 2, price: 1200, maxPlayers: 6 },
+  ],
+  games: ['Valorant', 'GTA V', 'EA FC 25', 'Tekken 8'], specials: ['happy', 'packages'], happy: { days: 'weekdays', from: '11:00', to: '16:00' }, weekendDays: null, groupDeal: null, memberships: null,
+  openingTime: '11:00', closingTime: '23:00', open24h: false, weeklyOff: 'none', whatsapp: null, instagram: null, ownerName: null, photos: [{ url: '/community/hands.webp', category: 'interior' }], notes: null,
+  mapsUrl: 'example', address: null, area: 'Madhapur', pincode: null, description: 'Gaming café in Madhapur with 10 gaming PCs, 3 PS5, a pool table and 2 bowling lanes. AC, Wi-Fi, snacks and parking.',
+  amenities: ['Air Conditioning', 'High-Speed Wi-Fi', 'Snacks & Beverages', 'Parking'],
+};
+/** A finished café, so an owner sees what they are making before the first question. */
+export function ExampleCafe() {
+  const [full, setFull] = useState(false);
+  const cafe = { name: 'Your Gaming Café', area: 'Madhapur', city: 'Hyderabad' };
+  return (
+    <div className="relative">
+      <span className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-caption font-bold text-text-primary shadow-sm">Example</span>
+      <CafePreview a={EXAMPLE} cafe={cafe} />
+      <button type="button" onClick={() => setFull(true)} className="mt-1 inline-flex min-h-11 items-center gap-2 text-body font-semibold text-primary"><Eye className="h-5 w-5" /> See the full example page</button>
+      {full && <Sheet title="Example café page" onClose={() => setFull(false)}><div className="max-h-[58vh] overflow-y-auto"><CafePreview a={EXAMPLE} cafe={cafe} page /></div></Sheet>}
     </div>
   );
 }

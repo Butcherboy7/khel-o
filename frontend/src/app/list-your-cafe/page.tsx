@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronRight, Clipboard, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react';
 import { CustomerShell } from '@/components/layout/CustomerShell';
@@ -10,6 +11,8 @@ import { useAuthStore } from '@/store/authStore';
 import { CITIES_BY_STATE } from '@/constants/cities';
 import { hereForLogin } from '@/lib/returnTo';
 import { applyAsOwner, getMyApplication, locatePlace, type LocatedPlace, type MyApplication } from '@/lib/api/ownerForm';
+
+const ExampleCafe = dynamic(() => import('@/app/details/[token]/OwnerForm').then((m) => m.ExampleCafe), { ssr: false, loading: () => <div className="h-72 rounded-2xl bg-surface" aria-hidden /> });
 
 const field = 'min-h-[48px] w-full rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const label = 'text-caption font-semibold text-text-primary';
@@ -153,6 +156,12 @@ export default function ListYourCafePage() {
               <button type="button" onClick={() => { setPlace(null); setTyped(false); setError(''); }} className="min-h-11 text-caption font-semibold text-text-secondary underline">Change location</button>
             </form>
           )
+        )}
+        {!mine && !isStaff && (
+          <section aria-label="Example" className="flex flex-col gap-2">
+            <h2 className="font-heading text-h3 font-bold text-text-primary">What you get: a page like this</h2>
+            <ExampleCafe />
+          </section>
         )}
       </main>
     </CustomerShell>
