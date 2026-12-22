@@ -87,7 +87,7 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     assert r.status_code == 422                      # must tick "details are correct"
     r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["skipped"] == ["Snooker: most players on one table", "Google Maps link", "Area", "About your café", "Price menu photo"]   # the SEO questions it didn't answer
+    assert r.json()["data"]["skipped"] == ["PlayStation 5: which model", "Snooker: most players on one table", "Google Maps link", "Area", "About your café", "Price menu photo"]   # the SEO questions it didn't answer
 
     ws = await _ws(async_client, cafe, intern)
     eff = ws["effective"]
@@ -173,7 +173,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
     assert pe["weekend"].startswith("Sat–Sun") and "₹350/hr" in pe["weekend"]
     assert "3 hr ₹800" in pe["dayPass"] and pe["memberships"].startswith("Monthly pass")
     assert "2nd player +₹70/hr" in pe["groupOffers"]
-    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Google Maps link", "Area", "About your café", "Price menu photo", "Photos"]
+    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["PlayStation 5 (Sofa recliner): which model", "PlayStation 5 (Bean bags): which model", "Opening hours", "Google Maps link", "Area", "About your café", "Price menu photo", "Photos"]
 
 
 async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client):
@@ -406,3 +406,28 @@ async def test_owner_from_an_interns_link_goes_to_that_intern(db_session, async_
     r = await async_client.post("/api/v1/owner-apply", headers=H(fake), json={"cafeName": "Other Test Arena", "city": "Hyderabad", "by": str(owner.id)})
     rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.claimant_user_id == fake.id))).scalar_one()
     assert rec.assigned_to is None
+
+
+async def test_exact_model_custom_thing_and_short_prices_reach_the_draft(db_session, async_client):
+    """The owner picks the exact console, adds something we don't list, and gives 15/30-minute prices without ticking anything."""
+    from app.services.listing_publisher import activity_fields, gaming_fields
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    items = [{"id": "a", "kind": "ps5", "qty": 2, "price": 150, "model": "ps5_slim_digital", "price15": 50, "price30": 80, "controllers": 2},
+             {"id": "b", "kind": "xbox", "qty": 1, "price": 120, "name": "Series S"},
+             {"id": "c", "kind": "ps4", "qty": 1, "price": 80, "model": "ps4_slim"},
+             {"id": "d", "kind": "custom", "qty": 3, "price": 60, "name": "Dart board"},
+             {"id": "e", "kind": "custom", "qty": 1, "price": 90}]
+    r = await _submit(db_session, async_client, token, {"items": items, "games": ["GTA 6", "Tekken 8"], "specials": []})
+    assert r.status_code == 200, r.text
+    draft = (await _ws(async_client, cafe, intern))["effective"]
+    by = {s["kind"]: s for s in draft["setups"]}
+    slim = by["ps5_slim"]
+    assert slim["name"] == "PS5 Slim Digital" and slim["shortPrices"] == {"15": 50, "30": 80} and "GTA 6" in slim["games"]
+    assert "GTA 6" not in by["ps4"]["games"] and by["xbox_series_s"]["price"]["amount"] == 120
+    f = gaming_fields(slim)
+    assert (f["model"], f["price_15m"], f["price_30m"], f["min_booking_minutes"]) == ("PS5 Slim", 50, 80, 15)
+    assert gaming_fields(by["ps4"])["model"] == "PS4 Slim"
+    dart = [x for x in draft["activities"] if x.get("customName") == "Dart board"]
+    assert len(dart) == 1 and dart[0]["quantity"] == 3 and activity_fields(dart[0])["price_per_hour"] == 60
+    assert not [x for x in draft["activities"] if x.get("customName") == "Something else"]      # no name, not kept

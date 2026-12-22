@@ -31,13 +31,41 @@ from app.services import acquisition_service as svc
 # What the owner can say they have. Consoles become setups; the rest become activities.
 SETUP_KINDS = {"pc": "pc", "ps5": "ps5", "ps4": "ps4", "xbox": "xbox_series_x", "switch": "nintendo", "other_console": "other_console"}
 ACTIVITY_KINDS = {"vr": "vr.station", "racing": "racing-simulator.static", "snooker": "snooker", "pool": "pool",
-                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom", "bowling": "bowling"}
+                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom", "bowling": "bowling", "custom": "custom"}
 LABEL = {"pc": "Gaming PCs", "ps5": "PlayStation 5", "ps4": "PlayStation 4", "xbox": "Xbox", "switch": "Nintendo Switch",
          "other_console": "Other console", "vr": "VR", "racing": "Racing simulator", "snooker": "Snooker", "pool": "Pool",
-         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom", "bowling": "Bowling"}
+         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom", "bowling": "Bowling", "custom": "Something else"}
 # Booked as a whole table or lane: how many people fit is a listing detail, never a price multiplier.
 SEATS_KEY = {"snooker": "players_max", "pool": "players_max", "bowling": "players_per_lane"}
 BACK = {v: k for k, v in SETUP_KINDS.items()} | {"ps5_slim": "ps5", "ps5_pro": "ps5", "ps4_pro": "ps4", "xbox_series_s": "xbox", "xbox_one": "xbox"}
+# The exact console, as the owner picks it: listing kind, platform model, words, and what the listing has no box for.
+MODELS: dict[str, dict[str, tuple[str, str, str, Optional[str]]]] = {
+    "ps5": {"ps5_disc": ("ps5", "PS5", "PS5", "with disc drive"), "ps5_digital": ("ps5", "PS5", "PS5 Digital", "Digital, no disc drive"),
+            "ps5_slim": ("ps5_slim", "PS5 Slim", "PS5 Slim", "with disc drive"), "ps5_slim_digital": ("ps5_slim", "PS5 Slim", "PS5 Slim Digital", "Digital, no disc drive"),
+            "ps5_pro": ("ps5_pro", "PS5 Pro", "PS5 Pro", None)},
+    "ps4": {"ps4": ("ps4", "PS4", "PS4", None), "ps4_slim": ("ps4", "PS4 Slim", "PS4 Slim", None), "ps4_pro": ("ps4_pro", "PS4 Pro", "PS4 Pro", None)},
+    "xbox": {"series_x": ("xbox_series_x", "Series X", "Xbox Series X", None), "series_s": ("xbox_series_s", "Series S", "Xbox Series S", None),
+             "one_x": ("xbox_one", "One X", "Xbox One X", None), "one_s": ("xbox_one", "One S", "Xbox One S", None)},
+    "switch": {"switch": ("nintendo", "Switch", "Nintendo Switch", None), "switch_oled": ("nintendo", "Switch OLED", "Nintendo Switch OLED", None),
+               "switch_lite": ("nintendo", "Switch Lite", "Nintendo Switch Lite", None), "switch_2": ("nintendo", "Switch 2", "Nintendo Switch 2", None)},
+}
+# Before there was a model question, the model was typed as the "type".
+OLD_MODEL_NAMES = {"series x": "series_x", "series s": "series_s", "switch oled": "switch_oled", "switch 2": "switch_2", "ps5 slim": "ps5_slim", "ps5 pro": "ps5_pro", "ps4 pro": "ps4_pro"}
+
+
+def _model(i: dict) -> Optional[tuple]:
+    return (MODELS.get(i["kind"]) or {}).get(i.get("model") or "")
+
+
+def _model_from(k: str, row: dict) -> Optional[str]:
+    """The model we already know from the listing. A plain PS5 / Series X is only our default, so the owner is still asked."""
+    was, kind = (row.get("specs") or {}).get("consoleModel"), row.get("kind")
+    for key, (kd, plat, _w, _n) in (MODELS.get(k) or {}).items():
+        if was == key or (not was and kd == kind and kind in ("ps5_slim", "ps5_pro", "ps4_pro", "xbox_series_s")):
+            return key
+    return None
+
+
 # Pool table types the owner can pick (name on the form -> taxonomy key on the listing).
 POOL_TYPES = {"american pool": "pool.american", "english pool": "pool.english", "french (carom)": "carom", "billiards": "billiards"}
 POOL_NAMES = {"pool.american": "American pool", "pool.english": "English pool", "carom": "French (carom)", "billiards": "Billiards"}
@@ -48,6 +76,8 @@ PROFILE_KEYS = ("mapsUrl", "address", "area", "pincode", "description", "ameniti
 def _act_kind(tk: Optional[str]) -> Optional[str]:
     """Which form kind a listing activity belongs to (pool.american, carom and billiards are all 'pool' types)."""
     tk = tk or ""
+    if tk == "custom":
+        return "custom"
     if tk in ("carom", "billiards") or tk.startswith("pool"):
         return "pool"
     return next((k for k, v in ACTIVITY_KINDS.items() if tk == v or tk.split(".")[0] == v.split(".")[0]), None)
@@ -178,7 +208,8 @@ def _entry_from(k: str, row: dict) -> dict:
     pr = row.get("price") or {}
     unit = pr.get("unit")
     nm = (row.get("name") or row.get("customName") or POOL_NAMES.get(row.get("taxonomyKey") or "") or "")[:40]
-    if nm.strip().lower() in (LABEL[k].lower(), k.replace("_", " "), "ps5", "ps4", "playstation 5", "playstation 4", "gaming pc", "gaming pcs"):
+    if nm.strip().lower() in (LABEL[k].lower(), k.replace("_", " "), "ps5", "ps4", "playstation 5", "playstation 4", "gaming pc", "gaming pcs",
+                              *(m[2].lower() for m in (MODELS.get(k) or {}).values())):
         nm = ""                       # a default name is not a "type"
     it = {"id": str(row.get("key") or secrets.token_hex(3))[:24], "kind": k, "name": nm or None,
           "qty": int(row.get("quantity") or 0), "price": pr.get("amount"),
@@ -190,6 +221,7 @@ def _entry_from(k: str, row: dict) -> dict:
         it["hz"] = row.get("refreshRateHz")
     elif k in SETUP_KINDS:
         it["controllers"] = row.get("controllers")
+        it["model"] = _model_from(k, row)
     attrs = row.get("attributes") or {}
     if k in SEATS_KEY:
         it["maxPlayers"] = attrs.get(SEATS_KEY[k])
@@ -251,7 +283,7 @@ def _place_prefill(prof: dict) -> dict:
 
 FIELD_STEP = {"profile": "place", "inventory": "prices", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
 # Specs, players and prices share one card per setup; games and extras share a screen; timings sit with the address.
-WORD_STEP = (("menu", "photos"), ("rate card", "photos"), ("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
+WORD_STEP = (("happy hour", "prices"), ("offer", "prices"), ("package", "prices"), ("minute", "prices"), ("model", "prices"), ("menu", "photos"), ("rate card", "photos"), ("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
              ("opening", "place"), ("closing", "place"), ("timing", "place"), ("price", "prices"), ("rate", "prices"), ("hour", "place"), ("maps", "place"), ("address", "place"), ("area", "place"),
              ("pin", "place"), ("about", "review"), ("describ", "review"), ("amenit", "specials"), ("photo", "photos"),
              ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
@@ -325,7 +357,7 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
     per_kind: dict[str, int] = {}
     for it in (raw.get("items") or [])[:30]:
         k = str((it or {}).get("kind") or "")
-        if k not in LABEL or per_kind.get(k, 0) >= 4:
+        if k not in LABEL or per_kind.get(k, 0) >= (8 if k == 'custom' else 4):
             continue
         iid = str(it.get("id") or "")[:24] or secrets.token_hex(3)
         if iid in ids:
@@ -356,6 +388,13 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         if k in SETUP_KINDS and k != "pc":
             c = _num(it.get("controllers"), 0, 12)
             out["controllers"] = int(c) if c is not None else None
+            m = it.get("model")
+            old = OLD_MODEL_NAMES.get((out["name"] or "").lower())
+            if not m and old in (MODELS.get(k) or {}):
+                m, out["name"] = old, None
+            out["model"] = m if m in (MODELS.get(k) or {}) or m == "not_sure" else None
+        if k == "custom" and not out["name"]:
+            continue                                            # nothing to call it
         if k in SEATS_KEY:
             mp = _num(it.get("maxPlayers"), 1, 20)
             out["maxPlayers"] = int(mp) if mp else None
@@ -496,6 +535,8 @@ def _time_prices_draft(a: dict) -> Optional[dict]:
 
 
 def _label(i: dict) -> str:
+    if i["kind"] == "custom":
+        return i.get("name") or LABEL["custom"]
     return f"{LABEL[i['kind']]} ({i['name']})" if i.get("name") else LABEL[i["kind"]]
 
 
@@ -517,6 +558,8 @@ def missing(a: dict) -> list[str]:
             out.append(f"{_label(i)}: price of one lane for an hour" if i["kind"] == "bowling" else f"{_label(i)} price")
         if i["kind"] in SEATS_KEY and not i.get("maxPlayers"):
             out.append(f"{_label(i)}: most players on one {'lane' if i['kind'] == 'bowling' else 'table'}")
+        if i["kind"] in MODELS and not i.get("model"):
+            out.append(f"{_label(i)}: which model")
         if i["kind"] == "pc" and not i.get("gpu"):
             out.append(f"{_label(i)} graphics card")
         if i.get("playerMode") == "extra" and not i.get("extraPlayer"):
@@ -617,6 +660,8 @@ HAPPY_WORDS = {"weekdays": "Mon–Fri", "weekends": "Sat–Sun", "all": "Every d
 def _extras_text(i: dict, sp: set) -> str:
     """The prices the draft has no box for, in one line the founder can read (setup notes)."""
     bits = []
+    if _model(i) and _model(i)[3]:
+        bits.append(f"{_model(i)[2]}, {_model(i)[3]}" if "Digital" not in _model(i)[2] else f"{_model(i)[2]} (no disc drive)")
     if i.get("playerMode") == "extra" and i.get("extraPlayer"):
         bits.append(f"2nd player +₹{i['extraPlayer']:g}/hr")
     if "short" in sp:
@@ -718,6 +763,12 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
                 row["price"] = {"amount": None, "unit": "per_hour", "confirmed": False}   # a counter price must never become the lane price
         row["attributes"] = at
         return
+    m = _model(i)
+    if m:
+        row["kind"] = m[0]
+        row["specs"] = {**(row.get("specs") or {}), "consoleModel": i["model"]}
+        if not i.get("name") and (row.get("name") or "").strip().lower() in ("", LABEL[i["kind"]].lower(), i["kind"], *(v[2].lower() for v in MODELS[i["kind"]].values())):
+            row["name"] = m[2]
     if i.get("gpu"):
         row["specs"] = {**(row.get("specs") or {}), "gpu": i["gpu"]}
     if i.get("hz"):
@@ -738,6 +789,8 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
         pc_only = {"Valorant", "CS2", "Counter-Strike 2", "Dota 2", "League of Legends", "PUBG PC", "Apex Legends", "Minecraft", "Roblox"}
         is_pc = row.get("kind") == "pc"
         games = [g for g in a.get("games") or [] if (g in pc_only) == is_pc or g in ("GTA V", "Fortnite", "Call of Duty")]
+        if row.get("kind") not in ("ps5", "ps5_slim", "ps5_pro", "xbox_series_x", "xbox_series_s"):
+            games = [g for g in games if g != "GTA 6"]          # only runs on PS5 and Xbox Series
     if games:
         row["games"] = list(dict.fromkeys((row.get("games") or []) + games))[:40]
 
