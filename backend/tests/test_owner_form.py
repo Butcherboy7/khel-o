@@ -87,7 +87,7 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     assert r.status_code == 422                      # must tick "details are correct"
     r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["skipped"] == ["Google Maps link", "Area", "About your café"]   # the SEO questions it didn't answer
+    assert r.json()["data"]["skipped"] == ["Snooker: most players on one table", "Google Maps link", "Area", "About your café"]   # the SEO questions it didn't answer
 
     ws = await _ws(async_client, cafe, intern)
     eff = ws["effective"]
@@ -270,3 +270,65 @@ async def test_answers_saved_before_the_location_questions_still_open(db_session
     await db_session.commit()
     a = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
     assert a["photos"] == [] and a["items"] == [] and a["games"] == [] and "mapsUrl" in a and a["amenities"] == []
+
+
+async def test_bowling_books_the_lane_and_never_the_per_person_price(db_session, async_client):
+    """Rs 200 per person per game must not go live as Rs 200 for a whole lane."""
+    import pytest
+    from app.core.exceptions import BaseAppException as AppException
+    from app.services import listing_publisher as lp, owner_form as of
+    lane = {"id": "b1", "kind": "bowling", "qty": 6, "price": 1200, "chargeBy": "game", "gamePrice": 200, "maxPlayers": 6, "shoes": "extra", "shoePrice": 50}
+    class C: id = "x"
+    a = of._clean({"items": [lane]}, C)
+    row = of.to_draft_patch(a, {}, {}, None)["activities"][0]
+    f = lp.activity_fields(row)
+    assert f["price_per_hour"] == 1200 and f["taxonomy_key"] == "bowling" and f["total_seats"] == 6
+    assert f["attributes"] == {"players_per_lane": 6, "shoes_included": False, "shoe_price": 50, "price_per_person_game": 200}
+    # Only the counter price given: we ask, and nothing publishable is made from it.
+    b = of._clean({"items": [{**lane, "price": None}]}, C)
+    assert any("one lane for an hour" in m for m in of.missing(b))
+    assert not (of.to_draft_patch(b, {}, {}, None)["activities"][0].get("price") or {}).get("amount")
+    for unit in ("per_game", "per_person_hour", "per_person_session"):
+        with pytest.raises(AppException):
+            lp.activity_fields({"key": "k", "taxonomyKey": "bowling", "quantity": 2, "price": {"amount": 200, "unit": unit}})
+    # An intern's per-game price opens in the form as the counter price, not the lane price.
+    back = of._entry_from("bowling", {"key": "k", "quantity": 4, "price": {"amount": 200, "unit": "per_game"}})
+    assert back["price"] is None and back["gamePrice"] == 200
+
+
+async def test_players_on_a_table_and_single_player_console(db_session, async_client):
+    from app.services import listing_publisher as lp, owner_form as of
+    class C: id = "x"
+    a = of._clean({"items": [{"id": "s", "kind": "snooker", "qty": 2, "price": 200, "maxPlayers": 4},
+                             {"id": "p", "kind": "ps5", "qty": 1, "price": 100, "controllers": 1}]}, C)
+    d = of.to_draft_patch(a, {}, {}, None)
+    assert lp.activity_fields(d["activities"][0])["attributes"] == {"players_max": 4}
+    assert lp.gaming_fields(d["setups"][0])["coop_enabled"] is False
+
+
+def test_founder_notes_open_the_screen_that_has_the_field():
+    from app.services.owner_form import step_for
+    for msg, step in (("Add the graphics card", "prices"), ("Price per hour looks wrong", "prices"), ("Opening hours missing", "place"),
+                      ("Add games", "specials"), ("About is too short", "review"), ("Better photos", "photos"), ("WhatsApp number", "contact")):
+        assert step_for({"message": msg, "field": "general"}) == step, msg
+
+
+async def test_going_live_asks_for_the_google_maps_link_once(db_session, async_client):
+    from app.services import owner_form as of
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    assert await of.ask_maps_website(db_session, cafe) is False          # still "Booking soon": nothing to link to yet
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["pageUrl"] is None
+    cafe.is_lead_listing, cafe.bookable_stations = False, 4
+    await db_session.commit()
+    assert await of.ask_maps_website(db_session, cafe) is True
+    assert await of.ask_maps_website(db_session, cafe) is False          # once per café
+    d = (await async_client.get(f"{F}/{token}")).json()["data"]
+    assert "/cafe/" in d["pageUrl"] and d["mapsWebsiteAt"] is None
+    q = select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.note.startswith(of.MAPS_TASK))
+    assert [t.status for t in (await db_session.execute(q)).scalars()] == ["open"]
+    r = await async_client.post(f"{F}/{token}/device", json={"mapsWebsite": True})
+    assert r.status_code == 200, r.text
+    db_session.expire_all()
+    assert [t.status for t in (await db_session.execute(q)).scalars()] == ["done"]
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["mapsWebsiteAt"]

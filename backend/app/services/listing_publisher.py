@@ -109,6 +109,9 @@ def gaming_fields(s: dict) -> dict:
     return f
 
 
+WHOLE_UNIT = {"bowling", "snooker", "pool", "billiards", "carom", "air-hockey", "foosball", "table-tennis", "carrom"}
+
+
 def activity_fields(a: dict) -> dict:
     key = a.get("taxonomyKey")
     tkey = None if key in (None, "", "custom") else taxonomy.validate_key(key)
@@ -120,6 +123,9 @@ def activity_fields(a: dict) -> dict:
     amount = float(price.get("amount") or 0)
     if amount <= 0 or not price.get("unit"):
         _fail(f"'{label}' needs a price and what it is for.")
+    # A table or lane is booked whole, by the hour. A per-person or per-game figure would charge a group for one person.
+    if (tkey or "").split(".")[0] in WHOLE_UNIT and price["unit"] not in ("per_hour", "per_setup_hour"):
+        _fail(f"{label}: bookings are for the whole {'lane' if tkey == 'bowling' else 'table'} by the hour. Add that price instead of the per-person or per-game one.")
     attrs = taxonomy.validate_attributes(tkey, a.get("attributes") or {}) if tkey else {}
     missing = taxonomy.missing_required(tkey, attrs) if tkey else []
     if missing:

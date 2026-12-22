@@ -64,11 +64,13 @@ async def presign(token: str, payload: PresignIn, db: AsyncSession = Depends(get
 class DeviceIn(BaseModel):
     installed: Optional[bool] = None
     alerts: Optional[bool] = None
+    maps_website: Optional[bool] = Field(None, alias="mapsWebsite")
+    model_config = {"populate_by_name": True}
 
 
 @public_router.post("/{token}/device")
 async def device(token: str, payload: DeviceIn, db: AsyncSession = Depends(get_db)):
-    return _ok(await of.device(db, token, payload.installed, payload.alerts))
+    return _ok(await of.device(db, token, payload.installed, payload.alerts, payload.maps_website))
 
 
 @public_router.post("/{token}/submit")
@@ -93,6 +95,11 @@ class LocateIn(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     model_config = {"populate_by_name": True}
+
+
+@public_router.post("/{token}/locate")
+async def locate_for_form(token: str, payload: LocateIn, db: AsyncSession = Depends(get_db)):
+    return _ok(await of.locate(db, token, payload.maps_url, payload.lat, payload.lng))
 
 
 @apply_router.post("/locate")

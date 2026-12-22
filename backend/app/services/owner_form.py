@@ -15,6 +15,7 @@ import hmac
 import secrets
 import re
 import uuid
+from datetime import timedelta
 from typing import Any, Optional
 
 from sqlalchemy import select
@@ -30,10 +31,12 @@ from app.services import acquisition_service as svc
 # What the owner can say they have. Consoles become setups; the rest become activities.
 SETUP_KINDS = {"pc": "pc", "ps5": "ps5", "ps4": "ps4", "xbox": "xbox_series_x", "switch": "nintendo", "other_console": "other_console"}
 ACTIVITY_KINDS = {"vr": "vr.station", "racing": "racing-simulator.static", "snooker": "snooker", "pool": "pool",
-                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom"}
+                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom", "bowling": "bowling"}
 LABEL = {"pc": "Gaming PCs", "ps5": "PlayStation 5", "ps4": "PlayStation 4", "xbox": "Xbox", "switch": "Nintendo Switch",
          "other_console": "Other console", "vr": "VR", "racing": "Racing simulator", "snooker": "Snooker", "pool": "Pool",
-         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom"}
+         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom", "bowling": "Bowling"}
+# Booked as a whole table or lane: how many people fit is a listing detail, never a price multiplier.
+SEATS_KEY = {"snooker": "players_max", "pool": "players_max", "bowling": "players_per_lane"}
 BACK = {v: k for k, v in SETUP_KINDS.items()} | {"ps5_slim": "ps5", "ps5_pro": "ps5", "ps4_pro": "ps4", "xbox_series_s": "xbox", "xbox_one": "xbox"}
 # Pool table types the owner can pick (name on the form -> taxonomy key on the listing).
 POOL_TYPES = {"american pool": "pool.american", "english pool": "pool.english", "french (carom)": "carom", "billiards": "billiards"}
@@ -80,6 +83,38 @@ def _state(rec: AcquisitionRecord) -> dict:
 
 def _put_state(rec: AcquisitionRecord, st: dict) -> None:
     rec.research = {**(rec.research or {}), "ownerForm": st}   # reassign so the JSON column is saved
+
+
+def _is_live(cafe: Cafe) -> bool:
+    """Taking bookings now. "Published" alone only means the details are on the page; going live is a separate step."""
+    return not cafe.is_lead_listing and (cafe.bookable_stations or 0) > 0
+
+
+async def ask_maps_website(db: AsyncSession, cafe: Cafe) -> bool:
+    """The café just went live: ask the owner to put their KHEL-O page on Google Maps, and give the intern a follow-up. Once per café."""
+    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalar_one_or_none()
+    if rec is None or rec.is_practice or not _is_live(cafe):
+        return False
+    st = _state(rec)
+    if st.get("mapsAskedAt") or not st.get("nonce"):
+        return False
+    st["mapsAskedAt"] = svc.utcnow().isoformat()
+    _put_state(rec, st)
+    if rec.assigned_to:
+        svc.add_task(db, cafe.id, rec.assigned_to, "other", svc.utcnow() + timedelta(days=1), f"{MAPS_TASK}: {public_page(cafe)}", None)
+    link = owner_link(cafe, rec)
+    await db.commit()
+    if rec.claimant_user_id and link:
+        from app.services.onboarding_notify import tell
+        await tell(db, [rec.claimant_user_id], f"{cafe.name} is live on KHEL-O", "Last step: put your booking link on Google Maps. Tap to copy it.",
+                   link, f"own-maps-{rec.id}")
+    return True
+
+
+def public_page(cafe: Cafe) -> str:
+    """The café's own page, tagged so visits from its Google Maps listing can be counted."""
+    base = (getattr(settings, "FRONTEND_URL", None) or "https://khel-o.com").rstrip("/")
+    return f"{base}/cafe/{cafe.slug or cafe.id}?utm_source=google_maps"
 
 
 def link_url(token: str) -> str:
@@ -155,6 +190,18 @@ def _entry_from(k: str, row: dict) -> dict:
         it["hz"] = row.get("refreshRateHz")
     elif k in SETUP_KINDS:
         it["controllers"] = row.get("controllers")
+    attrs = row.get("attributes") or {}
+    if k in SEATS_KEY:
+        it["maxPlayers"] = attrs.get(SEATS_KEY[k])
+    if k == "bowling":
+        it["gamePrice"] = attrs.get("price_per_person_game")
+        it["shoePrice"] = attrs.get("shoe_price")
+        inc = attrs.get("shoes_included")
+        it["shoes"] = "included" if inc else ("extra" if inc is False else None)
+        it["chargeBy"] = "game" if it["gamePrice"] else ("hour" if it["price"] else None)
+        if unit in ("per_game", "per_person_session", "per_person_hour", "per_session"):
+            # Someone typed the counter price: it is not what a whole lane costs for an hour.
+            it.update(gamePrice=it["gamePrice"] or pr.get("amount"), price=None, playerMode="same", perPerson=False, chargeBy="game")
     if row.get("games"):
         it["games"] = list(row["games"])
     return it
@@ -202,11 +249,12 @@ def _place_prefill(prof: dict) -> dict:
             "amenities": [x for x in prof.get("amenities") or [] if x in AMENITIES]}
 
 
-FIELD_STEP = {"profile": "place", "inventory": "have", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
-WORD_STEP = (("graphics", "setup"), ("gpu", "setup"), ("refresh", "setup"), ("controller", "setup"), ("game", "setup"),
-             ("hour", "hours"), ("opening", "hours"), ("closing", "hours"), ("maps", "place"), ("address", "place"), ("area", "place"),
-             ("pin", "place"), ("about", "place"), ("describ", "place"), ("amenit", "place"), ("photo", "photos"), ("price", "prices"),
-             ("rate", "prices"), ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
+FIELD_STEP = {"profile": "place", "inventory": "prices", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
+# Specs, players and prices share one card per setup; games and extras share a screen; timings sit with the address.
+WORD_STEP = (("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
+             ("opening", "place"), ("closing", "place"), ("timing", "place"), ("price", "prices"), ("rate", "prices"), ("hour", "place"), ("maps", "place"), ("address", "place"), ("area", "place"),
+             ("pin", "place"), ("about", "review"), ("describ", "review"), ("amenit", "specials"), ("photo", "photos"),
+             ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
 
 
 def step_for(note: dict) -> str:
@@ -245,6 +293,7 @@ async def open_form(db: AsyncSession, token: str) -> dict:
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
             "published": rec.review_state == "published", "reviewState": rec.review_state, "notes": notes,
             "fixSteps": sorted({n["step"] for n in notes}), "source": rec.source, "claimed": bool(rec.claimant_user_id),
+            "pageUrl": public_page(cafe) if _is_live(cafe) else None, "mapsWebsiteAt": st.get("mapsWebsiteAt"),
             "handedOver": bool(rec.handed_over_at), "internName": (intern or "").split(" ")[0] or None,
             "rejectionReason": rec.rejection_reason if rec.review_state == "rejected" else None}
 
@@ -306,6 +355,15 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         if k in SETUP_KINDS and k != "pc":
             c = _num(it.get("controllers"), 0, 12)
             out["controllers"] = int(c) if c is not None else None
+        if k in SEATS_KEY:
+            mp = _num(it.get("maxPlayers"), 1, 20)
+            out["maxPlayers"] = int(mp) if mp else None
+        if k == "bowling":
+            out["chargeBy"] = it.get("chargeBy") if it.get("chargeBy") in ("game", "hour") else None
+            out["gamePrice"] = _money(it.get("gamePrice")) if out["chargeBy"] != "hour" else None
+            out["shoes"] = it.get("shoes") if it.get("shoes") in ("included", "extra") else None
+            out["shoePrice"] = _money(it.get("shoePrice")) if out["shoes"] == "extra" else None
+            out["playerMode"], out["perPerson"] = "same", False      # a lane is booked whole
         out["games"] = [str(g).strip()[:40] for g in (it.get("games") or []) if str(g).strip()][:30]
         items.append(out)
     specials = [x for x in dict.fromkeys(raw.get("specials") or []) if x in SPECIALS]
@@ -455,7 +513,9 @@ def missing(a: dict) -> list[str]:
         out.append("What you have (PCs, consoles…)")
     for i in have:
         if not i.get("price"):
-            out.append(f"{_label(i)} price")
+            out.append(f"{_label(i)}: price of one lane for an hour" if i["kind"] == "bowling" else f"{_label(i)} price")
+        if i["kind"] in SEATS_KEY and not i.get("maxPlayers"):
+            out.append(f"{_label(i)}: most players on one {'lane' if i['kind'] == 'bowling' else 'table'}")
         if i["kind"] == "pc" and not i.get("gpu"):
             out.append(f"{_label(i)} graphics card")
         if i.get("playerMode") == "extra" and not i.get("extraPlayer"):
@@ -510,10 +570,25 @@ async def save(db: AsyncSession, token: str, raw: dict) -> dict:
     return {"savedAt": st["savedAt"], "missing": missing(st["answers"])}
 
 
-async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool]) -> dict:
+MAPS_TASK = "Ask the owner to add their KHEL-O link as the website on Google Maps"
+
+
+async def locate(db: AsyncSession, token: str, maps_url: Optional[str], lat: Optional[float], lng: Optional[float]) -> dict:
+    """The form's own link is enough to look the café up on the map (no sign-in while filling)."""
+    await _load(db, token)
+    from app.services import owner_locate
+    return await owner_locate.locate(maps_url, lat, lng)
+
+
+async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool], maps_website: Optional[bool] = None) -> dict:
     """The owner's phone tells us whether the app is installed and alerts are on, so the intern knows if a push will land."""
-    _cafe, rec, st = await _load(db, token)
+    cafe, rec, st = await _load(db, token)
     now = svc.utcnow().isoformat()
+    if maps_website and _is_live(cafe):
+        st["mapsWebsiteAt"] = st.get("mapsWebsiteAt") or now
+        for t in await svc.open_tasks(db, cafe.id):
+            if (t.note or "").startswith(MAPS_TASK):
+                t.status, t.completed_at = "done", svc.utcnow()
     if installed:
         st["installedAt"] = st.get("installedAt") or now
     if alerts is not None:
@@ -620,6 +695,22 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
         row["notes"] = f"Owner form: {extra}"[:500]
     row.setdefault("fieldStatus", {})["owner"] = "owner_form"
     if not is_setup:
+        at = dict(row.get("attributes") or {})
+        if i["kind"] in SEATS_KEY and i.get("maxPlayers"):
+            at[SEATS_KEY[i["kind"]]] = i["maxPlayers"]
+        if i["kind"] == "bowling":
+            if i.get("gamePrice"):
+                at["price_per_person_game"] = int(round(i["gamePrice"]))
+            elif i.get("chargeBy") == "hour":
+                at.pop("price_per_person_game", None)
+            if i.get("shoes"):
+                at["shoes_included"] = i["shoes"] == "included"
+                at.pop("shoe_price", None)
+                if i.get("shoePrice"):
+                    at["shoe_price"] = int(round(i["shoePrice"]))
+            if not i.get("price") and (row.get("price") or {}).get("unit") not in (None, "per_hour"):
+                row["price"] = {"amount": None, "unit": "per_hour", "confirmed": False}   # a counter price must never become the lane price
+        row["attributes"] = at
         return
     if i.get("gpu"):
         row["specs"] = {**(row.get("specs") or {}), "gpu": i["gpu"]}
@@ -627,7 +718,9 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
         row["refreshRateHz"] = i["hz"]
     if i.get("controllers") is not None:
         row["controllers"] = i["controllers"]
-    if i["kind"] != "pc":
+    if i["kind"] != "pc" and i.get("controllers") == 1:
+        row["coop"], row["playersPerSetup"] = None, 1               # one player only: nothing to share
+    elif i["kind"] != "pc":
         # Friends sharing one console: same price / each pays / an extra per player, up to coopMax players.
         mode = i.get("playerMode") or "same"
         row["coop"] = {"mode": "each" if mode == "per_person" else mode, "maxPlayers": int(i.get("coopMax") or 2),

@@ -3,7 +3,7 @@ import { apiClient, call } from './client';
 /** What the café owner can say they have. Consoles become setups; the rest become activities (server maps them). */
 export type OwnerKind =
   | 'pc' | 'ps5' | 'ps4' | 'xbox' | 'switch' | 'other_console'
-  | 'vr' | 'racing' | 'snooker' | 'pool' | 'foosball' | 'air_hockey' | 'table_tennis' | 'carrom';
+  | 'vr' | 'racing' | 'snooker' | 'pool' | 'foosball' | 'air_hockey' | 'table_tennis' | 'carrom' | 'bowling';
 
 export type PlayerMode = 'same' | 'per_person' | 'extra';
 export type Special = 'happy' | 'weekend' | 'packages' | 'short' | 'group' | 'membership';
@@ -16,6 +16,10 @@ export interface OwnerItem {
   gpu?: string | null; hz?: number | null; controllers?: number | null; games?: string[];
   /** Most players on one console, and the 30-minute price for the 2nd player (co-op). */
   coopMax?: number | null; coop30?: number | null;
+  /** Most people on one table or lane. */
+  maxPlayers?: number | null;
+  /** Bowling: `price` is always one whole lane for an hour; gamePrice is what one person pays per game at the counter. */
+  chargeBy?: 'game' | 'hour' | null; gamePrice?: number | null; shoes?: 'included' | 'extra' | null; shoePrice?: number | null;
 }
 export interface TimeSlot { start: string; end: string }
 export interface TimePriceRow { weekday: number | null; weekend: number | null }
@@ -37,6 +41,8 @@ export interface OwnerFormData {
   answers: OwnerAnswers; photosWeHave: number; submittedAt: string | null; savedAt: string | null; published: boolean;
   reviewState?: 'none' | 'submitted' | 'changes_requested' | 'published' | 'rejected' | 'approved';
   notes?: FixNote[]; fixSteps?: string[]; source?: 'intern' | 'self'; claimed?: boolean; handedOver?: boolean; internName?: string | null; rejectionReason?: string | null;
+  /** Live only: the café's public page, to paste as the website on Google Maps. */
+  pageUrl?: string | null; mapsWebsiteAt?: string | null;
 }
 export interface FixNote { id?: string; step: string; message: string; by?: string; at?: string }
 export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number }
@@ -59,7 +65,7 @@ export async function uploadOwnerPhoto(token: string, file: File): Promise<strin
   return publicUrl;
 }
 
-export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean }) =>
+export const setOwnerDevice = (token: string, body: { installed?: boolean; alerts?: boolean; mapsWebsite?: boolean }) =>
   call<{ installedAt: string | null; alertsOnAt: string | null }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/device`, body));
 /** "I own a café": a signed-in person gets their own details form (or the one they already have). */
 export const applyAsOwner = (body: { cafeName: string; city: string; area?: string; mapsUrl?: string; pincode?: string; address?: string; lat?: number; lng?: number }) =>
@@ -70,3 +76,6 @@ export interface LocatedPlace { name: string | null; lat: number | null; lng: nu
 /** A Google Maps link or the phone's GPS point in, the café's name, area, city and pincode out. */
 export const locatePlace = (body: { mapsUrl?: string; lat?: number; lng?: number }) =>
   call<LocatedPlace>(() => apiClient.post('/api/v1/owner-apply/locate', body, { timeout: 25_000 }));
+/** Same lookup from inside the details form (its private link is the key, no sign-in needed). */
+export const locateForForm = (token: string, body: { mapsUrl?: string; lat?: number; lng?: number }) =>
+  call<LocatedPlace>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/locate`, body, { timeout: 25_000 }));
