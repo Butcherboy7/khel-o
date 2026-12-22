@@ -216,7 +216,7 @@ export function CommunityPage() {
       )}
 
       {/* Tabs: each one fits a screen, so nothing is a long scroll. */}
-      <div role="tablist" aria-label="Community" className="sticky top-16 z-20 -mx-1 flex gap-1 rounded-2xl bg-[#E9E6DF] p-1">
+      <div role="tablist" aria-label="Community" className="sticky top-[calc(4rem+var(--back-bar,0px))] z-20 -mx-1 flex gap-1 rounded-2xl bg-[#E9E6DF] p-1">
         {tabs.map((t) => (
           <button
             key={t.key}

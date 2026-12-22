@@ -39,6 +39,12 @@ function metaText(h: LogEntry): string {
 
 const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['contact', 'Contact'], ['general', 'Something else']] as const;
 
+/** 15 and 30 minute prices the owner gave. */
+function ShortPrices({ of }: { of?: Record<string, number> | null }) {
+  const rows = Object.entries(of ?? {}).filter(([, v]) => v);
+  return rows.length ? <p className="text-caption text-text-secondary">Short: {rows.map(([m, v]) => `${m} min ₹${v}`).join(' · ')}</p> : null;
+}
+
 export default function ReviewCafe({ params }: { params: Promise<{ cafeId: string }> }) {
   const { cafeId } = use(params);
   const qc = useQueryClient();
@@ -141,8 +147,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 <li key={st.key} className="rounded-xl border border-border p-3 text-body">
                   <p className="font-semibold">{st.quantity} × {st.name} <span className="text-caption font-normal text-text-secondary">{st.kind.replace(/_/g, ' ')}</span></p>
                   <p>{priceText(st.price)}{st.price.confirmed ? ' · owner confirmed' : ' · not confirmed by owner'}</p>
-                  {(() => { const d = [...Object.entries(st.specs || {}).map(([k, v]) => `${SPEC_LABEL[k] || k} ${v}`), st.refreshRateHz ? `${st.refreshRateHz} Hz` : '', st.screen ? `Screen ${st.screen}` : '', st.controllers != null ? `${st.controllers} controllers` : '', st.playersPerSetup ? `${st.playersPerSetup} players each` : '', st.premiumZone ? 'Premium zone' : '', st.isRoom ? 'Private room' : ''].filter(Boolean); return d.length > 0 && <p className="text-caption text-text-secondary">{d.join(' · ')}</p>; })()}
+                  {(() => { const d = [...Object.entries(st.specs || {}).filter(([k]) => k !== 'consoleModel').map(([k, v]) => `${SPEC_LABEL[k] || k} ${v}`), st.refreshRateHz ? `${st.refreshRateHz} Hz` : '', st.screen ? `Screen ${st.screen}` : '', st.controllers != null ? `${st.controllers} controllers` : '', st.playersPerSetup ? `${st.playersPerSetup} players each` : '', st.premiumZone ? 'Premium zone' : '', st.isRoom ? 'Private room' : ''].filter(Boolean); return d.length > 0 && <p className="text-caption text-text-secondary">{d.join(' · ')}</p>; })()}
                   {st.notes && <p className="text-caption text-text-secondary">Note: {st.notes}</p>}
+                  <ShortPrices of={st.shortPrices} />
                   {st.packages.length > 0 && <p className="text-caption text-text-secondary">Packages: {st.packages.map((k) => `${k.minutes} min ₹${k.amount}`).join(' · ')}</p>}
                   {st.games.length > 0 && <p className="text-caption text-text-secondary">Games: {st.games.join(', ')}</p>}
                 </li>))}
@@ -150,6 +157,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                   <li key={a.key} className="rounded-xl border border-border p-3 text-body">
                     <p className="font-semibold">{a.quantity} × {a.customName || a.taxonomyKey.replace(/_/g, ' ')}</p>
                     <p>{priceText(a.price)}{a.price.amount != null ? (a.price.confirmed ? ' · owner confirmed' : ' · not confirmed by owner') : ''}</p>
+                    <ShortPrices of={a.shortPrices} />
                     {a.packages.length > 0 && <p className="text-caption text-text-secondary">Packages: {a.packages.map((k) => `${k.minutes} min ₹${k.amount}`).join(' · ')}</p>}
                     {a.notes && <p className="text-caption text-text-secondary">Note: {a.notes}</p>}
                   </li>))}

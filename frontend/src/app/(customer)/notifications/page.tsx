@@ -101,7 +101,7 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-4xl mx-auto pb-24">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-card/95 backdrop-blur-md border-b border-border/60 px-4 py-4">
+      <div className="sticky top-[var(--back-bar,0px)] z-10 bg-card/95 backdrop-blur-md border-b border-border/60 px-4 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <button

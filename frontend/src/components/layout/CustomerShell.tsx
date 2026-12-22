@@ -18,6 +18,7 @@ import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { usePageLoaded } from '@/hooks/usePageLoaded';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
+import { BackToOwnerForm } from '@/components/owner/BackToOwnerForm';
 import { ResumeLastMode } from '@/components/layout/ResumeLastMode';
 import { RedBadge } from '@/components/customer/RedBadge';
 import { CampaignBadgeClaimer } from '@/components/customer/CampaignBadgeClaimer';
@@ -123,7 +124,7 @@ function CustomerHeader() {
   const unreadCount = unreadData?.unreadCount || 0;
 
   return (
-    <header className="sticky top-0 z-nav w-full border-b border-border bg-card">
+    <header className="sticky top-[var(--back-bar,0px)] z-nav w-full border-b border-border bg-card">
       <div className="mx-auto flex h-16 max-w-wide items-center justify-between px-4 md:px-6">
         {/* Brand Logo */}
         <Link prefetch={prefetch} href="/" className="flex items-center gap-2">
@@ -290,6 +291,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-surface/40">
       <ResumeLastMode />
+      <BackToOwnerForm />
       {!skipGlobalHeader && <CustomerHeader />}
 
       <main

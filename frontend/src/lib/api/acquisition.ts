@@ -32,6 +32,7 @@ export interface Price { amount: number | null; unit: PriceUnit | null; sessionM
 export interface Package { minutes: number; amount: number }
 
 export interface SetupDraft {
+  shortPrices?: Record<string, number> | null;
   key: string;
   tierId?: string | null;
   kind: GamingKind;
@@ -52,6 +53,7 @@ export interface SetupDraft {
 }
 
 export interface ActivityDraft {
+  shortPrices?: Record<string, number> | null;
   key: string;
   tierId?: string | null;
   taxonomyKey: string;

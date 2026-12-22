@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { getCafe, listCafes } from '@/lib/api/cafes';
 import { customerPrice } from '@/lib/format';
+import { forgetOwnerForm, readOwnerForm, rememberOwnerForm } from '@/lib/ownerFormReturn';
 import type { CafeListItem, HardwareTier } from '@/types';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { useAuthStore } from '@/store/authStore';
@@ -245,6 +246,11 @@ export function OwnerForm({ token }: { token: string }) {
         if (d.reviewState === 'published' || d.reviewState === 'rejected') setStep('status');
         else if (d.reviewState === 'changes_requested') setStep('intro');
         else if (d.submittedAt) setStep(d.appAdded || isInstalled() || isStaff() ? 'done' : 'app');
+        else {
+          // Back from a look around KHEL-O: open the step they left.
+          const left = readOwnerForm();
+          if (left?.token === token && (left.step !== 'prices' || ans.items.some((i) => i.qty > 0)) && (left.step === 'review' || (STEPS as readonly string[]).includes(left.step))) setStep(left.step as Step);
+        }
       })
       .catch((e: ApiError) => setErr(e?.message || 'This link doesn’t work. Ask KHEL-O on WhatsApp for a new one.'));
   }, [token]);
@@ -261,7 +267,7 @@ export function OwnerForm({ token }: { token: string }) {
       const next = fn(cur);
       latest.current = next;
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void persist(), 1000);
+      timer.current = setTimeout(() => { timer.current = null; void persist(); }, 1000);
       return next;
     });
   }, [persist]);
@@ -318,6 +324,14 @@ export function OwnerForm({ token }: { token: string }) {
   // Steps that have nothing to ask are skipped.
   const flow = useMemo(() => STEPS.filter((s) => (s === 'prices' ? have.length > 0 : true)), [have.length]);
   const idx = typeof step === 'string' ? flow.indexOf(step as Step) : -1;
+  // Keep their place while the form is open; once it is sent there is nothing to come back to.
+  useEffect(() => {
+    if (!data) return;
+    if (step === 'done' || step === 'app' || step === 'status') return forgetOwnerForm(token);
+    rememberOwnerForm({ token, name: data.cafe.name, step: step as string, n: step === 'review' ? flow.length : idx + 1, of: flow.length });
+  }, [step, idx, flow.length, data, token]);
+  // Leaving within a second of the last tap must not lose it.
+  useEffect(() => () => { if (latest.current && timer.current) void saveOwnerForm(token, latest.current).catch(() => undefined); }, [token]);
   const go = (d: 1 | -1) => {
     void persist();
     if (d === 1 && nextCard) return showCard(nextCard.id);
@@ -393,6 +407,7 @@ export function OwnerForm({ token }: { token: string }) {
   const submit = async () => {
     if (!a) return;
     setSending(true); setSendErr('');
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }      // sending carries every answer
     try {
       const r = await submitOwnerForm(token, a, consent);
       setSkipped(r.skipped); setSignIn(false); setStep(data?.appAdded || isInstalled() || isStaff() ? 'done' : 'app'); window.scrollTo({ top: 0 });
