@@ -150,6 +150,8 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
 export default function OnboardingWizardPage() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  // One door: owners apply through the short details form now.
+  useEffect(() => { router.replace('/list-your-cafe'); }, [router]);
 
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<OnboardingState>(INITIAL_STATE);

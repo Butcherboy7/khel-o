@@ -21,7 +21,7 @@ export function ProspectiveOwnerView() {
             Fill empty PCs and consoles, take bookings by the hour, and get paid by UPI or bank transfer.
           </p>
           <div className="pt-4 flex flex-wrap items-center gap-4">
-            <Link href="/owner/onboarding">
+            <Link href="/list-your-cafe">
               <Button variant="primary" size="lg" className="gap-2 px-8 text-base">
                 <span>List my café</span>
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function ProspectiveOwnerView() {
           </div>
 
           <div className="pt-2 flex justify-end">
-            <Link href="/owner/onboarding">
+            <Link href="/list-your-cafe">
               <Button variant="primary" className="gap-2 px-6">
                 <span>Start setting up</span>
                 <ChevronRight className="h-4 w-4" />

@@ -41,8 +41,9 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
   latest.current = photos;
   // The first photo is the cover until the intern picks another one.
   const save = (next: PhotoDraft[]) => {
-    const hasCover = next.some((p) => p.cover);
-    const out = next.map((p, i) => ({ ...p, order: i, cover: hasCover ? !!p.cover : i === 0 }));
+    const hasCover = next.some((p) => p.cover && p.category !== 'price_menu');
+    const first = next.findIndex((p) => p.category !== 'price_menu'); // the price menu is for the team, never the cover
+    const out = next.map((p, i) => ({ ...p, order: i, cover: p.category !== 'price_menu' && (hasCover ? !!p.cover : i === first) }));
     latest.current = out; // two uploads finishing together must both be kept
     update({ photos: out });
   };
@@ -150,7 +151,7 @@ export function PhotosForm({ cafeId, eff, canEdit, update, status, onError }: P)
                 </select>
                 {canEdit && (
                   <div className="flex items-center">
-                    <button type="button" onClick={() => setCover(i)} disabled={!!p.cover} aria-label={p.cover ? 'This is the cover' : 'Make cover'} className="inline-flex h-9 items-center gap-1 rounded-lg px-1.5 text-caption font-semibold text-text-secondary hover:bg-surface disabled:text-primary"><Star className="h-4 w-4" /><span className="hidden sm:inline">{p.cover ? 'Cover' : 'Make cover'}</span></button>
+                    <button type="button" onClick={() => setCover(i)} disabled={!!p.cover || p.category === 'price_menu'} aria-label={p.cover ? 'This is the cover' : 'Make cover'} className="inline-flex h-9 items-center gap-1 rounded-lg px-1.5 text-caption font-semibold text-text-secondary hover:bg-surface disabled:text-primary"><Star className="h-4 w-4" /><span className="hidden sm:inline">{p.cover ? 'Cover' : 'Make cover'}</span></button>
                     <span className="flex-1" />
                     <button type="button" aria-label="Move earlier" onClick={() => move(i, -1)} disabled={i === 0} className="rounded-lg p-2 hover:bg-surface disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                     <button type="button" aria-label="Move later" onClick={() => move(i, 1)} disabled={i === photos.length - 1} className="rounded-lg p-2 hover:bg-surface disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>

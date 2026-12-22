@@ -74,7 +74,7 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
     demand = await svc.demand_for(db, ids)
     names = await svc.user_names(db, [r.assigned_to for r, _ in recs])
     now = svc.utcnow()
-    waiting = sorted([(r, c) for r, c in recs if r.review_state == "submitted"], key=lambda x: svc.aware(x[0].submitted_at) or now)
+    waiting = sorted([(r, c) for r, c in recs if r.review_state == "submitted" or svc.owner_turn_done(r)], key=lambda x: svc.aware(x[0].submitted_at) or now)
     hot = sorted([(r, c) for r, c in recs if r.interest == "interested" and r.review_state != "published" and demand.get(c.id, {}).get("score", 0) >= 5],
                  key=lambda x: -demand[x[1].id]["score"])
     tasks = list((await db.execute(select(AcquisitionTask).where(AcquisitionTask.status == "open"))).scalars().all())
@@ -98,9 +98,29 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
         return {"id": str(c.id), "name": c.name, "area": c.address_line2, "city": c.city, "stage": r.stage, "stageLabel": STAGE_LABELS.get(r.stage, r.stage),
                 "assignedToName": names.get(r.assigned_to, ""), "demand": demand.get(c.id, {}).get("score", 0),
                 "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None}
+    # Owners who said yes: the founder sees each one, how far the details form got, and can send it in one tap.
+    def form_state(r):
+        st = (r.research or {}).get("ownerForm") or {}
+        return "filled" if st.get("submittedAt") else "opened" if st.get("openedAt") else "sent" if st.get("sentAt") else "not_sent"
+    order = {"filled": 0, "opened": 1, "sent": 2, "not_sent": 3}
+    interested = sorted([(r, c) for r, c in recs if (r.interest == "interested" or r.stage == "info_pending")
+                         and r.review_state not in ("submitted", "published") and not r.is_practice],
+                        key=lambda x: (order[form_state(x[0])], x[1].name.lower()))
+
+    from app.services.owner_form import _good_phone
+
+    def interested_card(r, c):
+        st = (r.research or {}).get("ownerForm") or {}
+        prof = (r.draft or {}).get("profile") or {}
+        return {**card(r, c), "form": form_state(r), "formAt": st.get("submittedAt") or st.get("openedAt") or st.get("sentAt"),
+                "source": r.source, "claimed": bool(r.claimant_user_id), "unassigned": r.assigned_to is None, "installed": bool(st.get("installedAt")),
+                "alertsOn": bool(st.get("alertsOnAt")), "fixCount": len([n for n in (r.review_notes or []) if not n.get("resolved")]) if r.review_state == "changes_requested" else 0,
+                "reviewState": r.review_state,
+                "skipped": st.get("skipped") or [], "phone": next((g for g in map(_good_phone, (prof.get("whatsapp"), prof.get("phone"), c.lead_owner_phone, c.phone_number)) if g), None)}
     return {"funnel": f, "stageCounts": stage_counts, "activity": acts, "range": rng,
             "attention": {"waiting": [card(r, c) for r, c in waiting], "escalated": [{"id": str(t.id), "cafeId": str(t.cafe_id), "cafeName": cname.get(t.cafe_id, ""), "note": t.note} for t in esc],
                           "hot": [card(r, c) for r, c in hot[:10]],
+                          "interested": [interested_card(r, c) for r, c in interested],
                           "overdueByIntern": [{"internId": str(i), "name": inames.get(i, ""), "overdue": n} for i, n in overdue_by.items()],
                           "wrongPhone": len([1 for r, _ in recs if (r.research or {}).get("phoneVerified") is False]),
                           "unassigned": len([1 for r, _ in recs if r.assigned_to is None])},
@@ -109,7 +129,14 @@ async def overview(db: AsyncSession, rng: str = "week") -> dict:
 
 async def review_queue(db: AsyncSession) -> list[dict]:
     recs = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
-                             .where(AcquisitionRecord.review_state == "submitted").order_by(AcquisitionRecord.submitted_at))).all()
+                             .where(AcquisitionRecord.review_state.in_(("submitted", "none", "changes_requested"))))).all()
+    # The founder sees a café as soon as its owner sends the form; the intern's "Send to founder" is no longer needed for that.
+    recs = [(r, c) for r, c in recs if r.review_state == "submitted" or svc.owner_turn_done(r)]
+
+    def since(r) -> str:
+        st = (r.research or {}).get("ownerForm") or {}
+        return svc.aware(r.submitted_at).isoformat() if r.review_state == "submitted" and r.submitted_at else st.get("submittedAt") or ""
+    recs.sort(key=lambda x: since(x[0]), reverse=True)
     names = await svc.user_names(db, [r.assigned_to for r, _ in recs])
     out = []
     from app.services import acquisition_readiness as rd
@@ -117,12 +144,12 @@ async def review_queue(db: AsyncSession) -> list[dict]:
         tiers = await svc.live_tiers(db, c.id)
         eff = svc.effective_listing(c, tiers, r.draft or {})
         rr = rd.evaluate(eff, {l.kind for l in await svc.recent_logs(db, c.id)}, {"research": r.research, "interest": r.interest})
-        photos = [p for p in eff["photos"]]
+        photos = [p for p in eff["photos"] if p.get("category") != rd.TEAM_ONLY_PHOTO]
         out.append({"id": str(c.id), "name": c.name, "area": c.address_line2, "city": c.city, "intern": names.get(r.assigned_to, ""),
-                    "submittedAt": r.submitted_at.isoformat() if r.submitted_at else None, "basicPct": rr["levels"]["basic"]["pct"],
+                    "submittedAt": since(r) or None, "from": "intern" if r.review_state == "submitted" else svc.owner_turn_done(r), "basicPct": rr["levels"]["basic"]["pct"],
                     "verifiedPct": rr["levels"]["verified"]["pct"], "photoCount": len(photos),
                     "pendingPhotos": len([p for p in photos if p.get("source") == "permission_pending"]),
-                    "changes": len(listing_publisher.build_diff(c, tiers, r.draft or {}))})
+                    "changes": len(listing_publisher.build_diff(c, tiers, r.draft or {})), "owner": await svc.owner_block(db, c, r, True)})
     return out
 
 

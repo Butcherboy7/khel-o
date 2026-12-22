@@ -9,6 +9,21 @@ from tests.test_acquisition_api import A, H, _fresh, _save, _setup, _ws
 F = "/api/v1/owner-form"
 
 
+async def _owner(db_session):
+    from app.models.user import UserRole
+    from tests.test_acquisition_api import create_test_user
+    u = await create_test_user(db_session, role=UserRole.GAMER)
+    await db_session.commit()
+    return u
+
+
+async def _submit(db_session, async_client, token, answers, owner=None, **extra):
+    """Submit as a signed-in owner (the form needs a sign-in to send). Name and WhatsApp are filled in unless the test sets them."""
+    owner = owner or await _owner(db_session)
+    a = {"ownerName": "Ravi", "whatsapp": "9876543210", **answers}
+    return await async_client.post(f"{F}/{token}/submit", json={"answers": a, "consent": True, **extra}, headers=H(owner))
+
+
 async def _link(async_client, cafe, intern):
     r = await async_client.post(f"{A}/cafes/{cafe.id}/owner-form", headers=H(intern))
     assert r.status_code == 200, r.text
@@ -70,9 +85,9 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     }
     r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": False})
     assert r.status_code == 422                      # must tick "details are correct"
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": True})
+    r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["skipped"] == []
+    assert r.json()["data"]["skipped"] == ["Snooker: most players on one table", "Google Maps link", "Area", "About your café", "Price menu photo"]   # the SEO questions it didn't answer
 
     ws = await _ws(async_client, cafe, intern)
     eff = ws["effective"]
@@ -109,7 +124,7 @@ async def test_owner_zero_removes_kind_and_blank_keeps_intern_data(db_session, a
     await _save(async_client, cafe, intern, ws["record"]["draftVersion"], {"setups": [pc, ps], "profile": {"openingTime": "10:00", "closingTime": "22:00"}})
     token = await _link(async_client, cafe, intern)
     # Owner says: no PCs; PS5 count only (no price); no hours given.
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {"items": [{"kind": "pc", "qty": 0}, {"kind": "ps5", "qty": 3}]}, "consent": True})
+    r = await _submit(db_session, async_client, token, {"items": [{"kind": "pc", "qty": 0}, {"kind": "ps5", "qty": 3}]})
     assert r.status_code == 200, r.text
     eff = (await _ws(async_client, cafe, intern))["effective"]
     assert [s["kind"] for s in eff["setups"]] == ["ps5"]
@@ -123,7 +138,7 @@ async def test_bad_number_never_blocks_saving_only_submit(db_session, async_clie
     r = await async_client.put(f"{F}/{token}", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}})
     assert r.status_code == 200, r.text                     # half-typed number: still saved
     assert (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]["whatsapp"] == "98765"
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"}, "consent": True})
+    r = await _submit(db_session, async_client, token, {"items": [{"kind": "ps5", "qty": 1}], "whatsapp": "98765"})
     assert r.status_code == 422 and "WhatsApp number" in r.json()["error"]["message"]
 
 
@@ -142,7 +157,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
         "happy": {"days": "weekdays", "from": "11:00", "to": "16:00"}, "weekendDays": "sat_sun",
         "memberships": "Monthly pass ₹1500 for 20 hrs", "whatsapp": "9876543210",
     }
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": answers, "consent": True})
+    r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
     ws = await _ws(async_client, cafe, intern)
     e = ws["effective"]
@@ -158,7 +173,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
     assert pe["weekend"].startswith("Sat–Sun") and "₹350/hr" in pe["weekend"]
     assert "3 hr ₹800" in pe["dayPass"] and pe["memberships"].startswith("Monthly pass")
     assert "2nd player +₹70/hr" in pe["groupOffers"]
-    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Photos"]
+    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["Opening hours", "Google Maps link", "Area", "About your café", "Price menu photo", "Photos"]
 
 
 async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client):
@@ -184,7 +199,7 @@ async def test_edge_cases_old_answers_bad_numbers_unticked_specials(db_session, 
     a = {"items": [{"id": "x", "kind": "ps5", "qty": 2, "price": 150, "happyPrice": 90,
                     "packages": [{"hours": 0, "price": 100}, {"hours": 30, "price": 100}, {"hours": 1, "price": 50}]}],
          "specials": ["packages"], "whatsapp": "9876543210"}
-    r = await async_client.post(f"{F}/{token}/submit", json={"answers": a, "consent": True})
+    r = await _submit(db_session, async_client, token, a)
     assert r.status_code == 200, r.text
     e = (await _ws(async_client, cafe, intern))["effective"]
     s = next(x for x in e["setups"] if x["kind"] == "ps5")
@@ -197,10 +212,191 @@ async def test_resubmit_removes_a_type_and_primary_zero_keeps_the_other(db_sessi
     token = await _link(async_client, cafe, intern)
     two = {"items": [{"id": "a", "kind": "ps5", "name": "Sofa", "qty": 2, "price": 300}, {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 3, "price": 200}],
            "whatsapp": "9876543210"}
-    assert (await async_client.post(f"{F}/{token}/submit", json={"answers": two, "consent": True})).status_code == 200
+    assert (await _submit(db_session, async_client, token, two)).status_code == 200
     # Change something: the first type set to 0, only bean bags remain.
     one = {"items": [{"id": "a", "kind": "ps5", "name": "Sofa", "qty": 0, "price": 300}, {"id": "b", "kind": "ps5", "name": "Bean bags", "qty": 3, "price": 200}],
            "whatsapp": "9876543210"}
-    assert (await async_client.post(f"{F}/{token}/submit", json={"answers": one, "consent": True})).status_code == 200
+    assert (await _submit(db_session, async_client, token, one)).status_code == 200
     e = (await _ws(async_client, cafe, intern))["effective"]
     assert [(s["name"], s["quantity"], s["price"]["amount"]) for s in e["setups"] if s["kind"] == "ps5"] == [("Bean bags", 3, 200)]
+
+
+async def test_location_about_and_pool_types_reach_the_draft(db_session, async_client):
+    """SEO answers (Maps link, area, PIN, address, About, amenities) go to the profile; pool types become real pool kinds."""
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    ws = await _ws(async_client, cafe, intern)
+    token = await _link(async_client, cafe, intern)
+    ans = {"items": [{"id": "a", "kind": "pool", "name": "American pool", "qty": 2, "price": 200},
+                     {"id": "b", "kind": "pool", "name": "French (carom)", "qty": 1, "price": 250},
+                     {"id": "c", "kind": "ps5", "name": "Bean bag", "qty": 3, "price": 200}],
+           "mapsUrl": "maps.app.goo.gl/abc123", "area": "Kukatpally", "pincode": "500072", "address": "2nd floor, Sri Plaza",
+           "description": "6 PCs and PS5s on bean bags.", "amenities": ["Parking", "Air Conditioning", "Hot tub"]}
+    # A half-typed link or PIN never blocks saving...
+    r = await async_client.put(f"{F}/{token}", json={"answers": {**ans, "mapsUrl": "my cafe", "pincode": "5000"}})
+    assert r.status_code == 200, r.text
+    # ...but Submit names the problem.
+    r = await _submit(db_session, async_client, token, {**ans, "mapsUrl": "https://example.com/x"})
+    assert r.status_code in (400, 422) and "Google Maps" in r.text
+    r = await _submit(db_session, async_client, token, {**ans, "pincode": "5000"})
+    assert r.status_code in (400, 422) and "PIN" in r.text
+    r = await _submit(db_session, async_client, token, ans)
+    assert r.status_code == 200, r.text
+    assert "Google Maps link" not in r.json()["data"]["skipped"]
+    eff = (await _ws(async_client, cafe, intern))["effective"]
+    p = eff["profile"]
+    assert p["googleMapsUrl"] == "https://maps.app.goo.gl/abc123" and p["area"] == "Kukatpally" and p["pincode"] == "500072"
+    assert p["addressLine1"] == "2nd floor, Sri Plaza" and p["description"].startswith("6 PCs")
+    assert "Parking" in p["amenities"] and "Hot tub" not in p["amenities"]
+    acts = sorted((x["taxonomyKey"], x["quantity"], x["price"]["amount"]) for x in eff["activities"])
+    assert acts == [("carom", 1, 250), ("pool.american", 2, 200)]
+    assert [s["name"] for s in eff["setups"] if s["kind"] == "ps5"] == ["Bean bag"]
+    # Re-open: pool types come back with their names; resubmit does not duplicate them.
+    again = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
+    assert again["area"] == "Kukatpally"
+    r = await _submit(db_session, async_client, token, ans)
+    assert r.status_code == 200
+    eff = (await _ws(async_client, cafe, intern))["effective"]
+    assert len(eff["activities"]) == 2
+
+
+async def test_answers_saved_before_the_location_questions_still_open(db_session, async_client):
+    """Old saved answers (no mapsUrl etc.) open with every list intact: empty photos must not vanish."""
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalars().first()
+    st = dict(rec.research["ownerForm"])
+    st["answers"] = {"items": [], "games": [], "photos": [], "specials": [], "openingTime": None, "whatsapp": None}
+    rec.research = {**rec.research, "ownerForm": st}
+    await db_session.commit()
+    a = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
+    assert a["photos"] == [] and a["items"] == [] and a["games"] == [] and "mapsUrl" in a and a["amenities"] == []
+
+
+async def test_bowling_books_the_lane_and_never_the_per_person_price(db_session, async_client):
+    """Rs 200 per person per game must not go live as Rs 200 for a whole lane."""
+    import pytest
+    from app.core.exceptions import BaseAppException as AppException
+    from app.services import listing_publisher as lp, owner_form as of
+    lane = {"id": "b1", "kind": "bowling", "qty": 6, "price": 1200, "chargeBy": "game", "gamePrice": 200, "maxPlayers": 6, "shoes": "extra", "shoePrice": 50}
+    class C: id = "x"
+    a = of._clean({"items": [lane]}, C)
+    row = of.to_draft_patch(a, {}, {}, None)["activities"][0]
+    f = lp.activity_fields(row)
+    assert f["price_per_hour"] == 1200 and f["taxonomy_key"] == "bowling" and f["total_seats"] == 6
+    assert f["attributes"] == {"players_per_lane": 6, "shoes_included": False, "shoe_price": 50, "price_per_person_game": 200}
+    # Only the counter price given: we ask, and nothing publishable is made from it.
+    b = of._clean({"items": [{**lane, "price": None}]}, C)
+    assert any("one lane for an hour" in m for m in of.missing(b))
+    assert not (of.to_draft_patch(b, {}, {}, None)["activities"][0].get("price") or {}).get("amount")
+    for unit in ("per_game", "per_person_hour", "per_person_session"):
+        with pytest.raises(AppException):
+            lp.activity_fields({"key": "k", "taxonomyKey": "bowling", "quantity": 2, "price": {"amount": 200, "unit": unit}})
+    # An intern's per-game price opens in the form as the counter price, not the lane price.
+    back = of._entry_from("bowling", {"key": "k", "quantity": 4, "price": {"amount": 200, "unit": "per_game"}})
+    assert back["price"] is None and back["gamePrice"] == 200
+
+
+async def test_players_on_a_table_and_single_player_console(db_session, async_client):
+    from app.services import listing_publisher as lp, owner_form as of
+    class C: id = "x"
+    a = of._clean({"items": [{"id": "s", "kind": "snooker", "qty": 2, "price": 200, "maxPlayers": 4},
+                             {"id": "p", "kind": "ps5", "qty": 1, "price": 100, "controllers": 1}]}, C)
+    d = of.to_draft_patch(a, {}, {}, None)
+    assert lp.activity_fields(d["activities"][0])["attributes"] == {"players_max": 4}
+    assert lp.gaming_fields(d["setups"][0])["coop_enabled"] is False
+
+
+def test_founder_notes_open_the_screen_that_has_the_field():
+    from app.services.owner_form import step_for
+    for msg, step in (("Add the graphics card", "prices"), ("Price per hour looks wrong", "prices"), ("Opening hours missing", "place"),
+                      ("Add games", "specials"), ("About is too short", "review"), ("Better photos", "photos"), ("WhatsApp number", "contact")):
+        assert step_for({"message": msg, "field": "general"}) == step, msg
+
+
+async def test_going_live_asks_for_the_google_maps_link_once(db_session, async_client):
+    from app.services import owner_form as of
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    assert await of.ask_maps_website(db_session, cafe) is False          # still "Booking soon": nothing to link to yet
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["pageUrl"] is None
+    cafe.is_lead_listing, cafe.bookable_stations = False, 4
+    await db_session.commit()
+    assert await of.ask_maps_website(db_session, cafe) is True
+    assert await of.ask_maps_website(db_session, cafe) is False          # once per café
+    d = (await async_client.get(f"{F}/{token}")).json()["data"]
+    assert "/cafe/" in d["pageUrl"] and d["mapsWebsiteAt"] is None
+    q = select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.note.startswith(of.MAPS_TASK))
+    assert [t.status for t in (await db_session.execute(q)).scalars()] == ["open"]
+    r = await async_client.post(f"{F}/{token}/device", json={"mapsWebsite": True})
+    assert r.status_code == 200, r.text
+    db_session.expire_all()
+    assert [t.status for t in (await db_session.execute(q)).scalars()] == ["done"]
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["mapsWebsiteAt"]
+
+
+async def test_price_menu_reaches_the_team_but_never_the_cover_or_the_public_page(db_session, async_client):
+    from app.services import acquisition_readiness as rd, listing_publisher as lp
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    menu, room = (build_public_url(f"cafes/{cafe.id}/pending/{n}.jpg") for n in ("menu", "room"))
+    r = await _submit(db_session, async_client, token, {"photos": [{"url": menu, "category": "price_menu"}, {"url": room, "category": "interior"}]})
+    assert r.status_code == 200, r.text
+    assert "Price menu photo" not in r.json()["data"]["skipped"]
+    ws = await _ws(async_client, cafe, admin)
+    got = {p["url"]: p for p in ws["effective"]["photos"]}
+    assert got[menu]["category"] == "price_menu" and not got[menu]["cover"] and got[room]["cover"]
+    assert not rd.photo_ok(got[menu]) and rd.photo_ok(got[room])
+    text = " ".join(d["text"] for d in lp.build_diff(await _fresh(db_session, cafe.id), [], {"photos": list(got.values())}))
+    assert "1 photos will be shown" in text and "price menu kept for the team only" in text
+
+
+async def test_app_added_and_founder_can_ask_the_owner_directly(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    assert (await _submit(db_session, async_client, token, {})).status_code == 200
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["appAdded"] is False
+    assert (await async_client.post(f"{F}/{token}/device", json={"installSaid": True})).status_code == 200
+    assert (await async_client.get(f"{F}/{token}")).json()["data"]["appAdded"] is True
+    owner = (await _ws(async_client, cafe, admin))["owner"]
+    assert owner["installSaidAt"] and not owner["installedAt"] and owner["submittedAt"] and "Photos" in owner["skipped"]
+    # Nobody sent it to review yet; the founder can still ask, and the owner lands on the right screen.
+    r = await async_client.post(f"/api/v1/admin/acquisition/cafes/{cafe.id}/request-changes", headers=H(admin),
+                                json={"notes": [{"field": "general", "message": "Please send a clearer price menu"}]})
+    assert r.status_code == 200, r.text
+    d = (await async_client.get(f"{F}/{token}")).json()["data"]
+    assert d["fixSteps"] == ["photos"] and d["notes"][0]["message"] == "Please send a clearer price menu"
+
+
+async def test_founder_sees_it_at_once_and_the_intern_is_told_to_call(db_session, async_client):
+    from app.models.notification import Notification
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    queue = lambda: async_client.get("/api/v1/admin/acquisition/review", headers=H(admin))
+    mine = lambda r: next((i for i in r.json()["data"]["items"] if i["id"] == str(cafe.id)), None)
+    assert mine(await queue()) is None
+    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    assert mine(await queue())["from"] == "sent"                                   # the intern pushed nothing
+    r = await async_client.post(f"/api/v1/admin/acquisition/cafes/{cafe.id}/request-changes", headers=H(admin),
+                                json={"notes": [{"field": "pricing", "message": "PS5 price looks wrong"}]})
+    assert r.status_code == 200, r.text
+    assert mine(await queue()) is None                                             # it's the owner's turn
+    told = (await db_session.execute(select(Notification).where(Notification.user_id == intern.id))).scalars().all()
+    assert any(n.title.startswith("Fix needed: call") and "PS5 price looks wrong" in n.message for n in told)
+    fix = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]
+    assert fix["phone"] and fix["ownerFixed"] is False
+    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    assert mine(await queue())["from"] == "fixed"
+    assert (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]["ownerFixed"] is True
+
+
+async def test_owner_from_an_interns_link_goes_to_that_intern(db_session, async_client):
+    admin, intern, other, _ = await _setup(db_session, async_client)
+    owner = await _owner(db_session)
+    r = await async_client.post("/api/v1/owner-apply", headers=H(owner), json={"cafeName": "Link Test Arena", "city": "Hyderabad", "by": str(intern.id)})
+    assert r.status_code == 200, r.text
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.claimant_user_id == owner.id))).scalar_one()
+    assert rec.assigned_to == intern.id
+    fake = await _owner(db_session)                                                 # a link with someone who isn't an intern gives nobody the café
+    r = await async_client.post("/api/v1/owner-apply", headers=H(fake), json={"cafeName": "Other Test Arena", "city": "Hyderabad", "by": str(owner.id)})
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.claimant_user_id == fake.id))).scalar_one()
+    assert rec.assigned_to is None

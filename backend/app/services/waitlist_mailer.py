@@ -139,6 +139,13 @@ async def send_launch_notifications(db: AsyncSession, cafe_id: uuid.UUID) -> int
     if cafe is None or cafe.is_lead_listing:
         return 0
     await _grant_local_legends(db, cafe_id)
+    try:
+        from app.services.owner_form import ask_maps_website
+        await ask_maps_website(db, cafe)
+    except Exception as e:  # noqa: BLE001 - the players' emails below must still go out
+        await db.rollback()
+        cafe = await db.get(Cafe, cafe_id)
+        logger.warning("maps_website_ask_failed", cafe_id=str(cafe_id), error=str(e)[:200])
     name = html.escape(cafe.name)
     title = f"{cafe.name} is now on KHEL-O"
     message = f"You asked us to tell you — {cafe.name} is taking bookings now. Grab your slot."

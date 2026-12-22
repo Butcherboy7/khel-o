@@ -263,7 +263,9 @@
       "styles": [],
       "attributes": [
         { "key": "players_per_lane", "label": "Players per lane", "type": "int", "level": "optional" },
-        { "key": "shoes_included", "label": "Shoes included", "type": "bool", "level": "optional" }
+        { "key": "shoes_included", "label": "Shoes included", "type": "bool", "level": "optional" },
+        { "key": "shoe_price", "label": "Shoes, per person (₹)", "type": "int", "level": "optional" },
+        { "key": "price_per_person_game", "label": "At the venue, per person per game (₹)", "type": "int", "level": "optional" }
       ]
     },
     {

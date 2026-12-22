@@ -8,7 +8,7 @@ from pydantic.alias_generators import to_camel
 GAMING_KINDS = ("pc", "ps5", "ps5_slim", "ps5_pro", "ps4", "ps4_pro", "xbox_series_x", "xbox_series_s", "xbox_one", "nintendo", "other_console")
 PRICE_UNITS = ("per_setup_hour", "per_person_hour", "per_hour", "per_session", "per_game", "per_person_session")
 PHOTO_SOURCES = ("owner_provided", "owner_approved_public", "other_authorised", "permission_pending")
-PHOTO_CATEGORIES_WS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
+PHOTO_CATEGORIES_WS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "price_menu", "other")
 FIELD_STATUS = ("owner_confirmed", "unverified", "unknown")
 
 CONTACT_KINDS = ("call_connected", "no_answer", "busy", "call_back", "wrong_number", "spoke_staff", "spoke_owner",
@@ -93,6 +93,14 @@ class Package(Camel):
     amount: float = Field(..., gt=0, le=1_000_000)
 
 
+class Coop(Camel):
+    """Friends sharing one console: extra per player past the first, how many can share, and the 2-player 30-minute price."""
+    mode: Literal["same", "each", "extra"] = "same"
+    extra: Optional[float] = Field(None, ge=0, le=100000)
+    max_players: int = Field(2, ge=2, le=4)
+    price30: Optional[float] = Field(None, gt=0, le=100000)
+
+
 class SetupDraft(Camel):
     key: str = Field(..., min_length=1, max_length=64)
     tier_id: Optional[str] = None
@@ -107,6 +115,8 @@ class SetupDraft(Camel):
     games: list[str] = Field(default_factory=list, max_length=40)
     price: Price = Field(default_factory=Price)
     packages: list[Package] = Field(default_factory=list, max_length=10)
+    short_prices: dict[str, float] = Field(default_factory=dict)      # "15" / "30" minute prices
+    coop: Optional[Coop] = None
     premium_zone: bool = False
     is_room: bool = False
     field_status: dict[str, str] = Field(default_factory=dict)
@@ -127,6 +137,7 @@ class ActivityDraft(Camel):
     attributes: dict[str, Any] = Field(default_factory=dict)
     price: Price = Field(default_factory=Price)
     packages: list[Package] = Field(default_factory=list, max_length=10)
+    short_prices: dict[str, float] = Field(default_factory=dict)
     field_status: dict[str, str] = Field(default_factory=dict)
     notes: Optional[str] = Field(None, max_length=500)
 
@@ -157,7 +168,7 @@ class ProfileDraft(Camel):
     opening_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
     closing_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
     open24h: Optional[bool] = None
-    weekly_off: Optional[str] = Field(None, max_length=20)
+    weekly_off: Optional[str] = Field(None, max_length=60)
     description: Optional[str] = Field(None, max_length=600)
     amenities: Optional[list[str]] = Field(None, max_length=20)
 
@@ -208,8 +219,42 @@ class PricingExtras(Camel):
     taxes_included: Optional[Literal["yes", "no", "unknown"]] = None
 
 
+class TimeSlot(Camel):
+    start: str = Field(..., pattern=r"^\d{2}:\d{2}$")
+    end: str = Field(..., pattern=r"^\d{2}:\d{2}$")
+
+
+class TimePriceRow(Camel):
+    slot: int = Field(..., ge=0, le=3)
+    weekday: Optional[float] = Field(None, gt=0, le=100000)
+    weekend: Optional[float] = Field(None, gt=0, le=100000)
+
+
+class TimePriceType(Camel):
+    key: str = Field("", max_length=64)
+    name: str = Field("", max_length=100)
+    base: Optional[float] = Field(None, ge=0, le=100000)
+    rows: list[TimePriceRow] = Field(default_factory=list, max_length=4)
+
+
+class TimePrices(Camel):
+    """Prices that change by time of day or weekday/weekend, as the owner stated them. Shown on the café page."""
+    weekend_different: bool = False
+    slots: list[TimeSlot] = Field(default_factory=list, max_length=4)
+    types: list[TimePriceType] = Field(default_factory=list, max_length=30)
+
+
+class OwnerContact(Camel):
+    name: Optional[str] = Field(None, max_length=120)
+    role: Optional[Literal["owner", "manager", "partner"]] = None
+    whatsapp: Optional[str] = Field(None, max_length=20)
+    phone: Optional[str] = Field(None, max_length=20)
+
+
 class Draft(Camel):
     profile: Optional[ProfileDraft] = None
+    time_prices: Optional[TimePrices] = None
+    owner_contact: Optional[OwnerContact] = None
     setups: Optional[list[SetupDraft]] = Field(None, max_length=30)
     activities: Optional[list[ActivityDraft]] = Field(None, max_length=30)
     pricing_extras: Optional[PricingExtras] = None
@@ -309,6 +354,7 @@ class RejectIn(Camel):
 class PublishIn(Camel):
     draft_version: int = Field(..., ge=0)
     exclude_photo_urls: list[str] = Field(default_factory=list, max_length=40)
+    hand_over: bool = True
 
 
 class AssignIn(Camel):

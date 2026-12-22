@@ -1,13 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Check, ChevronLeft, ChevronRight, CircleHelp, Gamepad2, ImagePlus, Info, Loader2, Minus, Monitor, Plus, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import {
+  Camera, Car, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDot, CircleHelp, Clipboard, Clock, Disc3, ExternalLink, Eye, Gamepad2, Glasses, Goal,
+  ImagePlus, Info, Loader2, LocateFixed, MapPin, Minus, Monitor, Phone, Plus, Search, Smartphone, Trash2, X, BellRing, Copy, Hourglass,
+} from 'lucide-react';
+import Link from 'next/link';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { useAuthStore } from '@/store/authStore';
+import { enablePush, resolvePushState } from '@/lib/alerts/subscribe';
+import { canPromptInstall, detectPlatform, isInstalled, promptInstall, subscribeInstall } from '@/lib/pwa/install';
 import { cn } from '@/lib/cn';
+import { BowlingIcon } from '@/components/icons/PlatformIcons';
 import { shrink } from '@/components/acquisition/PhotosForm';
 import type { ApiError } from '@/lib/api/errors';
 import {
-  getOwnerForm, saveOwnerForm, submitOwnerForm, uploadOwnerPhoto,
-  type OwnerAnswers, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
+  getOwnerForm, locateForForm, saveOwnerForm, setOwnerDevice, submitOwnerForm, uploadOwnerPhoto,
+  type FixNote, type OwnerAnswers, type TimePrices, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
 } from '@/lib/api/ownerForm';
 
 // ------------------------------------------------------------------ words
@@ -22,22 +31,55 @@ const GAMING: { kind: OwnerKind; label: string; hint: string }[] = [
 const EXTRA: { kind: OwnerKind; label: string }[] = [
   { kind: 'vr', label: 'VR' }, { kind: 'racing', label: 'Racing simulator' }, { kind: 'snooker', label: 'Snooker' },
   { kind: 'pool', label: 'Pool' }, { kind: 'foosball', label: 'Foosball' }, { kind: 'air_hockey', label: 'Air hockey' },
-  { kind: 'table_tennis', label: 'Table tennis' }, { kind: 'carrom', label: 'Carrom' },
+  { kind: 'table_tennis', label: 'Table tennis' }, { kind: 'carrom', label: 'Carrom' }, { kind: 'bowling', label: 'Bowling' },
 ];
+// Short names for the small tiles on screen 1 (the full name is everywhere else).
+const SHORT: Partial<Record<OwnerKind, string>> = { switch: 'Switch', other_console: 'Other console', racing: 'Racing sim', air_hockey: 'Air hockey', table_tennis: 'Table tennis' };
 const LABEL: Record<string, string> = Object.fromEntries([...GAMING, ...EXTRA].map((x) => [x.kind, x.label]));
 const CONSOLE = new Set<OwnerKind>(['ps5', 'ps4', 'xbox', 'switch', 'other_console']);
-const PRICE_CHIPS = [40, 50, 60, 70, 80, 100, 120, 150, 200];
-const GPUS = ['GTX 1650', 'GTX 1660', 'RTX 3050', 'RTX 3060', 'RTX 4060', 'RTX 4070', 'RTX 4080 / 4090'];
-const HZ = [60, 75, 144, 165, 240];
+// Booked whole, by the hour: the price never depends on how many people play.
+const TABLES = new Set<OwnerKind>(['snooker', 'pool', 'foosball', 'air_hockey', 'table_tennis', 'carrom']);
+const ASK_SEATS = new Set<OwnerKind>(['snooker', 'pool', 'bowling']);
+// One lane fits about six person-games in an hour (roughly ten minutes a person), so ₹200 a game is about ₹1,200 a lane-hour.
+const GAMES_PER_LANE_HOUR = 6;
+const ICON: Record<OwnerKind, ComponentType<{ className?: string }>> = {
+  pc: Monitor, ps5: Gamepad2, ps4: Gamepad2, xbox: Gamepad2, switch: Gamepad2, other_console: Gamepad2, vr: Glasses, racing: Car,
+  snooker: CircleDot, pool: CircleDot, foosball: Goal, air_hockey: Disc3, table_tennis: Disc3, carrom: Disc3, bowling: BowlingIcon,
+};
+// Quick prices sized to what each thing really costs in Indian cafés.
+const priceChips = (k: OwnerKind) => (k === 'pc' ? [50, 60, 70, 80, 100, 120, 150, 200]
+  : CONSOLE.has(k) ? [80, 100, 120, 150, 200, 250, 300] : k === 'bowling' ? [600, 800, 1000, 1200, 1500, 2000] : k === 'vr' || k === 'racing' ? [100, 150, 200, 250, 300, 400] : [50, 100, 150, 200, 250, 300]);
+// The "type" of a thing, so two kinds of the same thing can have their own price (XQZ: sofa recliner PS5 ₹300, bean bag PS5 ₹200).
+const TYPES: Partial<Record<OwnerKind, string[]>> = {
+  pc: ['Normal PCs', 'Pro PCs', 'Streaming PCs', 'Private room'],
+  ps5: ['Bean bag', 'Sofa / recliner', 'Private room', 'Normal seats'], ps4: ['Bean bag', 'Sofa / recliner', 'Private room'],
+  xbox: ['Series X', 'Series S', 'Sofa / recliner', 'Private room'], switch: ['Switch OLED', 'Switch 2'],
+  pool: ['American pool', 'English pool', 'French (carom)', 'Billiards'], snooker: ['Full size', 'Mini table', 'English snooker', 'French billiards'],
+  vr: ['VR headset', 'Free-roam VR'], racing: ['Racing seat', 'Motion rig'],
+};
+// Every card a café is likely to have; typing "3060" or "rtx" narrows it.
+const GPUS = ['GTX 1050 Ti', 'GTX 1060', 'GTX 1650', 'GTX 1660', 'GTX 1660 Super', 'GTX 1660 Ti', 'RTX 2060', 'RTX 2060 Super', 'RTX 2070', 'RTX 2070 Super', 'RTX 2080',
+  'RTX 3050', 'RTX 3060', 'RTX 3060 Ti', 'RTX 3070', 'RTX 3070 Ti', 'RTX 3080', 'RTX 3090', 'RTX 4060', 'RTX 4060 Ti', 'RTX 4070', 'RTX 4070 Super', 'RTX 4070 Ti',
+  'RTX 4070 Ti Super', 'RTX 4080', 'RTX 4080 Super', 'RTX 4090', 'RTX 5060', 'RTX 5060 Ti', 'RTX 5070', 'RTX 5070 Ti', 'RTX 5080', 'RTX 5090',
+  'RX 570', 'RX 580', 'RX 6500 XT', 'RX 6600', 'RX 6650 XT', 'RX 6700 XT', 'RX 6750 XT', 'RX 6800', 'RX 7600', 'RX 7700 XT', 'RX 7800 XT', 'RX 7900 XT', 'RX 7900 XTX', 'RX 9060 XT', 'RX 9070 XT',
+  'Intel Arc A750', 'Intel Arc A770', 'Intel Arc B580'];
+const POPULAR_GPUS = ['GTX 1650', 'RTX 3050', 'RTX 3060', 'RTX 4060', 'RTX 4070', 'RTX 4090'];
+// The common café screens first; the rest are a swipe away.
+const HZ = [144, 165, 180, 240, 60, 75, 100, 120, 280, 360, 500];
+const AMENITIES: [string, string][] = [['Air Conditioning', 'AC'], ['High-Speed Wi-Fi', 'Wi-Fi'], ['Snacks & Beverages', 'Snacks & drinks'], ['Parking', 'Parking'],
+  ['Restrooms', 'Washroom'], ['Ergonomic Chairs', 'Gaming chairs'], ['Private Booths', 'Private room'], ['Tournament Area', 'Tournaments']];
+const MAPS_HOSTS = ['google.com/maps', 'maps.app.goo.gl', 'goo.gl/maps', 'maps.google.com', 'google.co.in/maps', 'g.co/kgs', 'share.google'];
+const isMaps = (v: string) => MAPS_HOSTS.some((h) => v.toLowerCase().includes(h));
 const PC_GAMES = ['Valorant', 'CS2', 'GTA V', 'Fortnite', 'PUBG PC', 'Apex Legends', 'Call of Duty', 'Dota 2', 'Minecraft', 'Roblox'];
 const CONSOLE_GAMES = ['EA FC 25', 'GTA V', 'Tekken 8', 'Call of Duty', 'Fortnite', 'Mortal Kombat 1', 'WWE 2K', 'Spider-Man 2', 'NBA 2K', 'Gran Turismo 7'];
 const DAYS = ['none', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PHOTO_SLOTS = [
+  { cat: 'price_menu', label: 'Price menu', tip: 'Your rate card or price board. Only our team sees it.' },
   { cat: 'exterior', label: 'Outside / name board', tip: 'So gamers can find you' },
   { cat: 'interior', label: 'Inside the café', tip: 'Seating, lights, the room' },
   { cat: 'pc', label: 'PC setups', tip: 'A row of PCs, one close-up' },
   { cat: 'playstation', label: 'Consoles', tip: 'TV + console + controllers' },
-  { cat: 'other_activity', label: 'Anything else', tip: 'VR, pool, food…' },
+  { cat: 'other_activity', label: 'Anything else', tip: 'Bowling, pool, VR, food…' },
 ];
 // From what KHEL-O cafés really do: happy hours, weekend prices, 3 hr / full-day packages, 15-30 min games, group deals, passes.
 const SPECIALS: { key: Special; label: string; eg: string }[] = [
@@ -49,6 +91,18 @@ const SPECIALS: { key: Special; label: string; eg: string }[] = [
   { key: 'membership', label: 'Membership or monthly pass', eg: 'e.g. ₹1,500 for 20 hours, student offer' },
 ];
 const PACK_HOURS = [2, 3, 5];
+const NO_TP: TimePrices = { on: false, weekendDifferent: false, slots: [], prices: {} };
+const SLOT_DEFAULTS = [{ start: '10:00', end: '16:00' }, { start: '16:00', end: '23:00' }, { start: '23:00', end: '02:00' }];
+const GPU_BRANDS = ['NVIDIA', 'AMD', 'Intel'] as const;
+const brandOf = (g: string) => (/^(GTX|RTX)/.test(g) ? 'NVIDIA' : /^RX/.test(g) ? 'AMD' : 'Intel');
+const POPULAR_BY_BRAND: Record<string, string[]> = { NVIDIA: POPULAR_GPUS, AMD: ['RX 6600', 'RX 6700 XT', 'RX 7600', 'RX 7800 XT', 'RX 7900 XT', 'RX 9070 XT'], Intel: ['Intel Arc A750', 'Intel Arc A770', 'Intel Arc B580'] };
+/** Days closed, stored as "Saturday, Sunday" (or "none"). */
+const offDays = (v: string | null | undefined) => (v ?? '').split(',').map((x) => x.trim()).filter((x) => DAYS.includes(x) && x !== 'none');
+const toggleOff = (v: string | null | undefined, d: string) => {
+  const cur = offDays(v);
+  const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d];
+  return next.length ? DAYS.slice(1).filter((x) => next.includes(x)).join(', ') : null;
+};
 const nid = () => Math.random().toString(36).slice(2, 8);
 const mode = (i: OwnerItem): PlayerMode => i.playerMode ?? (i.perPerson ? 'per_person' : 'same');
 // A name that just repeats the kind ("PS5", "PlayStation 5") adds nothing.
@@ -56,33 +110,38 @@ const plain = (i: OwnerItem) => { const n = (i.name ?? '').toLowerCase().replace
 const nameOf = (i: OwnerItem) => (plain(i) ? LABEL[i.kind] : `${LABEL[i.kind]} · ${i.name}`);
 const num = (v: string) => Number(v.replace(/\D/g, '')) || null;
 const fmtTime = (t: string) => { const [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; const hh = h % 12 || 12; return `${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${ap}`; };
-// Six short screens. Steps with nothing to ask are skipped.
-const STEPS = ['have', 'prices', 'specials', 'setup', 'photos', 'hours'] as const;
+// Six short screens, easiest first: tap what you have, fill one card each, then games, photos, where and when, and you.
+// Everything about one setup (specs, players, price) is asked in one place.
+const STEPS = ['have', 'prices', 'specials', 'photos', 'place', 'contact'] as const;
 type Step = (typeof STEPS)[number];
 const TITLE: Record<Step, string> = {
-  have: 'What do you have?', prices: 'Price per hour', specials: 'Any special prices?', setup: 'Your setup and games',
-  photos: 'Add photos', hours: 'Timings and contact',
+  have: 'What do you have?', prices: 'Details and prices', specials: 'Games and extras',
+  photos: 'Add photos', place: 'Where and when?', contact: 'How do we reach you?',
 };
 // "How do I fill this?" for every screen, in the owner's words.
 const HOW: Record<Step, string[]> = {
-  have: ['Tap + once for every PC or console you have. Tap − if you added one too many.', 'Have pool, VR or a racing seat? Tap its name below, then set how many.', 'Leave everything else at 0.'],
-  prices: ['Tap a price, or type your own in the ₹ box.', 'If you have two kinds of the same thing at different prices (sofa seats and normal seats), tap “Another type”.', 'Not sure? Leave it empty and go Next.'],
-  specials: ['Only tick what you really do. Most cafés tick none or one.', 'When you tick one, a small box opens to fill that price.', 'No special prices? Tap “None of these”.'],
-  setup: ['Tap your graphics card and screen speed if you know them. Gamers check this.', 'Tap every game people can play. Missing one? Type it and tap Add.', 'Don’t know? Tap “Not sure” or skip.'],
-  photos: ['Tap Add and pick photos from your gallery. You can pick many at once.', 'Outside, inside and the setups help gamers trust you.', 'No photos now? Skip, and send them on WhatsApp later.'],
-  hours: ['Tap a clock and set the time like an alarm.', 'Check your WhatsApp number. KHEL-O will message you here.', 'Then tap Review to see everything before you send.'],
+  have: ['Tap what you have, then + for how many. Tap − if you added one too many.', 'Bowling, pool, VR or a racing seat? They are in the lower rows.', 'Leave everything else alone.'],
+  prices: ['One card for each thing you have. Tap a card to open it.', 'Tap a price, or type your own in the ₹ box.', 'Two kinds at different prices (sofa seats and normal seats)? Tap “Another type”.', 'Not sure about something? Leave it empty and go Next.'],
+  specials: ['Tap every game people can play. Missing one? Type it and tap Add.', 'Tap what your place has, like AC or parking.', 'No happy hours or packages? Leave it on “No, same price always”.'],
+  photos: ['Tap Add and pick photos from your gallery. You can pick many at once.', 'Price menu: a photo of your rate card or price board. We use it to check your prices. Players don’t see it.', 'Outside, inside and the setups help gamers trust you.', 'No photos now? Skip, and send them on WhatsApp later.'],
+  place: ['Paste your Google Maps link, or tap “I’m at the café”. We fill the area and PIN code for you.', 'Tap a clock and set the time like an alarm.', 'Closed on some days? Tap each one. Open all 7 days? Tap “None”.'],
+  contact: ['Type your name and your WhatsApp number. KHEL-O messages you there.', 'Calling number different? Untick the box and type it.', 'Then tap Review to see everything before you send.'],
 };
 // Words owners ask about.
 const TIPS = {
   friends: ['If 2 friends play on one console', 'Same price: two friends share one PS5 and pay ₹100 together.\nEach pays: each friend pays ₹100, so ₹200 together.\nExtra: the 2nd friend pays a little more, e.g. +₹50.'],
-  types: ['Another type', 'Use this when the same thing has two prices. For example 2 PS5s on sofas at ₹300 and 3 PS5s on bean bags at ₹200, or normal PCs and pro PCs.'],
   happy: ['Happy hours', 'A cheaper price at quiet times, for example Monday to Friday, 11 AM to 4 PM. Gamers love these and come in the afternoon.'],
   packages: ['Packages', 'One price for many hours together, for example 3 hours for ₹500 or a full day for ₹1,500. Only add what you already sell.'],
   short: ['15 or 30 minute games', 'Some things are sold for a short time, like VR or a racing seat: 15 minutes for ₹99. Leave it empty if you only sell by the hour.'],
   gpu: ['Graphics card', 'The part that makes games look smooth. It is written on the PC box or the bill, e.g. RTX 3060. Ask your PC person, or tap Not sure.'],
   hz: ['Screen speed (Hz)', 'How fast the monitor refreshes. 144 Hz or more feels smoother in Valorant and CS2. It is on the monitor box. Not sure is fine.'],
   controllers: ['Controllers', 'How many controllers you give with one console. This tells us how many friends can play together.'],
-  dayoff: ['Weekly day off', 'The day your café stays closed every week. Open all 7 days? Tap “No day off”.'],
+  maps: ['Google Maps link', 'Gamers tap it to get directions, and Google uses it to show your café to people searching nearby.\nOn Google Maps: search your café, tap Share, then Copy link. Come back and paste it here.'],
+  about: ['About your café', 'Two or three lines on your café page. Say what you have and what is special: RTX PCs, sofa PS5s, food, parking.\nPeople search for these words on Google, so they help gamers find you.'],
+  types: ['Type or seating', 'Give each kind its own name, like “Bean bag” or “Sofa / recliner” for PS5s, or “American pool” for a pool table. Gamers see this name with its price.'],
+  timeprice: ['Price by time of day', 'Some cafés charge less in the afternoon and more in the evening, or a different price on Sat–Sun. Add the time slots and the price for each. Gamers see these on your page. Bookings still use your normal hourly price for now.'],
+  lane: ['How bowling is booked', 'At your counter: keep your own way, like ₹200 per person per game.\nOn KHEL-O: one group books a whole lane for an hour, at one price, up to the most people you allow.\nThat is why we ask for a lane price too. We suggest one from your game price.'],
+  dayoff: ['Weekly day off', 'The day your café stays closed every week. Open all 7 days? Tap “None”.'],
 } as const;
 type TipKey = keyof typeof TIPS;
 
@@ -94,15 +153,15 @@ const input = 'h-12 w-full rounded-xl border border-border bg-card px-4 text-bod
 const primaryBtn = 'btn-depth inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-body font-bold text-white disabled:opacity-40';
 const ghostBtn = 'inline-flex h-12 items-center justify-center gap-1 rounded-2xl px-4 text-body font-semibold text-text-secondary active:bg-surface';
 
-function Stepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+function Stepper({ value, onChange, label, wide }: { value: number; onChange: (n: number) => void; label: string; wide?: boolean }) {
   return (
-    <div className="flex items-center gap-2" role="group" aria-label={`How many ${label}`}>
+    <div className={cn('flex items-center gap-2', wide && 'justify-between')} role="group" aria-label={`How many ${label}`}>
       <button type="button" aria-label={`One less ${label}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - 1))}
-        className="grid h-11 w-11 place-items-center rounded-full border border-border bg-card text-text-primary disabled:opacity-30"><Minus className="h-5 w-5" /></button>
-      <input aria-label={`Number of ${label}`} inputMode="numeric" className="h-11 w-14 rounded-xl border border-border bg-card text-center font-data text-h3 text-text-primary"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-card text-text-primary disabled:opacity-30"><Minus className="h-5 w-5" /></button>
+      <input aria-label={`Number of ${label}`} inputMode="numeric" className="h-11 w-12 min-w-0 rounded-xl border border-border bg-card text-center font-data text-h3 text-text-primary"
         value={value || ''} placeholder="0" onChange={(e) => onChange(Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0))} />
       <button type="button" aria-label={`One more ${label}`} onClick={() => onChange(Math.min(200, value + 1))}
-        className="grid h-11 w-11 place-items-center rounded-full bg-primary text-white"><Plus className="h-5 w-5" /></button>
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-white"><Plus className="h-5 w-5" /></button>
     </div>
   );
 }
@@ -116,7 +175,9 @@ export function OwnerForm({ token }: { token: string }) {
   const [data, setData] = useState<OwnerFormData | null>(null);
   const [err, setErr] = useState('');
   const [a, setA] = useState<OwnerAnswers | null>(null);
-  const [step, setStep] = useState<Step | 'intro' | 'review' | 'done'>('intro');
+  const [step, setStep] = useState<Step | 'intro' | 'review' | 'app' | 'done' | 'status'>('intro');
+  const [signIn, setSignIn] = useState(false);
+  const [signErr, setSignErr] = useState('');
   const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [uploading, setUploading] = useState<Record<string, number>>({});
   const [consent, setConsent] = useState(false);
@@ -126,6 +187,12 @@ export function OwnerForm({ token }: { token: string }) {
   const [customGame, setCustomGame] = useState('');
   const [help, setHelp] = useState<{ title: string; lines: string[] } | null>(null);
   const [tour, setTour] = useState<number | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [geo, setGeo] = useState<'idle' | 'busy' | 'error'>('idle');
+  const [found, setFound] = useState('');
+  const [openCard, setOpenCard] = useState<string | null>(null);
+  const [wantSpecials, setWantSpecials] = useState(false);
+  const autoAbout = useRef('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<OwnerAnswers | null>(null);
   const fileFor = useRef<string>('other');
@@ -135,10 +202,16 @@ export function OwnerForm({ token }: { token: string }) {
     getOwnerForm(token)
       .then((d) => {
         const raw = d.answers as Partial<OwnerAnswers> & Pick<OwnerAnswers, 'items'>;
-        const ans = { ...raw, specials: raw.specials ?? [], happy: raw.happy ?? { days: null, from: null, to: null }, weekendDays: raw.weekendDays ?? null,
+        const ans = { ...raw, photos: raw.photos ?? [], games: raw.games ?? [], open24h: !!raw.open24h, specials: raw.specials ?? [], happy: raw.happy ?? { days: null, from: null, to: null }, weekendDays: raw.weekendDays ?? null,
           groupDeal: raw.groupDeal ?? null, memberships: raw.memberships ?? null,
-          items: raw.items.map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
-        setData(d); setA(ans); latest.current = ans; if (d.submittedAt) setStep('done');
+          mapsUrl: raw.mapsUrl ?? null, address: raw.address ?? null, area: raw.area ?? d.cafe.area ?? null, pincode: raw.pincode ?? null,
+          description: raw.description ?? null, amenities: raw.amenities ?? [],
+          ownerRole: raw.ownerRole ?? null, phone: raw.phone ?? null, phoneSame: raw.phoneSame ?? true, timePrices: raw.timePrices ?? NO_TP,
+          items: (raw.items ?? []).map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
+        setData(d); setA(ans); latest.current = ans;
+        if (d.reviewState === 'published' || d.reviewState === 'rejected') setStep('status');
+        else if (d.reviewState === 'changes_requested') setStep('intro');
+        else if (d.submittedAt) setStep(d.appAdded || isInstalled() || isStaff() ? 'done' : 'app');
       })
       .catch((e: ApiError) => setErr(e?.message || 'This link doesn’t work. Ask KHEL-O on WhatsApp for a new one.'));
   }, [token]);
@@ -176,15 +249,38 @@ export function OwnerForm({ token }: { token: string }) {
     if (found) return { ...x, items: x.items.map((i) => (i.id === found.id ? { ...i, ...patch } : i)) };
     return { ...x, items: [...x.items, { id: nid(), kind: k, qty: 0, price: null, playerMode: 'same', ...patch }] };
   });
-  const addType = (k: OwnerKind) => update((x) => ({ ...x, items: [...x.items, { id: nid(), kind: k, qty: 1, price: null, name: '', playerMode: 'same' }] }));
+  // One card per thing, one open at a time, so the screen never becomes a long scroll.
+  const cards = [...GAMING, ...EXTRA].flatMap((g) => (ofKind(g.kind).some((i) => i.qty > 0) ? ofKind(g.kind) : []));
+  const cardDone = (i: OwnerItem) => i.qty === 0 || (!!i.price && (i.kind !== 'pc' || !!i.gpu) && (!ASK_SEATS.has(i.kind) || !!i.maxPlayers));
+  const showCard = (id: string) => {
+    setOpenCard(id);
+    setTimeout(() => document.getElementById(`card-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  };
+  const nextCard = step === 'prices' && openCard ? cards.slice(cards.findIndex((i) => i.id === openCard) + 1).find((i) => !cardDone(i)) : undefined;
+  const addType = (k: OwnerKind) => {
+    const id = nid();
+    update((x) => ({ ...x, items: [...x.items, { id, kind: k, qty: 1, price: null, name: '', playerMode: 'same' }] }));
+    showCard(id);
+  };
   const removeEntry = (id: string) => update((x) => ({ ...x, items: x.items.filter((i) => i.id !== id) }));
   const toggleSpecial = (k: Special) => update((x) => ({ ...x, specials: x.specials.includes(k) ? x.specials.filter((y) => y !== k) : [...x.specials, k] }));
 
-  // Steps that have nothing to ask are skipped (no PCs or consoles = no details step).
-  const flow = useMemo(() => STEPS.filter((s) => ((s === 'prices' || s === 'specials') ? have.length > 0 : true)), [have.length]);
+  useEffect(() => {
+    if (step === 'prices') setOpenCard((cards.find((i) => !cardDone(i)) ?? (cards.length === 1 ? cards[0] : undefined))?.id ?? null);
+    // "About" is written from their answers when they reach the review, and rewritten only while it is still ours.
+    if (step === 'review' && data && latest.current && (!latest.current.description || latest.current.description === autoAbout.current)) {
+      autoAbout.current = about(latest.current, data.cafe);
+      update((x) => ({ ...x, description: autoAbout.current }));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  // Steps that have nothing to ask are skipped.
+  const flow = useMemo(() => STEPS.filter((s) => (s === 'prices' ? have.length > 0 : true)), [have.length]);
   const idx = typeof step === 'string' ? flow.indexOf(step as Step) : -1;
   const go = (d: 1 | -1) => {
     void persist();
+    if (d === 1 && nextCard) return showCard(nextCard.id);
     if (step === 'intro') return setStep(flow[0]);
     const i = flow.indexOf(step as Step);
     if (d === 1 && i === flow.length - 1) return setStep('review');
@@ -198,9 +294,10 @@ export function OwnerForm({ token }: { token: string }) {
     const m: { what: string; step: Step }[] = [];
     if (!have.length) m.push({ what: 'What you have (PCs, consoles…)', step: 'have' });
     have.forEach((i) => {
-      if (!i.price) m.push({ what: `${nameOf(i)} price`, step: 'prices' });
+      if (!i.price) m.push({ what: i.kind === 'bowling' ? 'Bowling: price of one lane for an hour' : `${nameOf(i)} price`, step: 'prices' });
+      if (ASK_SEATS.has(i.kind) && !i.maxPlayers) m.push({ what: `${nameOf(i)}: most players on one ${i.kind === 'bowling' ? 'lane' : 'table'}`, step: 'prices' });
       if (mode(i) === 'extra' && !i.extraPlayer) m.push({ what: `${nameOf(i)}: extra player price`, step: 'prices' });
-      if (i.kind === 'pc' && !i.gpu) m.push({ what: `${nameOf(i)} graphics card`, step: 'setup' });
+      if (i.kind === 'pc' && !i.gpu) m.push({ what: `${nameOf(i)} graphics card`, step: 'prices' });
     });
     if (sp.has('happy') && !(a.happy.days && a.happy.from && a.happy.to)) m.push({ what: 'Happy hours: days and time', step: 'specials' });
     if (sp.has('happy') && !have.some((i) => i.happyPrice != null)) m.push({ what: 'Happy hours prices', step: 'specials' });
@@ -209,9 +306,15 @@ export function OwnerForm({ token }: { token: string }) {
     if (sp.has('short') && !have.some((i) => i.price15 || i.price30)) m.push({ what: '15 / 30 minute prices', step: 'specials' });
     if (sp.has('group') && !a.groupDeal) m.push({ what: 'Group deal', step: 'specials' });
     if (sp.has('membership') && !a.memberships) m.push({ what: 'Membership / pass details', step: 'specials' });
-    if (!(a.open24h || (a.openingTime && a.closingTime))) m.push({ what: 'Opening hours', step: 'hours' });
-    if (!a.photos.length) m.push({ what: 'Photos', step: 'photos' });
-    if (!a.whatsapp) m.push({ what: 'WhatsApp number', step: 'hours' });
+    if (!(a.open24h || (a.openingTime && a.closingTime))) m.push({ what: 'Opening hours', step: 'place' });
+    if (!a.mapsUrl) m.push({ what: 'Google Maps link', step: 'place' });
+    if (!a.area) m.push({ what: 'Area', step: 'place' });
+    if (!a.photos.some((p) => p.category === 'price_menu')) m.push({ what: 'Price menu photo', step: 'photos' });
+    if (!a.photos.some((p) => p.category !== 'price_menu')) m.push({ what: 'Photos of your café', step: 'photos' });
+    if (!a.ownerName) m.push({ what: 'Your name', step: 'contact' });
+    if (!a.whatsapp) m.push({ what: 'WhatsApp number', step: 'contact' });
+    if (a.phoneSame === false && !a.phone) m.push({ what: 'Calling number', step: 'contact' });
+    if (a.timePrices?.on && !a.timePrices.slots.length) m.push({ what: 'Time slots for your prices', step: 'specials' });
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a]);
@@ -233,13 +336,26 @@ export function OwnerForm({ token }: { token: string }) {
     }
   };
 
+  /** Google Maps link or GPS: fill the area, PIN code and address they haven't typed. */
+  const fillFrom = async (body: { mapsUrl?: string; lat?: number; lng?: number }) => {
+    setGeo('busy'); setFound('');
+    try {
+      const p = await locateForForm(token, body);
+      update((x) => ({ ...x, mapsUrl: x.mapsUrl || p.mapsUrl, pincode: x.pincode || p.pincode, address: x.address || p.address,
+        area: x.area && x.area.toLowerCase() !== (data?.cafe.city ?? '').toLowerCase() ? x.area : p.area || x.area }));
+      setFound([p.area, p.city, p.pincode].filter(Boolean).join(', '));
+    } catch { /* the link itself is kept; they can type the rest */ }
+    setGeo('idle');
+  };
+
   const submit = async () => {
     if (!a) return;
     setSending(true); setSendErr('');
     try {
       const r = await submitOwnerForm(token, a, consent);
-      setSkipped(r.skipped); setStep('done'); window.scrollTo({ top: 0 });
+      setSkipped(r.skipped); setSignIn(false); setStep(data?.appAdded || isInstalled() || isStaff() ? 'done' : 'app'); window.scrollTo({ top: 0 });
     } catch (e) {
+      if ((e as ApiError)?.code === 'SIGN_IN_TO_SUBMIT') { setSignIn(true); setSending(false); return; }
       setSendErr((e as ApiError)?.message || 'Couldn’t send. Check your internet and try again.');
     } finally { setSending(false); }
   };
@@ -255,6 +371,16 @@ export function OwnerForm({ token }: { token: string }) {
         <button type="button" onClick={() => { setHelp(null); setTour(0); }} className="mt-5 w-full py-2 text-center text-caption font-semibold text-primary">Show me the 4-step guide</button>
       </Sheet>}
       {tour !== null && <Tour at={tour} onAt={setTour} onClose={() => setTour(null)} />}
+      {signIn && <Sheet title="Sign in to send it" onClose={() => setSignIn(false)} cta="Not now">
+        <p className="text-body text-text-primary">Your answers are saved. Sign in with Google so KHEL-O knows it’s you, and you get your café login when you’re approved.</p>
+        <div className="mt-4 flex justify-center"><GoogleSignInButton onSuccess={() => { setSignErr(''); void submit(); }} onError={setSignErr} inAppKeeps="Come back to this page. Your answers are saved." /></div>
+        {signErr && <p role="alert" className="mt-2 text-center text-caption text-red-700">{signErr}</p>}
+        <p className="mt-3 text-center"><Link href={`/login?redirect=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '/')}`} className="inline-flex min-h-11 items-center text-caption font-semibold text-text-secondary underline">Use email instead</Link></p>
+      </Sheet>}
+      {preview && data && a && <Sheet title="How gamers will see you" onClose={() => setPreview(false)}>
+        <p className="mb-3 text-caption text-text-secondary">{typeof step === 'string' && (STEPS as readonly string[]).includes(step) ? 'The parts in a red outline come from this screen.' : 'Your answers fill this in.'}</p>
+        <div className="max-h-[58vh] overflow-y-auto"><CafePreview a={a} cafe={data.cafe} focus={step as Step} page /></div>
+      </Sheet>}
     </>
   );
 
@@ -353,6 +479,68 @@ export function OwnerForm({ token }: { token: string }) {
     return <textarea aria-label="Membership or pass" className={cn(input, 'h-20 py-3')} placeholder="e.g. Monthly pass ₹1,500 for 20 hours. Students 10% off with ID." value={a.memberships ?? ''} onChange={(e) => update((x) => ({ ...x, memberships: e.target.value || null }))} />;
   };
 
+  const tp = a?.timePrices ?? NO_TP;
+  const setTp = (fn: (t: TimePrices) => TimePrices) => update((x) => ({ ...x, timePrices: fn(x.timePrices ?? NO_TP) }));
+  const setCell = (id: string, n: number, key: 'weekday' | 'weekend', v: number | null) => setTp((t) => {
+    const rows = [...(t.prices[id] ?? [])];
+    while (rows.length <= n) rows.push({ weekday: null, weekend: null });
+    rows[n] = { ...rows[n], [key]: v };
+    return { ...t, prices: { ...t.prices, [id]: rows } };
+  });
+  // "Different price by time of day": slots first (clock tiles), then one row per type and slot.
+  function timeBlock() {
+    return (
+      <div className={cn('mt-2 rounded-2xl border', tp.on ? 'border-primary bg-primary/5' : 'border-border bg-card')}>
+        <div className="flex items-center pr-2">
+          <button type="button" aria-pressed={tp.on} onClick={() => setTp((t) => ({ ...t, on: !t.on, slots: !t.on && !t.slots.length ? SLOT_DEFAULTS.slice(0, 2) : t.slots }))} className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">
+            <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-md border-2', tp.on ? 'border-primary bg-primary text-white' : 'border-border')}>{tp.on && <Check className="h-4 w-4" />}</span>
+            <span className="min-w-0 flex-1"><span className="block text-body font-bold text-text-primary">Different price by time of day</span><span className="block text-caption text-text-secondary">e.g. ₹80 from 10 AM–4 PM, ₹120 from 5–11 PM</span></span>
+          </button>
+          {tip('timeprice')}
+        </div>
+        {tp.on && (
+          <div className="space-y-4 border-t border-primary/20 px-4 pb-4 pt-3">
+            <div className="space-y-2">
+              {tp.slots.map((sl, n) => (
+                <div key={n} className="flex items-center gap-2">
+                  <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+                    <ClockTime label="From" value={sl.start} fallback={SLOT_DEFAULTS[n]?.start ?? '10:00'} onChange={(v) => setTp((t) => ({ ...t, slots: t.slots.map((q, j) => (j === n ? { ...q, start: v ?? q.start } : q)) }))} />
+                    <ClockTime label="Till" value={sl.end} fallback={SLOT_DEFAULTS[n]?.end ?? '16:00'} onChange={(v) => setTp((t) => ({ ...t, slots: t.slots.map((q, j) => (j === n ? { ...q, end: v ?? q.end } : q)) }))} />
+                  </div>
+                  <button type="button" aria-label={`Remove time slot ${n + 1}`} onClick={() => setTp((t) => ({ ...t, slots: t.slots.filter((_, j) => j !== n) }))} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>
+                </div>
+              ))}
+              {tp.slots.length < 3 && <button type="button" onClick={() => setTp((t) => ({ ...t, slots: [...t.slots, SLOT_DEFAULTS[t.slots.length] ?? SLOT_DEFAULTS[0]] }))} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-caption font-semibold text-primary"><Plus className="h-4 w-4" /> Add a time slot</button>}
+            </div>
+            <label className="flex min-h-11 items-center gap-3 text-body text-text-primary">
+              <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary,#d9442f)]" checked={tp.weekendDifferent} onChange={(e) => setTp((t) => ({ ...t, weekendDifferent: e.target.checked }))} /> Sat–Sun prices are different
+            </label>
+            {tp.slots.length > 0 && have.map((i) => (
+              <div key={i.id}>
+                <p className="text-body font-semibold text-text-primary">{nameOf(i)}</p>
+                {tp.slots.map((sl, n) => (
+                  <div key={n} className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="w-full text-caption text-text-secondary">{fmtTime(sl.start)} – {fmtTime(sl.end)}</span>
+                    <span className="text-body text-text-primary">₹</span>
+                    <input aria-label={`${nameOf(i)} ${fmtTime(sl.start)} to ${fmtTime(sl.end)} price`} inputMode="numeric" className={cn(input, 'h-11 w-24 font-data')} placeholder={i.price ? String(i.price) : ''}
+                      value={tp.prices[i.id]?.[n]?.weekday ?? ''} onChange={(e) => setCell(i.id, n, 'weekday', num(e.target.value))} />
+                    <span className="text-caption text-text-secondary">{tp.weekendDifferent ? 'Mon–Fri' : '/hr'}</span>
+                    {tp.weekendDifferent && <>
+                      <span className="ml-2 text-body text-text-primary">₹</span>
+                      <input aria-label={`${nameOf(i)} ${fmtTime(sl.start)} to ${fmtTime(sl.end)} weekend price`} inputMode="numeric" className={cn(input, 'h-11 w-24 font-data')}
+                        value={tp.prices[i.id]?.[n]?.weekend ?? ''} onChange={(e) => setCell(i.id, n, 'weekend', num(e.target.value))} />
+                      <span className="text-caption text-text-secondary">Sat–Sun</span></>}
+                  </div>
+                ))}
+              </div>
+            ))}
+            <p className="text-caption text-text-secondary">Gamers see these on your page. Bookings still use your normal hourly price for now.</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (err) return <Shell><div className="rounded-2xl border border-border bg-card p-6 text-center"><p className="text-h3 text-text-primary">Link not working</p><p className="mt-2 text-body text-text-secondary">{err}</p></div></Shell>;
   if (!data || !a) return <Shell><div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="Loading" /></div></Shell>;
   const busyUploads = Object.keys(uploading).length;
@@ -361,13 +549,26 @@ export function OwnerForm({ token }: { token: string }) {
   if (step === 'intro') return (
     <Shell>
       <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary">Hi {data.cafe.name}!</h1>
-      <p className="mt-3 text-body text-text-secondary">Tell gamers in {data.cafe.city} what you have, so they can find and book you on KHEL-O.</p>
-      <ul className="mt-6 space-y-3 text-body text-text-primary">
-        {['Takes 3–4 minutes. Mostly taps.', 'Skip anything you don’t know.', 'It saves by itself. Close and come back any time.', 'We check everything with you before it goes live.'].map((t) => (
+      {(data.notes ?? []).length > 0 ? (
+        <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-body font-bold text-amber-900">{data.internName ? `${data.internName} from KHEL-O` : 'KHEL-O'} needs {(data.notes ?? []).length === 1 ? 'one change' : `${(data.notes ?? []).length} changes`}</p>
+          <ul className="mt-2 divide-y divide-amber-200">
+            {(data.notes ?? []).map((n, k) => (
+              <li key={n.id ?? k} className="flex items-center justify-between gap-3 py-2">
+                <span className="min-w-0 text-body text-amber-950">{n.message}</span>
+                <button type="button" onClick={() => setStep(n.step as Step)} className="h-10 shrink-0 rounded-full bg-white px-4 text-caption font-bold text-amber-900 shadow-sm">Fix</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : <p className="mt-2 text-body text-text-secondary">This is how gamers in {data.cafe.city} will find you on KHEL-O and Google. Your answers fill it in.</p>}
+      <div className="mt-4"><CafePreview a={a} cafe={data.cafe} /></div>
+      <ul className="mt-4 space-y-2 text-body text-text-primary">
+        {['3–4 minutes, mostly taps. Skip anything you don’t know.', 'It saves by itself. We check everything with you before it goes live.'].map((t) => (
           <li key={t} className="flex gap-3"><Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{t}</li>
         ))}
       </ul>
-      <button type="button" onClick={() => setTour(0)} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-body font-semibold text-text-primary">
+      <button type="button" onClick={() => setTour(0)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-body font-semibold text-text-primary">
         <CircleHelp className="h-5 w-5 text-primary" /> Show me how (20 seconds)
       </button>
       <BottomBar><button type="button" onClick={() => go(1)} className={cn(primaryBtn, 'w-full')}>Start <ChevronRight className="h-5 w-5" /></button></BottomBar>
@@ -375,17 +576,53 @@ export function OwnerForm({ token }: { token: string }) {
     </Shell>
   );
 
+  if (step === 'app') return (
+    <Shell>
+      <p className="mt-4 flex items-center justify-center gap-2 text-body font-semibold text-success"><Check className="h-5 w-5" /> We got {data.cafe.name}’s details</p>
+      <h1 className="mt-3 text-center font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">Last step: add KHEL-O to your phone</h1>
+      <GetTheApp token={token} onDone={() => { setData((d) => (d ? { ...d, appAdded: true } : d)); setStep('done'); window.scrollTo({ top: 0 }); }} />
+      <div className="text-center"><button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-2')}>Change my details</button></div>
+    </Shell>
+  );
+
   if (step === 'done') return (
     <Shell>
-      <div className="py-6 text-center">
+      <div className="py-4 text-center">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-white"><Check className="h-8 w-8" /></div>
         <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">Thank you!</h1>
-        <p className="mt-2 text-body text-text-secondary">We got {data.cafe.name}’s details. KHEL-O will check them and message you on WhatsApp before your café goes live.</p>
+        <p className="mt-2 text-body text-text-secondary">We got {data.cafe.name}’s details. KHEL-O checks them and messages you on WhatsApp. If something needs a change, we tell you here.</p>
         {skipped.length > 0 && (
           <p className="mt-4 rounded-xl bg-surface p-3 text-caption text-text-secondary">We’ll ask you later about: {skipped.join(', ')}.</p>
         )}
-        <button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-6')}>Change something</button>
       </div>
+      <GetTheApp token={token} added={data.appAdded} />
+      <ol className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-body text-text-primary">
+        {['KHEL-O checks your details (usually within a day)', 'We message you if anything needs a change', 'You get your café login, and go live'].map((t, n) => (
+          <li key={t} className="flex items-center gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary">{n + 1}</span>{t}</li>
+        ))}
+      </ol>
+      <div className="text-center"><button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-2')}>Change something</button></div>
+    </Shell>
+  );
+
+  if (step === 'status') return (
+    <Shell>
+      {data.reviewState === 'published' ? (
+        <div className="py-6 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success text-white"><Check className="h-8 w-8" /></div>
+          <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">{data.cafe.name} is {data.pageUrl ? 'live' : 'approved'}</h1>
+          <p className="mt-2 text-body text-text-secondary">{data.handedOver ? 'Your café login is ready. Manage bookings, prices and photos from your dashboard.' : data.pageUrl ? 'Players can find and book your café on KHEL-O.' : 'KHEL-O is setting up your café page. We message you when it goes live.'}</p>
+          {data.handedOver && <Link href="/owner/dashboard" className={cn(primaryBtn, 'mt-5 w-full')}>Open my café dashboard</Link>}
+        </div>
+      ) : (
+        <div className="py-6 text-center">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface text-text-secondary"><Hourglass className="h-8 w-8" /></div>
+          <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">Not listed this time</h1>
+          <p className="mt-2 text-body text-text-secondary">{data.rejectionReason || 'KHEL-O could not list this café right now.'} You can apply again after 30 days.</p>
+        </div>
+      )}
+      {data.pageUrl && <MapsWebsiteCard token={token} url={data.pageUrl} done={!!data.mapsWebsiteAt} />}
+      {data.reviewState === 'published' && <GetTheApp token={token} added={data.appAdded} live={!!data.pageUrl && !!data.handedOver} />}
     </Shell>
   );
 
@@ -406,15 +643,20 @@ export function OwnerForm({ token }: { token: string }) {
           </ul>
         </div>
       ) : <p className="mt-3 text-body text-text-secondary">Everything is filled in. Nice!</p>}
+      <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+        <p className="flex items-center gap-1 text-body font-bold text-text-primary">About your café {tip('about')}</p>
+        <p className="text-caption text-text-secondary">We wrote this from your answers. Change anything you like.</p>
+        <textarea aria-label="About your café" className={cn(input, 'mt-2 h-32 py-3')} maxLength={600} value={a.description ?? ''} onChange={(e) => update((x) => ({ ...x, description: e.target.value || null }))} />
+      </div>
       <Summary a={a} />
       <label className="mt-6 flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
         <input type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-[var(--color-primary,#d9442f)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span className="text-body text-text-primary">These details are correct, and KHEL-O may show them and these photos on its website.</span>
+        <span className="text-body text-text-primary">These details are correct, and KHEL-O may show them and these photos on its website (not the price menu).</span>
       </label>
       {sendErr && (
         <p className="mt-3 flex items-center justify-between gap-3 text-caption font-semibold text-red-700" role="alert">
           <span>{sendErr}</span>
-          {/WhatsApp|Instagram/.test(sendErr) && <button type="button" onClick={() => { setSendErr(''); setStep('hours'); }} className="h-10 shrink-0 rounded-full bg-red-50 px-4 text-red-800">Fix it</button>}
+          {/WhatsApp|Instagram|Maps|PIN|Your name|Calling|price|Time slot/.test(sendErr) && <button type="button" onClick={() => { setSendErr(''); setStep(/Maps|PIN/.test(sendErr) ? 'place' : /price|Time slot/.test(sendErr) ? 'specials' : 'contact'); }} className="h-10 shrink-0 rounded-full bg-red-50 px-4 text-red-800">Fix it</button>}
         </p>
       )}
       <BottomBar>
@@ -423,91 +665,140 @@ export function OwnerForm({ token }: { token: string }) {
           {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Send to KHEL-O
         </button>
       </BottomBar>
+      {overlays}
     </Shell>
   );
 
   const s = step as Step;
+  const specialsOpen = wantSpecials || sp.size > 0 || tp.on;
   return (
     <Shell>
-      <Progress at={idx + 1} of={flow.length} save={save} />
-      <div className="mt-4 flex items-start justify-between gap-3">
-        <h1 className="font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
-        <button type="button" onClick={() => setHelp({ title: `How to fill: ${TITLE[s]}`, lines: HOW[s] })}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-semibold text-text-primary"><CircleHelp className="h-4 w-4 text-primary" /> Help</button>
-      </div>
+      <Progress at={idx + 1} of={flow.length} save={save}>
+        <button type="button" onClick={() => setPreview(true)}
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-caption font-semibold text-text-primary"><Eye className="h-4 w-4 text-primary" /> Preview</button>
+        <button type="button" aria-label="Help" onClick={() => setHelp({ title: TITLE[s], lines: HOW[s] })}
+          className="grid h-10 w-10 place-items-center rounded-full border border-border bg-card text-primary"><CircleHelp className="h-5 w-5" /></button>
+      </Progress>
+      <h1 className="mt-2 font-heading text-[24px] font-bold leading-tight text-text-primary [text-wrap:balance]">{TITLE[s]}</h1>
+      {(data.notes ?? []).filter((n: FixNote) => n.step === s).map((n: FixNote, k: number) => (
+        <p key={n.id ?? k} className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-caption font-semibold text-amber-900">KHEL-O asked: {n.message}</p>
+      ))}
 
       {s === 'have' && (
-        <div className="mt-2">
-          <p className="text-body text-text-secondary">Tap + for each thing you have. Leave the rest at 0.</p>
-          <div className="mt-4 space-y-2">
-            {GAMING.map((g) => {
+        <div>
+          <p className="text-body text-text-secondary">Tap what you have, then − and + for how many.</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[...GAMING, ...EXTRA].map((g, n) => {
               const q = item(g.kind)?.qty ?? 0;
-              return (
-                <div key={g.kind} className={cn('flex items-center gap-3 rounded-2xl border p-3', q ? 'border-primary bg-primary/5' : 'border-border bg-card')}>
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-text-primary">{g.kind === 'pc' ? <Monitor className="h-5 w-5" /> : <Gamepad2 className="h-5 w-5" />}</span>
-                  <div className="min-w-0 flex-1"><p className="text-body font-bold text-text-primary">{g.label}</p>{ofKind(g.kind).length > 1
-                    ? <p className="truncate text-caption font-semibold text-primary">+{ofKind(g.kind).slice(1).reduce((n, i) => n + i.qty, 0)} more of other types</p>
-                    : g.hint && <p className="truncate text-caption text-text-secondary">{g.hint}</p>}</div>
-                  <Stepper value={q} label={g.label} onChange={(n) => setItem(g.kind, { qty: n })} />
+              const Icon = ICON[g.kind];
+              const name = SHORT[g.kind] ?? g.label;
+              const head = n === GAMING.length && <span key="gap" className="col-span-3 -my-0.5 border-t border-dashed border-border" aria-hidden />;
+              return [head, q > 0 ? (
+                <div key={g.kind} className="flex h-[70px] flex-col justify-between rounded-2xl border-2 border-primary bg-primary/5 p-1.5">
+                  <p className="flex items-center justify-center gap-1 text-caption font-bold leading-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />{name}</p>
+                  <div className="flex items-center justify-between" role="group" aria-label={`How many ${g.label}`}>
+                    <button type="button" aria-label={`One less ${g.label}`} onClick={() => setItem(g.kind, { qty: Math.max(0, q - 1) })}
+                      className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-text-primary"><Minus className="h-4 w-4" /></button>
+                    <span className="font-data text-body font-bold tabular-nums text-text-primary" aria-live="polite">{q}</span>
+                    <button type="button" aria-label={`One more ${g.label}`} onClick={() => setItem(g.kind, { qty: Math.min(200, q + 1) })}
+                      className="grid h-9 w-9 place-items-center rounded-full bg-primary text-white"><Plus className="h-4 w-4" /></button>
+                  </div>
                 </div>
-              );
+              ) : (
+                <button key={g.kind} type="button" aria-label={`Add ${g.label}`} onClick={() => setItem(g.kind, { qty: 1 })}
+                  className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card px-1 text-center active:bg-surface">
+                  <Icon className="h-5 w-5 text-text-secondary" aria-hidden />
+                  <span className="text-caption font-semibold leading-tight text-text-primary">{name}</span>
+                </button>
+              )];
             })}
           </div>
-          <p className="mb-2 mt-6 text-body font-semibold text-text-primary">Anything else? Tap to add.</p>
-          <div className="flex flex-wrap gap-2">
-            {EXTRA.map((x) => {
-              const q = item(x.kind)?.qty ?? 0;
-              return <button key={x.kind} type="button" aria-pressed={q > 0} className={chip(q > 0)} onClick={() => setItem(x.kind, { qty: q ? 0 : 1 })}>{q > 0 && <Check className="mr-1 inline h-4 w-4" />}{x.label}</button>;
-            })}
-          </div>
-          {EXTRA.some((x) => (item(x.kind)?.qty ?? 0) > 0) && (
-            <div className="mt-3 space-y-2">
-              {EXTRA.filter((x) => (item(x.kind)?.qty ?? 0) > 0).map((x) => (
-                <div key={x.kind} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3">
-                  <p className="text-body font-semibold text-text-primary">How many {x.label.toLowerCase()}?</p>
-                  <Stepper value={item(x.kind)?.qty ?? 0} label={x.label} onChange={(n) => setItem(x.kind, { qty: n })} />
-                </div>
-              ))}
-            </div>
-          )}
+          {items.some((i) => i.qty > 9) && <p className="mt-2 text-caption text-text-secondary">Got many? Type the exact number on the next screen.</p>}
         </div>
       )}
 
       {s === 'prices' && (
-        <div className="mt-2 space-y-4">
-          <p className="text-body text-text-secondary">Your normal price for one hour. Not sure? Leave it empty.</p>
-          {(['pc', 'ps5', 'ps4', 'xbox', 'switch', 'other_console', 'vr', 'racing', 'snooker', 'pool', 'foosball', 'air_hockey', 'table_tennis', 'carrom'] as OwnerKind[])
-            .filter((k) => ofKind(k).some((i) => i.qty > 0)).map((k) => {
-              const rows = ofKind(k);
-              const many = rows.length > 1;
-              return (
-                <div key={k} className="space-y-2">
-                  {rows.map((i, n) => (
-                    <div key={i.id} className="rounded-2xl border border-border bg-card p-4">
+        <div className="mt-2 space-y-3">
+          <p className="text-body text-text-secondary">One card for each. Not sure about something? Leave it empty.</p>
+          {cards.map((i, n) => {
+            const k = i.kind;
+            const Icon = ICON[k];
+            const open = openCard === i.id;
+            const rows = ofKind(k);
+            const first = rows[0]?.id === i.id;
+            const lastOfKind = cards[n + 1]?.kind !== k;
+            const typeRow = (
+              <div className="mt-4">
+                <p className="flex items-center gap-1 text-caption font-semibold text-text-secondary">{k === 'pool' ? 'Which pool table?' : rows.length > 1 ? 'What makes this one different?' : 'Type or seating (optional)'} {tip('types')}</p>
+                <div className={cn(row, 'mt-1')} aria-label="Pick a type">
+                  {(TYPES[k] ?? []).map((t) => <button key={t} type="button" aria-pressed={i.name === t} className={cn(chip(i.name === t), 'min-h-10 shrink-0 px-3 text-caption')}
+                    onClick={() => setEntry(i.id, { name: i.name === t ? '' : t })}>{t}</button>)}
+                  <input aria-label={`Type of ${LABEL[k]} in your own words`} className={cn(input, 'h-10 w-36 shrink-0 rounded-full px-3 text-caption', i.name && !(TYPES[k] ?? []).includes(i.name) && 'border-primary')}
+                    placeholder="Or type your own" value={i.name && !(TYPES[k] ?? []).includes(i.name) ? i.name : ''} onChange={(e) => setEntry(i.id, { name: e.target.value })} />
+                </div>
+              </div>
+            );
+            const typeFirst = k === 'pool' || rows.length > 1;
+            const oldPerPlayer = TABLES.has(k) && mode(i) === 'per_person';
+            return (
+              <div key={i.id} className="space-y-3">
+                <section id={`card-${i.id}`} aria-label={nameOf(i)} className={cn('scroll-mt-3 rounded-2xl border bg-card', open ? 'border-primary' : 'border-border')}>
+                  <button type="button" aria-expanded={open} onClick={() => setOpenCard(open ? null : i.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left">
+                    <Icon className={cn('h-5 w-5 shrink-0', open ? 'text-primary' : 'text-text-secondary')} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body font-bold text-text-primary">{nameOf(i)}</span>
+                      {!open && <span className={cn('block truncate text-caption', cardDone(i) ? 'text-text-secondary' : 'font-semibold text-amber-800')}>{cardLine(i, cardDone(i))}</span>}
+                    </span>
+                    {cardDone(i) && i.qty > 0 && <Check className="h-5 w-5 shrink-0 text-success" aria-label="Filled" />}
+                    <ChevronDown className={cn('h-5 w-5 shrink-0 text-text-secondary transition-transform', open && 'rotate-180')} aria-hidden />
+                  </button>
+                  {open && (
+                    <div className="border-t border-border px-4 pb-4 pt-3">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-body font-bold text-text-primary">{LABEL[k]} {!many && <span className="font-normal text-text-secondary">· {i.qty}</span>}</p>
-                        {n > 0 && <button type="button" aria-label="Remove this type" onClick={() => removeEntry(i.id)} className="grid h-10 w-10 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>}
+                        <span className="text-body text-text-primary">{k === 'bowling' ? 'How many lanes' : TABLES.has(k) ? 'How many tables' : 'How many'}</span>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <Stepper value={i.qty} label={nameOf(i)} onChange={(q) => setEntry(i.id, { qty: q })} />
+                          {!first && <button type="button" aria-label="Remove this type" onClick={() => { removeEntry(i.id); setOpenCard(rows[0].id); }} className="grid h-11 w-9 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>}
+                        </span>
                       </div>
-                      {many && (
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <input aria-label={`Name for this type of ${LABEL[k]}`} className={cn(input, 'min-w-0 flex-1')} value={i.name ?? ''}
-                            placeholder={k === 'pc' ? 'e.g. Pro PCs, Normal PCs' : CONSOLE.has(k) ? 'e.g. Sofa seats, Bean bags, Private room' : 'e.g. Big table'}
-                            onChange={(e) => setEntry(i.id, { name: e.target.value })} />
-                          <Stepper value={i.qty} label={`${LABEL[k]} of this type`} onChange={(q) => setEntry(i.id, { qty: q })} />
-                        </div>
+                      {typeFirst && typeRow}
+                      {k === 'pc' && (
+                        <>
+                          <p className="mt-4 flex items-center gap-1 text-caption font-semibold text-text-secondary">Graphics card {tip('gpu')}</p>
+                          <GpuPicker value={i.gpu ?? null} onChange={(g) => setEntry(i.id, { gpu: g })} />
+                          <p className="mt-4 flex items-center gap-1 text-caption font-semibold text-text-secondary">Screen speed {tip('hz')}</p>
+                          <div className={cn(row, 'mt-1')} aria-label="Screen speed in Hz">
+                            {HZ.map((h) => <button key={h} type="button" aria-pressed={i.hz === h} className={cn(chip(i.hz === h), 'min-h-10 shrink-0 px-3 text-caption')} onClick={() => setEntry(i.id, { hz: i.hz === h ? null : h })}>{h} Hz</button>)}
+                          </div>
+                        </>
                       )}
-                      <PriceInput label={`${nameOf(i)} price per hour`} value={i.price} onChange={(v) => setEntry(i.id, { price: v })} />
                       {CONSOLE.has(k) && (
+                        <Pick label={`How many can play on one ${LABEL[k]}?`} hint={tip('controllers')} options={[1, 2, 3, 4]} value={i.controllers ?? null}
+                          onPick={(v) => setEntry(i.id, { controllers: v, coopMax: Math.max(2, v ?? 2), ...(v === 1 ? { playerMode: 'same', perPerson: false, extraPlayer: null } : {}) })} />
+                      )}
+                      {(k === 'snooker' || k === 'pool') && (
+                        <Pick label="Most players on one table" options={[2, 3, 4, 6, 8]} value={i.maxPlayers ?? null} onPick={(v) => setEntry(i.id, { maxPlayers: v })} />
+                      )}
+                      {k === 'bowling' ? <BowlingPrice i={i} set={(p) => setEntry(i.id, p)} info={tip('lane')} /> : (
+                        <>
+                          {oldPerPlayer && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-caption text-amber-900">You gave a price per player{i.price ? ` (₹${i.price})` : ''}. On KHEL-O a group books the whole table, so tell us the table price. <button type="button" className="min-h-11 font-bold underline" onClick={() => setEntry(i.id, { playerMode: 'same', perPerson: false, price: null })}>Change it</button></p>}
+                          <p className="mt-4 text-caption font-semibold text-text-secondary">{TABLES.has(k) ? 'Price for the whole table' : k === 'pc' ? 'Price for one PC' : `Price for one ${k === 'racing' ? 'seat' : k === 'vr' ? 'VR set' : LABEL[k]}`}</p>
+                          <PriceInput label={`${nameOf(i)} price per hour`} chips={priceChips(k)} value={i.price} onChange={(v) => setEntry(i.id, { price: v })} />
+                        </>
+                      )}
+                      {CONSOLE.has(k) && i.controllers !== 1 && (
                         <div className="mt-4">
-                          <p className="flex items-center gap-1 text-body font-semibold text-text-primary">If 2 friends play on one {LABEL[k]}? {tip('friends')}</p>
-                          <div className="mt-2 grid gap-2" role="radiogroup" aria-label="Price when friends share">
-                            {([['same', 'Same price, they share it'], ['per_person', 'Each player pays this price'], ['extra', 'Extra for the 2nd player']] as [PlayerMode, string][]).map(([m, t]) => (
-                              <button key={m} type="button" role="radio" aria-checked={mode(i) === m} className={cn(chip(mode(i) === m), 'w-full text-left')} onClick={() => setEntry(i.id, { playerMode: m, perPerson: m === 'per_person' })}>{t}</button>
+                          <p className="flex items-center gap-1 text-caption font-semibold text-text-secondary">When friends share one {LABEL[k]} {tip('friends')}</p>
+                          <div className="mt-1 grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="Price when friends share">
+                            {([['same', 'Same price'], ['per_person', 'Each pays'], ['extra', '+ Extra']] as [PlayerMode, string][]).map(([m, t]) => (
+                              <button key={m} type="button" role="radio" aria-checked={mode(i) === m} onClick={() => setEntry(i.id, { playerMode: m, perPerson: m === 'per_person' })}
+                                className={cn('min-h-11 rounded-xl px-1 text-caption font-semibold', mode(i) === m ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{t}</button>
                             ))}
                           </div>
+                          <p className="mt-1 text-caption text-text-secondary">{mode(i) === 'per_person' ? `Each friend pays${i.price ? ` ₹${i.price}` : ' the price'}.` : mode(i) === 'extra' ? 'Every extra friend pays a little more.' : `They share it and pay${i.price ? ` ₹${i.price}` : ' one price'} together.`}</p>
                           {mode(i) === 'extra' && (
-                            <div className="mt-3 flex items-center gap-2">
-                              <span className="text-body text-text-primary">2nd player pays +₹</span>
+                            <div className="mt-2 flex items-center gap-2">
+                              <span className="text-body text-text-primary">Extra friend +₹</span>
                               <input aria-label="Extra for the second player per hour" inputMode="numeric" className={cn(input, 'w-24 font-data')} placeholder="50"
                                 value={i.extraPlayer ?? ''} onChange={(e) => setEntry(i.id, { extraPlayer: num(e.target.value) })} />
                               <span className="text-body text-text-secondary">/hr</span>
@@ -515,77 +806,24 @@ export function OwnerForm({ token }: { token: string }) {
                           )}
                         </div>
                       )}
-                      {!CONSOLE.has(k) && k !== 'pc' && (
-                        <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Price is for">
-                          <button type="button" role="radio" aria-checked={mode(i) !== 'per_person'} className={chip(mode(i) !== 'per_person')} onClick={() => setEntry(i.id, { playerMode: 'same', perPerson: false })}>Per table / unit</button>
-                          <button type="button" role="radio" aria-checked={mode(i) === 'per_person'} className={chip(mode(i) === 'per_person')} onClick={() => setEntry(i.id, { playerMode: 'per_person', perPerson: true })}>Per player</button>
-                        </div>
-                      )}
+                      {!typeFirst && k !== 'bowling' && typeRow}
                     </div>
-                  ))}
-                  {rows.length < 4 && (
-                    <button type="button" onClick={() => addType(k)} className="flex w-full items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-3 text-left text-caption font-semibold text-primary">
-                      <Plus className="h-4 w-4 shrink-0" /> Another type of {LABEL[k]} at a different price? <span className="font-normal text-text-secondary">{k === 'pc' ? 'e.g. Pro PCs' : 'e.g. sofa seats, private room'}</span>
-                    </button>
                   )}
-                </div>
-              );
-            })}
-          <Skip onClick={() => go(1)} />
+                </section>
+                {lastOfKind && rows.some((x) => x.id === openCard) && rows.length < 4 && k !== 'bowling' && (
+                  <button type="button" onClick={() => addType(k)} className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-2 text-left text-caption font-semibold text-primary">
+                    <Plus className="h-4 w-4 shrink-0" /> <span className="flex-1">Another type of {LABEL[k]} at a different price{TYPES[k] ? <span className="font-normal text-text-secondary"> (e.g. {TYPES[k]!.slice(0, 2).join(', ')})</span> : null}</span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
       {s === 'specials' && (
         <div className="mt-2">
-          <p className="text-body text-text-secondary">Tap any you have. We’ll only ask about those. Most cafés have none or one.</p>
-          <div className="mt-4 space-y-2">
-            {SPECIALS.map((x) => {
-              const on = sp.has(x.key);
-              return (
-                <div key={x.key} className={cn('rounded-2xl border', on ? 'border-primary bg-primary/5' : 'border-border bg-card')}>
-                  <div className="flex items-center pr-2">
-                  <button type="button" aria-pressed={on} onClick={() => toggleSpecial(x.key)} className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">
-                    <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-md border-2', on ? 'border-primary bg-primary text-white' : 'border-border')}>{on && <Check className="h-4 w-4" />}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-body font-bold text-text-primary">{x.label}</span><span className="block text-caption text-text-secondary">{x.eg}</span></span>
-                  </button>
-                  {(x.key === 'happy' || x.key === 'packages' || x.key === 'short') && tip(x.key)}
-                  </div>
-                  {on && <div className="border-t border-primary/20 px-4 pb-4 pt-3">{specialBody(x.key)}</div>}
-                </div>
-              );
-            })}
-          </div>
-          <button type="button" onClick={() => { update((x) => ({ ...x, specials: [] })); go(1); }} className={cn(chip(false), 'mt-4 w-full')}>None of these</button>
-        </div>
-      )}
-
-      {s === 'setup' && (
-        <div className="mt-2 space-y-5">
-          {have.filter((i) => i.kind === 'pc').map((i) => (
-            <div key={i.id} className="rounded-2xl border border-border bg-card p-4">
-              <p className="flex items-center gap-1 text-body font-bold text-text-primary">{nameOf(i)}: graphics card {tip('gpu')}</p>
-              <div className={cn(row, 'mt-2')}>
-                {GPUS.map((g) => <button key={g} type="button" aria-pressed={i.gpu === g} className={cn(chip(i.gpu === g), 'shrink-0')} onClick={() => setEntry(i.id, { gpu: i.gpu === g ? null : g })}>{g}</button>)}
-                <button type="button" className={cn(chip(false), 'shrink-0')} onClick={() => setEntry(i.id, { gpu: null })}>Not sure</button>
-              </div>
-              <input aria-label="Other graphics card" className={cn(input, 'mt-3')} placeholder="Other? Type it, e.g. RX 6600"
-                value={i.gpu && !GPUS.includes(i.gpu) ? i.gpu : ''} onChange={(e) => setEntry(i.id, { gpu: e.target.value || null })} />
-              <p className="mt-4 flex items-center gap-1 text-body font-bold text-text-primary">Screen speed (Hz) {tip('hz')}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {HZ.map((h) => <button key={h} type="button" className={chip(i.hz === h)} onClick={() => setEntry(i.id, { hz: i.hz === h ? null : h })}>{h} Hz</button>)}
-                <button type="button" className={chip(false)} onClick={() => setEntry(i.id, { hz: null })}>Not sure</button>
-              </div>
-            </div>
-          ))}
-          {have.filter((i) => CONSOLE.has(i.kind)).map((i) => (
-            <div key={i.id} className="rounded-2xl border border-border bg-card p-4">
-              <p className="flex items-center gap-1 text-body font-bold text-text-primary">{nameOf(i)}: controllers per console {tip('controllers')}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[1, 2, 3, 4].map((n) => <button key={n} type="button" className={chip(i.controllers === n)} onClick={() => setEntry(i.id, { controllers: i.controllers === n ? null : n })}>{n}</button>)}
-              </div>
-            </div>
-          ))}
-          <div>
+          {(hasPc || hasConsole) && <div className="mb-6">
           <p className="text-body font-bold text-text-primary">Games people can play</p>
           {(() => {
             const list = [...(hasPc || !hasConsole ? PC_GAMES : []), ...(hasConsole || !hasPc ? CONSOLE_GAMES : [])];
@@ -603,8 +841,42 @@ export function OwnerForm({ token }: { token: string }) {
             <input aria-label="Add another game" className={input} placeholder="Another game? Type it" value={customGame} onChange={(e) => setCustomGame(e.target.value)} />
             <button type="submit" className="h-12 shrink-0 rounded-xl border border-border bg-card px-4 text-body font-semibold text-text-primary">Add</button>
           </form>
+          </div>}
+          <p className="text-body font-bold text-text-primary">What your place has</p>
+          <div className="mb-6 mt-2 flex flex-wrap gap-2">
+            {AMENITIES.map(([v, t]) => {
+              const on = a.amenities.includes(v);
+              return <button key={v} type="button" aria-pressed={on} className={cn(chip(on), 'px-3')} onClick={() => update((x) => ({ ...x, amenities: on ? x.amenities.filter((y) => y !== v) : [...x.amenities, v] }))}>{on && <Check className="mr-1 inline h-4 w-4" />}{t}</button>;
+            })}
           </div>
-          <Skip onClick={() => go(1)} />
+          {have.length > 0 && <>
+          <p className="text-body font-bold text-text-primary">Happy hours, packages or other special prices?</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={!specialsOpen} className={cn(chip(!specialsOpen), 'px-2 text-caption')} onClick={() => { setWantSpecials(false); update((x) => ({ ...x, specials: [], timePrices: NO_TP })); }}>No, same price always</button>
+            <button type="button" aria-pressed={specialsOpen} className={cn(chip(specialsOpen), 'px-2 text-caption')} onClick={() => setWantSpecials(true)}>Yes, I have some</button>
+          </div>
+          {specialsOpen && <div className="mt-3">
+          <p className="text-caption text-text-secondary">Tap any you have. We only ask about those.</p>
+          <div className="mt-2 space-y-2">
+            {SPECIALS.map((x) => {
+              const on = sp.has(x.key);
+              return (
+                <div key={x.key} className={cn('rounded-2xl border', on ? 'border-primary bg-primary/5' : 'border-border bg-card')}>
+                  <div className="flex items-center pr-2">
+                  <button type="button" aria-pressed={on} onClick={() => toggleSpecial(x.key)} className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">
+                    <span className={cn('grid h-6 w-6 shrink-0 place-items-center rounded-md border-2', on ? 'border-primary bg-primary text-white' : 'border-border')}>{on && <Check className="h-4 w-4" />}</span>
+                    <span className="min-w-0 flex-1"><span className="block text-body font-bold text-text-primary">{x.label}</span><span className="block text-caption text-text-secondary">{x.eg}</span></span>
+                  </button>
+                  {(x.key === 'happy' || x.key === 'packages' || x.key === 'short') && tip(x.key)}
+                  </div>
+                  {on && <div className="border-t border-primary/20 px-4 pb-4 pt-3">{specialBody(x.key)}</div>}
+                </div>
+              );
+            })}
+          </div>
+          {timeBlock()}
+          </div>}
+          </>}
         </div>
       )}
 
@@ -613,7 +885,7 @@ export function OwnerForm({ token }: { token: string }) {
           <p className="text-body text-text-secondary">Photos get far more gamers to tap your café. Pick from your gallery. {data.photosWeHave > 0 && `We already have ${data.photosWeHave}.`}</p>
           <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
           <div className="mt-4 space-y-3">
-            {PHOTO_SLOTS.map((p) => {
+            {PHOTO_SLOTS.filter((p) => !have.length || a.photos.some((x) => x.category === p.cat) || (p.cat === 'pc' ? hasPc : p.cat === 'playstation' ? hasConsole : true)).map((p) => {
               const mine = a.photos.filter((x) => x.category === p.cat);
               return (
                 <div key={p.cat} className="rounded-2xl border border-border bg-card p-3">
@@ -645,9 +917,60 @@ export function OwnerForm({ token }: { token: string }) {
         </div>
       )}
 
-      {s === 'hours' && (
-        <div className="mt-3 space-y-5">
+      {s === 'place' && (() => {
+        const typed = a.mapsUrl ?? '';
+        const mapsOk = !!typed && isMaps(typed);
+        const find = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([data.cafe.name, a.area, data.cafe.city].filter(Boolean).join(' '))}`;
+        const here = () => {
+          if (!navigator.geolocation) { setGeo('error'); return; }
+          setGeo('busy');
+          navigator.geolocation.getCurrentPosition(
+            (pos) => { update((x) => ({ ...x, mapsUrl: `https://www.google.com/maps?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}` })); void fillFrom({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+            () => setGeo('error'), { enableHighAccuracy: true, timeout: 15000 });
+        };
+        const paste = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (t) { update((x) => ({ ...x, mapsUrl: t })); if (isMaps(t)) void fillFrom({ mapsUrl: t }); } } catch { document.getElementById('maps-link')?.focus(); } };
+        return (
+          <div className="mt-2 space-y-5">
+            <p className="text-body text-text-secondary">People search “gaming café near me”. This puts {data.cafe.name} on the map.</p>
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <p className="flex items-center gap-1 text-body font-bold text-text-primary">Google Maps link {tip('maps')}</p>
+              <div className="mt-2 flex gap-2">
+                <input id="maps-link" aria-label="Google Maps link" inputMode="url" autoCapitalize="off" className={cn(input, 'min-w-0 flex-1', mapsOk && 'border-primary')}
+                  placeholder="Paste the link here" value={typed} onChange={(e) => update((x) => ({ ...x, mapsUrl: e.target.value.trim() || null }))}
+                  onBlur={() => { if (mapsOk && !(a.pincode && a.address)) void fillFrom({ mapsUrl: typed }); }} />
+                <button type="button" onClick={() => void paste()} className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-caption font-semibold text-text-primary"><Clipboard className="h-4 w-4" /> Paste</button>
+              </div>
+              {typed && (mapsOk
+                ? <p className="mt-1.5 flex items-center gap-1 text-caption font-semibold text-primary">{geo === 'busy' ? <><Loader2 className="h-4 w-4 animate-spin" /> Finding your area…</> : <><Check className="h-4 w-4 shrink-0" /> {found ? `Found: ${found}` : 'Looks right'}</>}</p>
+                : <p className="mt-1.5 text-caption text-amber-800">That isn’t a Google Maps link. On Google Maps tap Share, then Copy link.</p>)}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={here} disabled={geo === 'busy'} className={cn(chip(false), 'inline-flex items-center justify-center gap-1.5 px-2 text-caption')}>
+                  {geo === 'busy' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4 text-primary" />} I’m at the café
+                </button>
+                <a href={find} target="_blank" rel="noopener noreferrer" className={cn(chip(false), 'inline-flex items-center justify-center gap-1.5 px-2 text-caption')}>
+                  <ExternalLink className="h-4 w-4 text-primary" /> Find on Maps
+                </a>
+              </div>
+              {geo === 'error' && <p className="mt-2 text-caption text-amber-800">Couldn’t get your location. Turn location on, or paste the link.</p>}
+            </div>
+            <div className="grid grid-cols-[1fr_7.5rem] gap-2">
+              <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Area</span>
+                <input className={input} value={a.area ?? ''} placeholder="e.g. Kukatpally" onChange={(e) => update((x) => ({ ...x, area: e.target.value || null }))} /></label>
+              <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">PIN code</span>
+                <input className={cn(input, 'px-3 font-data')} inputMode="numeric" maxLength={6} value={a.pincode ?? ''} placeholder="500072"
+                  onChange={(e) => update((x) => ({ ...x, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) || null }))} /></label>
+            </div>
+            {a.pincode && a.pincode.length < 6 && <p className="-mt-3 text-caption text-amber-800">Type all 6 digits.</p>}
+            <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Address <span className="font-normal text-text-secondary">(shop no., building, landmark)</span></span>
+              <input className={input} autoComplete="street-address" value={a.address ?? ''} placeholder="e.g. 2nd floor, Sri Plaza, near Metro" onChange={(e) => update((x) => ({ ...x, address: e.target.value || null }))} /></label>
+          </div>
+        );
+      })()}
+
+      {s === 'place' && (
+        <div className="mt-6 space-y-5">
           <div>
+            <p className="mb-2 text-body font-bold text-text-primary">Opening hours</p>
             <div className="grid grid-cols-2 gap-2">
               <ClockTime label="Opens" value={a.openingTime} fallback="11:00" disabled={a.open24h} onChange={(v) => update((x) => ({ ...x, openingTime: v, open24h: false }))} />
               <ClockTime label="Closes" value={a.closingTime} fallback="23:00" disabled={a.open24h} onChange={(v) => update((x) => ({ ...x, closingTime: v, open24h: false }))} />
@@ -658,43 +981,122 @@ export function OwnerForm({ token }: { token: string }) {
           </div>
           <div>
             <p className="flex items-center gap-1 text-body font-bold text-text-primary">Weekly day off {tip('dayoff')}</p>
-            <div className={cn(row, 'mt-1')}>
-              {DAYS.map((d) => <button key={d} type="button" className={cn(chip(a.weeklyOff === d), 'shrink-0')} onClick={() => update((x) => ({ ...x, weeklyOff: d }))}>{d === 'none' ? 'No day off' : d.slice(0, 3)}</button>)}
+            <p className="mt-1 text-caption text-text-secondary">Tap every day you are closed. You can pick more than one.</p>
+            <div className="mt-2 grid grid-cols-4 gap-2" role="group" aria-label="Days you are closed">
+              {DAYS.slice(1).map((d) => { const on = offDays(a.weeklyOff).includes(d); return <button key={d} type="button" aria-pressed={on} className={cn(chip(on), 'px-0')} onClick={() => update((x) => ({ ...x, weeklyOff: toggleOff(x.weeklyOff, d) }))}>{d.slice(0, 3)}</button>; })}
+              <button type="button" aria-pressed={a.weeklyOff === 'none'} className={cn(chip(a.weeklyOff === 'none'), 'px-0 text-caption')} onClick={() => update((x) => ({ ...x, weeklyOff: 'none' }))}>None</button>
+            </div>
+            <div className={cn(row, 'mt-2')}>
+              <button type="button" className={cn(chip(false), 'shrink-0 text-caption')} onClick={() => update((x) => ({ ...x, weeklyOff: DAYS.slice(1, 6).join(', ') }))}>Open only Sat &amp; Sun</button>
+              <button type="button" className={cn(chip(false), 'shrink-0 text-caption')} onClick={() => update((x) => ({ ...x, weeklyOff: DAYS.slice(6).join(', ') }))}>Open only Mon–Fri</button>
             </div>
           </div>
+        </div>
+      )}
+
+      {s === 'contact' && (
+        <div className="mt-3 space-y-5">
+          <p className="text-body text-text-secondary">So KHEL-O can reach the right person about {data.cafe.name}.</p>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Your name</span>
             <input className={input} autoComplete="name" value={a.ownerName ?? ''} placeholder="e.g. Ravi" onChange={(e) => update((x) => ({ ...x, ownerName: e.target.value || null }))} /></label>
+          <div>
+            <p className="mb-1 text-body font-semibold text-text-primary">You are the</p>
+            <div className="flex gap-2">{([['owner', 'Owner'], ['manager', 'Manager'], ['partner', 'Partner']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={a.ownerRole === v} className={chip(a.ownerRole === v)} onClick={() => update((x) => ({ ...x, ownerRole: v }))}>{t}</button>)}</div>
+          </div>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">WhatsApp number</span>
             <input className={cn(input, 'font-data')} inputMode="tel" autoComplete="tel" value={a.whatsapp ?? ''} placeholder="98765 43210" onChange={(e) => update((x) => ({ ...x, whatsapp: e.target.value || null }))} />
             {a.whatsapp && a.whatsapp.replace(/\D/g, '').replace(/^(91|0)/, '').length < 10 && <span className="mt-1 block text-caption text-amber-800">Type all 10 digits.</span>}</label>
+          <div>
+            <label className="flex min-h-11 items-center gap-3 text-body text-text-primary">
+              <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary,#d9442f)]" checked={a.phoneSame !== false} onChange={(e) => update((x) => ({ ...x, phoneSame: e.target.checked }))} /> I take calls on this same number
+            </label>
+            {a.phoneSame === false && (
+              <label className="mt-2 block"><span className="mb-1 flex items-center gap-1 text-body font-semibold text-text-primary"><Phone className="h-4 w-4" aria-hidden /> Calling number</span>
+                <input className={cn(input, 'font-data')} inputMode="tel" value={a.phone ?? ''} placeholder="98765 43210" onChange={(e) => update((x) => ({ ...x, phone: e.target.value || null }))} /></label>
+            )}
+          </div>
           <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Instagram <span className="font-normal text-text-secondary">(optional)</span></span>
             <input className={input} autoCapitalize="off" value={a.instagram ?? ''} placeholder="@yourcafe" onChange={(e) => update((x) => ({ ...x, instagram: e.target.value || null }))} /></label>
-          <label className="block"><span className="mb-1 block text-body font-semibold text-text-primary">Anything else gamers should know? <span className="font-normal text-text-secondary">(optional)</span></span>
-            <textarea className={cn(input, 'h-24 py-3')} value={a.notes ?? ''} placeholder="Offers, food, parking, party room…" onChange={(e) => update((x) => ({ ...x, notes: e.target.value || null }))} /></label>
         </div>
       )}
 
       <BottomBar>
         <button type="button" onClick={() => go(-1)} className={ghostBtn}><ChevronLeft className="h-5 w-5" /> Back</button>
-        <button type="button" disabled={busyUploads > 0} onClick={() => go(1)} className={cn(primaryBtn, 'flex-1')}>{idx === flow.length - 1 ? 'Review' : 'Next'} <ChevronRight className="h-5 w-5" /></button>
+        <button type="button" disabled={busyUploads > 0} onClick={() => go(1)} className={cn(primaryBtn, 'flex-1')}><span className="min-w-0 truncate">{nextCard ? `Next: ${nameOf(nextCard)}` : idx === flow.length - 1 ? 'Review' : 'Next'}</span> <ChevronRight className="h-5 w-5" /></button>
       </BottomBar>
       {overlays}
     </Shell>
   );
 }
 
-function PriceInput({ label, value, onChange }: { label: string; value: number | null; onChange: (v: number | null) => void }) {
+/** The one-line answer on a closed card: what is filled, or what is still missing. */
+function cardLine(i: OwnerItem, done: boolean): string {
+  if (!i.qty) return 'None';
+  const need = [!i.price && 'price', i.kind === 'pc' && !i.gpu && 'graphics card', ASK_SEATS.has(i.kind) && !i.maxPlayers && 'players'].filter(Boolean);
+  const unit = i.kind === 'bowling' ? 'lane' : TABLES.has(i.kind) ? 'table' : '';
+  const have = [`${i.qty}${unit ? ` ${unit}${i.qty > 1 ? 's' : ''}` : ''}`, i.gpu, i.hz && `${i.hz} Hz`, i.price && `₹${i.price}/hr`].filter(Boolean).join(' · ');
+  return done ? have : `${have} · Add ${need.join(', ')}`;
+}
+
+function Pick({ label, options, value, onPick, hint }: { label: string; options: number[]; value: number | null; onPick: (v: number | null) => void; hint?: React.ReactNode }) {
+  return (
+    <div className="mt-4">
+      <p className="flex items-center gap-1 text-caption font-semibold text-text-secondary">{label} {hint}</p>
+      <div className="mt-1 flex flex-wrap gap-2" role="group" aria-label={label}>
+        {options.map((n) => <button key={n} type="button" aria-pressed={value === n} className={cn(chip(value === n), 'w-12 px-0')} onClick={() => onPick(value === n ? null : n)}>{n}</button>)}
+      </div>
+    </div>
+  );
+}
+
+/** Bowling is sold per person per game at the counter, but booked online as a whole lane for an hour. Ask for the first, suggest the second. */
+function BowlingPrice({ i, set, info }: { i: OwnerItem; set: (p: Partial<OwnerItem>) => void; info: React.ReactNode }) {
+  const byGame = i.chargeBy !== 'hour';
+  const suggest = byGame && i.gamePrice ? i.gamePrice * GAMES_PER_LANE_HOUR : null;
+  return (
+    <>
+      <Pick label="Most people on one lane" options={[4, 5, 6, 8, 10]} value={i.maxPlayers ?? null} onPick={(v) => set({ maxPlayers: v })} />
+      <p className="mt-4 flex items-center gap-1 text-caption font-semibold text-text-secondary">How do you charge? {info}</p>
+      <div className="mt-1 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="How do you charge for bowling">
+        {([['game', 'Per person, per game'], ['hour', 'Per lane, per hour']] as const).map(([v, t]) => (
+          <button key={v} type="button" role="radio" aria-checked={byGame === (v === 'game')} onClick={() => set({ chargeBy: v, ...(v === 'hour' ? { gamePrice: null } : {}) })}
+            className={cn('min-h-11 rounded-xl px-1 text-caption font-semibold', byGame === (v === 'game') ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{t}</button>
+        ))}
+      </div>
+      {byGame && <PriceInput label="Bowling price per person per game" unit="per person, per game" chips={[100, 150, 200, 250, 300, 400]} value={i.gamePrice ?? null} onChange={(v) => set({ gamePrice: v, chargeBy: 'game' })} />}
+      {(!byGame || !!i.gamePrice || !!i.price) && (
+        <div className="mt-4">
+          <p className="text-caption font-semibold text-text-secondary">{byGame ? 'Price for a whole lane, for online bookings' : 'Price for a whole lane'}</p>
+          {suggest && i.price !== suggest && (
+            <button type="button" onClick={() => set({ price: suggest })} className="mt-2 w-full rounded-xl border border-primary bg-primary/5 px-4 py-2 text-left">
+              <span className="block text-body font-bold text-primary">Use ₹{suggest.toLocaleString('en-IN')} per hour</span>
+              <span className="block text-caption text-text-secondary">About {GAMES_PER_LANE_HOUR} games of ₹{i.gamePrice} fit on a lane in an hour</span>
+            </button>
+          )}
+          <PriceInput label="Bowling price per lane per hour" chips={byGame ? [] : priceChips('bowling')} value={i.price} onChange={(v) => set({ price: v })} />
+        </div>
+      )}
+      <p className="mt-4 text-caption font-semibold text-text-secondary">Bowling shoes</p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        {([['included', 'Included'], ['extra', 'Extra charge']] as const).map(([v, t]) => <button key={v} type="button" aria-pressed={i.shoes === v} className={cn(chip(i.shoes === v), 'px-4 text-caption')} onClick={() => set({ shoes: i.shoes === v ? null : v, shoePrice: null })}>{t}</button>)}
+        {i.shoes === 'extra' && <span className="flex items-center gap-1 text-body text-text-primary">₹<input aria-label="Shoes price per person" inputMode="numeric" className={cn(input, 'h-11 w-20 px-3 font-data')} placeholder="50" value={i.shoePrice ?? ''} onChange={(e) => set({ shoePrice: num(e.target.value) })} /></span>}
+      </div>
+    </>
+  );
+}
+
+function PriceInput({ label, value, onChange, chips, unit = 'per hour' }: { label: string; unit?: string; value: number | null; onChange: (v: number | null) => void; chips: number[] }) {
   return (
     <>
       <div className="mt-3 flex items-center gap-2">
         <span className="text-h3 font-bold text-text-primary">₹</span>
-        <input aria-label={label} inputMode="numeric" className={cn(input, 'w-32 font-data text-h3')} placeholder="0"
+        <input aria-label={label} inputMode="numeric" className={cn(input, 'w-32 font-data text-h3 placeholder:text-body placeholder:font-sans')} placeholder={chips[2] ? `e.g. ${chips[2]}` : ''}
           value={value ?? ''} onChange={(e) => onChange(num(e.target.value))} />
-        <span className="text-body text-text-secondary">per hour</span>
+        <span className="text-caption text-text-secondary">{unit}</span>
       </div>
-      <div className={cn(row, 'mt-3')} aria-label="Quick prices">
-        {PRICE_CHIPS.map((p) => <button key={p} type="button" className={cn(chip(value === p), 'min-h-10 shrink-0 px-3')} onClick={() => onChange(p)}>₹{p}</button>)}
-      </div>
+      {chips.length > 0 && <div className={cn(row, 'mt-3')} aria-label="Quick prices">
+        {chips.map((p) => <button key={p} type="button" className={cn(chip(value === p), 'min-h-10 shrink-0 px-3')} onClick={() => onChange(p)}>₹{p}</button>)}
+      </div>}
     </>
   );
 }
@@ -731,7 +1133,7 @@ function ClockTime({ label, value, fallback, onChange, disabled }: { label: stri
 }
 
 /** A bottom sheet: how phone apps show help. */
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Sheet({ title, onClose, children, cta = 'Got it' }: { title: string; onClose: () => void; children: React.ReactNode; cta?: string }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -747,7 +1149,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
           <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-text-secondary active:bg-surface"><X className="h-5 w-5" /></button>
         </div>
         <div className="mt-3">{children}</div>
-        <button type="button" onClick={onClose} className={cn(primaryBtn, 'mt-4 w-full')}>Got it</button>
+        <button type="button" onClick={onClose} className={cn(primaryBtn, 'mt-4 w-full')}>{cta}</button>
       </div>
     </div>
   );
@@ -782,16 +1184,19 @@ function Tour({ at, onAt, onClose }: { at: number; onAt: (n: number) => void; on
 function Summary({ a }: { a: OwnerAnswers }) {
   const have = a.items.filter((i) => i.qty > 0);
   const sp = new Set(a.specials ?? []);
-  const line = (i: OwnerItem) => `${i.qty} ${nameOf(i)}${i.price ? ` (₹${i.price}/hr${mode(i) === 'per_person' ? ' per player' : mode(i) === 'extra' && i.extraPlayer ? `, 2nd player +₹${i.extraPlayer}` : ''})` : ''}`;
+  const line = (i: OwnerItem) => `${i.qty} ${nameOf(i)}${i.kind === 'bowling' ? ` lane${i.qty > 1 ? 's' : ''}` : ''}${i.price ? ` (₹${i.price}/hr${i.kind === 'bowling' ? ` a lane${i.gamePrice ? `, ₹${i.gamePrice} per person per game` : ''}` : ''}${mode(i) === 'per_person' ? ' per player' : mode(i) === 'extra' && i.extraPlayer ? `, 2nd player +₹${i.extraPlayer}` : ''})` : ''}`;
   const specials = SPECIALS.filter((x) => sp.has(x.key)).map((x) => x.label);
   const rows: [string, string][] = [
     ['You have', have.length ? have.map(line).join(', ') : '—'],
     ['Special prices', specials.length ? specials.join(', ') : 'None'],
     ['Games', a.games.length ? a.games.join(', ') : '—'],
     ['Open', a.open24h ? '24 hours' : a.openingTime && a.closingTime ? `${fmtTime(a.openingTime)} – ${fmtTime(a.closingTime)}` : '—'],
-    ['Day off', a.weeklyOff ? (a.weeklyOff === 'none' ? 'No day off' : a.weeklyOff) : '—'],
+    ['Day off', a.weeklyOff ? (a.weeklyOff === 'none' ? 'No day off' : offDays(a.weeklyOff).map((d) => d.slice(0, 3)).join(', ')) : '—'],
+    ['Where', [a.address, a.area, a.pincode].filter(Boolean).join(', ') || '—'],
+    ['Maps link', a.mapsUrl ? 'Added' : '—'],
     ['Photos', String(a.photos.length)],
-    ['WhatsApp', a.whatsapp || '—'],
+    ['Contact', [a.ownerName, a.whatsapp && `WhatsApp ${a.whatsapp}`, a.phoneSame === false && a.phone ? `Call ${a.phone}` : null].filter(Boolean).join(' · ') || '—'],
+    ['By time', a.timePrices?.on && a.timePrices.slots.length ? a.timePrices.slots.map((t) => `${fmtTime(t.start)}–${fmtTime(t.end)}`).join(', ') : 'Same all day'],
   ];
   return (
     <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-card">
@@ -800,12 +1205,12 @@ function Summary({ a }: { a: OwnerAnswers }) {
   );
 }
 
-function Progress({ at, of, save }: { at: number; of: number; save: string }) {
+function Progress({ at, of, save, children }: { at: number; of: number; save: string; children?: React.ReactNode }) {
   return (
     <div>
-      <div className="flex items-center justify-between text-caption text-text-secondary">
-        <span>Step {at} of {of}</span>
-        <span aria-live="polite">{save === 'saving' ? 'Saving…' : save === 'saved' ? 'Saved' : save === 'error' ? 'Not saved: check internet' : ''}</span>
+      <div className="flex min-h-10 items-center justify-between gap-2 text-caption text-text-secondary">
+        <span className="min-w-0">Step {at} of {of}<span aria-live="polite" className={cn(save === 'error' && 'font-semibold text-red-700')}>{save === 'saving' ? ' · Saving…' : save === 'saved' ? ' · Saved' : save === 'error' ? ' · Not saved: check internet' : ''}</span></span>
+        {children && <span className="flex shrink-0 items-center gap-1.5">{children}</span>}
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round((at / of) * 100)}%` }} /></div>
     </div>
@@ -824,5 +1229,220 @@ function BottomBar({ children }: { children: React.ReactNode }) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-6">{children}</div>;
+  return <div className="mx-auto w-full max-w-lg px-4 pb-6 pt-3">{children}</div>;
+}
+
+/** A first draft of "About" from what the owner already told us. They can change every word. */
+function about(a: OwnerAnswers, cafe: OwnerFormData['cafe']): string {
+  const have = a.items.filter((i) => i.qty > 0);
+  const pcs = have.filter((i) => i.kind === 'pc');
+  const parts: string[] = [];
+  const pcQty = pcs.reduce((t, i) => t + i.qty, 0);
+  if (pcQty) {
+    const gpu = pcs.map((i) => i.gpu).find(Boolean); const hz = pcs.map((i) => i.hz).find(Boolean);
+    const bits = [...Array.from(new Set(pcs.filter((i) => !plain(i)).map((i) => i.name!.trim()))), gpu, hz && `${hz} Hz`].filter(Boolean);
+    parts.push(`${pcQty} gaming PC${pcQty > 1 ? 's' : ''}${bits.length ? ` (${bits.join(', ')})` : ''}`);
+  }
+  // One phrase per kind: "5 PS5s (Bean bag, Sofa / recliner)", never one per type.
+  [...GAMING, ...EXTRA].filter((g) => g.kind !== 'pc').forEach((g) => {
+    const rows = have.filter((i) => i.kind === g.kind);
+    const n = rows.reduce((t, i) => t + i.qty, 0);
+    if (!n) return;
+    const types = Array.from(new Set(rows.filter((i) => !plain(i)).map((i) => i.name!.trim())));
+    const base = g.kind === 'bowling' ? 'bowling lane' : g.kind === 'pool' || g.kind === 'snooker' || g.kind === 'table_tennis' || g.kind === 'air_hockey' || g.kind === 'foosball' || g.kind === 'carrom' ? `${g.label} table` : g.label;
+    parts.push(`${n} ${base}${n > 1 && !/s$/.test(base) ? 's' : ''}${types.length ? ` (${types.join(', ')})` : ''}`);
+  });
+
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  const where = a.area ? `${a.area}, ${cafe.city}` : cafe.city;
+  const kinds = new Set(have.map((i) => i.kind));
+  const gaming = have.some((i) => i.kind === 'pc' || CONSOLE.has(i.kind) || i.kind === 'vr' || i.kind === 'racing');
+  const what = gaming || !have.length ? 'a gaming café' : kinds.has('bowling') ? 'a bowling alley' : kinds.has('snooker') || kinds.has('pool') ? 'a snooker and pool place' : 'a game zone';
+  const out = [`${cafe.name} is ${what} in ${where}${list ? ` with ${list}` : ''}.`];
+  if (a.games.length) out.push(`Play ${a.games.slice(0, 5).join(', ')} and more.`);
+  const am = AMENITIES.filter(([v]) => a.amenities.includes(v)).map(([, t]) => t);
+  if (am.length) out.push(`${am.join(', ')}.`);
+  if (a.open24h) out.push('Open 24 hours.');
+  else if (a.openingTime && a.closingTime) out.push(`Open ${fmtTime(a.openingTime)} to ${fmtTime(a.closingTime)}${a.weeklyOff === 'none' ? ', all 7 days' : ''}.`);
+  out.push('Book on KHEL-O.');
+  return out.join(' ').slice(0, 600);
+}
+
+/** Type a card ("3060", "rtx") and it narrows; tap to pick. Anything not in the list is kept as typed. */
+function GpuPicker({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const q = norm(value ?? '');
+  const picked = !!value && GPUS.includes(value);
+  const [brand, setBrand] = useState<string>(picked ? brandOf(value!) : 'NVIDIA');
+  const popular = POPULAR_BY_BRAND[brand] ?? POPULAR_GPUS;
+  const list = !q || picked ? (picked && brandOf(value!) === brand && !popular.includes(value!) ? [...popular, value!] : popular) : GPUS.filter((g) => norm(g).includes(q)).slice(0, 9);
+  return (
+    <div className="mt-2">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-text-secondary" aria-hidden />
+        <input aria-label="Graphics card" autoCapitalize="characters" autoCorrect="off" className={cn(input, 'pl-11 pr-11', picked && 'border-primary font-semibold')}
+          placeholder="Type it, e.g. 3060" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} />
+        {value && <button type="button" aria-label="Clear graphics card" onClick={() => onChange(null)} className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-text-secondary"><X className="h-5 w-5" /></button>}
+      </div>
+      {(!q || picked) && <div className="mt-2 grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="Card brand">
+        {GPU_BRANDS.map((b) => <button key={b} type="button" role="radio" aria-checked={brand === b} onClick={() => setBrand(b)}
+          className={cn('min-h-10 rounded-xl text-caption font-semibold', brand === b ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{b}</button>)}
+      </div>}
+      <p className="mt-2 text-caption text-text-secondary">{!q || picked ? 'Popular' : list.length ? 'Tap yours' : `Not in our list. We’ll keep “${value}”.`}</p>
+      {list.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          {list.map((g) => <button key={g} type="button" aria-pressed={value === g} className={cn(chip(value === g), 'min-h-10 px-3 text-caption')} onClick={() => { setBrand(brandOf(g)); onChange(value === g ? null : g); }}>{value === g && <Check className="mr-1 inline h-4 w-4" />}{g}</button>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A small copy of the KHEL-O café card and page, filled with the owner's answers, so they see why each question matters. */
+function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFormData['cafe']; focus?: Step | string; page?: boolean }) {
+  const have = a.items.filter((i) => i.qty > 0);
+  const prices = have.map((i) => i.price).filter((p): p is number => !!p);
+  const from = prices.length ? Math.min(...prices) : null;
+  const byKind = [...GAMING, ...EXTRA].map((g) => [g, have.filter((i) => i.kind === g.kind).reduce((t, i) => t + i.qty, 0)] as const).filter(([, n]) => n > 0);
+  const kit = byKind.slice(0, 3).map(([g, n]) => `${n} ${g.kind === 'pc' ? (n > 1 ? 'PCs' : 'PC') : g.kind === 'bowling' ? `bowling lane${n > 1 ? 's' : ''}` : g.label}`).join(' · ');
+  const photo = a.photos.find((p) => p.category !== 'price_menu')?.url;
+  const on = (...st: string[]) => !!focus && st.includes(focus);
+  const ring = (x: boolean) => cn('rounded-md transition-shadow', x && 'ring-2 ring-primary ring-offset-2 ring-offset-card');
+  const eg = 'text-text-secondary';
+  const hours = a.open24h ? 'Open 24 hours' : a.openingTime && a.closingTime ? `${fmtTime(a.openingTime)} – ${fmtTime(a.closingTime)}` : null;
+  const offers = [a.specials.includes('happy') && 'Happy hours', a.specials.includes('weekend') && 'Weekend price', a.specials.includes('packages') && 'Packages',
+    a.specials.includes('group') && 'Group deal', a.specials.includes('membership') && 'Pass'].filter(Boolean) as string[];
+  return (
+    <div className="space-y-3">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+        <div className={cn('relative h-32 bg-gradient-to-br from-secondary via-secondary/90 to-primary/40', on('photos') && 'ring-2 ring-inset ring-primary')}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <span className="absolute inset-0 grid place-items-center px-4 text-center text-caption font-semibold text-white/80">Your best photo goes here</span>}
+          <span className={cn('absolute bottom-0 left-0 inline-flex items-baseline gap-1 rounded-tr-xl bg-black/75 py-1 pl-2.5 pr-3 text-white', on('prices') && 'ring-2 ring-primary')}>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
+            <span className="font-data text-body font-extrabold">₹{from ?? '—'}</span><span className="text-[10px] font-semibold text-white/80">/hr</span>
+          </span>
+        </div>
+        <div className="space-y-1 px-3 py-2.5">
+          <p className="font-heading text-h3 leading-tight text-text-primary">{cafe.name}</p>
+          <p className={cn('flex items-center gap-1 text-caption text-text-secondary', ring(on('place')))}><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="truncate">{a.area || <span className={eg}>Your area</span>}, {cafe.city}</span></p>
+          <p className={cn('flex items-center gap-1 text-caption text-text-secondary', ring(on('have')))}><Gamepad2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{kit || 'e.g. 6 PCs · 2 PS5'}{from ? <> · from <b className="text-text-primary">₹{from}</b>/hr</> : null}</span></p>
+          <p className={cn('flex items-center gap-1 text-caption text-text-secondary', ring(on('place')))}><Clock className="h-3.5 w-3.5 shrink-0" />{hours ?? 'Your timings'}</p>
+        </div>
+      </div>
+      {page && (
+        <div className="rounded-2xl border border-border bg-card p-3 text-caption text-text-secondary">
+          <p className="font-semibold text-text-primary">On your café page</p>
+          <ul className={cn('mt-2 space-y-1.5', ring(on('prices', 'have')))}>
+            {(have.length ? have : [{ id: 'eg', kind: 'pc', qty: 6, price: 100, gpu: 'RTX 3060', hz: 144 } as OwnerItem]).slice(0, 5).map((i) => (
+              <li key={i.id} className="flex justify-between gap-2">
+                <span className="min-w-0"><b className="text-text-primary">{nameOf(i)}</b>{[i.gpu, i.hz && `${i.hz} Hz`].filter(Boolean).length ? ` · ${[i.gpu, i.hz && `${i.hz} Hz`].filter(Boolean).join(' · ')}` : ''}</span>
+                <span className="shrink-0 font-data text-text-primary">{i.price ? `₹${i.price}/hr` : '₹—'}</span>
+              </li>
+            ))}
+          </ul>
+          {(offers.length > 0 || on('specials')) && <p className={cn('mt-2', ring(on('specials')))}>Offers: {offers.join(', ') || 'Happy hours, packages…'}</p>}
+          <p className={cn('mt-2', ring(on('specials')))}>Games: {a.games.slice(0, 6).join(', ') || 'Valorant, GTA V, EA FC…'}</p>
+          <p className={cn('mt-2', ring(on('place')))}>{a.description ? (a.description.length > 160 ? `${a.description.slice(0, 157).trimEnd()}…` : a.description) : 'About your café: 2–3 lines that Google shows people searching nearby.'}</p>
+          <p className={cn('mt-2 flex items-center gap-1', ring(on('place')))}><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />{a.mapsUrl ? 'Directions on Google Maps' : 'Directions (your Maps link)'}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Live: the link that sends people from Google Maps straight to the café's own booking page. */
+function MapsWebsiteCard({ token, url, done }: { token: string; url: string; done: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const [added, setAdded] = useState(done);
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); } };
+  return (
+    <section className="mt-4 space-y-3 rounded-2xl border border-primary bg-card p-4" aria-label="Add your link to Google Maps">
+      <p className="font-heading text-h3 font-bold text-text-primary">Get bookings from Google Maps</p>
+      <p className="text-caption text-text-secondary">Put your KHEL-O page as the website on your Google Maps listing. People who find you there can then book in a tap.</p>
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1 select-all truncate rounded-xl bg-surface px-3 py-3 text-caption text-text-primary">{url}</p>
+        <button type="button" onClick={() => void copy()} className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-4 text-caption font-bold text-white">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'Copied' : 'Copy'}</button>
+      </div>
+      <ol className="space-y-2 text-body text-text-primary">
+        {['Open Google Maps with the Google account that manages your café', 'Open your business profile, then tap Edit profile', 'Under Contact, tap Website, paste the link and save'].map((t, n) => (
+          <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>
+        ))}
+      </ol>
+      <button type="button" disabled={added} onClick={() => { setAdded(true); void setOwnerDevice(token, { mapsWebsite: true }).catch(() => setAdded(false)); }} className={cn(chip(added), 'inline-flex w-full items-center justify-center gap-2')}>
+        {added && <Check className="h-5 w-5" />}{added ? 'Done, thank you!' : 'I’ve added it'}
+      </button>
+    </section>
+  );
+}
+
+/** An intern or admin filling the form for an owner should not be asked to install the owner's app on their own phone. */
+const isStaff = () => { const r = useAuthStore.getState().user?.roles ?? []; return r.some((x) => (x as string) === 'admin' || (x as string) === 'intern'); };
+
+/**
+ * KHEL-O on their home screen, then alerts. With `onDone` it is a step they must do: there is no skip.
+ * Many phones never tell a website that it was added (iPhone, Instagram's browser), so after the steps are shown we take their word for it.
+ */
+function GetTheApp({ token, live, added, onDone }: { token: string; live?: boolean; added?: boolean; onDone?: () => void }) {
+  const user = useAuthStore((st) => st.user);
+  const [installed, setInstalled] = useState(!!added);
+  const [canPrompt, setCanPrompt] = useState(false);
+  const [alerts, setAlerts] = useState<'idle' | 'busy' | 'on' | 'blocked' | 'needs-install'>('idle');
+  const [howTo, setHowTo] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const platform = typeof window === 'undefined' ? 'desktop' : detectPlatform();
+  const inApp = typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|FB_IAB/.test(navigator.userAgent);
+  useEffect(() => {
+    const sync = () => { const now = isInstalled(); if (now) void setOwnerDevice(token, { installed: true }).catch(() => undefined); setInstalled((v) => v || now); setCanPrompt(canPromptInstall()); };
+    sync();
+    const off = subscribeInstall(sync);
+    void resolvePushState().then((p) => { if (p === 'granted') setAlerts('on'); else if (p === 'denied') setAlerts('blocked'); else if (p === 'needs-install') setAlerts('needs-install'); });
+    return off;
+  }, [token]);
+  useEffect(() => { if (alerts === 'on') void setOwnerDevice(token, { alerts: true }).catch(() => undefined); }, [alerts, token]);
+  const install = async () => {
+    if (canPrompt && await promptInstall()) { setInstalled(true); void setOwnerDevice(token, { installed: true }).catch(() => undefined); return; }
+    setHowTo(true);
+  };
+  const said = () => { setInstalled(true); void setOwnerDevice(token, { installSaid: true }).catch(() => undefined); };
+  const turnOn = async () => {
+    setAlerts('busy');
+    try { const r = await enablePush(); setAlerts(r === 'granted' ? 'on' : r === 'denied' ? 'blocked' : 'needs-install'); } catch { setAlerts('idle'); }
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); } catch { setCopied(false); } };
+  const steps = inApp ? ['Tap the ⋯ menu at the top', `Tap “Open in ${platform === 'ios' ? 'Safari' : 'Chrome'}”`, 'Then add KHEL-O to your home screen from there']
+    : platform === 'ios' ? ['Tap the Share button (square with an arrow)', 'Scroll down and tap “Add to Home Screen”', 'Tap “Add” at the top']
+    : platform === 'android' ? ['Tap the ⋮ menu at the top right', 'Tap “Add to Home screen” or “Install app”', 'Tap “Install” or “Add”']
+    : ['Copy this link and open it on your phone', 'Add KHEL-O to your home screen there'];
+  return (
+    <section className="mt-4 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Get the KHEL-O app">
+      <p className="font-heading text-h3 font-bold text-text-primary">{live ? 'Know the moment someone books' : 'Get a message when we reply'}</p>
+      <p className="text-caption text-text-secondary">{live ? 'Your bookings show up like any other notification.' : 'If we need a change, or your café goes live, you see it right away.'}</p>
+      {(onDone || !installed) && (
+        <button type="button" onClick={() => void install()} disabled={installed} className={cn(installed ? chip(true) : primaryBtn, 'inline-flex w-full items-center justify-center gap-2')}>
+          {installed ? <><Check className="h-5 w-5" /> KHEL-O is on your phone</> : <><Smartphone className="h-5 w-5" /> Add KHEL-O to my phone</>}
+        </button>
+      )}
+      {howTo && !installed && (
+        <div className="rounded-xl bg-surface p-3">
+          <ol className="space-y-2 text-body text-text-primary">
+            {steps.map((t, n) => <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-card font-data text-caption font-bold text-primary">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>)}
+          </ol>
+          {(platform === 'desktop' || inApp) && <button type="button" onClick={() => void copy()} className={cn(chip(copied), 'mt-3 inline-flex w-full items-center justify-center gap-2')}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'Link copied' : 'Copy my link'}</button>}
+          <button type="button" onClick={said} className={cn(chip(false), 'mt-3 w-full')}>I’ve added it</button>
+        </div>
+      )}
+      {user && (installed || !onDone) ? (
+        <button type="button" onClick={() => void turnOn()} disabled={alerts === 'on' || alerts === 'busy'} className={cn(chip(alerts === 'on'), 'inline-flex w-full items-center justify-center gap-2')}>
+          {alerts === 'busy' ? <Loader2 className="h-5 w-5 animate-spin" /> : alerts === 'on' ? <Check className="h-5 w-5" /> : <BellRing className="h-5 w-5 text-primary" />}
+          {alerts === 'on' ? 'Alerts are on' : 'Turn on alerts'}
+        </button>
+      ) : null}
+      {alerts === 'blocked' && <p className="text-caption text-amber-800">Alerts are blocked in your phone’s settings for this site. We’ll message you on WhatsApp instead.</p>}
+      {alerts === 'needs-install' && installed && <p className="text-caption text-text-secondary">On iPhone, open KHEL-O from your home screen to turn on alerts.</p>}
+      {onDone && <button type="button" disabled={!installed} onClick={onDone} className={cn(primaryBtn, 'w-full')}>Finish <ChevronRight className="h-5 w-5" /></button>}
+    </section>
+  );
 }

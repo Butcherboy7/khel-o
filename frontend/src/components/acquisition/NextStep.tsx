@@ -13,6 +13,8 @@ import { HelpTip } from './Guide';
 interface P {
   readiness: Readiness; phone: string | null | undefined; interest: string | null; reviewState: string;
   canEdit: boolean; unresolved: number; sending: boolean; onSend: () => void; onNext: () => void; finding: boolean;
+  /** Where the owner's details form is: not sent, sent, opened or filled. */
+  form?: 'not_sent' | 'sent' | 'opened' | 'filled';
   /** The latest call outcome, so the card can say what to do after it. */
   last?: { kind: string; at: string } | null;
   /** The next open reminder on this café, if any. */
@@ -101,6 +103,17 @@ export function NextStep(p: P) {
     title = 'Step 1: call the café';
     body = 'Read “What to say” below while it rings. After the call, tap what happened.';
     action = <a href={`tel:${p.phone}`} className={btnPrimary}><Phone className="h-4 w-4" /> Call now</a>;
+  } else if (fill.length && p.interest === 'interested' && (p.form ?? 'not_sent') === 'not_sent') {
+    // Fastest path: the owner fills prices, photos and timings themselves. One WhatsApp link.
+    icon = <MessageCircle className="h-5 w-5" />;
+    title = 'Step 2: send the owner the details form';
+    body = 'They said yes, so send one WhatsApp link now, while they remember you. They tap their prices, photos and timings in about 3 minutes, and it fills this page for you.';
+    action = <button type="button" className={btnPrimary} onClick={() => document.querySelector('[data-tour="owner-form"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Send the form <ArrowRight className="h-4 w-4" /></button>;
+  } else if (fill.length && p.form === 'sent') {
+    tone = 'wait'; icon = <MessageCircle className="h-5 w-5" />;
+    title = 'Form sent. Waiting for the owner';
+    body = 'You’ll get a bell when they open it and when they send it. Meanwhile, call the next café.';
+    action = next;
   } else if (fill.length) {
     title = fill.length === 1 ? `Almost there: ${fill[0].label}` : `Step 2: fill in ${fill.length} things`;
     body = fill.length === 1 ? fill[0].hint : `Still needed: ${fill.map((c) => c.label).join(' · ')}. Ask the owner, or check their Google Maps page.`;

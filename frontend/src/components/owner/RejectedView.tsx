@@ -41,7 +41,7 @@ export function RejectedView({ cafeName = 'Your Café', note, suspended = false 
 
       <div className="flex items-center gap-3">
         {!suspended && (
-          <Link href="/owner/onboarding">
+          <Link href="/list-your-cafe">
             <Button variant="primary" className="gap-2">
               <span>Fix and Resubmit</span>
               <ArrowRight className="h-4 w-4" />

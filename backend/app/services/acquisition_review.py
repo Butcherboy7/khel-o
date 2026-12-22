@@ -1,5 +1,6 @@
 """Submit for review, withdraw, request changes, reject, publish: the review workflow and its audit trail."""
 import uuid
+from datetime import timedelta
 from typing import Optional
 from uuid import UUID
 
@@ -7,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import PHOTO_CATEGORIES  # noqa: F401
-from app.core.exceptions import BaseAppException, BadRequestException, ForbiddenException, ValidationException
+from app.core.exceptions import BaseAppException, BadRequestException, ConflictException, ForbiddenException, ValidationException
 from app.models.acquisition import AcquisitionRecord, AcquisitionTask
 from app.models.admin_audit_log import AdminAuditLog
 from app.models.cafe import Cafe
@@ -65,7 +66,8 @@ async def submit(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: Use
     await db.flush()
     out = await _finish(db, cafe, rec, user)
     from app.services.admin_alerts import alert_admins
-    await alert_admins(db, "New café to review", f"{cafe.name} was submitted by {user.full_name}.", "/admin/acquisition/review", dedupe=f"acq-submit-{rec.id}-{rec.draft_version}")
+    if not is_admin:                    # they are looking at it already
+        await alert_admins(db, "New café to review", f"{cafe.name} was submitted by {user.full_name}.", "/admin/acquisition/review", dedupe=f"acq-submit-{rec.id}-{rec.draft_version}")
     return out
 
 
@@ -87,6 +89,17 @@ async def tell_intern(db: AsyncSession, rec: AcquisitionRecord, cafe: Cafe, titl
         logger.warning(f"tell_intern failed: {e}")
 
 
+async def _tell_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, tag: str, link: Optional[str] = None) -> None:
+    """Push + bell to the signed-in person who applied for this café (if there is one)."""
+    if not rec.claimant_user_id or rec.is_practice:
+        return
+    from app.services import owner_form as of
+    from app.services.onboarding_notify import tell
+    url = link or of.owner_link(cafe, rec)
+    if url:
+        await tell(db, [rec.claimant_user_id], title, body, url, f"own-{tag}-{rec.id}-{rec.draft_version}-{len(rec.review_notes or [])}")
+
+
 async def _close_review_tasks(db: AsyncSession, cafe: Cafe) -> None:
     for t in await svc.open_tasks(db, cafe.id):
         if t.kind == "awaiting_review":
@@ -106,16 +119,24 @@ async def withdraw(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
 
 async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
     now = svc.utcnow().isoformat()
+    asked = "; ".join(n.message.strip() for n in notes)
     existing = [n for n in (rec.review_notes or []) if not n.get("resolved")]
     rec.review_notes = existing + [{"id": uuid.uuid4().hex[:8], "field": n.field, "message": n.message.strip(), "by": admin.full_name, "at": now, "resolved": False} for n in notes]
     rec.review_state = "changes_requested"
     rec.reviewed_at, rec.reviewed_by = svc.utcnow(), admin.id
     await _close_review_tasks(db, cafe)
-    svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Fix {len(notes)} thing(s) the founder asked for", admin.id)
+    svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Call the owner and ask them to change: {asked}"[:500], admin.id)
+    for t in (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
+                                                              AcquisitionTask.kind == "nudge_owner"))).scalars().all():
+        t.status, t.completed_at = "done", svc.utcnow()
+    # If the owner hasn't fixed it in a day, the intern is told to nudge them (scripts/run_owner_nudges.py).
+    svc.add_task(db, cafe.id, rec.assigned_to, "nudge_owner", svc.utcnow() + timedelta(hours=24), "Owner has not fixed the founder's notes yet", admin.id)
     _log(db, cafe, admin, "review", "Changes requested: " + "; ".join(n.message for n in notes)[:900])
     audit(db, admin, "acq.changes_requested", cafe, "; ".join(n.message for n in notes))
     out = await _finish(db, cafe, rec, admin)
-    await tell_intern(db, rec, cafe, f"Fix needed: {cafe.name}", f"Your founder asked for {len(notes)} change(s). Open the café, fix them, then resubmit.")
+    await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap for their number and form link.")
+    await _tell_owner(db, cafe, rec, f"KHEL-O needs {len(notes)} small fix{'es' if len(notes) != 1 else ''} for {svc.display(cafe, rec)[0]}",
+                      "Tap to see what to change. It takes a minute.", "chg")
     return out
 
 
@@ -130,10 +151,11 @@ async def reject(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: Us
     audit(db, admin, "acq.rejected", cafe, reason)
     out = await _finish(db, cafe, rec, admin)
     await tell_intern(db, rec, cafe, f"Not published: {cafe.name}", f"Reason: {reason.strip()[:200]}")
+    await _tell_owner(db, cafe, rec, f"We can't list {svc.display(cafe, rec)[0]} right now", f"Reason: {reason.strip()[:200]}", "rej")
     return out
 
 
-async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, exclude: list[str]) -> dict:
+async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, exclude: list[str], hand_over: bool = True) -> dict:
     rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe_id).with_for_update())).scalars().first()
     cafe = await db.get(Cafe, cafe_id)
     if rec is None or cafe is None:
@@ -150,8 +172,15 @@ async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, ex
     if not ready["basicReady"]:
         raise NotReady([m for m in ready["missing"] if m["level"] == "basic"])
     diff = listing_publisher.build_diff(cafe, tiers, rec.draft or {})
+    claimant = await db.get(User, rec.claimant_user_id) if (hand_over and rec.claimant_user_id) else None
+    if claimant is not None:
+        other = (await db.execute(select(Cafe.name).where(Cafe.owner_id == claimant.id, Cafe.id != cafe.id).limit(1))).scalar()
+        if other:
+            raise ConflictException(message=f"{claimant.email} already runs {other}. Publish without handing this café over, or sort the accounts first.",
+                                    error_code="CLAIMANT_OWNS_CAFE")
     try:
         result = await listing_publisher.publish(db, cafe, rec, admin, exclude)
+        handed = await hand_over_cafe(db, cafe, rec, admin, claimant) if claimant is not None else None
         await _close_review_tasks(db, cafe)
         _log(db, cafe, admin, "review", "Published", {"diff": diff[:60]})
         audit(db, admin, "acq.published", cafe, "; ".join(d["text"] for d in diff)[:480])
@@ -161,7 +190,65 @@ async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, ex
         await db.rollback()
         raise
     await tell_intern(db, rec, cafe, f"Published: {cafe.name}", "Well done! Players can now find this café on KHEL-O.")
-    return {**out, "slug": cafe.slug, "published": result, "diff": diff}
+    if handed:
+        await _tell_owner(db, cafe, rec, f"You're approved! {cafe.name} is on KHEL-O", "Your café dashboard is ready. Tap to open it.", "ok", "/owner/dashboard")
+    return {**out, "slug": cafe.slug, "published": result, "diff": diff, "handedOver": bool(handed), "ownerEmail": claimant.email if handed else None}
+
+
+PLACEHOLDER_DOMAIN = "@khel-o.com"
+
+
+async def hand_over_cafe(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, claimant: User) -> bool:
+    """The café now belongs to the person who applied: their own login runs it. Reversible with take_back."""
+    from app.models.user import UserRole
+    from app.models.user_role import UserRoleMapping
+    if cafe.owner_id == claimant.id:
+        return False
+    placeholder_id = cafe.owner_id
+    cafe.owner_id = claimant.id
+    have = (await db.execute(select(UserRoleMapping.id).where(UserRoleMapping.user_id == claimant.id, UserRoleMapping.role == UserRole.CAFE_OWNER).limit(1))).first()
+    if not have:
+        db.add(UserRoleMapping(id=uuid.uuid4(), user_id=claimant.id, role=UserRole.CAFE_OWNER, cafe_id=None))
+    placeholder = await db.get(User, placeholder_id)
+    if placeholder is not None and (placeholder.email or "").endswith(PLACEHOLDER_DOMAIN):
+        placeholder.is_active = False
+    if (cafe.email or "").endswith(PLACEHOLDER_DOMAIN):
+        taken = (await db.execute(select(Cafe.id).where(Cafe.email == claimant.email, Cafe.id != cafe.id).limit(1))).first()
+        if not taken:
+            cafe.email = claimant.email
+    rec.handed_over_at = svc.utcnow()
+    rec.research = {**(rec.research or {}), "handover": {"from": str(placeholder_id), "to": str(claimant.id), "by": admin.email, "at": rec.handed_over_at.isoformat()}}
+    _log(db, cafe, admin, "review", f"Café handed to {claimant.email}")
+    audit(db, admin, "acq.handed_over", cafe, claimant.email)
+    await db.flush()
+    return True
+
+
+async def take_back(db: AsyncSession, cafe_id: UUID, admin: User) -> dict:
+    """Undo a handover: the café goes back to its KHEL-O placeholder login."""
+    from app.models.user import UserRole
+    from app.models.user_role import UserRoleMapping
+    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe_id).with_for_update())).scalars().first()
+    cafe = await db.get(Cafe, cafe_id)
+    h = ((rec.research or {}).get("handover") if rec else None) or {}
+    if rec is None or cafe is None or not h.get("from") or not rec.handed_over_at:
+        raise BadRequestException("This café hasn't been handed over.")
+    claimant_id = cafe.owner_id
+    cafe.owner_id = UUID(h["from"])
+    placeholder = await db.get(User, cafe.owner_id)
+    if placeholder is not None:
+        placeholder.is_active = True
+    await db.flush()
+    still = (await db.execute(select(Cafe.id).where(Cafe.owner_id == claimant_id).limit(1))).first()
+    if not still:
+        for m in (await db.execute(select(UserRoleMapping).where(UserRoleMapping.user_id == claimant_id, UserRoleMapping.role == UserRole.CAFE_OWNER))).scalars().all():
+            await db.delete(m)
+    rec.handed_over_at = None
+    rec.research = {k: v for k, v in (rec.research or {}).items() if k != "handover"}
+    _log(db, cafe, admin, "review", "Café taken back from the owner's account")
+    audit(db, admin, "acq.handover_undone", cafe, None)
+    await db.commit()
+    return {"handedOver": False}
 
 
 async def stage_photo_presign(cafe: Cafe, payload: PresignIn) -> dict:

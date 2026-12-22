@@ -62,7 +62,7 @@ export function DraftApplicationView({ cafeName = 'Your café', step }: DraftApp
       </Card>
 
       <div className="flex flex-col sm:flex-row items-center gap-3">
-        <Link href="/owner/onboarding">
+        <Link href="/list-your-cafe">
           <Button variant="primary" className="gap-2">
             <span>Continue application</span>
             <ArrowRight className="h-4 w-4" aria-hidden />

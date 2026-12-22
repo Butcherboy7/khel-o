@@ -8,7 +8,7 @@ export function buildPreviewCafe(ws: Workspace, eff: Listing): CafeListItem {
   const cons = eff.setups.filter((s) => !isPc(s.kind));
   const platforms = [...(pcs.length ? ['pc'] : []), ...(cons.some((c) => c.kind.startsWith('ps')) ? ['playstation'] : []), ...(cons.some((c) => c.kind.startsWith('xbox')) ? ['xbox'] : []), ...(cons.some((c) => c.kind === 'nintendo') ? ['nintendo'] : [])];
   const prices = [...eff.setups.map((s) => s.price?.amount), ...eff.activities.map((a) => a.price?.amount)].filter((n): n is number => typeof n === 'number' && n > 0);
-  const photos = [...eff.photos].filter((p) => p.source !== 'permission_pending').sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0) || a.order - b.order);
+  const photos = [...eff.photos].filter((p) => p.source !== 'permission_pending' && p.category !== 'price_menu').sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0) || a.order - b.order);
   const card = {
     id: ws.cafe.id, slug: ws.cafe.slug, name: eff.profile.name || ws.cafe.name, addressLine2: eff.profile.area ?? ws.cafe.area, city: eff.profile.city || ws.cafe.city,
     state: eff.profile.state || '', averageRating: 0, totalReviews: 0, startingPrice: prices.length ? Math.min(...prices) : null,

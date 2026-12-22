@@ -84,6 +84,9 @@ class Cafe(Base):
     lead_last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lead_next_follow_up: Mapped[date | None] = mapped_column(Date, nullable=True)
     amenities: Mapped[dict[str, Any]] = mapped_column(JSON, default=list, nullable=False)
+    # Owner-stated prices that change by time or day ({"slots":[...],"weekendDifferent":bool,"types":[...]}). Shown on the page; bookings
+    # still charge the hourly price until the pricing engine learns time bands.
+    time_prices: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     photos: Mapped[dict[str, Any]] = mapped_column(JSON, default=list, nullable=False)
     supported_games: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     menu_photos: Mapped[dict[str, Any]] = mapped_column(JSON, default=list, nullable=False)

@@ -41,6 +41,12 @@ class AcquisitionRecord(Base):
     owner_feedback: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
     media_log: Mapped[list[Any]] = mapped_column(JSON, default=list, nullable=False)
     is_practice: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
+    # Who brought the café in: an intern ("intern") or the owner themselves ("self"). The claimant is the signed-in
+    # account that submitted the details form; on approval the café is handed to that account.
+    source: Mapped[str] = mapped_column(String(12), default="intern", server_default="intern", nullable=False)
+    claimant_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    handed_over_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now, nullable=False)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)

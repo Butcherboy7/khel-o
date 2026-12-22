@@ -20,6 +20,7 @@ from app.models.cafe import Cafe
 from app.models.hardware_tier import HardwareTier, PlatformType
 from app.schemas.hardware_tier import HardwareTierCreate
 from app.services import acquisition_service as svc
+from app.services.acquisition_readiness import TEAM_ONLY_PHOTO, photo_ok
 from app.services.platform_derivation import derive_tier_display
 
 PLACEHOLDER_PHONE = "0000000000"
@@ -54,6 +55,21 @@ def _longest(lengths: dict[str, float]) -> Optional[int]:
     return top if top > 480 else None
 
 
+def _short_prices(f: dict, short: Optional[dict], coop30: Optional[float]) -> None:
+    """15 / 30 minute prices (and the 2-player 30-minute price). Only set when the owner gave one, so a live price is never erased."""
+    short = short or {}
+    p15, p30 = short.get("15"), short.get("30")
+    if p15:
+        f["price_15m"] = float(p15)
+        f["min_booking_minutes"] = 15
+    if p30:
+        f["price_30m"] = float(p30)
+        f.setdefault("min_booking_minutes", 30)
+    if coop30:
+        f["coop_price_30m"] = float(coop30)
+        f.setdefault("min_booking_minutes", 30)
+
+
 def gaming_fields(s: dict) -> dict:
     """Draft setup -> HardwareTier column values (also used by the diff and tests)."""
     kind = s["kind"]
@@ -65,12 +81,18 @@ def gaming_fields(s: dict) -> dict:
     players = int(s.get("playersPerSetup") or 1)
     coop = kind != "pc" and players > 1
     extra = amount if (coop and price.get("unit") == "per_person_hour") else 0.0
+    c = s.get("coop") or {}
+    if kind != "pc" and c:
+        # The owner said how friends sharing one console are charged: same price, each pays, or an extra per player.
+        coop, players = True, int(c.get("maxPlayers") or players or 2)
+        extra = amount if c.get("mode") == "each" else (float(c.get("extra") or 0) if c.get("mode") == "extra" else 0.0)
     f: dict[str, Any] = {"total_seats": qty, "app_bookable_seats": qty, "active_seats_count": qty, "reserved_walkin_seats": 0,
                          "price_per_hour": amount, "tier_type": "gaming", "activity_kind": None, "taxonomy_key": None, "attributes": {},
                          "coop_enabled": coop, "coop_max_players": players if coop else 2, "coop_extra_player_price": extra,
                          "is_room": bool(s.get("isRoom")) and kind == "pc", "length_prices": _packages(s.get("packages")),
                          "refresh_rate_hz": s.get("refreshRateHz") if kind == "pc" else None}
     f["max_booking_minutes"] = _longest(f["length_prices"])
+    _short_prices(f, s.get("shortPrices"), (c or {}).get("price30") if coop else None)
     if kind == "pc":
         specs = {k: str(v) for k, v in (s.get("specs") or {}).items() if k in _PC_SPEC_KEYS and v}
         f.update(platform=PlatformType.PC, model=None, specs=specs, name=(s.get("name") or "").strip() or ((specs.get("gpu") or "Gaming") + " PCs"))
@@ -88,6 +110,9 @@ def gaming_fields(s: dict) -> dict:
     return f
 
 
+WHOLE_UNIT = {"bowling", "snooker", "pool", "billiards", "carom", "air-hockey", "foosball", "table-tennis", "carrom"}
+
+
 def activity_fields(a: dict) -> dict:
     key = a.get("taxonomyKey")
     tkey = None if key in (None, "", "custom") else taxonomy.validate_key(key)
@@ -99,16 +124,21 @@ def activity_fields(a: dict) -> dict:
     amount = float(price.get("amount") or 0)
     if amount <= 0 or not price.get("unit"):
         _fail(f"'{label}' needs a price and what it is for.")
+    # A table or lane is booked whole, by the hour. A per-person or per-game figure would charge a group for one person.
+    if (tkey or "").split(".")[0] in WHOLE_UNIT and price["unit"] not in ("per_hour", "per_setup_hour"):
+        _fail(f"{label}: bookings are for the whole {'lane' if tkey == 'bowling' else 'table'} by the hour. Add that price instead of the per-person or per-game one.")
     attrs = taxonomy.validate_attributes(tkey, a.get("attributes") or {}) if tkey else {}
     missing = taxonomy.missing_required(tkey, attrs) if tkey else []
     if missing:
         _fail(f"{label}: please fill in {', '.join(missing)}.")
     qty = int(a.get("quantity") or 1)
-    return {"name": (a.get("customName") or label).strip()[:100], "total_seats": qty, "app_bookable_seats": qty, "active_seats_count": qty,
+    out = {"name": (a.get("customName") or label).strip()[:100], "total_seats": qty, "app_bookable_seats": qty, "active_seats_count": qty,
             "reserved_walkin_seats": 0, "price_per_hour": amount, "tier_type": "activity", "activity_kind": label[:50],
             "taxonomy_key": tkey, "attributes": attrs, "platform": None, "model": None, "specs": {}, "coop_enabled": False,
             "coop_max_players": 2, "coop_extra_player_price": 0.0, "is_room": False, "refresh_rate_hz": None,
             "length_prices": _packages(a.get("packages")), "max_booking_minutes": _longest(_packages(a.get("packages")))}
+    _short_prices(out, a.get("shortPrices"), None)
+    return out
 
 
 def validate_with_schema(f: dict) -> None:
@@ -120,7 +150,9 @@ def validate_with_schema(f: dict) -> None:
             activity_kind=f["activity_kind"], taxonomy_key=f["taxonomy_key"], attributes=f["attributes"], coop_enabled=f["coop_enabled"],
             coop_max_players=f["coop_max_players"], coop_extra_player_price=f["coop_extra_player_price"], is_room=f["is_room"],
             refresh_rate_hz=f["refresh_rate_hz"], is_custom_model=False,
-            length_prices={int(k): v for k, v in f["length_prices"].items()}, max_booking_minutes=f.get("max_booking_minutes"))
+            length_prices={int(k): v for k, v in f["length_prices"].items()}, max_booking_minutes=f.get("max_booking_minutes"),
+            min_booking_minutes=f.get("min_booking_minutes", 60), price_15m=f.get("price_15m"), price_30m=f.get("price_30m"),
+            coop_price_30m=f.get("coop_price_30m"))
     except ValidationError as e:
         err = e.errors()[0]
         _fail(f"'{f['name']}': {err.get('msg', 'something looks wrong')}".replace("Value error, ", ""))
@@ -128,6 +160,9 @@ def validate_with_schema(f: dict) -> None:
 
 def _apply(t: HardwareTier, f: dict) -> None:
     for k, v in f.items():
+        if k == "min_booking_minutes":
+            t.min_booking_minutes = min(int(t.min_booking_minutes or 60), int(v))      # never make a shorter booking impossible
+            continue
         if k == "max_booking_minutes" and v is None:
             # keep the setup's own longest booking, unless a package is now longer than it
             top = max((int(m) for m in (f.get("length_prices") or {})), default=0)
@@ -183,6 +218,10 @@ async def publish(db: AsyncSession, cafe: Cafe, rec, admin, exclude_photo_urls: 
         _fail("Give both the opening and the closing time.")
     if p:
         summary.append("profile")
+    if draft.get("timePrices") is not None:
+        tp = draft["timePrices"] or {}
+        cafe.time_prices = tp if (tp.get("types") and tp.get("slots")) else None
+        summary.append("time prices")
 
     live = {t.id: t for t in await svc.live_tiers(db, cafe.id)}
     keep: set = set()
@@ -245,7 +284,7 @@ async def publish(db: AsyncSession, cafe: Cafe, rec, admin, exclude_photo_urls: 
     published_photos = 0
     if draft.get("photos") is not None:
         existing = {svc.photo_url(x): x for x in (cafe.photos if isinstance(cafe.photos, list) else []) if svc.photo_url(x)}
-        ordered = sorted([x for x in draft["photos"] if x.get("source") and x.get("source") != "permission_pending" and x["url"] not in exclude],
+        ordered = sorted([x for x in draft["photos"] if photo_ok(x) and x["url"] not in exclude],
                          key=lambda x: (not x.get("cover"), x.get("order", 0)))
         photos = []
         for x in ordered:
@@ -273,7 +312,7 @@ async def publish(db: AsyncSession, cafe: Cafe, rec, admin, exclude_photo_urls: 
     rec.reviewed_by = admin.id
     rec.review_notes = [{**n, "resolved": True} for n in (rec.review_notes or [])]
     # applied sections are now live: clear them so a later edit starts from what is live
-    rec.draft = {k: v for k, v in draft.items() if k in ("pricingExtras", "ownerConfirmed")}
+    rec.draft = {k: v for k, v in draft.items() if k in ("pricingExtras", "ownerConfirmed", "timePrices", "ownerContact")}
     rec.draft_version += 1
     return {"sections": summary, "photos": published_photos}
 
@@ -328,9 +367,10 @@ def build_diff(cafe: Cafe, tiers: list[HardwareTier], draft: dict) -> list[dict]
             if t.tier_type == "activity" and str(t.id) not in seen:
                 out.append({"section": "inventory", "kind": "remove", "text": f"Will be switched off: '{t.name}'"})
     if draft.get("photos") is not None:
-        ok = [p for p in draft["photos"] if p.get("source") and p.get("source") != "permission_pending"]
-        pend = len(draft["photos"]) - len(ok)
-        out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed or source not chosen)" if pend else "")})
+        ok = [p for p in draft["photos"] if photo_ok(p)]
+        menus = sum(p.get("category") == TEAM_ONLY_PHOTO for p in draft["photos"])
+        pend = len(draft["photos"]) - len(ok) - menus
+        out.append({"section": "photos", "kind": "change", "text": f"{len(ok)} photos will be shown" + (f"; {pend} held back (permission not confirmed or source not chosen)" if pend else "") + ("; price menu kept for the team only" if menus else "")})
     extras = draft.get("pricingExtras") or {}
     words = {"offPeak": "Happy hours", "weekend": "Weekend", "dayPass": "Packages", "groupOffers": "Groups", "memberships": "Memberships",
              "peak": "Peak", "taxesIncluded": "Tax included"}

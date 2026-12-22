@@ -6,6 +6,8 @@ import { ArrowRight, CheckCircle2, MessageSquareWarning, Phone, XCircle } from '
 import { getToday } from '@/lib/api/acquisition';
 import { Skeleton, StageBadge, btnPrimary, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
+import { ShareOwnerLink } from '@/components/acquisition/ShareOwnerLink';
+import { waNumber } from '@/components/acquisition/CallPanel';
 import { useAuthStore } from '@/store/authStore';
 
 function Stat({ n, label }: { n: number; label: string }) {
@@ -40,27 +42,39 @@ export default function InternToday() {
         <HelpTip id="welcome" />
       </div>
 
+      <section aria-label="Get a café owner's details" className="rounded-2xl border border-border bg-card p-4" data-tour="owner-link">
+        <h2 className="text-h3 text-text-primary">Get a café owner’s details</h2>
+        <p className="mb-3 text-caption text-text-secondary">Send this link to any café owner. They fill it themselves, and the café comes to you.</p>
+        <ShareOwnerLink internId={user?.id} />
+      </section>
+
       {fixes.length > 0 && (
         <section aria-label="Your founder asked for changes" className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
           <div className="flex items-start gap-3">
             <MessageSquareWarning className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-700" aria-hidden />
             <div className="min-w-0 flex-1">
               <h2 className="text-h3 text-text-primary">{fixes.length === 1 ? 'Your founder asked for a change' : `Your founder asked for changes on ${fixes.length} cafés`}</h2>
-              <p className="text-body text-text-secondary">Do these first. Open the café, fix each point, then tap “Resubmit for review”.</p>
+              <p className="text-body text-text-secondary">Do these first. Call the owner, ask them to change it, and send them their form link.</p>
             </div>
           </div>
           <ul className="mt-3 space-y-2">
             {fixes.map((c) => (
-              <li key={c.id}>
-                <Link href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-200 bg-card p-3 hover:bg-surface">
+              <li key={c.id} className="rounded-xl border border-amber-200 bg-card p-3">
+                <Link href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-semibold text-text-primary">{c.name}</p>
                     {c.notes.map((n, k) => <p key={k} className="line-clamp-2 text-caption text-text-secondary">“{n}”</p>)}
                     {c.noteCount > c.notes.length && <p className="text-caption text-text-secondary">and {c.noteCount - c.notes.length} more</p>}
                   </div>
-                  <span className="flex-shrink-0 text-caption font-semibold text-primary">Fix</span>
+                  <span className="flex-shrink-0 text-caption font-semibold text-primary">Open</span>
                   <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
                 </Link>
+                {c.ownerFixed ? <p className="mt-2 flex items-center gap-1.5 text-caption font-semibold text-success"><CheckCircle2 className="h-4 w-4" aria-hidden /> The owner fixed it. Your founder is checking.</p> : (
+                  <div className="mt-3 space-y-2">
+                    {c.phone && <a href={`tel:+${waNumber(c.phone)}`} className={`${btnPrimary} min-h-11 w-full justify-center sm:w-auto`}><Phone className="h-4 w-4" aria-hidden /> Call the owner</a>}
+                    <ShareOwnerLink compact cafeId={c.id} phone={c.phone} message={`Hi! KHEL-O needs a small change for ${c.name}: ${c.notes.join('; ')}. You can change it here:`} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -101,6 +115,8 @@ export default function InternToday() {
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Link href={`/intern/cafes/${t.next.id}`} className={`${btnPrimary} w-full sm:w-auto`} data-testid="next-cafe"><Phone className="h-4 w-4" /> Open and call</Link>
                 </div>
+                <p className="mb-2 mt-4 text-caption text-text-secondary">Or let the owner fill it: {t.next.name}’s own form link</p>
+                <ShareOwnerLink cafeId={t.next.id} />
               </>
             ) : (
               <>

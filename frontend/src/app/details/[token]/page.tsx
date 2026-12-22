@@ -6,6 +6,11 @@ import { OwnerForm } from './OwnerForm';
 export const metadata: Metadata = {
   title: 'Your café on KHEL-O',
   description: 'Tell gamers what your café has. Takes 3–4 minutes.',
+  openGraph: {
+    title: 'Your café on KHEL-O', description: 'Tell gamers what your café has. Takes 3–4 minutes.', siteName: 'KHEL-O', type: 'website',
+    images: [{ url: '/og/list-your-cafe-v1.jpg', width: 1200, height: 630, alt: 'Get your gaming café listed on KHEL-O' }],
+  },
+  twitter: { card: 'summary_large_image', images: ['/og/list-your-cafe-v1.jpg'] },
   robots: { index: false, follow: false },
 };
 

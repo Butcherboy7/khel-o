@@ -1,0 +1,5 @@
+# /etc/cron.d/khelo-owner-nudges: tell the intern when a café owner hasn't fixed the founder's notes within a day (server clock is UTC)
+#
+# Source of truth for /etc/cron.d/khelo-owner-nudges on the production box. Not applied automatically.
+# Every 15 minutes. flock skips a run if the previous one is still going.
+*/15 * * * * root flock -n /tmp/khelo-owner-nudges.lock docker exec -e PYTHONPATH=/app khel_o_backend python scripts/run_owner_nudges.py >> /var/log/khelo-owner-nudges.log 2>&1

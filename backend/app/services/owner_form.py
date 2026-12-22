@@ -13,14 +13,16 @@ import copy
 import hashlib
 import hmac
 import secrets
+import re
 import uuid
+from datetime import timedelta
 from typing import Any, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.core.exceptions import NotFoundException, ValidationException
+from app.core.exceptions import AuthException, ConflictException, NotFoundException, ValidationException
 from app.models.acquisition import AcquisitionRecord, AcquisitionTask
 from app.models.cafe import Cafe
 from app.models.user import User
@@ -29,12 +31,29 @@ from app.services import acquisition_service as svc
 # What the owner can say they have. Consoles become setups; the rest become activities.
 SETUP_KINDS = {"pc": "pc", "ps5": "ps5", "ps4": "ps4", "xbox": "xbox_series_x", "switch": "nintendo", "other_console": "other_console"}
 ACTIVITY_KINDS = {"vr": "vr.station", "racing": "racing-simulator.static", "snooker": "snooker", "pool": "pool",
-                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom"}
+                  "foosball": "foosball", "air_hockey": "air-hockey", "table_tennis": "table-tennis", "carrom": "carrom", "bowling": "bowling"}
 LABEL = {"pc": "Gaming PCs", "ps5": "PlayStation 5", "ps4": "PlayStation 4", "xbox": "Xbox", "switch": "Nintendo Switch",
          "other_console": "Other console", "vr": "VR", "racing": "Racing simulator", "snooker": "Snooker", "pool": "Pool",
-         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom"}
+         "foosball": "Foosball", "air_hockey": "Air hockey", "table_tennis": "Table tennis", "carrom": "Carrom", "bowling": "Bowling"}
+# Booked as a whole table or lane: how many people fit is a listing detail, never a price multiplier.
+SEATS_KEY = {"snooker": "players_max", "pool": "players_max", "bowling": "players_per_lane"}
 BACK = {v: k for k, v in SETUP_KINDS.items()} | {"ps5_slim": "ps5", "ps5_pro": "ps5", "ps4_pro": "ps4", "xbox_series_s": "xbox", "xbox_one": "xbox"}
-PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "other")
+# Pool table types the owner can pick (name on the form -> taxonomy key on the listing).
+POOL_TYPES = {"american pool": "pool.american", "english pool": "pool.english", "french (carom)": "carom", "billiards": "billiards"}
+POOL_NAMES = {"pool.american": "American pool", "pool.english": "English pool", "carom": "French (carom)", "billiards": "Billiards"}
+AMENITIES = ("Air Conditioning", "High-Speed Wi-Fi", "Snacks & Beverages", "Parking", "Restrooms", "Private Booths", "Ergonomic Chairs", "Tournament Area")
+PROFILE_KEYS = ("mapsUrl", "address", "area", "pincode", "description", "amenities")
+
+
+def _act_kind(tk: Optional[str]) -> Optional[str]:
+    """Which form kind a listing activity belongs to (pool.american, carom and billiards are all 'pool' types)."""
+    tk = tk or ""
+    if tk in ("carom", "billiards") or tk.startswith("pool"):
+        return "pool"
+    return next((k for k, v in ACTIVITY_KINDS.items() if tk == v or tk.split(".")[0] == v.split(".")[0]), None)
+
+
+PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "price_menu", "other")
 
 
 # ------------------------------------------------------------------ link
@@ -66,6 +85,38 @@ def _put_state(rec: AcquisitionRecord, st: dict) -> None:
     rec.research = {**(rec.research or {}), "ownerForm": st}   # reassign so the JSON column is saved
 
 
+def _is_live(cafe: Cafe) -> bool:
+    """Taking bookings now. "Published" alone only means the details are on the page; going live is a separate step."""
+    return not cafe.is_lead_listing and (cafe.bookable_stations or 0) > 0
+
+
+async def ask_maps_website(db: AsyncSession, cafe: Cafe) -> bool:
+    """The café just went live: ask the owner to put their KHEL-O page on Google Maps, and give the intern a follow-up. Once per café."""
+    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalar_one_or_none()
+    if rec is None or rec.is_practice or not _is_live(cafe):
+        return False
+    st = _state(rec)
+    if st.get("mapsAskedAt") or not st.get("nonce"):
+        return False
+    st["mapsAskedAt"] = svc.utcnow().isoformat()
+    _put_state(rec, st)
+    if rec.assigned_to:
+        svc.add_task(db, cafe.id, rec.assigned_to, "other", svc.utcnow() + timedelta(days=1), f"{MAPS_TASK}: {public_page(cafe)}", None)
+    link = owner_link(cafe, rec)
+    await db.commit()
+    if rec.claimant_user_id and link:
+        from app.services.onboarding_notify import tell
+        await tell(db, [rec.claimant_user_id], f"{cafe.name} is live on KHEL-O", "Last step: put your booking link on Google Maps. Tap to copy it.",
+                   link, f"own-maps-{rec.id}")
+    return True
+
+
+def public_page(cafe: Cafe) -> str:
+    """The café's own page, tagged so visits from its Google Maps listing can be counted."""
+    base = (getattr(settings, "FRONTEND_URL", None) or "https://khel-o.com").rstrip("/")
+    return f"{base}/cafe/{cafe.slug or cafe.id}?utm_source=google_maps"
+
+
 def link_url(token: str) -> str:
     base = (getattr(settings, "FRONTEND_URL", None) or "https://khel-o.com").rstrip("/")
     return f"{base}/details/{token}"
@@ -83,13 +134,19 @@ async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user
     token = make_token(cafe.id, st["nonce"])
     name, _ = svc.display(cafe, rec)
     first = (user.full_name or "").split(" ")[0] or "KHEL-O"
-    msg = (f"Hi! This is {first} from KHEL-O. Please fill {name}'s details here (takes 3-4 minutes, no login): {link_url(token)}\n\n"
+    msg = (f"Hi! This is {first} from KHEL-O. Please fill {name}'s details here (takes 3-4 minutes). You only sign in with Google at the very end, to send it: {link_url(token)}\n\n"
            f"Just tap what you have, add prices and a few photos. Skip anything you don't know. We'll check everything before it goes live.")
-    return {"url": link_url(token), "message": msg, "state": public_state(st)}
+    fixes = fix_list(rec)
+    if fixes:       # the founder asked for changes: the WhatsApp text lists them
+        lines = "\n".join(f"{n}. {f['message']}" for n, f in enumerate(fixes, 1))
+        who = f" {st['ownerName']}" if st.get("ownerName") else ""
+        msg = (f"Hi{who}! This is {first} from KHEL-O. We checked {name}'s details, a few small things to fix:\n{lines}\n\n"
+               f"Open the same link, the steps to fix are marked in red: {link_url(token)}")
+    return {"url": link_url(token), "message": msg, "state": public_state(st), "fixCount": len(fixes)}
 
 
 def public_state(st: dict) -> dict:
-    return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped")}
+    return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped", "fixedAt", "installedAt", "alertsOnAt")}
 
 
 async def _load(db: AsyncSession, token: str) -> tuple[Cafe, AcquisitionRecord, dict]:
@@ -120,7 +177,7 @@ def _good_phone(v: Optional[str]) -> Optional[str]:
 def _entry_from(k: str, row: dict) -> dict:
     pr = row.get("price") or {}
     unit = pr.get("unit")
-    nm = (row.get("name") or row.get("customName") or "")[:40]
+    nm = (row.get("name") or row.get("customName") or POOL_NAMES.get(row.get("taxonomyKey") or "") or "")[:40]
     if nm.strip().lower() in (LABEL[k].lower(), k.replace("_", " "), "ps5", "ps4", "playstation 5", "playstation 4", "gaming pc", "gaming pcs"):
         nm = ""                       # a default name is not a "type"
     it = {"id": str(row.get("key") or secrets.token_hex(3))[:24], "kind": k, "name": nm or None,
@@ -133,6 +190,18 @@ def _entry_from(k: str, row: dict) -> dict:
         it["hz"] = row.get("refreshRateHz")
     elif k in SETUP_KINDS:
         it["controllers"] = row.get("controllers")
+    attrs = row.get("attributes") or {}
+    if k in SEATS_KEY:
+        it["maxPlayers"] = attrs.get(SEATS_KEY[k])
+    if k == "bowling":
+        it["gamePrice"] = attrs.get("price_per_person_game")
+        it["shoePrice"] = attrs.get("shoe_price")
+        inc = attrs.get("shoes_included")
+        it["shoes"] = "included" if inc else ("extra" if inc is False else None)
+        it["chargeBy"] = "game" if it["gamePrice"] else ("hour" if it["price"] else None)
+        if unit in ("per_game", "per_person_session", "per_person_hour", "per_session"):
+            # Someone typed the counter price: it is not what a whole lane costs for an hour.
+            it.update(gamePrice=it["gamePrice"] or pr.get("amount"), price=None, playerMode="same", perPerson=False, chargeBy="game")
     if row.get("games"):
         it["games"] = list(row["games"])
     return it
@@ -144,7 +213,7 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
     for s in eff.get("setups") or []:
         items.append(_entry_from(BACK.get(s.get("kind"), "other_console"), s))
     for x in eff.get("activities") or []:
-        k = next((kk for kk, tk in ACTIVITY_KINDS.items() if x.get("taxonomyKey") == tk or (x.get("taxonomyKey") or "").startswith(tk.split(".")[0])), None)
+        k = _act_kind(x.get("taxonomyKey"))
         if k:
             items.append(_entry_from(k, x))
     if any(i.get("packages") for i in items):
@@ -159,7 +228,49 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
         "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
         "weeklyOff": prof.get("weeklyOff"), "whatsapp": _good_phone(prof.get("whatsapp")) or _good_phone(prof.get("phone")),
         "instagram": prof.get("instagram"), "ownerName": cafe.lead_owner_name, "photos": [], "notes": None,
+        **_contact_defaults(), **_place_prefill(prof),
     }
+
+
+def _contact_defaults() -> dict:
+    return {"ownerRole": None, "phone": None, "phoneSame": True,
+            "timePrices": {"on": False, "weekendDifferent": False, "slots": [], "prices": {}}}
+
+
+def _place_prefill(prof: dict) -> dict:
+    """Where the café is and what it is like: what Google and gamers search by."""
+    # Lead listings carry placeholders (pincode 000000, address = the area): don't show those to the owner as if they were answers.
+    pin = prof.get("pincode") if re.fullmatch(r"[1-9]\d{5}", str(prof.get("pincode") or "")) else None
+    addr = prof.get("addressLine1")
+    if addr and (addr or "").strip().lower() == (prof.get("area") or "").strip().lower():
+        addr = None
+    return {"mapsUrl": prof.get("googleMapsUrl"), "address": addr, "area": prof.get("area"),
+            "pincode": pin, "description": prof.get("description"),
+            "amenities": [x for x in prof.get("amenities") or [] if x in AMENITIES]}
+
+
+FIELD_STEP = {"profile": "place", "inventory": "prices", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
+# Specs, players and prices share one card per setup; games and extras share a screen; timings sit with the address.
+WORD_STEP = (("menu", "photos"), ("rate card", "photos"), ("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
+             ("opening", "place"), ("closing", "place"), ("timing", "place"), ("price", "prices"), ("rate", "prices"), ("hour", "place"), ("maps", "place"), ("address", "place"), ("area", "place"),
+             ("pin", "place"), ("about", "review"), ("describ", "review"), ("amenit", "specials"), ("photo", "photos"),
+             ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
+
+
+def step_for(note: dict) -> str:
+    """Which form step a founder's note is about: by the words in it, else by the field it was filed under."""
+    msg = (note.get("message") or "").lower()
+    for word, step in WORD_STEP:
+        if word in msg:
+            return step
+    return FIELD_STEP.get(note.get("field") or "general", "review")
+
+
+def fix_list(rec: AcquisitionRecord) -> list[dict]:
+    if rec.review_state != "changes_requested":
+        return []
+    return [{"id": n.get("id"), "step": step_for(n), "message": n.get("message"), "by": n.get("by"), "at": n.get("at")}
+            for n in (rec.review_notes or []) if not n.get("resolved")]
 
 
 async def open_form(db: AsyncSession, token: str) -> dict:
@@ -172,9 +283,20 @@ async def open_form(db: AsyncSession, token: str) -> dict:
         await _tell_intern(db, cafe, rec, f"{svc.display(cafe, rec)[0]} opened the details form", "They're filling it now.", f"form-open-{rec.id}")
     name, area = svc.display(cafe, rec)
     answers = st.get("answers") or _prefill(cafe, rec, eff)
+    if any(k not in answers for k in PROFILE_KEYS):        # saved before these questions existed
+        place = _place_prefill(eff.get("profile") or {})
+        answers = {**answers, **{k: v for k, v in place.items() if answers.get(k) in (None, [])}}
+    answers = {**_contact_defaults(), **answers}
+    notes = fix_list(rec)
+    intern = (await svc.user_names(db, [rec.assigned_to])).get(rec.assigned_to) if rec.assigned_to else None
     return {"cafe": {"name": name, "area": area, "city": cafe.city}, "answers": answers,
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
-            "published": rec.review_state == "published"}
+            "published": rec.review_state == "published", "reviewState": rec.review_state, "notes": notes,
+            "fixSteps": sorted({n["step"] for n in notes}), "source": rec.source, "claimed": bool(rec.claimant_user_id),
+            "appAdded": bool(st.get("installedAt") or st.get("installSaidAt")),
+            "pageUrl": public_page(cafe) if _is_live(cafe) else None, "mapsWebsiteAt": st.get("mapsWebsiteAt"),
+            "handedOver": bool(rec.handed_over_at), "internName": (intern or "").split(" ")[0] or None,
+            "rejectionReason": rec.rejection_reason if rec.review_state == "rejected" else None}
 
 
 # ------------------------------------------------------------------ validate what came in
@@ -216,7 +338,12 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
                "playerMode": mode, "perPerson": mode == "per_person",
                "extraPlayer": _money(it.get("extraPlayer")) if mode == "extra" else None,
                "weekendPrice": _money(it.get("weekendPrice")), "happyPrice": _num(it.get("happyPrice"), 0, 100000),
-               "price15": _money(it.get("price15")), "price30": _money(it.get("price30"))}
+               "price15": _money(it.get("price15")), "price30": _money(it.get("price30")),
+               "coopMax": int(_num(it.get("coopMax"), 2, 4) or 2), "coop30": _money(it.get("coop30")) if mode == "extra" else None}
+        if strict and out["price"] and out["price30"] and out["price30"] > out["price"]:
+            raise ValidationException(message=f"{_label(out)}: the 30 minute price can't be more than the hourly price.", error_code="FORM_PRICE")
+        if strict and out["price15"] and out["price30"] and out["price15"] > out["price30"]:
+            raise ValidationException(message=f"{_label(out)}: the 15 minute price can't be more than the 30 minute price.", error_code="FORM_PRICE")
         pk = []
         for p in (it.get("packages") or [])[:6]:
             h = _num((p or {}).get("hours"), 1.5, 12)
@@ -229,9 +356,22 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         if k in SETUP_KINDS and k != "pc":
             c = _num(it.get("controllers"), 0, 12)
             out["controllers"] = int(c) if c is not None else None
+        if k in SEATS_KEY:
+            mp = _num(it.get("maxPlayers"), 1, 20)
+            out["maxPlayers"] = int(mp) if mp else None
+        if k == "bowling":
+            out["chargeBy"] = it.get("chargeBy") if it.get("chargeBy") in ("game", "hour") else None
+            out["gamePrice"] = _money(it.get("gamePrice")) if out["chargeBy"] != "hour" else None
+            out["shoes"] = it.get("shoes") if it.get("shoes") in ("included", "extra") else None
+            out["shoePrice"] = _money(it.get("shoePrice")) if out["shoes"] == "extra" else None
+            out["playerMode"], out["perPerson"] = "same", False      # a lane is booked whole
         out["games"] = [str(g).strip()[:40] for g in (it.get("games") or []) if str(g).strip()][:30]
         items.append(out)
     specials = [x for x in dict.fromkeys(raw.get("specials") or []) if x in SPECIALS]
+    # "Also sell for" chips: any short price or bundle switches the matching special on.
+    for flag, hit in (("short", any(i["price15"] or i["price30"] for i in items)), ("packages", any(i["packages"] for i in items))):
+        if hit and flag not in specials:
+            specials.append(flag)
     t = lambda v: v if isinstance(v, str) and len(v) == 5 and v[2] == ":" and v.replace(":", "").isdigit() else None  # noqa: E731
     photos = []
     from app.services.storage_service import key_from_url
@@ -257,19 +397,102 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
             raise ValidationException(message=f"Instagram: {e}", error_code="FORM_IG")
         ig = str(raw.get("instagram") or "").strip()[:80] or None
     games = [str(g).strip()[:40] for g in (raw.get("games") or []) if str(g).strip()][:40]
+    maps = (str(raw.get("mapsUrl") or "").strip()[:500]) or None
+    if maps:
+        from app.schemas.acquisition import _MAPS_HOSTS, clean_url
+        try:
+            maps = clean_url(maps)
+            if not any(x in maps.lower() for x in _MAPS_HOSTS):
+                raise ValueError("That isn't a Google Maps link. On Google Maps: open your café, tap Share, then Copy link.")
+        except ValueError as e:
+            if strict:
+                raise ValidationException(message=f"Google Maps link: {e}", error_code="FORM_MAPS")
+    pin = re.sub(r"\D", "", str(raw.get("pincode") or ""))[:6] or None
+    if pin and strict and not re.fullmatch(r"[1-9]\d{5}", pin):
+        raise ValidationException(message="PIN code: type all 6 digits, like 500081.", error_code="FORM_PIN")
     h = raw.get("happy") if isinstance(raw.get("happy"), dict) else {}
+    try:
+        call = india_phone(raw.get("phone"))
+    except ValueError as e:
+        if strict and not raw.get("phoneSame"):
+            raise ValidationException(message=f"Calling number: {e}", error_code="FORM_PHONE")
+        call = str(raw.get("phone") or "").strip()[:20] or None
+    same = bool(raw.get("phoneSame", True))
+    owner_name = (str(raw.get("ownerName") or "").strip()[:120]) or None
+    if strict and not owner_name:
+        raise ValidationException(message="Your name: tell us who we should ask for.", error_code="FORM_NAME")
+    if strict and not wa:
+        raise ValidationException(message="WhatsApp number: we need a number to reach you on.", error_code="FORM_PHONE")
+    if strict and not same and not call:
+        raise ValidationException(message="Calling number: type it, or tick 'same as WhatsApp'.", error_code="FORM_PHONE")
     return {
         "items": items, "games": list(dict.fromkeys(games)),
         "openingTime": t(raw.get("openingTime")), "closingTime": t(raw.get("closingTime")), "open24h": bool(raw.get("open24h")),
-        "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:20]) or None, "whatsapp": wa, "instagram": ig,
-        "ownerName": (str(raw.get("ownerName") or "").strip()[:120]) or None, "photos": photos,
+        "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:60]) or None, "whatsapp": wa, "instagram": ig,
+        "ownerName": owner_name, "ownerRole": raw.get("ownerRole") if raw.get("ownerRole") in ("owner", "manager", "partner") else None,
+        "phone": call, "phoneSame": same, "timePrices": _clean_time_prices(raw.get("timePrices"), {i["id"] for i in items}, t, strict), "photos": photos,
         "notes": (str(raw.get("notes") or "").strip()[:600]) or None,
         "specials": specials,
         "happy": {"days": h.get("days") if h.get("days") in HAPPY_DAYS else None, "from": t(h.get("from")), "to": t(h.get("to"))},
         "weekendDays": raw.get("weekendDays") if raw.get("weekendDays") in ("sat_sun", "fri_sun") else None,
         "groupDeal": (str(raw.get("groupDeal") or "").strip()[:200]) or None,
         "memberships": (str(raw.get("memberships") or "").strip()[:200]) or None,
+        "mapsUrl": maps, "address": (str(raw.get("address") or "").strip()[:255]) or None,
+        "area": (str(raw.get("area") or "").strip()[:120]) or None, "pincode": pin,
+        "description": (str(raw.get("description") or "").strip()[:600]) or None,
+        "amenities": [x for x in dict.fromkeys(raw.get("amenities") or []) if x in AMENITIES],
     }
+
+
+def _minutes(v: str) -> int:
+    h, m = (int(x) for x in v.split(":"))
+    return h * 60 + m
+
+
+def _ranges(a: str, b: str) -> list[tuple[int, int]]:
+    s, e = _minutes(a), _minutes(b)
+    return [(s, e)] if e > s else [(s, 1440), (0, e)]       # 6 PM to 2 AM crosses midnight
+
+
+def _clean_time_prices(raw: Any, item_ids: set, t, strict: bool) -> dict:
+    """Prices that change by time of day / weekday vs weekend. Stored as the owner typed them; shown on the café page."""
+    tp = raw if isinstance(raw, dict) else {}
+    slots = []
+    for sl in (tp.get("slots") or [])[:4]:
+        a, b = t((sl or {}).get("start")), t((sl or {}).get("end"))
+        if a and b:
+            slots.append({"start": a, "end": b})
+    if strict and tp.get("on"):
+        taken: list[tuple[int, int]] = []
+        for n, sl in enumerate(slots, 1):
+            if sl["start"] == sl["end"]:
+                raise ValidationException(message=f"Time slot {n}: the start and the end are the same time.", error_code="FORM_SLOT")
+            mine = _ranges(sl["start"], sl["end"])
+            if any(x < y2 and x2 < y for (x, y) in mine for (x2, y2) in taken):
+                raise ValidationException(message=f"Time slot {n} overlaps an earlier slot. Make the times not touch.", error_code="FORM_SLOT")
+            taken += mine
+    prices: dict[str, list] = {}
+    for iid, rows in (tp.get("prices") or {}).items() if isinstance(tp.get("prices"), dict) else []:
+        if iid not in item_ids or not isinstance(rows, list):
+            continue
+        prices[iid] = [{"weekday": _money((r or {}).get("weekday")), "weekend": _money((r or {}).get("weekend"))} for r in rows[:4]]
+    return {"on": bool(tp.get("on")), "weekendDifferent": bool(tp.get("weekendDifferent")), "slots": slots, "prices": prices}
+
+
+def _time_prices_draft(a: dict) -> Optional[dict]:
+    """The cleaned answers in the draft's shape (one block per type that has at least one price)."""
+    tp = a.get("timePrices") or {}
+    if not tp.get("on") or not tp.get("slots"):
+        return None
+    types = []
+    for i in a.get("items") or []:
+        if not i.get("qty"):
+            continue
+        rows = [{"slot": n, "weekday": r.get("weekday"), "weekend": r.get("weekend") if tp.get("weekendDifferent") else None}
+                for n, r in enumerate((tp.get("prices") or {}).get(i["id"]) or []) if n < len(tp["slots"]) and (r.get("weekday") or r.get("weekend"))]
+        if rows:
+            types.append({"key": i["id"], "name": _label(i), "base": i.get("price"), "rows": rows})
+    return {"weekendDifferent": bool(tp.get("weekendDifferent")), "slots": tp["slots"], "types": types} if types else None
 
 
 def _label(i: dict) -> str:
@@ -291,7 +514,9 @@ def missing(a: dict) -> list[str]:
         out.append("What you have (PCs, consoles…)")
     for i in have:
         if not i.get("price"):
-            out.append(f"{_label(i)} price")
+            out.append(f"{_label(i)}: price of one lane for an hour" if i["kind"] == "bowling" else f"{_label(i)} price")
+        if i["kind"] in SEATS_KEY and not i.get("maxPlayers"):
+            out.append(f"{_label(i)}: most players on one {'lane' if i['kind'] == 'bowling' else 'table'}")
         if i["kind"] == "pc" and not i.get("gpu"):
             out.append(f"{_label(i)} graphics card")
         if i.get("playerMode") == "extra" and not i.get("extraPlayer"):
@@ -315,10 +540,28 @@ def missing(a: dict) -> list[str]:
         out.append("Membership / pass details")
     if not (a.get("open24h") or (a.get("openingTime") and a.get("closingTime"))):
         out.append("Opening hours")
-    if not a.get("photos"):
+    if not a.get("mapsUrl"):
+        out.append("Google Maps link")
+    if not a.get("area"):
+        out.append("Area")
+    if not a.get("description"):
+        out.append("About your café")
+    kinds = [p.get("category") for p in a.get("photos") or []]
+    if "price_menu" not in kinds:
+        out.append("Price menu photo")
+    if not any(k != "price_menu" for k in kinds):
         out.append("Photos")
     if not a.get("whatsapp"):
         out.append("WhatsApp number")
+    if not a.get("ownerName"):
+        out.append("Your name")
+    if not a.get("phoneSame") and not a.get("phone"):
+        out.append("Calling number")
+    tp = a.get("timePrices") or {}
+    if tp.get("on") and not tp.get("slots"):
+        out.append("Time slots for your changing prices")
+    if tp.get("on") and tp.get("slots") and not any(r.get("weekday") or r.get("weekend") for rows in (tp.get("prices") or {}).values() for r in rows):
+        out.append("Prices for your time slots")
     return out
 
 
@@ -329,6 +572,36 @@ async def save(db: AsyncSession, token: str, raw: dict) -> dict:
     _put_state(rec, st)
     await db.commit()
     return {"savedAt": st["savedAt"], "missing": missing(st["answers"])}
+
+
+MAPS_TASK = "Ask the owner to add their KHEL-O link as the website on Google Maps"
+
+
+async def locate(db: AsyncSession, token: str, maps_url: Optional[str], lat: Optional[float], lng: Optional[float]) -> dict:
+    """The form's own link is enough to look the café up on the map (no sign-in while filling)."""
+    await _load(db, token)
+    from app.services import owner_locate
+    return await owner_locate.locate(maps_url, lat, lng)
+
+
+async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool], maps_website: Optional[bool] = None, install_said: Optional[bool] = None) -> dict:
+    """The owner's phone tells us whether the app is installed and alerts are on, so the intern knows if a push will land."""
+    cafe, rec, st = await _load(db, token)
+    now = svc.utcnow().isoformat()
+    if maps_website and _is_live(cafe):
+        st["mapsWebsiteAt"] = st.get("mapsWebsiteAt") or now
+        for t in await svc.open_tasks(db, cafe.id):
+            if (t.note or "").startswith(MAPS_TASK):
+                t.status, t.completed_at = "done", svc.utcnow()
+    if installed:
+        st["installedAt"] = st.get("installedAt") or now
+    if install_said:                                         # "I've added it": phones that never tell the website
+        st["installSaidAt"] = st.get("installSaidAt") or now
+    if alerts is not None:
+        st["alertsOnAt"] = (st.get("alertsOnAt") or now) if alerts else None
+    _put_state(rec, st)
+    await db.commit()
+    return {"installedAt": st.get("installedAt"), "alertsOnAt": st.get("alertsOnAt")}
 
 
 async def presign(db: AsyncSession, token: str, content_type: str) -> dict:
@@ -405,7 +678,11 @@ def _pricing_extras(a: dict, current: dict) -> Optional[dict]:
 
 def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
     row["quantity"] = i["qty"]
-    if i.get("name"):
+    pool = POOL_TYPES.get((i.get("name") or "").strip().lower()) if i["kind"] == "pool" else None
+    if pool:
+        row["taxonomyKey"] = pool               # "American pool" is a real type on the listing, not just a name
+        row.pop("customName", None)
+    elif i.get("name"):
         row["name" if is_setup else "customName"] = i["name"]
     if i.get("price"):
         if is_setup:
@@ -416,11 +693,30 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
     pk = _packages(i, sp)
     if pk:
         row["packages"] = pk
+    short = {k: i[f"price{k}"] for k in ("15", "30") if "short" in sp and i.get(f"price{k}")}
+    if short:
+        row["shortPrices"] = short
     extra = _extras_text(i, sp)
     if extra:
         row["notes"] = f"Owner form: {extra}"[:500]
     row.setdefault("fieldStatus", {})["owner"] = "owner_form"
     if not is_setup:
+        at = dict(row.get("attributes") or {})
+        if i["kind"] in SEATS_KEY and i.get("maxPlayers"):
+            at[SEATS_KEY[i["kind"]]] = i["maxPlayers"]
+        if i["kind"] == "bowling":
+            if i.get("gamePrice"):
+                at["price_per_person_game"] = int(round(i["gamePrice"]))
+            elif i.get("chargeBy") == "hour":
+                at.pop("price_per_person_game", None)
+            if i.get("shoes"):
+                at["shoes_included"] = i["shoes"] == "included"
+                at.pop("shoe_price", None)
+                if i.get("shoePrice"):
+                    at["shoe_price"] = int(round(i["shoePrice"]))
+            if not i.get("price") and (row.get("price") or {}).get("unit") not in (None, "per_hour"):
+                row["price"] = {"amount": None, "unit": "per_hour", "confirmed": False}   # a counter price must never become the lane price
+        row["attributes"] = at
         return
     if i.get("gpu"):
         row["specs"] = {**(row.get("specs") or {}), "gpu": i["gpu"]}
@@ -428,9 +724,14 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
         row["refreshRateHz"] = i["hz"]
     if i.get("controllers") is not None:
         row["controllers"] = i["controllers"]
-    if i["kind"] != "pc":
-        # Friends sharing one console: "same price" and "+₹ extra" both mean co-op on; per player = each pays.
-        row["playersPerSetup"] = max(2, int(i.get("controllers") or row.get("playersPerSetup") or 2))
+    if i["kind"] != "pc" and i.get("controllers") == 1:
+        row["coop"], row["playersPerSetup"] = None, 1               # one player only: nothing to share
+    elif i["kind"] != "pc":
+        # Friends sharing one console: same price / each pays / an extra per player, up to coopMax players.
+        mode = i.get("playerMode") or "same"
+        row["coop"] = {"mode": "each" if mode == "per_person" else mode, "maxPlayers": int(i.get("coopMax") or 2),
+                       "extra": i.get("extraPlayer") if mode == "extra" else None, "price30": i.get("coop30") if mode == "extra" else None}
+        row["playersPerSetup"] = max(2, int(i.get("coopMax") or 2))
     games = i.get("games") or []
     if not games:
         # Café-wide games go to the setups they fit (PC games on PCs, console games on consoles).
@@ -481,6 +782,14 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
             prof[dst] = a[src]
     if a.get("open24h"):
         prof["open24h"] = True
+    calling = a.get("whatsapp") if a.get("phoneSame") else a.get("phone")
+    if calling:
+        prof["phone"] = calling
+    for src, dst in (("mapsUrl", "googleMapsUrl"), ("address", "addressLine1"), ("area", "area"), ("pincode", "pincode"), ("description", "description")):
+        if a.get(src):
+            prof[dst] = a[src]
+    if a.get("amenities"):
+        prof["amenities"] = list(dict.fromkeys((eff.get("profile") or {}).get("amenities") or []) | dict.fromkeys(a["amenities"]))[:20]
     if prof:
         patch["profile"] = prof
     sp = set(a.get("specials") or [])
@@ -492,7 +801,13 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
                                       lambda r: BACK.get(r.get("kind"), "other_console"), a, sp, True)
     if acts_in:
         patch["activities"] = _merge_rows(copy.deepcopy(eff.get("activities") or []), acts_in, ACTIVITY_KINDS,
-                                          lambda r: next((kk for kk, tk in ACTIVITY_KINDS.items() if r.get("taxonomyKey") == tk), None), a, sp, False)
+                                          lambda r: _act_kind(r.get("taxonomyKey")), a, sp, False)
+    contact = {k: v for k, v in (("name", a.get("ownerName")), ("role", a.get("ownerRole")), ("whatsapp", a.get("whatsapp")), ("phone", calling)) if v}
+    if contact:
+        patch["ownerContact"] = contact
+    tpd = _time_prices_draft(a)
+    if tpd:
+        patch["timePrices"] = tpd
     pe = _pricing_extras(a, eff.get("pricingExtras") or current.get("pricingExtras") or {})
     if pe:
         patch["pricingExtras"] = pe
@@ -505,8 +820,9 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
                 continue
             n += 1
             have.append({"url": p["url"], "category": p["category"], "source": "owner_provided", "cover": False, "order": n})
-        if not any(p.get("cover") for p in have) and have:
-            have[0]["cover"] = True
+        first = next((p for p in have if p.get("category") != "price_menu"), None)       # the menu is never the cover
+        if first and not any(p.get("cover") for p in have):
+            first["cover"] = True
         patch["photos"] = have[:30]
     what = ["inventory"] if any(i.get("qty") for i in items) else []
     if any(i.get("price") for i in items):
@@ -515,15 +831,40 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
         what.append("hours")
     if a.get("photos"):
         what.append("photos")
+    if a.get("mapsUrl") or a.get("address"):
+        what.append("location")
     patch["ownerConfirmed"] = {"at": svc.utcnow().isoformat(), "by": owner or "Owner (details form)", "what": what}
     return patch
 
 
-async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict:
+async def _is_staff(db: AsyncSession, user: User) -> bool:
+    from app.models.user import UserRole
+    from app.models.user_role import UserRoleMapping
+    roles = (await db.execute(select(UserRoleMapping.role).where(UserRoleMapping.user_id == user.id))).scalars().all()
+    return any(r in (UserRole.ADMIN, UserRole.INTERN) for r in roles)
+
+
+async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: Optional[User] = None) -> dict:
     if not consent:
         raise ValidationException(message="Please tick the box to say the details are correct.", error_code="FORM_CONSENT")
     cafe, rec, st = await _load(db, token)
+    if user is None:
+        # Keep what they typed, then ask them to sign in: nothing is lost and the café gets a real owner to lock in.
+        st["answers"] = _clean(raw, cafe)
+        st["savedAt"] = svc.utcnow().isoformat()
+        _put_state(rec, st)
+        await db.commit()
+        raise AuthException(message="Sign in to send this to KHEL-O. Your answers are saved.", error_code="SIGN_IN_TO_SUBMIT")
     a = _clean(raw, cafe, strict=True)
+    was_changes = rec.review_state == "changes_requested"
+    name = svc.display(cafe, rec)[0]
+    second: Optional[str] = None
+    if not await _is_staff(db, user):          # an intern or admin filling it for the owner is not the owner
+        if rec.claimant_user_id is None:
+            rec.claimant_user_id, rec.claimed_at = user.id, svc.utcnow()
+        elif rec.claimant_user_id != user.id:
+            second = user.email
+            st["otherSubmitters"] = list(dict.fromkeys([*(st.get("otherSubmitters") or []), user.email]))[:5]
     tiers = await svc.live_tiers(db, cafe.id)
     eff = svc.effective_listing(cafe, tiers, rec.draft or {})
     patch = to_draft_patch(a, rec.draft or {}, eff, a.get("ownerName"))
@@ -542,38 +883,43 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool) -> dict
     skipped = missing(a)
     st.update({"answers": a, "savedAt": now.isoformat(), "submittedAt": now.isoformat(), "submitCount": int(st.get("submitCount") or 0) + 1,
                "ownerName": a.get("ownerName"), "skipped": skipped})
+    if was_changes:
+        st["fixedAt"] = now.isoformat()
     _put_state(rec, st)
     if rec.review_state in ("published", "rejected", "approved"):
         rec.review_state = "none"
     # A task in the intern's Follow-ups: check and send to the founder.
-    note = "The owner filled the details form. Check it and tap Send to founder." + (f" They skipped: {', '.join(skipped)}." if skipped else "")
+    note = ("The owner fixed what the founder asked. Your founder can see it now. Check it too." if was_changes
+            else "The owner filled the details form. Your founder can see it now. Check it and fill anything missing.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
     open_same = (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
-                                                                 AcquisitionTask.kind == "promised_info"))).scalars().all()
+                                                                 AcquisitionTask.kind.in_(("promised_info", "nudge_owner"))))).scalars().all()
     for t in open_same:
         t.status, t.completed_at = "done", now
     db.add(AcquisitionTask(cafe_id=cafe.id, assigned_to=rec.assigned_to, kind="other", due_at=now, note=note[:500]))
     await svc.recompute(db, cafe, rec, tiers)
     await db.commit()
-    name = svc.display(cafe, rec)[0]
-    await _tell_intern(db, cafe, rec, f"{name} filled the details form", note, f"form-sub-{rec.id}-{st['submitCount']}")
+    key = f"form-sub-{rec.id}-{st['submitCount']}"
+    title = f"{name} fixed it" if was_changes else f"{name} filled the details form"
+    await _tell_intern(db, cafe, rec, title, note, key)
     from app.services.admin_alerts import alert_admins
-    await alert_admins(db, f"Owner filled the form: {name}", note, "/admin/acquisition", dedupe=f"form-sub-{rec.id}-{st['submitCount']}")
-    return {"submittedAt": st["submittedAt"], "skipped": skipped}
+    # The founder hears about it straight away; checking it no longer waits for the intern.
+    await alert_admins(db, title if was_changes else f"{name} sent their café details",
+                       ("Check the change and publish." if was_changes else "Check it, ask for changes, or publish.") + (f" They skipped: {', '.join(skipped)}." if skipped else "")
+                       + ("" if rec.assigned_to else " No intern yet."), f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"{key}-admin")
+    if second:
+        await alert_admins(db, f"Two people applied for {name}", f"{second} also sent the form. Check who runs the café before approving.",
+                           f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"form-2nd-{rec.id}-{second}")
+    return {"submittedAt": st["submittedAt"], "skipped": skipped, "claimed": rec.claimant_user_id == user.id, "secondPerson": bool(second)}
 
 
 async def _tell_intern(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, key: str) -> None:
     """Bell + push to the intern who owns the café. Never raises."""
-    if not rec.assigned_to:
-        return
-    try:
-        from app.models.notification import Notification, NotificationType
-        link = f"/intern/cafes/{cafe.id}"
-        if (await db.execute(select(Notification.id).where(Notification.dedupe_key == key).limit(1))).first():
-            return
-        db.add(Notification(user_id=rec.assigned_to, title=title[:200], message=body[:500], notification_type=NotificationType.SYSTEM, link=link, dedupe_key=key))
-        await db.commit()
-        from app.services.push_service import PushService
-        await PushService().send_to_users(db, [rec.assigned_to], {"title": title, "body": body, "url": link, "type": "system", "dedupeKey": key})
-    except Exception:  # noqa: BLE001
-        await db.rollback()
+    if rec.assigned_to:
+        from app.services.onboarding_notify import tell
+        await tell(db, [rec.assigned_to], title, body, f"/intern/cafes/{cafe.id}", key)
 
+
+def owner_link(cafe: Cafe, rec: AcquisitionRecord) -> Optional[str]:
+    """The café's details link (path only), or None if no link was ever made."""
+    st = _state(rec)
+    return f"/details/{make_token(cafe.id, st['nonce'])}" if st.get("nonce") else None

@@ -64,10 +64,12 @@ export function ProfileForm({ eff, canEdit, update, status }: P) {
         <p className="mb-1.5 text-caption font-semibold text-text-primary">Weekly off (optional)</p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Weekly off">
           {DAYS.map((d) => {
-            const on = (p.weeklyOff ?? '').toLowerCase() === d.toLowerCase();
-            return <button key={d} type="button" disabled={!canEdit} aria-pressed={on} onClick={() => set({ weeklyOff: on ? '' : d })} className={chip(on)}>{d.slice(0, 3)}</button>;
+            const cur = (p.weeklyOff ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+            const on = cur.includes(d.toLowerCase());
+            const next = on ? cur.filter((x) => x !== d.toLowerCase()) : [...cur, d.toLowerCase()];
+            return <button key={d} type="button" disabled={!canEdit} aria-pressed={on} onClick={() => set({ weeklyOff: DAYS.filter((x) => next.includes(x.toLowerCase())).join(', ') })} className={chip(on)}>{d.slice(0, 3)}</button>;
           })}
-          {p.weeklyOff && !DAYS.some((d) => d.toLowerCase() === (p.weeklyOff ?? '').toLowerCase()) && <span className={chip(true)}>{p.weeklyOff}</span>}
+          {p.weeklyOff && !(p.weeklyOff ?? '').split(',').every((x) => DAYS.some((d) => d.toLowerCase() === x.trim().toLowerCase())) && <span className={chip(true)}>{p.weeklyOff}</span>}
         </div>
         <p className="mt-1 text-caption text-text-secondary">Leave empty if they are open every day.</p>
       </div>

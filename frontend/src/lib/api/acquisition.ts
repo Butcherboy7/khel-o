@@ -23,7 +23,7 @@ export const STAGES: { value: Stage; label: string }[] = [
 
 export type PriceUnit = 'per_setup_hour' | 'per_person_hour' | 'per_hour' | 'per_session' | 'per_game' | 'per_person_session';
 export type PhotoSource = 'owner_provided' | 'owner_approved_public' | 'other_authorised' | 'permission_pending';
-export type WsPhotoCategory = 'exterior' | 'interior' | 'pc' | 'playstation' | 'xbox' | 'vr' | 'racing' | 'other_activity' | 'food' | 'other';
+export type WsPhotoCategory = 'exterior' | 'interior' | 'pc' | 'playstation' | 'xbox' | 'vr' | 'racing' | 'other_activity' | 'food' | 'price_menu' | 'other';
 export type GamingKind =
   | 'pc' | 'ps5' | 'ps5_slim' | 'ps5_pro' | 'ps4' | 'ps4_pro' | 'xbox_series_x' | 'xbox_series_s' | 'xbox_one' | 'nintendo' | 'other_console';
 export type FieldStatus = 'owner_confirmed' | 'unverified' | 'unknown';
@@ -121,6 +121,12 @@ export interface Research {
   [k: string]: unknown;
 }
 
+export interface OwnerBlock {
+  source: 'intern' | 'self'; claimed: boolean; claimantEmail: string | null; claimantName: string | null; claimedAt: string | null; handedOverAt: string | null;
+  contact: { name?: string | null; role?: string | null; whatsapp?: string | null; phone?: string | null }; claimantOwns: string | null;
+  otherSubmitters: { email?: string; at?: string }[]; installedAt: string | null; alertsOnAt: string | null; fixedAt: string | null;
+  installSaidAt?: string | null; mapsWebsiteAt?: string | null; submittedAt?: string | null; skipped?: string[];
+}
 export interface Workspace {
   cafe: { id: string; name: string; slug: string | null; city: string; area: string | null; isLeadListing: boolean; isActive: boolean; leadStatus: string };
   live: Omit<Listing, 'pricingExtras' | 'ownerConfirmed'>;
@@ -132,6 +138,7 @@ export interface Workspace {
     ownerFeedback: { tag: string; text: string; at: string; by: string }[]; draftVersion: number; priority: number; assignedTo: string | null;
     assignedToName: string; submittedAt: string | null; publishedAt: string | null; rejectionReason: string | null; isPractice: boolean; updatedAt: string | null;
   };
+  owner?: OwnerBlock;
   readiness: Readiness;
   demand: { votes: number; requests30: number; players30: number; attended30: number };
   history: LogEntry[];
@@ -156,7 +163,7 @@ export interface Today {
   practiceCafeId: string | null; stageCounts: Record<string, number>;
   /** Cafés the founder sent back, newest first, with the first few things to fix. */
   decisions?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; result: 'published' | 'rejected'; reason: string | null; at: string }[];
-  changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number }[];
+  changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number; ownerFixed?: boolean; phone?: string | null }[];
 }
 export interface TaskGroups { groups: Record<'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'waitingOwner' | 'waitingFounder', Task[]>; dueCount: number; overdueCount: number }
 
@@ -212,12 +219,14 @@ export interface Overview {
   funnel: Funnel; stageCounts: Record<string, number>; range: string;
   activity: { callsAttempted: number; connected: number; interested: number; infoCollected: number };
   attention: {
-    waiting: AttentionCard[]; hot: AttentionCard[]; escalated: { id: string; cafeId: string; cafeName: string; note: string | null }[];
+    waiting: AttentionCard[]; hot: AttentionCard[];
+    /** Owners who said yes, with how far the details form got. */
+    interested?: (AttentionCard & { form: 'filled' | 'opened' | 'sent' | 'not_sent'; source?: 'intern' | 'self'; claimed?: boolean; unassigned?: boolean; installed?: boolean; alertsOn?: boolean; fixCount?: number; formAt: string | null; skipped: string[]; phone: string | null })[]; escalated: { id: string; cafeId: string; cafeName: string; note: string | null }[];
     overdueByIntern: { internId: string; name: string; overdue: number }[]; wrongPhone: number; unassigned: number;
   };
   waitingCount: number;
 }
-export interface ReviewItem { id: string; name: string; area: string | null; city: string; intern: string; submittedAt: string | null; basicPct: number; verifiedPct: number; photoCount: number; pendingPhotos: number; changes: number }
+export interface ReviewItem { id: string; name: string; area: string | null; city: string; intern: string; submittedAt: string | null; basicPct: number; verifiedPct: number; photoCount: number; pendingPhotos: number; changes: number; from?: 'intern' | 'sent' | 'fixed' | null }
 export interface DiffLine { section: string; kind: 'add' | 'change' | 'remove' | 'note'; text: string }
 export interface InternRow {
   id: string; name: string; email: string; isActive: boolean; assigned: number; callsAttempted: number; connected: number; connectRate: number;
@@ -252,3 +261,5 @@ export interface ActivityItem { id: string; at: string; internId: string; intern
   setups?: string | null; gta6?: string | null; photosBy?: string | null; competitor?: string | null; founderCall?: boolean; calledAt?: string | null }
 export interface ActivitySub { cafeId: string; cafeName: string; area: string | null; city: string; internName: string; submittedAt: string; reviewState: string; photoCount: number; interest: string | null; reviewNotes: number }
 export const getActivity = (internId: string, days: number) => call<{ items: ActivityItem[]; submissions: ActivitySub[]; interns: { id: string; name: string }[] }>(() => apiClient.get(`${AA}/activity`, { params: { internId: internId || undefined, days } }));
+
+export const takeBackCafe = (id: string) => call<{ ok: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/take-back`));

@@ -172,7 +172,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const place = `${name}${area ? `, ${area}` : ''}`;
   const plays6 = !cafe.isLeadListing && (cafe.tiers ?? []).some((t) => t.runsGta6);
   const title = cafe.isLeadListing
-    ? `${place} — ${kind.label} in ${city}`
+    ? `${place} — ${kind.label} in ${city}${cafe.leadRigsConfirmedAt && minPrice ? `, from ₹${minPrice}/hr` : ''}`
     : `${place} — ${plays6 ? 'Book GTA 6' : 'Pre-Book'}${headlinePrice ? ` from ₹${headlinePrice.price}/hr` : minPrice ? ` from ₹${minPrice}/hr` : ''}`;
   // A Booking Soon listing can't be booked yet; never say it can.
   // Booking soon: what listings report (never as confirmed) and how many other places are close by.

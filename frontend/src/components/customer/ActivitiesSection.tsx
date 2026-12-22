@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { ActivityIcon } from '@/components/icons/ActivityIcons';
 import type { HardwareTier } from '@/types/tier';
@@ -8,6 +9,7 @@ import { OfferChip, OfferLine } from '@/components/customer/OfferChip';
 import { offerUrgency, offerLabelWithMode, hourlyOffer } from '@/lib/offers';
 import type { Promotion } from '@/types/promotion';
 import { customerPrice } from '@/lib/format';
+import { playersCapOf, unitNoun } from '@/lib/playerCap';
 
 interface ActivitiesSectionProps {
   cafeId: string;
@@ -83,6 +85,7 @@ export function ActivitiesSection({ cafeId, activities, promoCode, campaignOffer
                 <span className="rupee-symbol">₹</span>{shown}
                 <span className="text-caption font-normal text-text-secondary">/hr</span>
               </div>
+              {unitNoun(tier.taxonomyKey).one !== 'unit' && <span className="whitespace-nowrap text-[11px] text-text-secondary">per {unitNoun(tier.taxonomyKey).one}</span>}
               {discount > 0 && (
                 <span className="text-caption leading-none text-text-tertiary line-through">
                   <span className="rupee-symbol">₹</span>{pay(tier.pricePerHour)}
@@ -106,6 +109,27 @@ export function ActivitiesSection({ cafeId, activities, promoCode, campaignOffer
           );
         })}
       </div>
+      {activities.filter((t) => t.taxonomyKey === 'bowling').slice(0, 1).map((t) => <HowBowlingWorks key={t.id} tier={t} readOnly={readOnly} />)}
     </div>
+  );
+}
+
+/** Bowling is new to many: what one booking covers, what the counter charges, and the rules in one line. Only facts the venue gave us. */
+function HowBowlingWorks({ tier, readOnly }: { tier: HardwareTier; readOnly: boolean }) {
+  const at = (tier.attributes ?? {}) as Record<string, unknown>;
+  const cap = playersCapOf(tier.attributes);
+  const game = Number(at.price_per_person_game) || null;
+  const shoe = Number(at.shoe_price) || null;
+  const lines = [
+    !readOnly && `You book a whole lane by the hour. One price for your group${cap ? `, up to ${cap} people` : ''}.`,
+    game && `Walking in instead? The venue charges ₹${game} per person, per game.`,
+    at.shoes_included === true ? 'Bowling shoes are included.' : at.shoes_included === false ? `Bowling shoes are extra${shoe ? `: ₹${shoe} per person` : ''}, paid at the venue.` : null,
+    'How to play: 10 turns each, up to two rolls a turn. Knock down the most pins to win.',
+  ].filter(Boolean) as string[];
+  return (
+    <details className="group rounded-2xl border border-border bg-card px-4 py-1">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between text-body font-semibold text-text-primary">How bowling works here <ChevronDown className="h-5 w-5 text-text-secondary transition-transform group-open:rotate-180" aria-hidden /></summary>
+      <ul className="list-disc space-y-1.5 pb-3 pl-5 text-caption text-text-secondary">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+    </details>
   );
 }

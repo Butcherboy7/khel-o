@@ -30,7 +30,7 @@ export const ACTIVITY_UNITS: PriceUnit[] = ['per_hour', 'per_person_hour', 'per_
 export const PHOTO_CATEGORIES: { value: WsPhotoCategory; label: string }[] = [
   { value: 'exterior', label: 'Outside / entrance' }, { value: 'interior', label: 'Inside / seating' }, { value: 'pc', label: 'Gaming PCs' },
   { value: 'playstation', label: 'PlayStation' }, { value: 'xbox', label: 'Xbox' }, { value: 'vr', label: 'VR' }, { value: 'racing', label: 'Racing sim' },
-  { value: 'other_activity', label: 'Pool / snooker / other' }, { value: 'food', label: 'Food & drinks' }, { value: 'other', label: 'Other' },
+  { value: 'other_activity', label: 'Pool / snooker / other' }, { value: 'food', label: 'Food & drinks' }, { value: 'price_menu', label: 'Price menu (team only)' }, { value: 'other', label: 'Other' },
 ];
 export const PHOTO_SOURCES: { value: PhotoSource; label: string; hint: string }[] = [
   { value: 'owner_provided', label: 'Owner sent it to us', hint: 'They shared it for us to use' },

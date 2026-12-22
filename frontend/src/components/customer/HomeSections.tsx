@@ -93,7 +93,7 @@ export function HomeSections() {
       <div className="flex flex-col items-center gap-1 text-center text-caption text-text-secondary">
         <p>
           Own a gaming café?{' '}
-          <Link href="/partner" className="font-semibold text-primary-dark hover:underline">
+          <Link href="/list-your-cafe" className="font-semibold text-primary-dark hover:underline">
             List it for free
           </Link>
         </p>

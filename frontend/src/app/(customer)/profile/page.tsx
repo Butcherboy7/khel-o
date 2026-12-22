@@ -1,5 +1,6 @@
 'use client';
 
+import { MyApplicationCard } from '@/components/owner/MyApplicationCard';
 import { TournamentPassCards } from '@/components/customer/TournamentPassCards';
 import { canonicalCity } from '@/lib/cityMatch';
 import { useState } from 'react';
@@ -509,28 +510,7 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       ) : (
-        <Card elevation="resting" className="border border-primary/20 bg-gradient-to-r from-primary/10 via-card to-accent/10">
-          <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-card flex-shrink-0">
-                <Store className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-heading text-h4 text-text-primary">Own a Gaming Café?</h3>
-                <p className="text-caption text-text-secondary">
-                  List your venue on KHEL-O to automate station bookings.
-                </p>
-              </div>
-            </div>
-
-            <Link href="/partner" className="flex-shrink-0 w-full sm:w-auto">
-              <Button variant="primary" size="sm" className="gap-1.5 w-full">
-                <span>Become Partner</span>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+        <MyApplicationCard />
       )}
 
       </div>

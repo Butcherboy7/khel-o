@@ -1,5 +1,6 @@
 'use client';
 
+import { OwnerStrip } from '@/components/acquisition/OwnerStrip';
 import Link from 'next/link';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
@@ -36,7 +37,7 @@ function metaText(h: LogEntry): string {
   return bits.join(' · ');
 }
 
-const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['other', 'Something else']] as const;
+const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['contact', 'Contact'], ['general', 'Something else']] as const;
 
 export default function ReviewCafe({ params }: { params: Promise<{ cafeId: string }> }) {
   const { cafeId } = use(params);
@@ -51,7 +52,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const [reject, setReject] = useState<null | { reason: string; not: boolean }>(null);
   const done = () => { qc.invalidateQueries({ queryKey: ['acq'] }); };
   const pub = useMutation({ mutationFn: () => publishCafe(cafeId, diff.data!.draftVersion, excluded), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
-  const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent back to the intern'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+  const rc = useMutation({ mutationFn: () => requestChanges(cafeId, notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
   const live = useMutation({ mutationFn: (on: boolean) => setCafeLive(cafeId, on), onSuccess: (r) => { toast(r.live ? 'Live: players can book this café now' : 'Back to Booking soon'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
@@ -61,6 +62,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const state = w.record.reviewState;
   const photos = w.effective.photos;
   const canAct = state === 'submitted' || state === 'approved';
+  // The owner has sent the form but nobody moved it to review yet: the founder can still ask for changes, or take it to review.
+  const waiting = !canAct && ['none', 'changes_requested'].includes(state) && !!w.owner?.submittedAt;
+  const menus = photos.filter((p) => p.category === 'price_menu');
   const eff = w.effective;
   const prof = eff.profile;
   const owner = w.internal;
@@ -79,7 +83,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/acquisition/review" className="text-body text-primary underline">Review queue</Link>
+        <Link href="/admin/acquisition/review" className="text-body text-primary underline">Waiting for you</Link>
         <h1 className="flex-1 text-h1">{w.cafe.name}</h1>
         <StageBadge stage={w.record.stage} label={w.record.stageLabel} />
         <Link className={btnSoft} href={`/intern/cafes/${cafeId}`}>Open workspace</Link>
@@ -123,6 +127,15 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Setups and prices">
             <h2 className="mb-3 text-h3">Setups and prices</h2>
+            {menus.length > 0 ? (
+              <div className="mb-3 rounded-xl bg-surface p-3">
+                <p className="text-caption font-semibold">Owner’s price menu: check it against the prices below. Players don’t see it.</p>
+                <div className="mt-2 flex flex-wrap gap-2">{menus.map((p) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <a key={p.url} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Price menu, tap to open full size" className="h-40 rounded-lg border border-border object-contain" /></a>
+                ))}</div>
+              </div>
+            ) : <p className="mb-3 text-caption text-text-secondary">No price menu photo from the owner yet.</p>}
             {eff.setups.length === 0 && eff.activities.length === 0 ? <p className="text-body text-text-secondary">No setups added yet.</p> : (
               <ul className="space-y-2">{eff.setups.map((st) => (
                 <li key={st.key} className="rounded-xl border border-border p-3 text-body">
@@ -162,7 +175,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Photos">
             <h2 className="mb-3 text-h3">Photos</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.map((p) => {
+            {photos.length === 0 && <p className="text-body text-text-secondary">No photos yet.</p>}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.filter((p) => p.category !== 'price_menu').map((p) => {
               const off = excluded.includes(p.url) || p.source === 'permission_pending';
               return (
                 <div key={p.url} className={cn('overflow-hidden rounded-xl border', off ? 'border-warning/60 opacity-60' : 'border-border')}>
@@ -178,11 +192,14 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
         </div>
 
         <div className="space-y-5">
+          <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
           <Checklist readiness={w.readiness} />
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
             <h2 className="text-h3">Decide</h2>
-            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!canAct || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
-            {!canAct && <p className="text-caption text-text-secondary">Only cafés that have been sent for review can be published.</p>}
+            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
+            {(canAct || waiting) && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
+            {waiting && <p className="text-caption text-text-secondary">Sent by the owner. You can publish it or ask for changes now, no need to wait for the intern.</p>}
+            {!canAct && !waiting && <p className="text-caption text-text-secondary">You can publish once the owner sends the form or the intern sends it for review.</p>}
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-caption font-semibold">Ask for changes</p>
               {notes.map((n, i) => <p key={i} className="mb-1 flex justify-between text-body"><span><b>{n.field}</b>: {n.message}</span><button onClick={() => setNotes(notes.filter((_, j) => j !== i))} aria-label="Remove note">✕</button></p>)}
@@ -191,14 +208,15 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 <input aria-label="What to fix" className={inputCls} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
                 <button className={btnSoft} disabled={!draft.message.trim()} onClick={() => { setNotes([...notes, draft]); setDraft({ ...draft, message: '' }); }}>Add</button>
               </div>
-              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!canAct || notes.length === 0 || rc.isPending} onClick={() => rc.mutate()}>Send back to the intern</button>
+              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!(canAct || waiting) || notes.length === 0 || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
+              {w.owner?.submittedAt && <p className="mt-1 text-caption text-text-secondary">{w.owner.claimed ? 'The owner sees your note in their form and gets a notification.' : 'The owner sees your note when they open their form link. They have not signed in, so message them too.'}</p>}
             </div>
             <div className="border-t border-border pt-3">
               {reject ? (
                 <div className="space-y-2"><input aria-label="Reason" className={inputCls} value={reject.reason} onChange={(e) => setReject({ ...reject, reason: e.target.value })} placeholder="Why not?" />
                   <label className="flex items-center gap-2 text-body"><input type="checkbox" checked={reject.not} onChange={(e) => setReject({ ...reject, not: e.target.checked })} /> Also mark the café “not interested”</label>
                   <div className="flex gap-2"><button className={btnSoft} onClick={() => setReject(null)}>Cancel</button><button className={cn(btnPrimary, 'flex-1 !bg-error')} disabled={!reject.reason.trim() || rj.isPending} onClick={() => rj.mutate()}>Confirm: don’t publish</button></div></div>
-              ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!canAct} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
+              ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!(canAct || waiting)} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
             </div>
           </section>
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="After approval">
