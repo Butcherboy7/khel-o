@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict, model_validator, AliasChoices, computed_field
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator, AliasChoices, computed_field
 from typing import Optional, Dict, Any, List
 from uuid import UUID
 from datetime import datetime
@@ -72,6 +72,14 @@ class HardwareTierBase(BaseModel):
     length_prices: Dict[int, float] = Field(default_factory=dict)
     # Longest session customers can book; None = 8 hours.
     max_booking_minutes: Optional[int] = Field(None, ge=60, le=720)
+    # A game with its own price here, e.g. {"gta6": {"name": "GTA 6", "hour": 250, "half": null, "lengths": {"180": 650}}}.
+    game_prices: Dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("game_prices", mode="before")
+    @classmethod
+    def _game_prices(cls, v):
+        from app.services.pricing_service import clean_game_prices
+        return clean_game_prices(v)
 
     @model_validator(mode='after')
     def validate_seats(self) -> 'HardwareTierBase':
@@ -155,6 +163,8 @@ class HardwareTierUpdate(BaseModel):
     coop_price_30m: Optional[float] = Field(None, gt=0.0, validation_alias=AliasChoices("coopPrice30m", "coopPrice30M", "coop_price_30m"), serialization_alias="coopPrice30m")
     # Send {} to clear every package price; leave out to keep them.
     length_prices: Optional[Dict[int, float]] = None
+    # Send {} to clear every game price; leave out to keep them.
+    game_prices: Optional[Dict[str, Any]] = None
     # Send null to go back to 8 hours; leave out to keep it.
     max_booking_minutes: Optional[int] = Field(None, ge=60, le=720)
     # Activity tiers only: switch between named units ("Table 1, 2…", True)
@@ -164,6 +174,12 @@ class HardwareTierUpdate(BaseModel):
     individual_units: Optional[bool] = Field(
         None, validation_alias=AliasChoices("individualUnits", "individual_units")
     )
+
+    @field_validator("game_prices", mode="before")
+    @classmethod
+    def _game_prices(cls, v):
+        from app.services.pricing_service import clean_game_prices
+        return None if v is None else clean_game_prices(v)
 
     @model_validator(mode='after')
     def validate_seats_update(self) -> 'HardwareTierUpdate':

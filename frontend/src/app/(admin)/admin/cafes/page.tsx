@@ -19,9 +19,11 @@ import {
   PauseCircle,
   ChevronRight,
   Trash2,
+  Pencil,
 } from 'lucide-react';
 import { listAdminCafes, suspendCafe, reactivateCafe, updateCafeDescriptionAdmin, updateCafeLocationAdmin, goLiveCafe, deleteCafe, updateApproxListing } from '@/lib/api/admin';
 import { PerformanceTab } from './PerformanceTab';
+import { CafeEditSheet } from '@/components/admin/CafeEditSheet';
 import { queryKeys } from '@/hooks/queries/keys';
 import {
   Button,
@@ -92,6 +94,7 @@ export default function AdminCafesPage() {
   const [selectedCafe, setSelectedCafe] = useState<AdminCafe | null>(null);
   const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
+  const [editId, setEditId] = useState<string | null>(null);
   const [suspendError, setSuspendError] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState('');
@@ -397,6 +400,14 @@ export default function AdminCafesPage() {
                     <Eye className="h-3.5 w-3.5" />
                     Details
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditId(cafe.id)}
+                    className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-xl border border-border bg-surface text-xs font-semibold text-text-primary hover:bg-surface-hover transition-colors"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
 
                   {cafe.verificationStatus === 'verified' && cafe.isLeadListing && (
                     <button
@@ -694,6 +705,8 @@ export default function AdminCafesPage() {
           </div>
         )}
       </Modal>
+
+      <CafeEditSheet cafeId={editId} onClose={() => setEditId(null)} />
 
       {/* Suspend Modal */}
       <Modal

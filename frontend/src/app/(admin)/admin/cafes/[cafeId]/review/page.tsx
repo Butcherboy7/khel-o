@@ -1,6 +1,7 @@
 'use client';
 
-import { PhoneFold } from '@/components/acquisition/bits';
+import { PhoneFold, btnSoft } from '@/components/acquisition/bits';
+import { CafeEditSheet, DeleteCafe } from '@/components/admin/CafeEditSheet';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +13,7 @@ import {
   MapPin,
   ExternalLink,
   FileText,
+  Pencil,
 } from 'lucide-react';
 import { getAdminCafe, verifyCafe } from '@/lib/api/admin';
 import { queryKeys } from '@/hooks/queries/keys';
@@ -34,6 +36,7 @@ export default function AdminCafeReviewPage() {
   const [rejectionReason, setRejectionReason] = useState('');
   const [isChangesModalOpen, setIsChangesModalOpen] = useState(false);
   const [changesNote, setChangesNote] = useState('');
+  const [editing, setEditing] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'cafe', cafeId],
@@ -105,6 +108,10 @@ export default function AdminCafeReviewPage() {
               </div>
             </div>
             <Badge variant="warning">{cafe.verificationStatus.replace('_', ' ')}</Badge>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setEditing(true)} className={`${btnSoft} flex-1 lg:flex-none`}><Pencil className="h-4 w-4" aria-hidden /> Edit</button>
+            <DeleteCafe cafeId={cafe.id} name={cafe.name} onDeleted={goBackToQueue} />
           </div>
 
           <PhoneFold title="Business Identity" defaultOpen>
@@ -192,7 +199,7 @@ export default function AdminCafeReviewPage() {
                     </span>
                     <span className="text-text-secondary text-right">
                       {tier.platform ? `${PLATFORMS.find((p) => p.value === tier.platform)?.label ?? tier.platform} · ` : ''}
-                      ₹{tier.pricePerHour}/hr · {tier.appBookableSeats}/{tier.totalSeats} bookable seats
+                      ₹{tier.pricePerHour}/hr{Object.values(tier.gamePrices ?? {}).map((g) => ` · ${g.name} ₹${g.hour}/hr`).join('')} · {tier.appBookableSeats}/{tier.totalSeats} bookable seats
                     </span>
                   </div>
                 ))}
@@ -300,6 +307,8 @@ export default function AdminCafeReviewPage() {
           </div>
         </>
       )}
+
+      <CafeEditSheet cafeId={editing ? cafeId : null} onClose={() => setEditing(false)} />
 
       <Modal
         isOpen={isRejectModalOpen}

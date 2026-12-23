@@ -66,6 +66,7 @@ async def get_quote(
                 and o.tier_id == payload.hardware_tier_id and o.session_date == payload.session_date
                 and offer_fits(o, payload.start_time, payload.duration_hours, payload.seats_count, await offer_lengths(db, o))):
             override = await dsvc.gta6_price_for(db, o.cafe_id, o.tier_id, o.session_date, payload.start_time, payload.duration_hours, o.seats)
+            payload.game = "GTA 6"          # claiming it books GTA 6, so the quote is worked out for GTA 6 too
     result = await service.get_quote(payload, gamer_id=current_user.id if current_user else None, base_amount_override=override)
     return {
         "success": True,

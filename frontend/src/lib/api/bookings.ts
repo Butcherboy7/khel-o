@@ -38,6 +38,8 @@ export interface QuoteRequest {
   promoCode?: string | null;
   /** A founder-shared confirmed-slot link: price it the way claiming it will. */
   offerToken?: string | null;
+  /** What they will play: some cafés charge a different price for GTA 6. */
+  game?: string | null;
 }
 
 export interface QuoteAppliedOffer {

@@ -5,6 +5,7 @@ from uuid import UUID
 from datetime import date
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, update, func
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app.schemas.admin import (
@@ -829,21 +830,29 @@ async def delete_cafe(
     # Dependents with their own FK chain (hardware_tier_units -> hardware_tiers,
     # cafe_payout_items -> cafe_payouts) are already ON DELETE CASCADE at the
     # DB level, so deleting the parent row here is enough for those two.
-    await db.execute(delete(HardwareTier).where(HardwareTier.cafe_id == cafe_id))
-    await db.execute(delete(CafeWaitlistEntry).where(CafeWaitlistEntry.cafe_id == cafe_id))
-    await db.execute(delete(Review).where(Review.cafe_id == cafe_id))
-    await db.execute(delete(Promotion).where(Promotion.cafe_id == cafe_id))
-    await db.execute(delete(CafePayoutAdjustment).where(CafePayoutAdjustment.cafe_id == cafe_id))
-    await db.execute(delete(CafePayout).where(CafePayout.cafe_id == cafe_id))
-    await db.execute(delete(StaffInvitation).where(StaffInvitation.venue_id == cafe_id))
-    await db.execute(delete(UserRoleMapping).where(UserRoleMapping.cafe_id == cafe_id))
-    # Nullable references: detach rather than delete, so support/analytics
-    # history survives the café that generated it.
-    await db.execute(update(SupportTicket).where(SupportTicket.cafe_id == cafe_id).values(cafe_id=None))
-    await db.execute(update(AnalyticsEvent).where(AnalyticsEvent.cafe_id == cafe_id).values(cafe_id=None))
+    try:
+        # Players' slot requests to a café that is going away point at its setups, so they go first.
+        from app.models.lead_request import LeadSlotRequest
+        await db.execute(delete(LeadSlotRequest).where(LeadSlotRequest.cafe_id == cafe_id))
+        await db.execute(delete(Promotion).where(Promotion.cafe_id == cafe_id))            # an offer can point at one setup
+        await db.execute(delete(HardwareTier).where(HardwareTier.cafe_id == cafe_id))
+        await db.execute(delete(CafeWaitlistEntry).where(CafeWaitlistEntry.cafe_id == cafe_id))
+        await db.execute(delete(Review).where(Review.cafe_id == cafe_id))
+        await db.execute(delete(CafePayoutAdjustment).where(CafePayoutAdjustment.cafe_id == cafe_id))
+        await db.execute(delete(CafePayout).where(CafePayout.cafe_id == cafe_id))
+        await db.execute(delete(StaffInvitation).where(StaffInvitation.venue_id == cafe_id))
+        await db.execute(delete(UserRoleMapping).where(UserRoleMapping.cafe_id == cafe_id))
+        # Nullable references: detach rather than delete, so support/analytics
+        # history survives the café that generated it.
+        await db.execute(update(SupportTicket).where(SupportTicket.cafe_id == cafe_id).values(cafe_id=None))
+        await db.execute(update(AnalyticsEvent).where(AnalyticsEvent.cafe_id == cafe_id).values(cafe_id=None))
 
-    await db.execute(delete(Cafe).where(Cafe.id == cafe_id))
-    await db.commit()
+        await db.execute(delete(Cafe).where(Cafe.id == cafe_id))
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise ConflictException(message="This café has a GTA 6 listing, a tournament, a campaign or slot requests on record, so it can't be deleted. Suspend it instead.",
+                                error_code="CAFE_HAS_HISTORY")
 
     service = AdminService(
         db=db,

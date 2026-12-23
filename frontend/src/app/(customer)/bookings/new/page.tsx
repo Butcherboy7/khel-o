@@ -7,7 +7,7 @@ import { InfoTip } from '@/components/shared/InfoTip';
 import { CUSTOMER_INFO } from '@/lib/customerGuideCopy';
 
 import { useState, useEffect, useMemo, useRef, Suspense } from 'react';
-import { basePriceForMinutes, packageSaving } from '@/lib/pricing';
+import { basePriceForMinutes, gameKey, packageSaving, tierForGame } from '@/lib/pricing';
 import { playersCapOf, unitNoun } from '@/lib/playerCap';
 import { ActivitySpecLine, AboutThisSetup } from '@/components/customer/ActivitySpecs';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -169,6 +169,8 @@ function BookingWizardContent() {
   const [selectedTierId, setSelectedTierId] = useState<string | null>(searchParams.get('tierId'));
 
   const [selectedGame, setSelectedGame] = useState('');
+  // A café can charge a different price for one game (GTA 6): then we ask what they'll play. A game key, 'other', or not asked yet.
+  const [gameChoice, setGameChoice] = useState<string | null>(searchParams.get('game'));
   // GTA 6 launch: on a console that runs it, ask "Are you playing GTA 6?" and, on yes, send a request
   // (we check with the café, then the player pays) instead of paying straight away.
   const { data: gta6Cfg } = useQuery({ queryKey: ['gta6-config'], queryFn: getGta6Config, staleTime: 60_000, retry: false });
@@ -285,8 +287,9 @@ function BookingWizardContent() {
     // The café's pay link: keep its reservation id through sign-in and every change the customer makes.
     const keepHold = new URLSearchParams(window.location.search).get('hold');
     if (keepHold) params.set('hold', keepHold);
+    if (gameChoice) params.set('game', gameChoice);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [cafeId, selectedDate, selectedTime, selectedDateOffset, durationHours, seatsCount, coopChosen, activeTier?.id, selectedTierId, appliedCode, pathname, router]);
+  }, [cafeId, selectedDate, selectedTime, selectedDateOffset, durationHours, seatsCount, coopChosen, activeTier?.id, selectedTierId, appliedCode, gameChoice, pathname, router]);
 
   const { data: availabilityData } = useQuery({
     queryKey: ['cafe-availability', cafeId, activeTier?.id, selectedDate],
@@ -432,6 +435,13 @@ function BookingWizardContent() {
     return out;
   }, [offer, offerOpenHere, selectedDate]);
   const offerActive = offerMatches ? (offerToken as string) : null;
+  // What they'll play, as far as the price goes. A confirmed-slot link already says it.
+  const pricedGames = Object.entries(activeTier?.gamePrices ?? {});
+  const askGame = pricedGames.length > 0 && !offerActive;
+  const typedKey = gameKey(selectedGame);
+  const pickedKey = offerActive ? (offer?.game === 'gta6' ? 'gta6' : 'other') : activeTier?.gamePrices?.[typedKey] ? typedKey : gameChoice && (gameChoice === 'other' || activeTier?.gamePrices?.[gameChoice]) ? gameChoice : null;
+  const gameForPrice = pickedKey && pickedKey !== 'other' ? activeTier?.gamePrices?.[pickedKey]?.name ?? null : null;
+  const pricedTier = activeTier ? tierForGame(activeTier, gameForPrice) : null;
   const [offerDialogSeen, setOfferDialogSeen] = useState(false);
   const offerGone = Boolean(offerToken && offer && offer.status !== 'open');
   // Owner lowered the cabin cap after a "Book again" link was made: pull the group back inside it.
@@ -648,6 +658,7 @@ function BookingWizardContent() {
       chosenOfferId,
       appliedCode,
       offerActive,
+      gameForPrice,
       // Signed in or not changes the first-booking offer, so re-ask on login.
       user?.id ?? null,
     ],
@@ -663,6 +674,7 @@ function BookingWizardContent() {
         promotionId: chosenOfferId,
         promoCode: appliedCode,
         offerToken: offerActive,
+        game: gameForPrice,
       }),
     enabled: Boolean(cafe?.id && activeTier?.id && selectedTime),
     placeholderData: keepPreviousData,
@@ -739,13 +751,13 @@ function BookingWizardContent() {
   // Price calculations — this is a checkout-time estimate only, the server
   // recomputes and is authoritative. SERVICE_FEE_PERCENT comes from the
   // Super Admin-controlled platform fee rate fetched above.
-  const pricePerHour = activeTier?.pricePerHour || 100;
+  const pricePerHour = pricedTier?.pricePerHour || 100;
   // Hourly co-op rate, for the option label only (the total uses basePriceForMinutes).
   const coopRate = pricePerHour + Number(activeTier?.coopExtraPlayerPrice ?? 0) * (seatsCount - 1);
   // Same formula as the server (lib/pricing.ts), so a café's own 15/30-minute
   // prices show here exactly as they will be charged.
   const baseTotal = basePriceForMinutes(
-    activeTier ?? { pricePerHour },
+    pricedTier ?? { pricePerHour },
     Math.round(durationHours * 60),
     { players: seatsCount, isCoop, seats: consolesCount },
   );
@@ -782,7 +794,7 @@ function BookingWizardContent() {
   // A setup that sells a full day (an owner price for 9 hours or more, e.g. XQZ 11 hr = ₹999): one tap books the
   // whole day, ending at closing time. Priced by the server from the same owner price.
   const dayPass = (() => {
-    const lp = activeTier?.lengthPrices ?? {};
+    const lp = pricedTier?.lengthPrices ?? {};
     const long = Object.keys(lp).map(Number).filter((m) => m >= 540 && m <= maxDurationMin).sort((a, b) => b - a)[0];
     if (!long || !cafe?.openingTime || !cafe?.closingTime) return null;
     const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -799,8 +811,8 @@ function BookingWizardContent() {
     return { start: hhmm(start), minutes: long, price: lp[String(long)], text: `${label(start)} – ${label(start + long)}` };
   })();
   // The owner's package for the picked length (3 hr / 5 hr...): say so, with the real saving.
-  const pkgSaving = activeTier && !isCoop
-    ? packageSaving(activeTier, Math.round(durationHours * 60), consolesCount)
+  const pkgSaving = pricedTier && !isCoop
+    ? packageSaving(pricedTier, Math.round(durationHours * 60), consolesCount)
     : null;
   const dayPassOn = !!dayPass && selectedTime.slice(0, 5) === dayPass.start && Math.round(durationHours * 60) === dayPass.minutes;
 
@@ -855,6 +867,13 @@ function BookingWizardContent() {
     // after payment returns (iOS only allows sound started from a tap).
     primeConfirmSound();
 
+    // This café charges a different price for some games, so we need to know which one before anyone pays.
+    if (askGame && !pickedKey) {
+      setError('Tell us what you will play first. The price depends on it.');
+      document.querySelector('[data-testid="ask-game"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     // Browsing and slot selection are public; login is only required at
     // the point of payment. Rather than silently redirecting, explain why
     // via LoginRequiredDialog — "Log in" there triggers the actual redirect
@@ -904,7 +923,7 @@ function BookingWizardContent() {
         // under a lock, so a sold-out offer is refused rather than charged.
         promotionId: quote?.appliedOffer?.id,
         promoCode: appliedCode ?? undefined,
-        game: selectedGame || undefined,
+        game: gameForPrice || selectedGame || (askGame ? 'Another game' : undefined),
         counterHold: searchParams.get('hold') || undefined,
       });
 
@@ -1007,13 +1026,13 @@ function BookingWizardContent() {
               type="button"
               onClick={() => setShowTierSwitcher((v) => !v)}
               aria-expanded={showTierSwitcher}
-              aria-label={`Setup: ${activeTier.name}, ₹${shownHourly(activeTier)} per hour. Change setup`}
+              aria-label={`Setup: ${activeTier.name}, ₹${gameForPrice ? customerPrice(pricePerHour) : shownHourly(activeTier)} per hour. Change setup`}
               className="flex min-h-[44px] max-w-[55%] flex-shrink items-center gap-1.5 rounded-full border border-border/80 bg-card pl-3 pr-2 shadow-sm transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Monitor className="h-4 w-4 flex-shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 truncate font-heading text-caption font-bold text-text-primary">{activeTier.name}</span>
               <span className="flex-shrink-0 text-caption text-text-secondary">
-                <span className="rupee-symbol">₹</span>{shownHourly(activeTier)}/hr
+                <span className="rupee-symbol">₹</span>{gameForPrice ? customerPrice(pricePerHour) : shownHourly(activeTier)}/hr
               </span>
               <ChevronDown className={cn('h-4 w-4 flex-shrink-0 text-text-secondary transition-transform', showTierSwitcher && 'rotate-180')} aria-hidden />
             </button>
@@ -1179,6 +1198,25 @@ function BookingWizardContent() {
           <span className="flex-shrink-0 font-bold text-primary">Reserve it</span>
         </a>
       ))}
+
+      {askGame && activeTier && (
+        <section aria-labelledby="ask-game-title" data-testid="ask-game" className="rounded-2xl border border-border bg-card p-3">
+          <h2 id="ask-game-title" className="mb-2 text-body font-bold text-text-primary">What will you play?</h2>
+          <div role="radiogroup" aria-labelledby="ask-game-title" className="grid grid-cols-2 gap-2">
+            {[...pricedGames.map(([k, g]) => ({ k, label: g.name, price: customerPrice(g.hour) })), { k: 'other', label: 'Any other game', price: shownHourly(activeTier) }].map((o) => {
+              const on = pickedKey === o.k;
+              return (
+                <button key={o.k} type="button" role="radio" aria-checked={on}
+                  onClick={() => { setGameChoice(o.k); setError(null); if (typedKey && activeTier.gamePrices?.[typedKey]) setSelectedGame(''); }}
+                  className={cn('flex min-h-[56px] flex-col items-start justify-center rounded-xl border-[1.5px] px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', on ? 'border-primary bg-primary/[0.06]' : 'border-border bg-card hover:border-text-secondary/40')}>
+                  <span className={cn('font-heading text-body font-bold', on ? 'text-primary-dark' : 'text-text-primary')}>{o.label}</span>
+                  <span className="text-caption text-text-secondary"><span className="rupee-symbol">₹</span>{o.price}/hr</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {dayPass && !offerOpenHere && (
         <button
@@ -1686,6 +1724,7 @@ function BookingWizardContent() {
         <Gta6RequestSheet
           isOpen={gta6Open}
           mode={pcGroup ? 'pc' : instantCafe ? 'demand' : 'ask'}
+          known={pickedKey === 'gta6' ? 'gta6' : pickedKey ? 'other' : null}
           founderPhone={gta6Cfg?.whatsapp ?? null}
           onClose={() => setGta6Open(false)}
           onSent={(r) => {

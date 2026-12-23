@@ -42,6 +42,7 @@ import {
   Phone,
   UserPlus,
   Briefcase,
+  RefreshCw,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { enablePush, resolvePushState, resyncPushSubscription, type PushState } from '@/lib/alerts/subscribe';
@@ -85,6 +86,7 @@ const adminNavGroups: NavGroup[] = [
     items: [
       { label: 'Cafés joining', href: '/admin/joining', icon: ShieldCheck },
       { label: 'All cafés', href: '/admin/cafes', icon: Store },
+      { label: 'Updates', href: '/admin/updates', icon: RefreshCw },
       { label: 'Booking soon', href: '/admin/booking-soon', icon: Clock },
       { label: 'Outreach', href: '/admin/lead-desk', icon: Phone },
       { label: 'Calls and progress', href: '/admin/acquisition', icon: UserPlus },

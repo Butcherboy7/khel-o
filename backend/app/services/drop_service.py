@@ -930,6 +930,12 @@ async def gta6_price_for(db: AsyncSession, cafe_id: UUID, tier_id: UUID, session
                 from app.models.hardware_tier import HardwareTier
                 packs = setup_packs(d, await db.get(HardwareTier, tier_id))
                 return money(seat_price(d, _mins(start), round(hours * 60), session_date, tier_id, packs) * seats)
+    # No live listing: the GTA 6 price the café gave us for this setup (it has no end date).
+    from app.models.hardware_tier import HardwareTier
+    from app.services.pricing_service import base_price, has_game_price, tier_for_game
+    tier = await db.get(HardwareTier, tier_id)
+    if tier is not None and has_game_price(tier, "GTA 6"):
+        return money(base_price(tier_for_game(tier, "GTA 6"), hours, seats=seats))
     return None
 
 

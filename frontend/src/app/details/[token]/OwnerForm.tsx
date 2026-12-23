@@ -23,7 +23,7 @@ import { shrink } from '@/components/acquisition/PhotosForm';
 import type { ApiError } from '@/lib/api/errors';
 import {
   getOwnerForm, locateForForm, saveOwnerForm, setOwnerDevice, submitOwnerForm, uploadOwnerPhoto,
-  type FixNote, type OwnerAnswers, type TimePrices, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
+  type FixNote, type OwnerAnswers, type OwnerGamePrice, type TimePrices, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
 } from '@/lib/api/ownerForm';
 
 // ------------------------------------------------------------------ words
@@ -180,6 +180,7 @@ const TIPS = {
   about: ['About your café', 'Two or three lines on your café page. Say what you have and what is special: RTX PCs, sofa PS5s, food, parking.\nPeople search for these words on Google, so they help gamers find you.'],
   types: ['Type or seating', 'Give each kind its own name, like “Bean bag” or “Sofa / recliner” for PS5s, or “American pool” for a pool table. Gamers see this name with its price.'],
   timeprice: ['Price by time of day', 'Some cafés charge less in the afternoon and more in the evening, or a different price on Sat–Sun. Add the time slots and the price for each. Gamers see these on your page. Bookings still use your normal hourly price for now.'],
+  gta6: ['GTA 6 price', 'Many cafés charge more for GTA 6. If you do, tap “Different” and type it.\nPlayers who pick GTA 6 pay that price. Everyone else pays your normal price.'],
   lane: ['How bowling is booked', 'At your counter: keep your own way, like ₹200 per person per game.\nOn KHEL-O: one group books a whole lane for an hour, at one price, up to the most people you allow.\nThat is why we ask for a lane price too. We suggest one from your game price.'],
   dayoff: ['Weekly day off', 'The day your café stays closed every week. Open all 7 days? Tap “None”.'],
 } as const;
@@ -247,6 +248,7 @@ export function OwnerForm({ token }: { token: string }) {
           groupDeal: raw.groupDeal ?? null, memberships: raw.memberships ?? null,
           mapsUrl: raw.mapsUrl ?? null, address: raw.address ?? null, area: raw.area ?? d.cafe.area ?? null, pincode: raw.pincode ?? null,
           description: raw.description ?? null, amenities: raw.amenities ?? [],
+          gta6Price: raw.gta6Price ?? null, gamePriceNames: raw.gamePriceNames ?? [],
           ownerRole: raw.ownerRole ?? null, phone: raw.phone ?? null, phoneSame: raw.phoneSame ?? true, timePrices: raw.timePrices ?? NO_TP,
           items: (raw.items ?? []).map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
         setData(d); setA(ans); latest.current = ans;
@@ -291,7 +293,8 @@ export function OwnerForm({ token }: { token: string }) {
   const racingShared = !!racing?.runsOn?.length && racing.runsOn[0] !== 'own';
   const totalSetups = have.reduce((n, i) => n + (i.kind === 'racing' && racingShared ? 0 : i.qty), 0);
   const setRuns = (v: string) => racing && setEntry(racing.id, { runsOn: v === 'own' ? ['own'] : ((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]))((racing.runsOn ?? []).filter((x) => x !== 'own')) });
-  const runsGta6 = have.some((i) => (i.kind === 'ps5' || i.kind === 'xbox') && i.model !== 'one_x' && i.model !== 'one_s');
+  const canGta6 = have.filter((i) => (i.kind === 'ps5' || i.kind === 'xbox') && i.model !== 'one_x' && i.model !== 'one_s');
+  const runsGta6 = canGta6.length > 0;
   const hasConsole = have.some((i) => CONSOLE.has(i.kind));
   const sp = new Set(a?.specials ?? []);
   const setEntry = (id: string, patch: Partial<OwnerItem>) => update((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
@@ -369,6 +372,11 @@ export function OwnerForm({ token }: { token: string }) {
       if (mode(i) === 'extra' && !i.extraPlayer) m.push({ what: `${nameOf(i)}: extra player price`, step: 'prices' });
       if (i.kind === 'pc' && !i.gpu) m.push({ what: `${nameOf(i)} graphics card`, step: 'prices' });
     });
+    if (a.games.includes(GTA6) && canGta6.length) {
+      if (!a.gta6Price) m.push({ what: 'GTA 6: same price or different?', step: 'specials' });
+      else if (a.gta6Price === 'different') canGta6.forEach((i) => { if (!i.gamePrices?.[GTA6]?.price) m.push({ what: `${nameOf(i)}: GTA 6 price`, step: 'specials' }); });
+    }
+    (a.gamePriceNames ?? []).forEach((g) => { if (!have.some((i) => i.gamePrices?.[g]?.price)) m.push({ what: `${g} price`, step: 'specials' }); });
     if (sp.has('happy') && !(a.happy.days && a.happy.from && a.happy.to)) m.push({ what: 'Happy hours: days and time', step: 'prices', offers: true });
     if (sp.has('happy') && !have.some((i) => i.happyPrice != null)) m.push({ what: 'Happy hours prices', step: 'prices', offers: true });
     if (sp.has('weekend') && !have.some((i) => i.weekendPrice)) m.push({ what: 'Weekend prices', step: 'prices', offers: true });
@@ -939,6 +947,7 @@ export function OwnerForm({ token }: { token: string }) {
             <input aria-label="Add another game" className={input} placeholder="Another game? Type it" value={customGame} onChange={(e) => setCustomGame(e.target.value)} />
             <button type="submit" className="h-12 shrink-0 rounded-xl border border-border bg-card px-4 text-body font-semibold text-text-primary">Add</button>
           </form>}
+          <GamePricing a={a} have={have} canGta6={canGta6} update={update} tip={tip('gta6')} />
           </div>}
           <p className="text-body font-bold text-text-primary">What your place has</p>
           <div className="mb-5 mt-2 grid grid-cols-4 gap-2">
@@ -1195,6 +1204,69 @@ function FriendsPrice({ i, info, set }: { i: OwnerItem; info: React.ReactNode; s
   );
 }
 
+/** The games this café charges a different price for. */
+const pricedGames = (a: OwnerAnswers): string[] => [...(a.gta6Price === 'different' && a.games.includes(GTA6) ? [GTA6] : []), ...(a.gamePriceNames ?? [])];
+
+/** "Is GTA 6 the same price?", then one small price row per console. Other games only if they ask for it. */
+function GamePricing({ a, have, canGta6, update, tip }: { a: OwnerAnswers; have: OwnerItem[]; canGta6: OwnerItem[]; update: (f: (x: OwnerAnswers) => OwnerAnswers) => void; tip: React.ReactNode }) {
+  const [adding, setAdding] = useState(false);
+  const setups = have.filter((i) => i.kind === 'pc' || CONSOLE.has(i.kind));
+  const gta = a.games.includes(GTA6) && canGta6.length > 0;
+  const others = a.gamePriceNames ?? [];
+  const more = a.games.filter((g) => g !== GTA6 && !others.includes(g));
+  const set = (id: string, g: string, p: Partial<OwnerGamePrice>) => update((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, gamePrices: { ...i.gamePrices, [g]: { price: null, ...i.gamePrices?.[g], ...p } } } : i)) }));
+  const setLength = (i: OwnerItem, g: string, hours: number, price: number | null) => {
+    const rest = (i.gamePrices?.[g]?.packages ?? []).filter((p) => p.hours !== hours);
+    set(i.id, g, { packages: price ? [...rest, { hours, price }].sort((p, q) => p.hours - q.hours) : rest });
+  };
+  const box = (name: string, label: string, value: number | null | undefined, on: (v: number | null) => void) => (
+    <label key={label} className="block min-w-0 text-center text-[11px] font-semibold text-text-secondary">{label}
+      <input aria-label={`${name}, ${label}`} inputMode="numeric" className={cn(input, 'mt-0.5 h-11 px-1 text-center font-data')} placeholder="₹" value={value ?? ''} onChange={(e) => on(num(e.target.value))} />
+    </label>
+  );
+  const rows = (g: string, list: OwnerItem[]) => list.map((i) => (
+    <div key={i.id} className="mt-2" data-testid="game-price-row">
+      <p className="text-caption font-semibold text-text-primary">{nameOf(i)}{i.price ? <span className="font-normal text-text-secondary"> · normal ₹{i.price}/hr</span> : null}</p>
+      <div className="mt-1 grid grid-cols-4 gap-1.5">
+        {box(`${g} on ${nameOf(i)}`, '1 hour', i.gamePrices?.[g]?.price, (v) => set(i.id, g, { price: v }))}
+        {box(`${g} on ${nameOf(i)}`, '30 min', i.gamePrices?.[g]?.price30, (v) => set(i.id, g, { price30: v }))}
+        {[3, 5].map((h) => box(`${g} on ${nameOf(i)}`, `${h} hours`, i.gamePrices?.[g]?.packages?.find((p) => p.hours === h)?.price, (v) => setLength(i, g, h, v)))}
+      </div>
+    </div>
+  ));
+  return (
+    <>
+      {gta && (
+        <div className="mt-4 rounded-2xl border border-border bg-card p-3" data-testid="gta6-price">
+          <p className="flex items-center gap-1 text-body font-bold text-text-primary">Is GTA 6 the same price? {tip}</p>
+          <div className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-surface p-1" role="radiogroup" aria-label="Is GTA 6 the same price as other games">
+            {([['same', 'Same price'], ['different', 'Different']] as const).map(([v, t]) => (
+              <button key={v} type="button" role="radio" aria-checked={a.gta6Price === v} onClick={() => update((x) => ({ ...x, gta6Price: v }))} className={cn('min-h-11 rounded-xl px-1 text-body font-semibold', a.gta6Price === v ? 'bg-primary text-white shadow-sm' : 'text-text-primary')}>{t}</button>
+            ))}
+          </div>
+          {a.gta6Price === 'different' && <>{rows(GTA6, canGta6)}<p className="mt-2 text-caption text-text-secondary">Only 1 hour is needed. Leave the rest empty if you don’t sell it.</p></>}
+        </div>
+      )}
+      {others.map((g) => (
+        <div key={g} className="mt-3 rounded-2xl border border-border bg-card p-3">
+          <div className="flex items-center justify-between">
+            <p className="text-body font-bold text-text-primary">{g} price</p>
+            <button type="button" aria-label={`Remove the ${g} price`} onClick={() => update((x) => ({ ...x, gamePriceNames: (x.gamePriceNames ?? []).filter((y) => y !== g) }))} className="-mr-2 -mt-1 grid h-11 w-11 place-items-center text-text-secondary"><X className="h-4 w-4" /></button>
+          </div>
+          {rows(g, setups)}
+        </div>
+      ))}
+      {more.length > 0 && setups.length > 0 && !adding && <button type="button" onClick={() => setAdding(true)} className="mt-2 inline-flex min-h-11 items-center gap-1 text-caption font-semibold text-primary"><Plus className="h-4 w-4" /> Another game costs different?</button>}
+      {adding && (
+        <div className="mt-3">
+          <p className="text-caption font-semibold text-text-secondary">Which game?</p>
+          <div className="mt-1 flex flex-wrap gap-2">{more.map((g) => <button key={g} type="button" className={cn(chip(false), 'min-h-10 px-3 text-caption')} onClick={() => { update((x) => ({ ...x, gamePriceNames: [...(x.gamePriceNames ?? []), g] })); setAdding(false); }}>{g}</button>)}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Bowling is sold per person per game at the counter, but booked online as a whole lane for an hour. Ask for the first, suggest the second. */
 function BowlingPrice({ i, set, info }: { i: OwnerItem; set: (p: Partial<OwnerItem>) => void; info: React.ReactNode }) {
   const byGame = i.chargeBy !== 'hour';
@@ -1332,10 +1404,12 @@ function Summary({ a }: { a: OwnerAnswers }) {
   const sp = new Set(a.specials ?? []);
   const line = (i: OwnerItem) => `${i.qty} ${nameOf(i)}${modelWord(i) ? ` [${modelWord(i)}]` : ''}${i.kind === 'bowling' ? ` lane${i.qty > 1 ? 's' : ''}` : ''}${i.price ? ` (₹${i.price}/hr${i.kind === 'bowling' ? ` a lane${i.gamePrice ? `, ₹${i.gamePrice} per person per game` : ''}` : ''}${mode(i) === 'per_person' ? ' per player' : mode(i) === 'extra' && i.extraPlayer ? `, 2nd player +₹${i.extraPlayer}` : ''})` : ''}`;
   const specials = SPECIALS.filter((x) => sp.has(x.key)).map((x) => x.label);
+  const gamePrices = have.flatMap((i) => pricedGames(a).filter((g) => i.gamePrices?.[g]?.price).map((g) => `${g} on ${nameOf(i)}: ₹${i.gamePrices![g].price}/hr`));
   const lengths = have.filter((i) => lengthLine(i)).map((i) => `${nameOf(i)}: ${lengthLine(i)}`);
   const rows: [string, string][] = [
     ['You have', have.length ? have.map(line).join(', ') : '—'],
     ['Special prices', specials.length ? specials.join(', ') : 'None'],
+    ...(gamePrices.length ? [['Game prices', gamePrices.join('; ')] as [string, string]] : a.gta6Price === 'same' && a.games.includes(GTA6) ? [['GTA 6', 'Same price as other games'] as [string, string]] : []),
     ['Other times', lengths.length ? lengths.join('; ') : 'Only by the hour'],
     ['Games', a.games.length ? a.games.join(', ') : '—'],
     ['Open', a.open24h ? '24 hours' : a.openingTime && a.closingTime ? `${fmtTime(a.openingTime)} – ${fmtTime(a.closingTime)}` : '—'],

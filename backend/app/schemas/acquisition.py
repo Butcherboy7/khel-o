@@ -116,11 +116,18 @@ class SetupDraft(Camel):
     price: Price = Field(default_factory=Price)
     packages: list[Package] = Field(default_factory=list, max_length=10)
     short_prices: dict[str, float] = Field(default_factory=dict)      # "15" / "30" minute prices
+    game_prices: Optional[dict[str, Any]] = None                      # a game with its own price (GTA 6); None = not asked
     coop: Optional[Coop] = None
     premium_zone: bool = False
     is_room: bool = False
     field_status: dict[str, str] = Field(default_factory=dict)
     notes: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("game_prices", mode="before")
+    @classmethod
+    def _game_prices(cls, v):
+        from app.services.pricing_service import clean_game_prices
+        return None if v is None else clean_game_prices(v)
 
     @field_validator("specs")
     @classmethod

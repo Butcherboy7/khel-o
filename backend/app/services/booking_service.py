@@ -12,7 +12,7 @@ from datetime import datetime, timezone, timedelta, date, time
 from app.core.time import IST, session_end_ist
 from app.core.duration import length_text, tier_allowed_minutes
 from app.services.checkout_maths import checkout_money, first_booking_offer_for
-from app.services.pricing_service import base_price
+from app.services.pricing_service import base_price, has_game_price, tier_for_game
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.cafe_repository import CafeRepository
 from app.repositories.hardware_tier_repository import HardwareTierRepository
@@ -198,7 +198,11 @@ class BookingService:
 
         # Financial Math (Decimal) & Promotion Application
         duration = Decimal(str(booking_in.duration_hours))
-        base_amount = base_price(tier, booking_in.duration_hours, players=players, is_coop=is_coop, seats=seats_requested)
+        # A game with its own price on this setup (GTA 6) is charged that price. A "₹99 for 1 hour" deal is a price for
+        # the setup's normal rate, so it never replaces a game's own price.
+        priced = tier_for_game(tier, booking_in.game)
+        set_price_deals = not has_game_price(tier, booking_in.game)
+        base_amount = base_price(priced, booking_in.duration_hours, players=players, is_coop=is_coop, seats=seats_requested)
         if base_amount_override is not None:
             base_amount = base_amount_override
 
@@ -245,6 +249,7 @@ class BookingService:
                 is_coop=is_coop,
                 campaign_id=campaign_id,
                 room_players=room_players,
+                set_price_deals=set_price_deals,
             )
             if auto_promo is not None:
                 resolved_promotion_id = auto_promo.id
@@ -266,6 +271,7 @@ class BookingService:
                 campaign_id=campaign_id,
                 gamer_id=gamer_id,
                 room_players=room_players,
+                set_price_deals=set_price_deals,
             )
 
         subtotal = base_amount - discount_amount
@@ -390,7 +396,9 @@ class BookingService:
 
         start_datetime = datetime.combine(quote_in.session_date, quote_in.start_time).replace(tzinfo=IST)
         duration = Decimal(str(quote_in.duration_hours))
-        base_amount = base_price(tier, quote_in.duration_hours, players=players, is_coop=is_coop, seats=seats_requested)
+        priced = tier_for_game(tier, quote_in.game)
+        set_price_deals = not has_game_price(tier, quote_in.game)
+        base_amount = base_price(priced, quote_in.duration_hours, players=players, is_coop=is_coop, seats=seats_requested)
         if base_amount_override is not None:
             base_amount = base_amount_override   # a confirmed-slot link: same price claiming it will charge
 
@@ -425,6 +433,7 @@ class BookingService:
                 is_coop=is_coop,
                 campaign_id=campaign_id,
                 room_players=room_players,
+                set_price_deals=set_price_deals,
             )
 
             # A customer-chosen offer (tapped, or typed as a code) wins if it
@@ -445,7 +454,9 @@ class BookingService:
             chosen = None
             if resolved_promotion_id:
                 chosen = next(((p, d) for p, d in eligible if str(p.id) == str(resolved_promotion_id)), None)
-                if chosen is None and offer_note is None:
+                if chosen is None and offer_note is None and not set_price_deals:
+                    offer_note = f"That offer isn't for {(quote_in.game or 'this game').strip()}, which has its own price here."
+                elif chosen is None and offer_note is None:
                     offer_note = await self._why_offer_unavailable(
                         resolved_promotion_id, quote_in.cafe_id, quote_in.hardware_tier_id,
                         base_amount, start_datetime, duration, seats_requested, is_coop,
@@ -483,7 +494,7 @@ class BookingService:
         from app.schemas.booking import QuoteResponse, AppliedOffer, OfferHint
 
         prices_by_minutes = {
-            m: float(base_price_for_minutes(tier, m, players=players, is_coop=is_coop, seats=seats_requested))
+            m: float(base_price_for_minutes(priced, m, players=players, is_coop=is_coop, seats=seats_requested))
             for m in allowed
         }
 

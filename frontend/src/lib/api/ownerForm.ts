@@ -7,6 +7,7 @@ export type OwnerKind =
 
 export type PlayerMode = 'same' | 'per_person' | 'extra';
 export type Special = 'happy' | 'weekend' | 'packages' | 'short' | 'group' | 'membership';
+export interface OwnerGamePrice { price: number | null; price30?: number | null; packages?: OwnerPackage[] }
 export interface OwnerPackage { hours: number; price: number | null }
 /** One row per type: a café can have two kinds of the same thing at different prices (sofa vs bean bag PS5). */
 export interface OwnerItem {
@@ -15,6 +16,8 @@ export interface OwnerItem {
   weekendPrice?: number | null; happyPrice?: number | null; price15?: number | null; price30?: number | null; packages?: OwnerPackage[];
   /** The exact console ('ps5_slim', 'series_s'…), or 'not_sure'. */
   model?: string | null;
+  /** Games that cost different on this setup: { 'GTA 6': { price: 250 } }. */
+  gamePrices?: Record<string, OwnerGamePrice>;
   gpu?: string | null; hz?: number | null; controllers?: number | null; games?: string[];
   /** Most players on one console, and the 30-minute price for the 2nd player (co-op). */
   coopMax?: number | null; coop30?: number | null;
@@ -36,6 +39,8 @@ export interface OwnerAnswers {
   weekendDays: 'sat_sun' | 'fri_sun' | null; groupDeal: string | null; memberships: string | null;
   openingTime: string | null; closingTime: string | null; open24h: boolean; weeklyOff: string | null;
   whatsapp: string | null; instagram: string | null; ownerName: string | null; photos: OwnerPhoto[]; notes: string | null;
+  /** Does GTA 6 cost the same as other games, and which other games cost different. */
+  gta6Price?: 'same' | 'different' | null; gamePriceNames?: string[];
   ownerRole?: 'owner' | 'manager' | 'partner' | null; phone?: string | null; phoneSame?: boolean; timePrices?: TimePrices;
   /** Where the café is and what it is like: what Google and gamers search by. */
   mapsUrl: string | null; address: string | null; area: string | null; pincode: string | null; description: string | null; amenities: string[];
