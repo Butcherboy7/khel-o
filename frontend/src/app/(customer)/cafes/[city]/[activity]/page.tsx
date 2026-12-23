@@ -229,7 +229,7 @@ export default async function FacetPage({ params }: PageProps) {
         <SetupList
           rows={setups}
           title={facet.type === 'area' ? `What you can book in ${facet.label}` : 'Pick yours and book'}
-          note={best?.when ? `Cheapest right now: ₹${best.price}/hr at ${best.row.cafeName}, ${best.when}.` : undefined}
+          note={best?.when ? `Cheapest time: ${best.when}, ₹${best.price}/hr at ${best.row.cafeName}.` : undefined}
         />
 
         {locality && localityData && <LocalityBlock loc={locality} facts={localityData} />}

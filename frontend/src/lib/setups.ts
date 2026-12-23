@@ -48,12 +48,15 @@ export const loadSetups = cache(async (page: Pick<SeoPage, 'setups'>): Promise<S
       refreshHz: s.refreshHz,
       price: customerPrice(s.price),
       deal: tier ? lowestOfferPrice([tier], cafe.activePromotions) : null,
-      hours: cafe.openingTime && cafe.closingTime ? hoursText(cafe.openingTime, cafe.closingTime) : null,
+      hours: cafe.openingTime && cafe.closingTime ? isAllDay(cafe.openingTime, cafe.closingTime) ? 'Open 24 hours' : hoursText(cafe.openingTime, cafe.closingTime) : null,
       cafeHref: `/cafe/${slug}`,
       bookHref: `/bookings/new?cafeId=${cafe.id}&tierId=${s.tierId}`,
     }];
   });
 });
+
+/** Owners type a 24-hour day as 12:00 AM to 11:59 PM. */
+const isAllDay = (open: string, close: string) => open.startsWith('00:00') && close.startsWith('23:59');
 
 /** The lowest price anyone can get, and when: the number a headline is allowed to use. */
 export function cheapest(rows: SetupRow[]): { row: SetupRow; price: number; when: string | null } | null {

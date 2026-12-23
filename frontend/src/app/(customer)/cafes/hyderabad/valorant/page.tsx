@@ -46,6 +46,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ValorantHyderabadPage() {
   const { rows, best, squads, cs2 } = await load();
 
+  const deals = rows.filter((r) => r.deal?.when && r.key !== best?.row.key).slice(0, 2);
+
   const faq = [
     rows.length > 0 && {
       question: 'Where can I play Valorant in Hyderabad?',
@@ -114,6 +116,11 @@ export default async function ValorantHyderabadPage() {
               ? `Cheapest: ${best.row.cafeName}${best.row.area ? `, ${best.row.area}` : ''}, ${best.when ? best.when : 'any time it is open'}. Pick a PC, pay online, walk in and play.`
               : 'We are adding cafés with Valorant PCs. Check back soon.'}
           </p>
+          {deals.length > 0 && (
+            <p className="text-body text-text-secondary">
+              {deals.map((r) => `In ${r.area ?? 'Hyderabad'}, go ${r.deal?.when}: ${r.cafeName} drops from ₹${r.price} to ₹${r.deal?.price}/hr.`).join(' ')}
+            </p>
+          )}
           {rows.length > 0 && (
             <div className="flex flex-wrap gap-3">
               <a href="#setups-h" className="btn-depth inline-flex min-h-[48px] items-center rounded-xl bg-primary px-5 text-body font-bold text-white">Book a Valorant PC</a>
