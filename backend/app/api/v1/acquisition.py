@@ -202,13 +202,14 @@ async def save_intern_phone(user_id: UUID, payload: InternPhoneIn, _a: User = De
 
 
 class AskIn(BaseModel):
-    items: list[str] = Field(min_length=1, max_length=20)
+    items: list[str] = Field(default_factory=list, max_length=20)
+    note: str = Field("", max_length=400)          # the founder's own words
     via_intern: bool = Field(False, alias="viaIntern")
 
 
 @admin_router.post("/cafes/{cafe_id}/ask")
 async def ask_owner(cafe_id: UUID, payload: AskIn, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    return _ok(await joining.ask(db, cafe_id, admin, payload.items, payload.via_intern))
+    return _ok(await joining.ask(db, cafe_id, admin, payload.items, payload.via_intern, payload.note))
 
 
 @admin_router.post("/cafes/{cafe_id}/nudge")

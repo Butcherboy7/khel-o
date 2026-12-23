@@ -83,6 +83,8 @@ def _act_kind(tk: Optional[str]) -> Optional[str]:
     return next((k for k, v in ACTIVITY_KINDS.items() if tk == v or tk.split(".")[0] == v.split(".")[0]), None)
 
 
+# What a racing rig can be plugged into.
+RUNS_ON = ("ps5", "ps4", "xbox", "pc")
 PHOTO_CATS = ("exterior", "interior", "pc", "playstation", "xbox", "vr", "racing", "other_activity", "food", "price_menu", "other")
 
 
@@ -283,7 +285,7 @@ def _place_prefill(prof: dict) -> dict:
 
 FIELD_STEP = {"profile": "place", "inventory": "prices", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
 # Specs, players and prices share one card per setup; games and extras share a screen; timings sit with the address.
-WORD_STEP = (("happy hour", "prices"), ("offer", "prices"), ("package", "prices"), ("minute", "prices"), ("model", "prices"), ("menu", "photos"), ("rate card", "photos"), ("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
+WORD_STEP = (("how many", "have"), ("total", "have"), ("racing", "have"), ("happy hour", "prices"), ("offer", "prices"), ("package", "prices"), ("minute", "prices"), ("model", "prices"), ("menu", "photos"), ("rate card", "photos"), ("graphics", "prices"), ("gpu", "prices"), ("refresh", "prices"), ("controller", "prices"), ("lane", "prices"), ("game", "specials"),
              ("opening", "place"), ("closing", "place"), ("timing", "place"), ("price", "prices"), ("rate", "prices"), ("hour", "place"), ("maps", "place"), ("address", "place"), ("area", "place"),
              ("pin", "place"), ("about", "review"), ("describ", "review"), ("amenit", "specials"), ("photo", "photos"),
              ("whatsapp", "contact"), ("phone", "contact"), ("name", "contact"))
@@ -292,6 +294,8 @@ WORD_STEP = (("happy hour", "prices"), ("offer", "prices"), ("package", "prices"
 def step_for(note: dict) -> str:
     """Which form step a founder's note is about: by the words in it, else by the field it was filed under."""
     msg = (note.get("message") or "").lower()
+    if "photo" in msg:
+        return "photos"
     for word, step in WORD_STEP:
         if word in msg:
             return step
@@ -393,6 +397,9 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
             if not m and old in (MODELS.get(k) or {}):
                 m, out["name"] = old, None
             out["model"] = m if m in (MODELS.get(k) or {}) or m == "not_sure" else None
+        if k == "racing":           # a rig on the café's own PS5 is not one more place to play
+            on = it.get("runsOn") if isinstance(it.get("runsOn"), list) else []
+            out["runsOn"] = ["own"] if "own" in on else [x for x in RUNS_ON if x in on]
         if k == "custom" and not out["name"]:
             continue                                            # nothing to call it
         if k in SEATS_KEY:
@@ -547,6 +554,61 @@ def _hm12(v: Optional[str]) -> str:
     return f"{h % 12 or 12}{f':{m:02d}' if m else ''} {'PM' if h >= 12 else 'AM'}"
 
 
+def shares(i: dict) -> bool:
+    """These seats use consoles or PCs that are already counted."""
+    return bool(i.get("runsOn")) and i["runsOn"] != ["own"]
+
+
+def _racing_unsure(have: list[dict]) -> bool:
+    return any(i["kind"] == "racing" and not i.get("runsOn") for i in have) and any(i["kind"] in RUNS_ON for i in have)
+
+
+def _short(i: dict) -> str:
+    """'PS5 Slim Digital (Sofa / recliner)': what it is first, how you sit second."""
+    base = i.get("name") if i["kind"] == "custom" else (_model(i)[2] if _model(i) else LABEL[i["kind"]])
+    return f"{base} ({i['name']})" if i.get("name") and i["kind"] != "custom" else base or LABEL[i["kind"]]
+
+
+def setups_summary(a: dict) -> dict:
+    """Everything they say they have, and how many people-places that really is."""
+    have = [i for i in a.get("items") or [] if i.get("qty")]
+    lines = [f"{i['qty']} {_short(i)}" + (f", on the {' / '.join(LABEL[x] for x in i['runsOn'])} counted above" if shares(i) else "") for i in have]
+    return {"total": sum(i["qty"] for i in have if not shares(i)), "lines": lines, "unsure": _racing_unsure(have)}
+
+
+PHOTO_WORDS = {"price_menu": "Price menu photos", "exterior": "Outside photos", "interior": "Inside photos", "pc": "PC photos", "playstation": "PlayStation photos",
+               "xbox": "Xbox photos", "racing": "Racing simulator photos", "vr": "VR photos"}
+
+
+def changes(before: dict, after: dict) -> list[dict]:
+    """What the owner changed, line by line: {what, before, after}."""
+    def item(i: dict) -> str:
+        bits = [f"{i['qty']} {_short(i)}", f"₹{i['price']:g}/hr" if i.get("price") else "no price"]
+        bits += [i["gpu"]] if i.get("gpu") else []
+        bits += ["separate" if i["runsOn"] == ["own"] else "on " + " / ".join(LABEL[x] for x in i["runsOn"])] if i.get("runsOn") else []
+        extra = _extras_text(i, set(SPECIALS))
+        return ", ".join(bits + ([extra] if extra else []))
+
+    def facts(a: dict) -> dict:
+        have = [i for i in a.get("items") or [] if i.get("qty")]
+        out = {f"i{i['id']}": (LABEL[i["kind"]] if i["kind"] != "custom" else i.get("name") or "Other", item(i)) for i in have}
+        photos: dict[str, int] = {}
+        for p in a.get("photos") or []:
+            w = PHOTO_WORDS.get(p.get("category"), "Other photos")
+            photos[w] = photos.get(w, 0) + 1
+        out |= {f"p{w}": (w, str(n)) for w, n in photos.items()}
+        hours = "Open 24 hours" if a.get("open24h") else f"{_hm12(a['openingTime'])} to {_hm12(a['closingTime'])}" if a.get("openingTime") and a.get("closingTime") else None
+        for key, val in (("Opening hours", hours), ("Closed on", a.get("weeklyOff")), ("Google Maps link", a.get("mapsUrl")), ("Address", a.get("address")), ("Area", a.get("area")),
+                         ("Games", ", ".join(a.get("games") or [])), ("Group deal", a.get("groupDeal")), ("Membership", a.get("memberships")), ("WhatsApp number", a.get("whatsapp")),
+                         ("Calling number", a.get("phone")), ("Owner name", a.get("ownerName")), ("About", a.get("description")), ("Note", a.get("notes"))):
+            if val:
+                out[key] = (key, str(val))
+        return out
+    b, c = facts(before), facts(after)
+    return [{"what": (c.get(k) or b[k])[0], "before": b[k][1] if k in b else None, "after": c[k][1] if k in c else None}
+            for k in dict.fromkeys([*c, *b]) if b.get(k, (0, None))[1] != c.get(k, (0, None))[1]]
+
+
 def missing(a: dict) -> list[str]:
     """What the owner skipped, in plain words (shown to them before submit and to the intern after)."""
     out = []
@@ -564,6 +626,8 @@ def missing(a: dict) -> list[str]:
             out.append(f"{_label(i)} graphics card")
         if i.get("playerMode") == "extra" and not i.get("extraPlayer"):
             out.append(f"{_label(i)}: extra player price")
+    if _racing_unsure(have):
+        out.append("Racing simulators: separate, or running on your own consoles?")
     sp = set(a.get("specials") or [])
     if "happy" in sp:
         h = a.get("happy") or {}
@@ -594,6 +658,13 @@ def missing(a: dict) -> list[str]:
         out.append("Price menu photo")
     if not any(k != "price_menu" for k in kinds):
         out.append("Photos")
+    else:                       # some photos came, but players also need to see each kind they can book
+        kinds_have = [i["kind"] for i in have]
+        ps = [w for k, w in (("ps5", "PS5"), ("ps4", "PS4")) if k in kinds_have]
+        for cat, on, words in (("pc", "pc" in kinds_have, "PC photos"), ("playstation", bool(ps), f"{' and '.join(ps)} photos"), ("xbox", "xbox" in kinds_have, "Xbox photos"),
+                               ("racing", "racing" in kinds_have, "Racing simulator photos"), ("vr", "vr" in kinds_have, "VR photos")):
+            if on and cat not in kinds:
+                out.append(words)
     if not a.get("whatsapp"):
         out.append("WhatsApp number")
     if not a.get("ownerName"):
@@ -662,6 +733,8 @@ def _extras_text(i: dict, sp: set) -> str:
     bits = []
     if _model(i) and _model(i)[3]:
         bits.append(f"{_model(i)[2]}, {_model(i)[3]}" if "Digital" not in _model(i)[2] else f"{_model(i)[2]} (no disc drive)")
+    if i.get("runsOn"):
+        bits.append("separate from the consoles" if not shares(i) else f"runs on the {' / '.join(LABEL[x] for x in i['runsOn'])} already counted, don't sell both at once")
     if i.get("playerMode") == "extra" and i.get("extraPlayer"):
         bits.append(f"2nd player +₹{i['extraPlayer']:g}/hr")
     if "short" in sp:
