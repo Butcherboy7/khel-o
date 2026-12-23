@@ -53,19 +53,43 @@ async def my_application(db: AsyncSession, user: User) -> Optional[dict]:
     """The person's own application (newest first, rejected ones last), as a small status card."""
     rows = (await db.execute(
         select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
-        .where(AcquisitionRecord.claimant_user_id == user.id).order_by(AcquisitionRecord.created_at.desc()))).all()
+        .where(AcquisitionRecord.claimant_user_id == user.id, AcquisitionRecord.is_practice.is_(False)).order_by(AcquisitionRecord.created_at.desc()))).all()
     if not rows:
         return None
-    rows.sort(key=lambda rc: rc[0].review_state == "rejected")
+    # Something to fix comes first, a rejected one last.
+    rows.sort(key=lambda rc: (rc[0].review_state == "rejected", not of.fix_list(rc[0])))
     rec, cafe = rows[0]
-    label = {"none": "Filling in", "submitted": "With KHEL-O", "changes_requested": "A few things to fix",
-             "published": "Approved", "rejected": "Not listed", "approved": "Approved"}.get(rec.review_state, "With KHEL-O")
-    if rec.review_state == "none" and (rec.stage in ("ready_for_review",) or (of._state(rec).get("submittedAt"))):
-        label = "With KHEL-O"          # they sent the form; KHEL-O reviews it next
+    st, phase = of._state(rec), phase_of(cafe, rec)
+    label = PHASE_LABEL[phase]
     link = of.owner_link(cafe, rec)
+    fixes = of.fix_list(rec)
     return {"cafeName": svc.display(cafe, rec)[0], "state": rec.review_state, "label": label, "url": link,
             "approved": rec.review_state == "published", "handedOver": bool(rec.handed_over_at),
-            "fixCount": len(of.fix_list(rec)), "fixes": [f["message"] for f in of.fix_list(rec)]}
+            "fixCount": len(fixes), "fixes": [f["message"] for f in fixes], "phase": phase,
+            # Changes with every new request, so "Later" only hides the one they have already seen.
+            "askedAt": max((f.get("at") or "" for f in fixes), default=None),
+            # Edited after sending: it is saved but KHEL-O can't see it as sent.
+            "unsent": phase in ("checking", "checking_fixes") and (st.get("savedAt") or "") > (st.get("submittedAt") or ""),
+            "reason": rec.rejection_reason if phase == "rejected" else None, "pageUrl": of.public_page(cafe) if phase == "live" else None}
+
+
+PHASE_LABEL = {"filling": "Filling in", "checking": "With KHEL-O", "fix": "A few things to fix", "checking_fixes": "Checking your changes",
+               "approved": "Approved", "live": "Live on KHEL-O", "rejected": "Not listed"}
+
+
+def phase_of(cafe: Cafe, rec: AcquisitionRecord) -> str:
+    """Where the owner stands, in the one order they see everywhere: filling, checking, fix, checking_fixes, approved, live (or rejected)."""
+    if rec.review_state == "rejected":
+        return "rejected"
+    if of._is_live(cafe) and (rec.review_state == "published" or rec.handed_over_at):
+        return "live"
+    if rec.review_state == "published" or rec.handed_over_at:
+        return "approved"
+    if rec.review_state == "changes_requested":
+        return "fix" if of.fix_list(rec) else "checking_fixes"
+    if rec.review_state in ("submitted", "approved") or of._state(rec).get("submittedAt"):
+        return "checking"
+    return "filling"
 
 
 async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: Optional[str], maps: Optional[str],

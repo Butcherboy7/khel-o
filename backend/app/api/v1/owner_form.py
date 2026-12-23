@@ -33,6 +33,8 @@ class SaveIn(BaseModel):
 class SubmitIn(BaseModel):
     answers: dict[str, Any]
     consent: bool = False
+    # What the owner wrote for a request they can't do: {request id: reason}.
+    replies: dict[str, str] = Field(default_factory=dict)
 
 
 class PresignIn(BaseModel):
@@ -76,7 +78,12 @@ async def device(token: str, payload: DeviceIn, db: AsyncSession = Depends(get_d
 
 @public_router.post("/{token}/submit")
 async def submit(token: str, payload: SubmitIn, user: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
-    return _ok(await of.submit(db, token, payload.answers, payload.consent, user))
+    return _ok(await of.submit(db, token, payload.answers, payload.consent, user, payload.replies))
+
+
+@public_router.post("/{token}/claim")
+async def claim(token: str, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    return _ok(await of.claim(db, token, user))
 
 
 class ApplyIn(BaseModel):

@@ -80,6 +80,11 @@ async def _ready(db: AsyncSession, cafe: Cafe, rec: Optional[AcquisitionRecord])
     return rd.evaluate(eff, logs, {"research": (rec.research if rec else None) or {}, "interest": rec.interest if rec else None})
 
 
+def _wants_dashboard(rec: AcquisitionRecord) -> bool:
+    """They signed in after the café was published and nobody has given them the dashboard yet."""
+    return bool(((rec.research or {}).get("ownerForm") or {}).get("claimAskedAt")) and bool(rec.claimant_user_id) and not rec.handed_over_at
+
+
 def _record_group(rec: AcquisitionRecord, cafe: Cafe) -> Optional[str]:
     st = (rec.research or {}).get("ownerForm") or {}
     if rec.review_state == "rejected" or rec.interest == "not_interested" or rec.stage == "not_interested":
@@ -88,6 +93,8 @@ def _record_group(rec: AcquisitionRecord, cafe: Cafe) -> Optional[str]:
         return "check"
     if rec.review_state == "changes_requested":
         return "fixing"
+    if rec.review_state == "published" and _wants_dashboard(rec):
+        return "go_live"
     if rec.review_state == "published":
         return "go_live" if cafe.is_lead_listing and st.get("submittedAt") else None
     if st.get("sentAt") or st.get("openedAt") or rec.source == "self":
@@ -105,6 +112,8 @@ def _steps(rec: AcquisitionRecord, group: str) -> tuple[str, Optional[str]]:
         if how == "submitted":
             return "Your intern checked it and sent it to you.", _iso(rec.submitted_at)
         return ("The owner sent it back. Check what they changed." if how == "fixed" else "The owner filled the details form."), st.get("fixedAt") if how == "fixed" else st.get("submittedAt")
+    if group == "go_live" and _wants_dashboard(rec):
+        return "The owner signed in and asked for their café dashboard. Check it's really them, then give it to them.", st.get("claimAskedAt")
     if group == "go_live":
         return "Published as Booking soon. Players can't book it until you switch it live.", _iso(rec.published_at)
     if group == "send_form":
@@ -221,7 +230,8 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
         if said and since and g == "fixing" and svc.parse_due(said) < svc.parse_due(since):
             said, by = None, None                   # that message was before you asked for this
         fixed = g == "check" and svc.owner_turn_done(r) == "fixed"
-        cards.append({"asked": [plain_ask(n["message"]) for n in of.fix_list(r) if n.get("message")] if fixed else [],
+        cards.append({"asked": [plain_ask(n["message"]) for n in of.asked_list(r) if n.get("message")] if fixed else [],
+                      "replies": [{"ask": plain_ask(n["message"]), "reply": n["reply"]} for n in of.asked_list(r) if n.get("reply")] if fixed else [],
                       "changes": of.changes(st["before"], st["answers"]) if fixed and st.get("before") and st.get("answers") else None,
                       "setups": of.setups_summary(st["answers"]) if st.get("submittedAt") and st.get("answers") else None,
                       "messagedAt": said, "messagedBy": by, "internId": str(r.assigned_to) if r.assigned_to else None,

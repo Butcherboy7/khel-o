@@ -32,6 +32,7 @@ import {
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { useGuideSession } from '@/hooks/useOwnerGuide';
+import { OwnerFixGate } from '@/components/owner/OwnerFixStrip';
 import { OwnerTour } from '@/components/owner/OwnerTour';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { NavSheet, initialsOf, useBarLifted, BAR_ABOVE_SHEET } from '@/components/layout/NavSheet';
@@ -670,6 +671,7 @@ export function OwnerShell({
           account, and platform identity isn't staff's call to make. */}
       {!isStaff && <PlatformReconfirmModal />}
       {!isStaff && <OwnerTour />}
+      {!isStaff && <OwnerFixGate />}
 
       <OwnerSidebar isStaff={isStaff} />
 

@@ -230,12 +230,17 @@ async def diff(cafe_id: UUID, admin: User = Depends(require_admin), db: AsyncSes
 
 @admin_router.post("/cafes/{cafe_id}/publish")
 async def publish(cafe_id: UUID, payload: sch.PublishIn, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    return _ok(await rev.publish(db, cafe_id, admin, payload.draft_version, payload.exclude_photo_urls, payload.hand_over))
+    return _ok(await rev.publish(db, cafe_id, admin, payload.draft_version, payload.exclude_photo_urls, payload.hand_over, payload.owner_email))
 
 
 @admin_router.post("/cafes/{cafe_id}/take-back")
 async def take_back(cafe_id: UUID, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
     return _ok(await rev.take_back(db, cafe_id, admin))
+
+
+@admin_router.post("/cafes/{cafe_id}/give-dashboard")
+async def give_dashboard(cafe_id: UUID, payload: sch.GiveDashboardIn, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok(await rev.give_dashboard(db, cafe_id, admin, payload.owner_email))
 
 
 @admin_router.post("/cafes/{cafe_id}/request-changes")

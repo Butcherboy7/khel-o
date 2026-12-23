@@ -10,7 +10,9 @@ import Link from 'next/link';
 import { getCafe, listCafes } from '@/lib/api/cafes';
 import { customerPrice } from '@/lib/format';
 import { forgetOwnerForm, readOwnerForm, rememberOwnerForm } from '@/lib/ownerFormReturn';
-import { rememberOwnerApplied } from '@/components/owner/OwnerFixStrip';
+import { useQueryClient } from '@tanstack/react-query';
+import { MY_APPLICATION, plainAsk } from '@/hooks/useMyApplication';
+import { whatsappHref } from '@/constants/contact';
 import type { CafeListItem, HardwareTier } from '@/types';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { useAuthStore } from '@/store/authStore';
@@ -22,7 +24,7 @@ import { AirHockeyIcon, CarromIcon, FoosballIcon, TableTennisIcon } from '@/comp
 import { shrink } from '@/components/acquisition/PhotosForm';
 import type { ApiError } from '@/lib/api/errors';
 import {
-  getOwnerForm, locateForForm, saveOwnerForm, setOwnerDevice, submitOwnerForm, uploadOwnerPhoto,
+  claimCafe, getOwnerForm, locateForForm, saveOwnerForm, setOwnerDevice, submitOwnerForm, uploadOwnerPhoto,
   type FixNote, type OwnerAnswers, type OwnerGamePrice, type TimePrices, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
 } from '@/lib/api/ownerForm';
 
@@ -224,6 +226,10 @@ export function OwnerForm({ token }: { token: string }) {
   const [consent, setConsent] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendErr, setSendErr] = useState('');
+  // What they wrote for a request they can't do, and the requests the server says are still not done.
+  const [replies, setReplies] = useState<Record<string, string>>({});
+  const [left, setLeft] = useState<string[]>([]);
+  const qc = useQueryClient();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [customGame, setCustomGame] = useState('');
   const [help, setHelp] = useState<{ title: string; lines: string[] } | null>(null);
@@ -253,7 +259,7 @@ export function OwnerForm({ token }: { token: string }) {
           items: (raw.items ?? []).map((i) => ({ ...i, id: i.id || nid() })) } as OwnerAnswers;
         setData(d); setA(ans); latest.current = ans;
         if (d.reviewState === 'published' || d.reviewState === 'rejected') setStep('status');
-        else if (d.reviewState === 'changes_requested') setStep('intro');
+        else if (d.reviewState === 'changes_requested' && !d.fixesSent) setStep('intro');
         else if (d.submittedAt) setStep(d.appAdded || isInstalled() || isStaff() ? 'done' : 'app');
         else {
           // Back from a look around KHEL-O: open the step they left.
@@ -430,14 +436,26 @@ export function OwnerForm({ token }: { token: string }) {
 
   const submit = async () => {
     if (!a) return;
-    setSending(true); setSendErr('');
+    setSending(true); setSendErr(''); setLeft([]);
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }      // sending carries every answer
     try {
-      const r = await submitOwnerForm(token, a, consent);
-      rememberOwnerApplied();
+      const r = await submitOwnerForm(token, a, consent, replies);
+      void qc.invalidateQueries({ queryKey: [MY_APPLICATION] });
+      setData((d) => (d ? { ...d, notes: [], fixesSent: d.reviewState === 'changes_requested' } : d));
       setSkipped(r.skipped); setSignIn(false); setStep(data?.appAdded || isInstalled() || isStaff() ? 'done' : 'app'); window.scrollTo({ top: 0 });
     } catch (e) {
       if ((e as ApiError)?.code === 'SIGN_IN_TO_SUBMIT') { setSignIn(true); setSending(false); return; }
+      if ((e as ApiError)?.code === 'FIXES_LEFT') {
+        const ids = ((e as ApiError).details as { id: string }[] | undefined ?? []).map((x) => x.id);
+        // Asked for something new while they were filling: show it instead of an error about a thing they never saw.
+        const fresh = await getOwnerForm(token).catch(() => null);
+        if (fresh) setData((d) => (d ? { ...d, notes: fresh.notes, fixSteps: fresh.fixSteps, reviewState: fresh.reviewState } : d));
+        setSignIn(false); setLeft(ids); window.scrollTo({ top: 0, behavior: 'smooth' }); return;
+      }
+      if (['FORM_CLOSED', 'FORM_REJECTED'].includes((e as ApiError)?.code ?? '')) {
+        const fresh = await getOwnerForm(token).catch(() => null);
+        if (fresh) { setData(fresh); setSignIn(false); setStep('status'); window.scrollTo({ top: 0 }); return; }
+      }
       setSendErr((e as ApiError)?.message || 'Couldn’t send. Check your internet and try again.');
     } finally { setSending(false); }
   };
@@ -586,10 +604,7 @@ export function OwnerForm({ token }: { token: string }) {
           <p className="text-body font-bold text-amber-900">{data.internName ? `${data.internName} from KHEL-O` : 'KHEL-O'} needs {(data.notes ?? []).length === 1 ? 'one change' : `${(data.notes ?? []).length} changes`}</p>
           <ul className="mt-2 divide-y divide-amber-200">
             {(data.notes ?? []).map((n, k) => (
-              <li key={n.id ?? k} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 text-body text-amber-950">{n.message}</span>
-                <button type="button" onClick={() => setStep(n.step as Step)} className="h-10 shrink-0 rounded-full bg-white px-4 text-caption font-bold text-amber-900 shadow-sm">Fix</button>
-              </li>
+              <FixRow key={n.id ?? k} note={n} reply={replies[n.id ?? ''] ?? ''} onReply={(v) => setReplies((r) => ({ ...r, [n.id ?? '']: v }))} onFix={() => setStep(n.step as Step)} />
             ))}
           </ul>
         </div>
@@ -645,12 +660,14 @@ export function OwnerForm({ token }: { token: string }) {
           <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">{data.cafe.name} is {data.pageUrl ? 'live' : 'approved'}</h1>
           <p className="mt-2 text-body text-text-secondary">{data.handedOver ? 'Your café login is ready. Manage bookings, prices and photos from your dashboard.' : data.pageUrl ? 'Players can find and book your café on KHEL-O.' : 'KHEL-O is setting up your café page. We message you when it goes live.'}</p>
           {data.handedOver && <Link href="/owner/dashboard" className={cn(primaryBtn, 'mt-5 w-full')}>Open my café dashboard</Link>}
+          {data.canClaim && <ClaimCafe token={token} />}
         </div>
       ) : (
         <div className="py-6 text-center">
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface text-text-secondary"><Hourglass className="h-8 w-8" /></div>
           <h1 className="mt-5 font-heading text-[26px] font-bold text-text-primary">Not listed this time</h1>
-          <p className="mt-2 text-body text-text-secondary">{data.rejectionReason || 'KHEL-O could not list this café right now.'} You can apply again after 30 days.</p>
+          <p className="mt-2 text-body text-text-secondary">{data.rejectionReason || 'KHEL-O could not list this café right now.'}</p>
+          <a href={whatsappHref(`Hi KHEL-O, can you look at ${data.cafe.name} again?`)} target="_blank" rel="noopener noreferrer" className={cn(primaryBtn, 'mt-5 w-full')}>Ask us to look again</a>
         </div>
       )}
       {data.pageUrl && <MapsWebsiteCard token={token} url={data.pageUrl} done={!!data.mapsWebsiteAt} />}
@@ -662,6 +679,16 @@ export function OwnerForm({ token }: { token: string }) {
     <Shell>
       <Progress at={flow.length} of={flow.length} save={save} />
       <h1 className="mt-2 font-heading text-[24px] font-bold leading-tight text-text-primary">Almost done</h1>
+      {left.length > 0 && (
+        <div role="alert" className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3" data-testid="fixes-left">
+          <p className="text-body font-bold text-amber-900">Not sent yet. {left.length === 1 ? 'This one is' : 'These are'} still the same as before:</p>
+          <ul className="mt-1 divide-y divide-amber-200">
+            {(data.notes ?? []).filter((n) => left.includes(n.id ?? '')).map((n) => (
+              <FixRow key={n.id} note={n} reply={replies[n.id ?? ''] ?? ''} onReply={(v) => setReplies((r) => ({ ...r, [n.id ?? '']: v }))} onFix={() => setStep(n.step as Step)} />
+            ))}
+          </ul>
+        </div>
+      )}
       {missing.length > 0 ? (
         <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="text-body font-semibold text-amber-900">Still empty. Add now? (optional)</p>
@@ -728,7 +755,7 @@ export function OwnerForm({ token }: { token: string }) {
       </Progress>
       <h1 className="mt-2 font-heading text-[24px] font-bold leading-tight text-text-primary [text-wrap:balance]">{onOffers ? 'Happy hours and offers' : TITLE[s]}</h1>
       {(data.notes ?? []).filter((n: FixNote) => n.step === s).map((n: FixNote, k: number) => (
-        <p key={n.id ?? k} className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-caption font-semibold text-amber-900">KHEL-O asked: {n.message}</p>
+        <p key={n.id ?? k} className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-caption font-semibold text-amber-900">KHEL-O asked: {plainAsk(n.message)}</p>
       ))}
 
       {s === 'have' && (
@@ -1447,6 +1474,44 @@ function BottomBar({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-lg items-center gap-2">{children}</div>
       </div>
     </>
+  );
+}
+
+/** One thing KHEL-O asked for: go and do it, or say why not. Never a dead end. */
+function FixRow({ note, reply, onReply, onFix }: { note: FixNote; reply: string; onReply: (v: string) => void; onFix: () => void }) {
+  const [open, setOpen] = useState(!!reply);
+  return (
+    <li className="py-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0 break-words text-body font-semibold text-amber-950">{plainAsk(note.message)}</span>
+        <button type="button" onClick={onFix} aria-label={`Fix: ${plainAsk(note.message)}`} className="h-11 shrink-0 rounded-full bg-white px-5 text-caption font-bold text-amber-900 shadow-sm">Fix</button>
+      </div>
+      {open ? (
+        <label className="mt-1 block text-caption text-amber-900">Why not?
+          <input className={cn(input, 'mt-1')} maxLength={300} placeholder="e.g. We don’t have a printed menu" value={reply} onChange={(e) => onReply(e.target.value)} />
+        </label>
+      ) : <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-caption font-semibold text-amber-900 underline underline-offset-4">Can’t do this</button>}
+    </li>
+  );
+}
+
+/** Published before its owner ever signed in: they ask for the dashboard here and KHEL-O checks it's them. */
+function ClaimCafe({ token }: { token: string }) {
+  const user = useAuthStore((s) => s.user);
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [msg, setMsg] = useState('');
+  const ask = async () => {
+    setState('busy'); setMsg('');
+    try { await claimCafe(token); setState('done'); } catch (e) { setState('idle'); setMsg((e as ApiError)?.message || 'Couldn’t send. Try again.'); }
+  };
+  if (state === 'done') return <p role="status" className="mt-5 rounded-2xl bg-surface p-4 text-body text-text-primary">Got it. We’ll check it’s your café and open your dashboard. You’ll get a message.</p>;
+  return (
+    <div className="mt-5">
+      <p className="text-body font-semibold text-text-primary">Is this your café? Get your dashboard to manage bookings and prices.</p>
+      {user ? <button type="button" disabled={state === 'busy'} onClick={() => void ask()} className={cn(primaryBtn, 'mt-3 w-full')}>Yes, it’s my café</button>
+        : <div className="mt-3 flex justify-center"><GoogleSignInButton onSuccess={() => void ask()} onError={setMsg} inAppKeeps="Come back to this page and tap again." /></div>}
+      {msg && <p role="alert" className="mt-2 text-caption text-red-700">{msg}</p>}
+    </div>
   );
 }
 

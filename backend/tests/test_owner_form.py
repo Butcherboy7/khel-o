@@ -388,7 +388,11 @@ async def test_founder_sees_it_at_once_and_the_intern_is_told_to_call(db_session
     assert any(n.title.startswith("Fix needed: call") and "PS5 price looks wrong" in n.message for n in told)
     fix = (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]
     assert fix["phone"] and fix["ownerFixed"] is False
-    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    same = await _submit(db_session, async_client, token, {}, owner=owner)
+    assert same.status_code == 422 and same.json()["error"]["code"] == "FIXES_LEFT"          # sending it back unchanged is not a fix
+    assert mine(await queue()) is None
+    note = (await async_client.get(f"{F}/{token}")).json()["data"]["notes"][0]["id"]
+    assert (await _submit(db_session, async_client, token, {}, owner=owner, replies={note: "That is our real price"})).status_code == 200
     assert mine(await queue())["from"] == "fixed"
     assert (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"][0]["ownerFixed"] is True
     left = (await db_session.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open"))).scalars().all()

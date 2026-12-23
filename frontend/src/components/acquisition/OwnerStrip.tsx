@@ -46,7 +46,7 @@ export function OwnerStrip({ cafeId, owner, isAdmin, noIntern, onChanged }: { ca
         {owner.mapsWebsiteAt && <span className={chip(true)}><MapPin className="h-4 w-4" aria-hidden /> Link on Google Maps</span>}
       </div>
       {isAdmin && owner.claimantEmail && <p className="text-caption text-text-secondary">Login: {owner.claimantEmail}{owner.claimantOwns ? ` · already owns “${owner.claimantOwns}”` : ''}</p>}
-      {isAdmin && owner.otherSubmitters.length > 0 && <p className="text-caption text-amber-900">Someone else also sent this form: {owner.otherSubmitters.map((o) => o.email).filter(Boolean).join(', ')}</p>}
+      {isAdmin && owner.otherSubmitters.length > 0 && <p className="text-caption text-amber-900">Also signed in for this café: {owner.otherSubmitters.join(', ')}</p>}
       {isAdmin && owner.handedOverAt && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
           <p className="text-caption text-text-secondary">Owner access given {ago(owner.handedOverAt)}.</p>

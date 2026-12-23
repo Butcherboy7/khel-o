@@ -51,18 +51,24 @@ export interface OwnerFormData {
   reviewState?: 'none' | 'submitted' | 'changes_requested' | 'published' | 'rejected' | 'approved';
   notes?: FixNote[]; fixSteps?: string[]; source?: 'intern' | 'self'; claimed?: boolean; handedOver?: boolean; internName?: string | null; rejectionReason?: string | null;
   /** Live only: the café's public page, to paste as the website on Google Maps. */
+  /** They sent the fixes and we are checking them. / Published before its owner signed in: they can still ask for the dashboard. */
+  fixesSent?: boolean; canClaim?: boolean;
   pageUrl?: string | null; mapsWebsiteAt?: string | null; appAdded?: boolean;
 }
 export interface FixNote { id?: string; step: string; message: string; by?: string; at?: string }
-export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number; fixes?: string[] }
+export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number; fixes?: string[];
+  phase: ApplicationPhase; /** Changes with each new request. */ askedAt?: string | null; /** Edited after sending, not sent again. */ unsent?: boolean; reason?: string | null; pageUrl?: string | null;
+}
+export type ApplicationPhase = 'filling' | 'checking' | 'fix' | 'checking_fixes' | 'approved' | 'live' | 'rejected';
 export interface OwnerFormLink { url: string; message: string }
 
 const enc = encodeURIComponent;
 export const getOwnerForm = (token: string) => call<OwnerFormData>(() => apiClient.get(`/api/v1/owner-form/${enc(token)}`));
 export const saveOwnerForm = (token: string, answers: OwnerAnswers) =>
   call<{ savedAt: string; missing: string[] }>(() => apiClient.put(`/api/v1/owner-form/${enc(token)}`, { answers }));
-export const submitOwnerForm = (token: string, answers: OwnerAnswers, consent: boolean) =>
-  call<{ submittedAt: string; skipped: string[] }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/submit`, { answers, consent }));
+export const submitOwnerForm = (token: string, answers: OwnerAnswers, consent: boolean, replies: Record<string, string> = {}) =>
+  call<{ submittedAt: string; skipped: string[] }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/submit`, { answers, consent, replies }));
+export const claimCafe = (token: string) => call<{ claimed: boolean }>(() => apiClient.post(`/api/v1/owner-form/${enc(token)}/claim`));
 export const makeOwnerFormLink = (cafeId: string) => call<OwnerFormLink>(() => apiClient.post(`/api/v1/acquisition/cafes/${cafeId}/owner-form`));
 
 export async function uploadOwnerPhoto(token: string, file: File): Promise<string> {
