@@ -10,7 +10,7 @@ import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
-import { Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
+import { PhoneFold, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { cn } from '@/lib/cn';
 
 const UNIT: Record<string, string> = { per_setup_hour: 'per setup per hour', per_person_hour: 'per person per hour', per_hour: 'per hour', per_session: 'per session', per_game: 'per game', per_person_session: 'per person per session' };
@@ -103,9 +103,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
       </div>
       <p className="text-body text-text-secondary">{[w.cafe.area, w.cafe.city].filter(Boolean).join(', ')} · Intern: {w.record.assignedToName || 'none yet'} · Status: <b>{waiting ? 'waiting for you' : REVIEW_WORDS[state] ?? state}</b></p>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-5">
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Before you approve" data-testid="before-approve">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[1.4fr_1fr] lg:gap-6">
+        <div className="contents lg:block lg:space-y-5">
+          <section className="-order-2 rounded-2xl border border-border bg-card p-4" aria-label="Before you approve" data-testid="before-approve">
             <h2 className="text-h3">{isLive ? 'This café is live' : canAct || waiting ? 'Is it ready for players?' : 'Where this café stands'}</h2>
             <p className="mt-1 text-body text-text-primary">{prof.name || w.cafe.name} has {eff.setups.length + eff.activities.length} kind{eff.setups.length + eff.activities.length === 1 ? '' : 's'} of setup and {photos.filter((p) => p.category !== 'price_menu').length} photos.</p>
             {(canAct || waiting) && <p className="text-body text-text-secondary">Publishing shows these details to players as “Booking soon”. They can’t book until you also tap Go live.</p>}
@@ -127,8 +127,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               )}
             </details>
           </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Owner and sales">
-            <h2 className="mb-3 text-h3">Owner and sales</h2>
+          <PhoneFold title="Owner and sales">
             <dl className="space-y-1.5">
               <Row k="Owner" v={owner.ownerName} /><Row k="Owner phone" v={owner.ownerPhone} /><Row k="Café phone" v={prof.phone} />
               <Row k="Other phone" v={prof.altPhone} /><Row k="WhatsApp" v={prof.whatsapp} /><Row k="Café email" v={prof.email} />
@@ -142,18 +141,16 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               <Row k="Priority" v={w.record.priority ? ['', 'High', 'Normal', 'Low'][w.record.priority] : null} />
               <Row k="Intern notes" v={owner.notes || w.record.research.notes} />
             </dl>
-          </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Café details">
-            <h2 className="mb-3 text-h3">Café details</h2>
+          </PhoneFold>
+          <PhoneFold title="Café details">
             <dl className="space-y-1.5">
               <Row k="Address" v={[prof.addressLine1, prof.area, prof.city, prof.state, prof.pincode].filter(Boolean).join(', ')} />
               <Row k="Map link" v={prof.googleMapsUrl} />
               <Row k="Hours" v={prof.open24h ? 'Open 24 hours' : prof.openingTime && prof.closingTime ? `${prof.openingTime} to ${prof.closingTime}` : null} />
               <Row k="Weekly off" v={prof.weeklyOff} /><Row k="Amenities" v={prof.amenities?.join(', ')} /><Row k="Description" v={prof.description} />
             </dl>
-          </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Setups and prices">
-            <h2 className="mb-3 text-h3">Setups and prices</h2>
+          </PhoneFold>
+          <PhoneFold title="Setups and prices" hint={`${eff.setups.length + eff.activities.length}`}>
             {menus.length > 0 ? (
               <div className="mb-3 rounded-xl bg-surface p-3">
                 <p className="text-caption font-semibold">Owner’s price menu: check it against the prices below. Players don’t see it.</p>
@@ -184,26 +181,23 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                   </li>))}
               </ul>
             )}
-          </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Special prices and owner OK">
-            <h2 className="mb-3 text-h3">Special prices and owner OK</h2>
+          </PhoneFold>
+          <PhoneFold title="Special prices and owner OK">
             <dl className="space-y-1.5">
               {EXTRAS.map(([k, l]) => <Row key={k} k={l} v={(extras as Record<string, string | undefined>)[k]} />)}
               <Row k="Taxes included" v={extras.taxesIncluded === 'yes' ? 'Yes' : extras.taxesIncluded === 'no' ? 'No, extra' : extras.taxesIncluded === 'unknown' ? 'Not known yet' : null} />
               <Row k="Owner confirmed" v={confirmed.length ? confirmed.map((c) => CONFIRM_LABEL[c] || c).join(', ') + (eff.ownerConfirmed?.by ? ` (by ${eff.ownerConfirmed.by}${eff.ownerConfirmed.at ? `, ${when(eff.ownerConfirmed.at)}` : ''})` : '') : null} />
             </dl>
-          </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Call history">
-            <h2 className="mb-3 text-h3">What the intern did</h2>
+          </PhoneFold>
+          <PhoneFold title="What the intern did" hint={`${history.length}`}>
             {history.length === 0 ? <p className="text-body text-text-secondary">Nothing logged yet.</p> : (
               <ul className="max-h-96 space-y-1.5 overflow-y-auto">{history.map((h) => { const m = metaText(h); return <li key={h.id} className="text-body"><b>{h.kind.replace(/_/g, ' ')}</b>{h.note ? `: ${h.note}` : ''}{m && <span className="text-caption text-text-primary"> ({m})</span>} <span className="text-caption text-text-secondary">· {h.by || 'system'} · {ago(h.createdAt)}</span></li>; })}</ul>
             )}
             <p className="mt-1 text-caption text-text-secondary">{history.length} entr{history.length === 1 ? 'y' : 'ies'}{history.length >= 40 ? ' (newest 40)' : ''}</p>
             {w.tasks.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="mb-1 text-caption font-semibold">Open follow-ups</p><ul className="space-y-1">{w.tasks.map((t) => <li key={t.id} className="text-body">{TASK_LABEL[t.kind] || t.kind} · due {when(t.dueAt)}{t.note ? ` · ${t.note}` : ''}{t.escalated ? ' · escalated' : ''}</li>)}</ul></div>}
             {w.record.ownerFeedback.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="mb-1 text-caption font-semibold">What the owner said</p><ul className="space-y-1">{w.record.ownerFeedback.map((f, i) => <li key={i} className="text-body">{f.text} <span className="text-caption text-text-secondary">({f.tag})</span></li>)}</ul></div>}
-          </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Photos">
-            <h2 className="mb-3 text-h3">Photos</h2>
+          </PhoneFold>
+          <PhoneFold title="Photos" hint={`${photos.filter((p) => p.category !== 'price_menu').length}`}>
             {photos.length === 0 && <p className="text-body text-text-secondary">No photos yet.</p>}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{photos.filter((p) => p.category !== 'price_menu').map((p) => {
               const off = excluded.includes(p.url) || p.source === 'permission_pending';
@@ -216,12 +210,12 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 </div>
               );
             })}</div>
-          </section>
+          </PhoneFold>
           {w.record.reviewNotes.length > 0 && <section className="rounded-2xl border border-border bg-card p-4"><h2 className="mb-2 text-h3">Earlier review notes</h2><ul className="space-y-1">{w.record.reviewNotes.map((n) => <li key={n.id} className="text-body"><b>{n.field}</b>: {n.message} <span className="text-caption text-text-secondary">({n.resolved ? 'resolved' : 'open'})</span></li>)}</ul></section>}
         </div>
 
-        <div className="space-y-5 lg:order-none">
-          <section id="decide" className="scroll-mt-24 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
+        <div className="contents lg:block lg:space-y-5">
+          <section id="decide" className="-order-1 scroll-mt-24 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
             <h2 className="text-h3">Decide</h2>
             <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || mustHave.length > 0 || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
             {mustHave.length > 0 && <p className="text-caption text-text-primary">You can publish once we have: <b>{mustHave.join(', ')}</b>. Ask the owner, or <Link href={`/intern/cafes/${cafeId}`} className="font-semibold text-primary-dark underline">fill it in yourself</Link>.</p>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { PhoneFold } from '@/components/acquisition/bits';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -64,7 +65,7 @@ export default function AdminCafeReviewPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6 pb-16 max-w-4xl mx-auto">
+    <div className="flex flex-col gap-3 pb-16 max-w-4xl mx-auto lg:gap-6">
       <div className="flex items-center gap-2">
         <Link
           href="/admin/joining"
@@ -106,8 +107,8 @@ export default function AdminCafeReviewPage() {
             <Badge variant="warning">{cafe.verificationStatus.replace('_', ' ')}</Badge>
           </div>
 
-          <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-3">
-            <h2 className="font-heading text-h3 text-text-primary">Business Identity</h2>
+          <PhoneFold title="Business Identity" defaultOpen>
+            <div className="flex flex-col gap-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body">
               <Field label="Owner" value={owner?.fullName} />
               <Field label="Owner Email" value={owner?.email} />
@@ -138,10 +139,11 @@ export default function AdminCafeReviewPage() {
                 </div>
               )}
             </div>
-          </section>
+            </div>
+          </PhoneFold>
 
-          <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-3">
-            <h2 className="font-heading text-h3 text-text-primary">Verification Documents</h2>
+          <PhoneFold title="Verification Documents">
+            <div className="flex flex-col gap-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body">
               <Field label="Business PAN" value={cafe.businessPan} />
               <Field label="GSTIN" value={cafe.gstin} />
@@ -154,10 +156,11 @@ export default function AdminCafeReviewPage() {
                 ) : <span className="text-text-tertiary">Not provided</span>}
               </div>
             </div>
-          </section>
+            </div>
+          </PhoneFold>
 
-          <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-3">
-            <h2 className="font-heading text-h3 text-text-primary">Payout Destination</h2>
+          <PhoneFold title="Payout Destination">
+            <div className="flex flex-col gap-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body">
               <Field label="UPI ID" value={cafe.upiVpa} />
               <Field label="Account Holder" value={cafe.accountHolderName} />
@@ -171,11 +174,12 @@ export default function AdminCafeReviewPage() {
                 <img src={cafe.paymentQrUrl} alt="Owner payment QR" className="h-40 w-40 rounded-xl border border-border bg-white object-contain" />
               </a>
             )}
-          </section>
+            </div>
+          </PhoneFold>
 
           {cafe.tiers.length > 0 && (
-            <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-3">
-              <h2 className="font-heading text-h3 text-text-primary">Resources & Pricing</h2>
+            <PhoneFold title="Resources & Pricing">
+              <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-2">
                 {cafe.tiers.map((tier) => (
                   <div key={tier.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-hover text-body">
@@ -193,12 +197,13 @@ export default function AdminCafeReviewPage() {
                   </div>
                 ))}
               </div>
-            </section>
+              </div>
+            </PhoneFold>
           )}
 
           {cafe.photos.length > 0 && (
-            <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-4">
-              <h2 className="font-heading text-h3 text-text-primary">Photos</h2>
+            <PhoneFold title="Photos">
+              <div className="flex flex-col gap-4">
               {PHOTO_CATEGORIES.map(({ value, label }) => {
                 const categoryPhotos = cafe.photos.filter((p) => p.category === value);
                 if (categoryPhotos.length === 0) return null;
@@ -231,12 +236,13 @@ export default function AdminCafeReviewPage() {
                   </div>
                 );
               })}
-            </section>
+              </div>
+            </PhoneFold>
           )}
 
           {cafe.menuPhotos.length > 0 && (
-            <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-3">
-              <h2 className="font-heading text-h3 text-text-primary">Menu</h2>
+            <PhoneFold title="Menu">
+              <div className="flex flex-col gap-3">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {cafe.menuPhotos.map((url) => (
                   <a key={url} href={url} target="_blank" rel="noopener noreferrer" title="Open full size in a new tab" className="group relative block">
@@ -248,12 +254,13 @@ export default function AdminCafeReviewPage() {
                   </a>
                 ))}
               </div>
-            </section>
+              </div>
+            </PhoneFold>
           )}
 
           {cafe.supportedGames && Object.keys(cafe.supportedGames).length > 0 && (
-            <section className="p-5 rounded-2xl border border-border bg-surface flex flex-col gap-3">
-              <h2 className="font-heading text-h3 text-text-primary">Games</h2>
+            <PhoneFold title="Games">
+              <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-3">
                 {Object.entries(cafe.supportedGames)
                   .filter(([, games]) => games.length > 0)
@@ -268,7 +275,8 @@ export default function AdminCafeReviewPage() {
                     </div>
                   ))}
               </div>
-            </section>
+              </div>
+            </PhoneFold>
           )}
 
           {/* Sticky action bar */}
