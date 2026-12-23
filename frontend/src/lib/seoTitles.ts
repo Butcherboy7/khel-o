@@ -66,13 +66,13 @@ export function landingCopy(page: Pick<SeoPage, 'facet' | 'city' | 'stats'> & { 
     case 'pc-gaming':
       return { title: min ? `PC Gaming Café in ${c}: Gaming PCs from ${min}/hr` : `PC Gaming Cafés in ${c}: Timings & Photos`, h1: `PC gaming cafés in ${c}` };
     case 'snooker':
-      return { title: min ? `Snooker & Pool in ${c}: Book a Table from ${min}/hr` : `Snooker & Pool Near You in ${c}: Timings & Photos`, h1: `Snooker and pool clubs in ${c}` };
+      return { title: min ? `Snooker & Pool in ${c}: Price from ${min}/hr` : `Snooker & Pool Near You in ${c}: Timings & Photos`, h1: `Snooker and pool clubs in ${c}` };
     case 'bowling':
       return { title: min ? `Bowling in ${c}: Book a Lane from ${min}/hr` : `Bowling Alleys in ${c}: Where to Go & Timings`, h1: `Bowling alleys in ${c}` };
     case 'racing-simulator':
-      return { title: min ? `Racing Simulator in ${c}: Drive from ${min}/hr` : `Racing Simulators in ${c}: Where to Drive`, h1: `Racing simulators in ${c}` };
+      return { title: min ? `Racing Simulator in ${c}: Price from ${min}/hr` : `Racing Simulators in ${c}: Where to Drive`, h1: `Racing simulators in ${c}` };
     case 'vr':
-      return { title: min ? `VR Gaming in ${c}: Play from ${min}/hr` : `VR Gaming in ${c}: Where to Play`, h1: `VR gaming in ${c}` };
+      return { title: min ? `VR Gaming in ${c}: Price from ${min}/hr` : `VR Gaming in ${c}: Where to Play`, h1: `VR gaming in ${c}` };
     default:
       return { title: min ? `${facet.heading} in ${c} from ${min}/hr` : `${facet.heading} in ${c}: Timings & Photos`, h1: `${facet.heading} in ${c}` };
   }
@@ -107,6 +107,19 @@ export function bookableCafeTitle(place: string, tiers: CafeTierLike[], fallback
   if (bits) return `${place}: ${bits}`;
   const what = kindKey === 'cue' ? 'Book a Table' : kindKey === 'bowling' ? 'Book a Lane' : 'Book';
   return `${place}: ${what}${fallbackMin != null ? ` from ₹${fallbackMin}/hr` : ' Online'}`;
+}
+
+/**
+ * A Booking Soon café. Found by its own name ("zega gaming cafe bangalore"), so name and city come first, then only
+ * what the page really has: someone checking a café wants its photos, timings and how to get there.
+ */
+export function leadCafeTitle(name: string, area: string | null, city: string, has: { photos: boolean; timings: boolean; price: number | null }, kindLabel: string): string {
+  const extras = [has.price != null ? `₹${has.price}/hr` : null, has.photos ? 'Photos' : null, has.timings ? 'Timings' : null, 'Location'].filter((x): x is string => !!x);
+  const tail = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} & ${extras[extras.length - 1]}` : `${kindLabel}, Location`;
+  const inName = name.toLowerCase().includes(city.toLowerCase());
+  const full = [name, area, inName ? null : city].filter(Boolean).join(', ');
+  const short = [name, inName ? area : city].filter(Boolean).join(', ');
+  return `${`${full}: ${tail}`.length <= 62 ? full : short}: ${tail}`;
 }
 
 /** An area with no café to book yet: say how close the nearest one is and what it costs. */

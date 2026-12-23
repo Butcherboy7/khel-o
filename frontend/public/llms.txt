@@ -42,6 +42,9 @@
 
 - [All venues in Hyderabad](https://khel-o.com/cafes/hyderabad): every venue with a comparison table (area, type, starting price, hours, whether it can be booked online) and answers to common questions
 - [Snooker and pool in Hyderabad](https://khel-o.com/cafes/hyderabad/snooker): one activity; other activity and area pages follow the same /cafes/hyderabad/{activity-or-area} pattern
+- [Gaming cafe near me](https://khel-o.com/gaming-cafe-near-me): bookable cafés, open now or not, distance, price per hour for each device
+- [Gaming cafe price per hour in Hyderabad](https://khel-o.com/guides/gaming-cafe-price-per-hour): live price table for PC, PS5, racing simulator, VR and snooker
+- [Indoor games in Hyderabad with friends](https://khel-o.com/guides/indoor-games-in-hyderabad)
 - [PC gaming cafés in Hyderabad](https://khel-o.com/cafes/hyderabad/pc-gaming): graphics card, number of PCs and price at each
 - [Gaming cafés open after midnight in Hyderabad](https://khel-o.com/cafes/hyderabad/open-late)
 - [PlayStation cafés in Hyderabad](https://khel-o.com/cafes/hyderabad/playstation): consoles and games on offer, with prices

@@ -18,6 +18,12 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og/khelo-share.png'] },
 };
 
+// Guides built from live café data; they have their own pages next to the written ones.
+const LIVE_GUIDES = [
+  { href: '/guides/gaming-cafe-price-per-hour', title: 'Gaming Cafe Price Per Hour in Hyderabad', description: 'What a PC, PS5, racing rig, VR set or pool table costs per hour today, café by café.' },
+  { href: '/guides/indoor-games-in-hyderabad', title: 'Indoor Games to Play in Hyderabad With Friends', description: 'Things to do with friends, day or late night, with prices you can book.' },
+];
+
 export default function GuidesIndexPage() {
   const jsonLd = [
     {
@@ -42,7 +48,7 @@ export default function GuidesIndexPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-12 pt-6">
         <header className="flex flex-col gap-2">
-          <h1 className="font-heading text-h1 text-balance text-text-primary">GTA 6 guides</h1>
+          <h1 className="font-heading text-h1 text-balance text-text-primary">Gaming guides</h1>
           <p className="max-w-[68ch] text-body text-text-secondary">
             Straight answers on playing GTA 6 when you do not own a PS5 or Xbox. GTA 6 is out on PS5 and Xbox Series X|S, and
             these guides cover where to play and what it costs. Looking for a café now? Go to{' '}
@@ -50,6 +56,14 @@ export default function GuidesIndexPage() {
           </p>
         </header>
         <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
+          {LIVE_GUIDES.map((g) => (
+            <li key={g.href}>
+              <Link href={g.href} className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-primary/5">
+                <h2 className="font-heading text-h3 font-bold text-text-primary text-balance">{g.title}</h2>
+                <p className="text-body text-text-secondary">{g.description}</p>
+              </Link>
+            </li>
+          ))}
           {GUIDES.map((g) => (
             <li key={g.slug}>
               <Link href={`/guides/${g.slug}`} className="flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-primary/5">

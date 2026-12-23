@@ -21,6 +21,9 @@ export function PopularPages({ pages }: { pages: SeoIndexEntry[] }) {
   const event = teamChallengeConfig(FEATURED_CHALLENGE_SLUG);
   const now = [
     ...(event && Date.now() < Date.parse(event.dates.registrationCloses) ? [{ href: `/challenge/${event.slug}`, label: `Valorant 5v5 Open, ${event.edition.whenValue}` }] : []),
+    { href: '/gaming-cafe-near-me', label: 'Gaming cafe near me' },
+    { href: '/guides/gaming-cafe-price-per-hour', label: 'Gaming cafe price per hour' },
+    { href: '/guides/indoor-games-in-hyderabad', label: 'Indoor games with friends' },
     { href: '/cafes/hyderabad/valorant', label: 'Play Valorant in Hyderabad' },
     { href: '/gta6/hyderabad', label: 'Play GTA 6 in Hyderabad' },
     ...UPCOMING_GAMES.map((g) => ({ href: `/play/${g.slug}`, label: `${g.short} at a café` })),
