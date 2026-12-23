@@ -1,4 +1,5 @@
-"""Tell the intern when a café owner hasn't fixed the founder's notes within a day. Run every 15 minutes from cron.
+"""Tell the intern when a café owner hasn't fixed the founder's notes within a day, and remind the owner themselves
+(services/owner_reminders). Run every 15 minutes from cron.
 
 A "nudge_owner" task is created when the founder asks for changes (due +24 h) and closed when the owner resubmits.
 Overdue tasks only sat in the intern's list before; this turns each into one push + bell, once.
@@ -31,6 +32,8 @@ async def main() -> None:
             task.escalated = True
         await db.commit()
         print(f"owner nudges: {len(rows)} overdue, {sent} told")
+        from app.services import owner_reminders
+        print(f"owner reminders: {await owner_reminders.run(db)}")
 
 
 if __name__ == "__main__":

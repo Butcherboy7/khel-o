@@ -117,7 +117,8 @@ function Card({ c, helper, onDone, toast, sheet = false }: { sheet?: boolean; c:
       {c.changes && (
         <div className="rounded-xl border border-border px-3 py-2" data-testid="changes">
           <p className="text-caption font-semibold text-text-primary">You asked for: {(c.asked ?? []).join('; ')}</p>
-          {c.changes.length === 0 ? <p className="text-body font-semibold text-error">They sent it again without changing anything.</p> : (
+          {(c.replies ?? []).map((r) => <p key={r.ask} className="mt-1 break-words text-body text-text-primary"><b>{r.ask}:</b> they said “{r.reply}”</p>)}
+          {c.changes.length === 0 ? (c.replies ?? []).length > 0 ? <p className="text-body text-text-secondary">They changed nothing else.</p> : <p className="text-body font-semibold text-error">They sent it again without changing anything.</p> : (
             <ul className="mt-1 divide-y divide-border">{c.changes.map((x, i) => (
               <li key={i} className="py-1.5 text-body"><span className="block text-caption font-semibold text-text-secondary">{x.what}</span>
                 {x.before && <span className="block break-words text-text-secondary line-through">{x.before}</span>}

@@ -4,7 +4,7 @@ from datetime import timedelta
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.constants import PHOTO_CATEGORIES  # noqa: F401
@@ -90,14 +90,14 @@ async def tell_intern(db: AsyncSession, rec: AcquisitionRecord, cafe: Cafe, titl
 
 
 async def _tell_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, tag: str, link: Optional[str] = None) -> None:
-    """Push + bell to the signed-in person who applied for this café (if there is one)."""
+    """Push + bell (or an email when their alerts are off) to the signed-in person who applied for this café."""
     if not rec.claimant_user_id or rec.is_practice:
         return
     from app.services import owner_form as of
-    from app.services.onboarding_notify import tell
+    from app.services.onboarding_notify import tell_owner
     url = link or of.owner_link(cafe, rec)
     if url:
-        await tell(db, [rec.claimant_user_id], title, body, url, f"own-{tag}-{rec.id}-{rec.draft_version}-{len(rec.review_notes or [])}")
+        await tell_owner(db, rec.claimant_user_id, title, body, url, f"own-{tag}-{rec.id}-{rec.draft_version}-{len(rec.review_notes or [])}")
 
 
 async def _close_review_tasks(db: AsyncSession, cafe: Cafe) -> None:
@@ -123,6 +123,9 @@ def plain_ask(message: str) -> str:
 
 
 async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
+    await db.refresh(rec, with_for_update=True)         # the owner may be saving their form this very second
+    if rec.handed_over_at or (not cafe.is_lead_listing and rec.review_state == "published"):
+        raise ConflictException(message="This café runs its own page now, so its form is closed. Message the owner, or edit the details yourself.", error_code="CAFE_RUNS_ITSELF")
     now = svc.utcnow().isoformat()
     asked = "; ".join(plain_ask(n.message) for n in notes)
     from app.services import owner_form as of
@@ -168,7 +171,7 @@ async def reject(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: Us
     return out
 
 
-async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, exclude: list[str], hand_over: bool = True) -> dict:
+async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, exclude: list[str], hand_over: bool = True, owner_email: Optional[str] = None) -> dict:
     rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe_id).with_for_update())).scalars().first()
     cafe = await db.get(Cafe, cafe_id)
     if rec is None or cafe is None:
@@ -185,12 +188,8 @@ async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, ex
     if not ready["basicReady"]:
         raise NotReady([m for m in ready["missing"] if m["level"] == "basic"])
     diff = listing_publisher.build_diff(cafe, tiers, rec.draft or {})
-    claimant = await db.get(User, rec.claimant_user_id) if (hand_over and rec.claimant_user_id) else None
-    if claimant is not None:
-        other = (await db.execute(select(Cafe.name).where(Cafe.owner_id == claimant.id, Cafe.id != cafe.id).limit(1))).scalar()
-        if other:
-            raise ConflictException(message=f"{claimant.email} already runs {other}. Publish without handing this café over, or sort the accounts first.",
-                                    error_code="CLAIMANT_OWNS_CAFE")
+    already = rec.handed_over_at is not None
+    claimant = await _confirmed_owner(db, cafe, rec, owner_email) if (hand_over and rec.claimant_user_id and not already) else None
     try:
         result = await listing_publisher.publish(db, cafe, rec, admin, exclude)
         handed = await hand_over_cafe(db, cafe, rec, admin, claimant) if claimant is not None else None
@@ -204,11 +203,61 @@ async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, ex
         raise
     await tell_intern(db, rec, cafe, f"Published: {cafe.name}", "Well done! Players can now find this café on KHEL-O.")
     if handed:
-        await _tell_owner(db, cafe, rec, f"You're approved! {cafe.name} is on KHEL-O", "Your café dashboard is ready. Tap to open it.", "ok", "/owner/dashboard")
+        await _tell_owner(db, cafe, rec, f"You're approved! {cafe.name} is on KHEL-O", OWNER_APPROVED if cafe.is_lead_listing else OWNER_LIVE, "ok", "/owner/dashboard")
     return {**out, "slug": cafe.slug, "published": result, "diff": diff, "handedOver": bool(handed), "ownerEmail": claimant.email if handed else None}
 
 
 PLACEHOLDER_DOMAIN = "@khel-o.com"
+OWNER_APPROVED = "Your café dashboard is ready. Players see you as Booking soon; we tell you the moment bookings open."
+OWNER_LIVE = "Your café dashboard is ready and players can book you. Tap to open it."
+
+
+async def _confirmed_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, email: Optional[str]) -> User:
+    """The person the founder said is the real owner. A link can be forwarded, so whoever signed in first is only a suggestion:
+    the founder confirms by naming the login, and may pick someone else who also sent this form."""
+    claimant = await db.get(User, rec.claimant_user_id) if rec.claimant_user_id else None
+    others = ((rec.research or {}).get("ownerForm") or {}).get("otherSubmitters") or []
+    known = [e for e in [claimant.email if claimant else None, *others] if e]
+    if not known:
+        raise ValidationException(message="Nobody has signed in for this café yet. Send the owner their form link first.", error_code="OWNER_NOT_SIGNED_IN")
+    if not email:
+        raise ConflictException(message=f"Is {known[0]} the real owner? Refresh this page and confirm who gets the café dashboard.", error_code="CONFIRM_OWNER")
+    if email.strip().lower() not in [e.lower() for e in known]:
+        raise ConflictException(message="Someone else signed in for this café since you opened the page. Refresh and check who the owner is.", error_code="OWNER_CHANGED")
+    person = claimant
+    if claimant is None or claimant.email.lower() != email.strip().lower():
+        person = (await db.execute(select(User).where(func.lower(User.email) == email.strip().lower()))).scalars().first()
+    if person is None or not person.is_active:
+        raise ConflictException(message="That account isn't active any more. Pick someone else, or ask the owner to sign in again.", error_code="OWNER_CHANGED")
+    other = (await db.execute(select(Cafe.name).where(Cafe.owner_id == person.id, Cafe.id != cafe.id).limit(1))).scalar()
+    if other:
+        raise ConflictException(message=f"{person.email} already runs {other}. Publish without handing this café over, or sort the accounts first.",
+                                error_code="CLAIMANT_OWNS_CAFE")
+    if person is not claimant:
+        st = dict((rec.research or {}).get("ownerForm") or {})
+        st["otherSubmitters"] = [e for e in known if e.lower() != person.email.lower()][:5]
+        rec.research = {**(rec.research or {}), "ownerForm": st}
+        rec.claimant_user_id, rec.claimed_at = person.id, svc.utcnow()
+    return person
+
+
+async def give_dashboard(db: AsyncSession, cafe_id: UUID, admin: User, owner_email: str) -> dict:
+    """Hand over a café that is already published (it went up before the owner signed in, or was taken back from the wrong person)."""
+    from app.services import owner_form as of
+    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe_id).with_for_update())).scalars().first()
+    cafe = await db.get(Cafe, cafe_id)
+    if rec is None or cafe is None or rec.is_practice:
+        raise BadRequestException("Café not found")
+    if rec.review_state != "published":
+        raise ValidationException(message="Publish the café first. The owner gets their dashboard with it.", error_code="NOT_PUBLISHED")
+    if rec.handed_over_at or not await of._no_real_owner(db, cafe):
+        raise ConflictException(message="This café already has an owner. Take their access back first.", error_code="HAS_OWNER")
+    person = await _confirmed_owner(db, cafe, rec, owner_email)
+    await hand_over_cafe(db, cafe, rec, admin, person)
+    await _finish(db, cafe, rec, admin)
+    await _tell_owner(db, cafe, rec, f"Your {cafe.name} dashboard is ready", OWNER_APPROVED if cafe.is_lead_listing else OWNER_LIVE,
+                      f"dash-{int(rec.handed_over_at.timestamp())}", "/owner/dashboard")
+    return {"handedOver": True, "ownerEmail": person.email}
 
 
 async def hand_over_cafe(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, claimant: User) -> bool:
@@ -257,7 +306,13 @@ async def take_back(db: AsyncSession, cafe_id: UUID, admin: User) -> dict:
         for m in (await db.execute(select(UserRoleMapping).where(UserRoleMapping.user_id == claimant_id, UserRoleMapping.role == UserRole.CAFE_OWNER))).scalars().all():
             await db.delete(m)
     rec.handed_over_at = None
-    rec.research = {k: v for k, v in (rec.research or {}).items() if k != "handover"}
+    # They stop being "the owner" for us too, but stay on the list so the founder can still pick them again.
+    st = dict((rec.research or {}).get("ownerForm") or {})
+    was = await db.get(User, claimant_id)
+    if was is not None:
+        st["otherSubmitters"] = list(dict.fromkeys([was.email, *(st.get("otherSubmitters") or [])]))[:5]
+    rec.claimant_user_id = rec.claimed_at = None
+    rec.research = {**{k: v for k, v in (rec.research or {}).items() if k != "handover"}, "ownerForm": st}
     _log(db, cafe, admin, "review", "Café taken back from the owner's account")
     audit(db, admin, "acq.handover_undone", cafe, None)
     await db.commit()

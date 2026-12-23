@@ -148,8 +148,12 @@ async def test_changes_asked_owner_is_told_sees_the_step_and_intern_gets_a_nudge
     # the intern's WhatsApp text lists the fixes
     msg = (await async_client.post(f"{A}/cafes/{cafe.id}/owner-form", headers=H(intern))).json()["data"]["message"]
     assert "1. PS5 price looks too low" in msg and "2. Add a clearer photo" in msg and token in msg
-    # owner fixes and resubmits: nudge closes, intern hears "fixed it"
-    assert (await _submit(db_session, async_client, token, {"items": [{"kind": "ps5", "qty": 2, "price": 180}]}, owner=owner)).status_code == 200
+    # owner fixes one, says why not the other: nudge closes, intern hears "fixed it"
+    fixed = {"items": [{"kind": "ps5", "qty": 2, "price": 180}]}
+    r = await _submit(db_session, async_client, token, fixed, owner=owner)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "FIXES_LEFT" and "clearer photo" in r.json()["error"]["message"]
+    photo = next(n["id"] for n in d["notes"] if n["step"] == "photos")
+    assert (await _submit(db_session, async_client, token, fixed, owner=owner, replies={photo: "The front is being painted"})).status_code == 200
     await db_session.refresh(nudge)
     assert nudge.status == "done"
     assert any("fixed it" in n.title for n in await _notes(db_session, intern.id))
@@ -182,7 +186,7 @@ async def test_approval_hands_the_café_to_the_owner_and_can_be_undone(db_sessio
     placeholder.email = "pixel.hyderabad@khel-o.com"
     await db_session.commit()
     ver = (await _ws(async_client, cafe, admin))["record"]["draftVersion"]
-    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver}, headers=H(admin, True))
+    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver, "ownerEmail": owner.email}, headers=H(admin, True))
     assert r.status_code == 200, r.text
     assert r.json()["data"]["handedOver"] is True and r.json()["data"]["ownerEmail"] == owner.email
     live = await _fresh(db_session, cafe.id)
@@ -212,7 +216,7 @@ async def test_handover_is_blocked_when_the_owner_already_runs_another_café(db_
     await _lead(db_session, "Their Other Cafe", owner_id=owner.id, is_lead_listing=False)
     await db_session.commit()
     ver = (await _ws(async_client, cafe, admin))["record"]["draftVersion"]
-    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver}, headers=H(admin, True))
+    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver, "ownerEmail": owner.email}, headers=H(admin, True))
     assert r.status_code == 409 and r.json()["error"]["code"] == "CLAIMANT_OWNS_CAFE"
     assert (await _rec(db_session, cafe.id)).review_state != "published"        # nothing was published
     ok = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver, "handOver": False}, headers=H(admin, True))
@@ -265,7 +269,7 @@ async def test_short_prices_coop_and_time_slots_reach_the_tier_and_the_café(db_
     # the founder publishes: tier, coop and the café's time prices
     assert (await async_client.post(f"{A}/cafes/{cafe.id}/submit", headers=H(intern))).status_code == 200
     ver = (await _ws(async_client, cafe, admin))["record"]["draftVersion"]
-    pub = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver}, headers=H(admin, True))
+    pub = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ver, "ownerEmail": owner.email}, headers=H(admin, True))
     assert pub.status_code == 200, pub.text
     live = await _fresh(db_session, cafe.id)
     tiers = (await db_session.execute(select(HardwareTier).where(HardwareTier.cafe_id == cafe.id, HardwareTier.is_active == True).execution_options(populate_existing=True))).scalars().all()  # noqa: E712

@@ -362,6 +362,12 @@ class PublishIn(Camel):
     draft_version: int = Field(..., ge=0)
     exclude_photo_urls: list[str] = Field(default_factory=list, max_length=40)
     hand_over: bool = True
+    # Who the founder confirmed as the real owner. Needed to hand the café over.
+    owner_email: Optional[str] = Field(None, max_length=255)
+
+
+class GiveDashboardIn(Camel):
+    owner_email: str = Field(..., min_length=3, max_length=255)
 
 
 class AssignIn(Camel):

@@ -116,7 +116,7 @@ export interface Readiness {
 
 export interface LogEntry { id: string; kind: string; note: string | null; meta: Record<string, unknown> | null; by: string; byId: string | null; createdAt: string }
 export interface Task { id: string; cafeId: string; cafeName?: string | null; phone?: string | null; kind: string; dueAt: string; status: string; note: string | null; escalated: boolean }
-export interface ReviewNote { id: string; field: string; message: string; by: string; at: string; resolved: boolean }
+export interface ReviewNote { id: string; field: string; message: string; by: string; at: string; resolved: boolean; ownerReply?: string }
 export interface Research {
   mapsChecked?: boolean; instagramChecked?: boolean; phoneVerified?: boolean | null; hoursFound?: boolean; photosSeen?: boolean; notes?: string;
   onboarding?: { wantsBookings?: boolean; ownerEmail?: string; opsName?: string; opsPhone?: string; founderSpoke?: boolean };
@@ -126,7 +126,7 @@ export interface Research {
 export interface OwnerBlock {
   source: 'intern' | 'self'; claimed: boolean; claimantEmail: string | null; claimantName: string | null; claimedAt: string | null; handedOverAt: string | null;
   contact: { name?: string | null; role?: string | null; whatsapp?: string | null; phone?: string | null }; claimantOwns: string | null;
-  otherSubmitters: { email?: string; at?: string }[]; installedAt: string | null; alertsOnAt: string | null; fixedAt: string | null;
+  otherSubmitters: string[]; installedAt: string | null; alertsOnAt: string | null; fixedAt: string | null;
   installSaidAt?: string | null; mapsWebsiteAt?: string | null; submittedAt?: string | null; skipped?: string[];
 }
 export interface Workspace {
@@ -246,7 +246,7 @@ export interface JoinCard {
   id: string; cafeId: string | null; kind: 'form' | 'application' | 'intro'; group: JoinGroup; name: string; area: string | null; city: string | null; text: string; since: string | null;
   must: string[]; nice: string[]; canPublish: boolean; ownerName: string | null; phone: string | null; signedIn: boolean; alertsOn: boolean; appAdded: boolean;
   /** Only when the owner sent it back after you asked: what you asked for, and every line they changed. */
-  asked?: string[]; changes?: { what: string; before: string | null; after: string | null }[] | null;
+  asked?: string[]; replies?: { ask: string; reply: string }[]; changes?: { what: string; before: string | null; after: string | null }[] | null;
   setups?: { total: number; lines: string[]; unsure: boolean } | null;
   intern: string | null; internId: string | null; messagedAt: string | null; messagedBy: string | null; selfApplied: boolean; intro: { id: string; ownerName: string; phone: string; note: string | null } | null; href: string;
 }
@@ -266,9 +266,11 @@ export const nudgeIntern = (id: string) => call<{ sent: boolean; text: string }>
 export const internNudgesOwner = (id: string) => call<{ sent: boolean }>(() => apiClient.post(`${A}/cafes/${id}/nudge`));
 export const getReviewQueue = () => call<{ items: ReviewItem[] }>(() => apiClient.get(`${AA}/review`));
 export const getDiff = (id: string) => call<{ diff: DiffLine[]; draftVersion: number }>(() => apiClient.get(`${AA}/cafes/${id}/diff`));
-export const publishCafe = (id: string, draftVersion: number, excludePhotoUrls: string[]) =>
+export const publishCafe = (id: string, draftVersion: number, excludePhotoUrls: string[], owner: { handOver: boolean; ownerEmail?: string } = { handOver: false }) =>
   call<{ reviewState: string; slug: string | null; diff: DiffLine[]; published: { sections: string[]; photos: number } }>(() =>
-    apiClient.post(`${AA}/cafes/${id}/publish`, { draftVersion, excludePhotoUrls }));
+    apiClient.post(`${AA}/cafes/${id}/publish`, { draftVersion, excludePhotoUrls, ...owner }));
+/** The café is already published: give its dashboard to the person confirmed as the owner. */
+export const giveDashboard = (id: string, ownerEmail: string) => call<{ handedOver: boolean; ownerEmail: string }>(() => apiClient.post(`${AA}/cafes/${id}/give-dashboard`, { ownerEmail }));
 export const requestChanges = (id: string, notes: { field: string; message: string }[]) => call<{ reviewState: string }>(() => apiClient.post(`${AA}/cafes/${id}/request-changes`, { notes }));
 export const rejectCafe = (id: string, reason: string, notInterested: boolean) => call<{ reviewState: string }>(() => apiClient.post(`${AA}/cafes/${id}/reject`, { reason, notInterested }));
 export const assignCafes = (body: { cafeIds: string[]; internId: string | null; priority?: number }) => call<{ updated: number }>(() => apiClient.post(`${AA}/assign`, body));

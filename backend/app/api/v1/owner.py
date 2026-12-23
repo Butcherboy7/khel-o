@@ -653,6 +653,7 @@ async def get_owner_status(
                 "verificationStatus": status_str,
                 "rejectionReason": cafe.rejection_reason,
                 "isActive": cafe.is_active,
+                "isLeadListing": cafe.is_lead_listing,
                 "bookableStations": cafe.bookable_stations,
                 "appBookableSeats": cafe.app_bookable_seats,
                 "totalSeats": cafe.total_seats or sum(t.total_seats for t in tiers),
@@ -3012,6 +3013,12 @@ async def claim_lead_listing(
             message="Set your own email address and password before opening bookings.",
             error_code="CLAIM_REQUIRES_REAL_EMAIL",
         )
+
+    # A café that came through the details form opens for bookings when KHEL-O taps Go live, not before.
+    from app.models.acquisition import AcquisitionRecord
+    given = (await db.execute(select(AcquisitionRecord.id).where(AcquisitionRecord.cafe_id == cafe.id, AcquisitionRecord.handed_over_at.is_not(None)))).first()
+    if given:
+        raise ForbiddenException(message="KHEL-O opens bookings for your café after a last check. We'll tell you the moment it's live.", error_code="KHELO_GOES_LIVE")
 
     tier_repo = HardwareTierRepository(db)
     tiers = await tier_repo.get_by_cafe_id(cafe.id)

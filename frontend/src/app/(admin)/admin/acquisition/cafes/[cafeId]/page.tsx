@@ -1,5 +1,6 @@
 'use client';
 
+import { ConfirmOwner } from '@/components/admin/ConfirmOwner';
 import { OwnerStrip } from '@/components/acquisition/OwnerStrip';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -7,7 +8,7 @@ import { DeleteCafe } from '@/components/admin/CafeEditSheet';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDiff, getHistory, getJoining, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
+import { getDiff, getHistory, getJoining, getWorkspace, giveDashboard, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
 import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
@@ -64,7 +65,11 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const [draft, setDraft] = useState({ field: 'inventory', message: '' });
   const [reject, setReject] = useState<null | { reason: string; not: boolean }>(null);
   const done = () => { qc.invalidateQueries({ queryKey: ['acq'] }); };
-  const pub = useMutation({ mutationFn: () => publishCafe(cafeId, diff.data!.draftVersion, excluded), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+  const pub = useMutation({ mutationFn: (email: string | null) => publishCafe(cafeId, diff.data!.draftVersion, excluded, email ? { handOver: true, ownerEmail: email } : { handOver: false }), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); setConfirm(null); done(); },
+    // The owner may have sent something new while this page was open: load it before the next try.
+    onError: (e: ApiError) => { toast(e.message, 'bad'); setConfirm(null); done(); } });
+  const give = useMutation({ mutationFn: (email: string) => giveDashboard(cafeId, email), onSuccess: (r) => { toast(`${r.ownerEmail} has the café dashboard now`); setConfirm(null); done(); }, onError: (e: ApiError) => { toast(e.message, 'bad'); setConfirm(null); done(); } });
+  const [confirm, setConfirm] = useState<null | 'publish' | 'give'>(null);
   const rc = useMutation({ mutationFn: () => requestChanges(cafeId, draft.message.trim() ? [...notes, draft] : notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); setDraft({ ...draft, message: '' }); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
   const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
@@ -77,6 +82,10 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const canAct = state === 'submitted' || state === 'approved';
   // The owner has sent the form but nobody moved it to review yet: the founder can still ask for changes, or take it to review.
   const waiting = !canAct && ['none', 'changes_requested'].includes(state) && !!w.owner?.submittedAt;
+  // A café we said no to can be reopened by asking for what would change our mind.
+  const canAsk = canAct || waiting || (state === 'rejected' && !!w.owner?.submittedAt);
+  const logins = [w.owner?.claimantEmail, ...(w.owner?.otherSubmitters ?? [])].filter((x): x is string => !!x);
+  const canGive = state === 'published' && !w.owner?.handedOverAt && logins.length > 0;
   const menus = photos.filter((p) => p.category === 'price_menu');
   const eff = w.effective;
   const prof = eff.profile;
@@ -215,15 +224,16 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               );
             })}</div>
           </PhoneFold>
-          {w.record.reviewNotes.length > 0 && <PhoneFold title="Earlier review notes" hint={`${w.record.reviewNotes.length}`}><ul className="space-y-1">{w.record.reviewNotes.map((n) => <li key={n.id} className="text-body"><b>{n.field}</b>: {n.message} <span className="text-caption text-text-secondary">({n.resolved ? 'resolved' : 'open'})</span></li>)}</ul></PhoneFold>}
+          {w.record.reviewNotes.length > 0 && <PhoneFold title="Earlier review notes" hint={`${w.record.reviewNotes.length}`}><ul className="space-y-1">{w.record.reviewNotes.map((n) => <li key={n.id} className="text-body"><b>{n.field}</b>: {n.message} <span className="text-caption text-text-secondary">({n.resolved ? 'resolved' : 'open'})</span>{n.ownerReply && <span className="block text-text-primary">Owner: “{n.ownerReply}”</span>}</li>)}</ul></PhoneFold>}
         </div>
 
         <div className="contents lg:block lg:space-y-5">
           <section id="decide" className="-order-1 scroll-mt-24 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
             <h2 className="text-h3">Decide</h2>
-            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || mustHave.length > 0 || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
+            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || mustHave.length > 0 || pub.isPending} onClick={() => (logins.length && !w.owner?.handedOverAt ? setConfirm('publish') : pub.mutate(null))} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
             {mustHave.length > 0 && <p className="text-caption text-text-primary">You can publish once we have: <b>{mustHave.join(', ')}</b>. Ask the owner, or <Link href={`/intern/cafes/${cafeId}`} className="font-semibold text-primary-dark underline">fill it in yourself</Link>.</p>}
-            {(canAct || waiting) && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
+            {(canAct || waiting) && logins.length > 0 && !w.owner?.handedOverAt && <p className="text-caption text-text-secondary">Next you confirm who the owner is. They get the café dashboard.</p>}
+            {(canAct || waiting) && logins.length === 0 && <p className="text-caption text-text-primary">Nobody has signed in for this café. You can publish it, but no one gets the dashboard until the owner signs in from their form link.</p>}
             {waiting && <p className="text-caption text-text-secondary">Sent by the owner. You can publish it or ask for changes now, no need to wait for the intern.</p>}
             {!canAct && !waiting && <p className="text-caption text-text-secondary">You can publish once the owner sends the form or the intern sends it for review.</p>}
             <div className="border-t border-border pt-3">
@@ -234,7 +244,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                 <textarea aria-label="What to fix" rows={2} className={cn(inputCls, 'order-last col-span-2 h-auto py-2')} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
                 <button className={btnSoft} disabled={!draft.message.trim()} onClick={() => { setNotes([...notes, draft]); setDraft({ ...draft, message: '' }); }}>Add another</button>
               </div>
-              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!(canAct || waiting) || (notes.length === 0 && !draft.message.trim()) || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
+              <button className={cn(btnSoft, 'mt-2 w-full')} disabled={!canAsk || (notes.length === 0 && !draft.message.trim()) || rc.isPending} onClick={() => rc.mutate()}>{w.owner?.submittedAt ? (w.record.assignedTo ? 'Send to the owner and the intern' : 'Send to the owner') : 'Send back to the intern'}</button>
               {w.owner?.submittedAt && <p className="mt-1 text-caption text-text-secondary">{w.owner.claimed ? 'The owner sees your note in their form and gets a notification.' : 'The owner sees your note when they open their form link. They have not signed in, so message them too.'}</p>}
             </div>
             <div className="border-t border-border pt-3">
@@ -245,6 +255,13 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!(canAct || waiting)} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
             </div>
           </section>
+          {canGive && (
+            <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4" aria-label="Give the dashboard" data-testid="give-dashboard">
+              <h2 className="text-h3 text-amber-950">Nobody runs this café yet</h2>
+              <p className="text-body text-amber-950">It’s published, but the owner has no dashboard. Check who they are, then give it to them.</p>
+              <button type="button" className={cn(btnPrimary, 'w-full')} onClick={() => setConfirm('give')}>Give the dashboard…</button>
+            </section>
+          )}
           <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
           {/* On a phone, going live only shows once the café is published: before that nothing here can be tapped. */}
           <section className={cn('space-y-3 rounded-2xl border border-border bg-card p-4', !isLive && state !== 'published' && 'hidden lg:block')} aria-label="After approval">
@@ -252,7 +269,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
             <p className="text-caption text-text-secondary">{isLive ? 'Players can book this café now.' : 'Players can find and follow this café, but not book yet. Demand is being collected.'}</p>
             {isLive
               ? <button className={cn(btnSoft, 'w-full')} disabled={live.isPending} onClick={() => { if (window.confirm('Take this café back to Booking soon? Players will not be able to book it.')) live.mutate(false); }}>Back to Booking soon</button>
-              : <button className={cn(btnPrimary, 'w-full')} disabled={live.isPending || state !== 'published'} onClick={() => { if (window.confirm(`Go live: players will be able to book ${w.cafe.name}. Continue?`)) live.mutate(true); }} data-testid="go-live">{live.isPending ? 'Going live…' : 'Go live (bookable)'}</button>}
+              : <button className={cn(btnPrimary, 'w-full')} disabled={live.isPending || state !== 'published'} onClick={() => { if (window.confirm(`Go live: players will be able to book ${w.cafe.name}.${w.owner?.handedOverAt ? '' : ' Nobody at the café has the dashboard yet, so only you will see the bookings.'} Continue?`)) live.mutate(true); }} data-testid="go-live">{live.isPending ? 'Going live…' : 'Go live (bookable)'}</button>}
             {!isLive && <p className="text-caption text-text-secondary">Once live, PS5 and Xbox slots come to you as a request to confirm with the café first. A single PC is booked and paid straight away.</p>}
             {!isLive && state !== 'published' && <p className="text-caption text-text-secondary">Publish the details first. Going live is a separate step, after that.</p>}
             {waPhone
@@ -262,6 +279,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           </section>
         </div>
       </div>
+      {confirm && w.owner && <ConfirmOwner cafeName={w.cafe.name} owner={w.owner} logins={logins} publicPhones={[w.live.profile.phone]} mode={confirm} busy={pub.isPending || give.isPending}
+        onClose={() => setConfirm(null)} onYes={(email) => (confirm === 'give' ? give.mutate(email) : pub.mutate(email))} onSkip={() => pub.mutate(null)} />}
       {node}
     </div>
   );

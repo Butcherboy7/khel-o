@@ -166,8 +166,8 @@ async def ask_maps_website(db: AsyncSession, cafe: Cafe) -> bool:
     link = owner_link(cafe, rec)
     await db.commit()
     if rec.claimant_user_id and link:
-        from app.services.onboarding_notify import tell
-        await tell(db, [rec.claimant_user_id], f"{cafe.name} is live on KHEL-O", "Last step: put your booking link on Google Maps. Tap to copy it.",
+        from app.services.onboarding_notify import tell_owner
+        await tell_owner(db, rec.claimant_user_id, f"{cafe.name} is live on KHEL-O", "Players can book you now. Last step: put your booking link on Google Maps. Tap to copy it.",
                    link, f"own-maps-{rec.id}")
     return True
 
@@ -210,13 +210,32 @@ def public_state(st: dict) -> dict:
     return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped", "fixedAt", "installedAt", "alertsOnAt")}
 
 
-async def _load(db: AsyncSession, token: str) -> tuple[Cafe, AcquisitionRecord, dict]:
+def closed_reason(cafe: Cafe, rec: AcquisitionRecord) -> Optional[tuple[str, str]]:
+    """(code, words) when the form can't be changed any more. An old WhatsApp link must never reopen a café that is running."""
+    if rec.handed_over_at:
+        return "FORM_CLOSED", "Your café is on KHEL-O now. Change prices, photos and setups from your café dashboard."
+    if _is_live(cafe) or (not cafe.is_lead_listing and rec.review_state == "published"):
+        return "FORM_CLOSED", "This café is already live on KHEL-O. Message us on WhatsApp to change anything."
+    if rec.review_state == "rejected":
+        return "FORM_REJECTED", "We couldn't list this café. Message us on WhatsApp and we'll look at it again."
+    return None
+
+
+def _must_be_open(cafe: Cafe, rec: AcquisitionRecord) -> None:
+    why = closed_reason(cafe, rec)
+    if why:
+        raise ConflictException(message=why[1], error_code=why[0])
+
+
+async def _load(db: AsyncSession, token: str, lock: bool = False) -> tuple[Cafe, AcquisitionRecord, dict]:
+    """`lock` for anything that writes: the answers and the founder's request share one JSON column."""
     p = _parse(token)
     bad = NotFoundException(message="This link doesn't work any more. Ask KHEL-O on WhatsApp for a new one.", error_code="FORM_LINK_INVALID")
     if not p:
         raise bad
     cafe = await db.get(Cafe, p[0])
-    rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == p[0]))).scalars().first()
+    q = select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == p[0])
+    rec = (await db.execute(q.with_for_update().execution_options(populate_existing=True) if lock else q)).scalars().first()
     if cafe is None or rec is None:
         raise bad
     st = _state(rec)
@@ -339,11 +358,56 @@ def step_for(note: dict) -> str:
     return FIELD_STEP.get(note.get("field") or "general", "review")
 
 
-def fix_list(rec: AcquisitionRecord) -> list[dict]:
+def asked_list(rec: AcquisitionRecord) -> list[dict]:
+    """Everything in the founder's current request, whether or not the owner has sent it back."""
     if rec.review_state != "changes_requested":
         return []
-    return [{"id": n.get("id"), "step": step_for(n), "message": n.get("message"), "by": n.get("by"), "at": n.get("at")}
+    return [{"id": n.get("id"), "step": step_for(n), "message": n.get("message"), "by": n.get("by"), "at": n.get("at"), "reply": n.get("ownerReply")}
             for n in (rec.review_notes or []) if not n.get("resolved")]
+
+
+def fix_list(rec: AcquisitionRecord) -> list[dict]:
+    """What the owner still has to do. Empty once they sent it back: it's our turn then."""
+    return [] if svc.owner_turn_done(rec) == "fixed" else asked_list(rec)
+
+
+ASK = "Please add: "
+# Which answers belong to which kind of request. Setups, prices and specials share one group: an owner can fix a price on either screen.
+_SETUP_ANSWERS = ("items", "games", "specials", "happy", "weekendDays", "groupDeal", "memberships", "gta6Price", "gamePriceNames", "timePrices", "amenities")
+_STEP_ANSWERS = {"have": _SETUP_ANSWERS, "prices": _SETUP_ANSWERS, "specials": _SETUP_ANSWERS, "photos": ("photos",),
+                 "place": ("openingTime", "closingTime", "open24h", "weeklyOff", "mapsUrl", "address", "area", "pincode"),
+                 "contact": ("whatsapp", "phone", "phoneSame", "ownerName", "ownerRole", "instagram")}
+
+
+def _part(a: dict, step: str) -> Any:
+    """The answers a request is about, in a shape that only differs when the owner really changed something."""
+    def plain(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: plain(x) for k, x in v.items() if x not in (None, "", [], {})}
+        return [plain(x) for x in v] if isinstance(v, list) else v
+    keys = _STEP_ANSWERS.get(step) or tuple(k for k in a if k not in ("ownerName",))        # "general": any change counts
+    out = {k: plain(a.get(k)) for k in keys if a.get(k) not in (None, "", [], {})}
+    if "items" in out:
+        out["items"] = [{k: v for k, v in i.items() if k != "id"} for i in out["items"] if i.get("qty")]
+    return out
+
+
+def not_fixed(rec: AcquisitionRecord, before: Optional[dict], after: dict, was_missing: set, still_missing: set, replies: dict) -> list[dict]:
+    """The requests the owner neither did nor answered. "Please add: X" is checked for real; the founder's own words count as
+    done when that part of the form changed. A written reply always counts, so nobody can get stuck."""
+    left = []
+    for n in asked_list(rec):
+        if len((replies.get(n["id"]) or "").strip()) >= 3:
+            continue
+        msg = (n["message"] or "").strip()
+        label = msg.removeprefix(ASK) if msg.startswith(ASK) else None
+        if label and label in still_missing:
+            left.append(n)
+        elif label and label in was_missing:
+            continue
+        elif before is not None and _part(before, n["step"]) == _part(after, n["step"]):
+            left.append(n)
+    return left
 
 
 async def open_form(db: AsyncSession, token: str) -> dict:
@@ -366,6 +430,7 @@ async def open_form(db: AsyncSession, token: str) -> dict:
             "photosWeHave": len(eff.get("photos") or []), "submittedAt": st.get("submittedAt"), "savedAt": st.get("savedAt"),
             "published": rec.review_state == "published", "reviewState": rec.review_state, "notes": notes,
             "fixSteps": sorted({n["step"] for n in notes}), "source": rec.source, "claimed": bool(rec.claimant_user_id),
+            "fixesSent": svc.owner_turn_done(rec) == "fixed", "canClaim": await can_claim(db, cafe, rec),
             "appAdded": bool(st.get("installedAt") or st.get("installSaidAt")),
             "pageUrl": public_page(cafe) if _is_live(cafe) else None, "mapsWebsiteAt": st.get("mapsWebsiteAt"),
             "handedOver": bool(rec.handed_over_at), "internName": (intern or "").split(" ")[0] or None,
@@ -740,7 +805,8 @@ def missing(a: dict) -> list[str]:
 
 
 async def save(db: AsyncSession, token: str, raw: dict) -> dict:
-    cafe, rec, st = await _load(db, token)
+    cafe, rec, st = await _load(db, token, lock=True)
+    _must_be_open(cafe, rec)
     st["answers"] = _clean(raw, cafe)
     st["savedAt"] = svc.utcnow().isoformat()
     _put_state(rec, st)
@@ -760,7 +826,7 @@ async def locate(db: AsyncSession, token: str, maps_url: Optional[str], lat: Opt
 
 async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts: Optional[bool], maps_website: Optional[bool] = None, install_said: Optional[bool] = None) -> dict:
     """The owner's phone tells us whether the app is installed and alerts are on, so the intern knows if a push will land."""
-    cafe, rec, st = await _load(db, token)
+    cafe, rec, st = await _load(db, token, lock=True)
     now = svc.utcnow().isoformat()
     if maps_website and _is_live(cafe):
         st["mapsWebsiteAt"] = st.get("mapsWebsiteAt") or now
@@ -779,7 +845,8 @@ async def device(db: AsyncSession, token: str, installed: Optional[bool], alerts
 
 
 async def presign(db: AsyncSession, token: str, content_type: str) -> dict:
-    cafe, _rec, _st = await _load(db, token)
+    cafe, rec, _st = await _load(db, token)
+    _must_be_open(cafe, rec)
     from app.services.storage_service import create_presigned_upload_at
     return create_presigned_upload_at(f"cafes/{cafe.id}/pending", content_type)
 
@@ -1036,10 +1103,65 @@ async def _is_staff(db: AsyncSession, user: User) -> bool:
     return any(r in (UserRole.ADMIN, UserRole.INTERN) for r in roles)
 
 
-async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: Optional[User] = None) -> dict:
+async def _no_real_owner(db: AsyncSession, cafe: Cafe) -> bool:
+    """The café still sits on KHEL-O's own placeholder login, so nobody would lose it."""
+    owner = await db.get(User, cafe.owner_id) if cafe.owner_id else None
+    return owner is None or (owner.email or "").endswith("@khel-o.com")
+
+
+async def can_claim(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord) -> bool:
+    """Published without anyone signing in: nobody has the dashboard, so the owner can still ask for it from their link."""
+    return rec.review_state == "published" and not rec.handed_over_at and rec.claimant_user_id is None and not rec.is_practice and await _no_real_owner(db, cafe)
+
+
+async def _apply_as_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, st: dict, user: User) -> bool:
+    """The first signed-in person applies for the café; anyone after is noted for the founder. True if somebody else was first."""
+    if rec.claimant_user_id is None:
+        rec.claimant_user_id, rec.claimed_at = user.id, svc.utcnow()
+    elif rec.claimant_user_id != user.id:
+        st["otherSubmitters"] = list(dict.fromkeys([*(st.get("otherSubmitters") or []), user.email]))[:5]
+        return True
+    return False
+
+
+async def claim(db: AsyncSession, token: str, user: User) -> dict:
+    """"This is my café": ask for the dashboard of a café that was published before its owner ever signed in. The founder decides."""
+    cafe, rec, st = await _load(db, token, lock=True)
+    if await _is_staff(db, user):
+        raise ValidationException(message="You're signed in as KHEL-O team. The owner has to do this from their own account.", error_code="STAFF_CANT_CLAIM")
+    if rec.claimant_user_id != user.id and not await can_claim(db, cafe, rec):
+        raise ConflictException(message="Someone already asked for this café's dashboard. Message us on WhatsApp and we'll sort it out.", error_code="ALREADY_CLAIMED")
+    await _apply_as_owner(db, cafe, rec, st, user)
+    st["claimAskedAt"] = st.get("claimAskedAt") or svc.utcnow().isoformat()
+    _put_state(rec, st)
+    await db.commit()
+    from app.services.admin_alerts import alert_admins
+    await alert_admins(db, f"{cafe.name}: owner wants their dashboard", f"{user.full_name or 'Someone'} ({user.email}) says this is their café. Check it's really them, then give them the dashboard.",
+                       f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"claim-{rec.id}-{user.id}")
+    return {"claimed": True}
+
+
+async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: Optional[User] = None, replies: Optional[dict] = None) -> dict:
     if not consent:
         raise ValidationException(message="Please tick the box to say the details are correct.", error_code="FORM_CONSENT")
-    cafe, rec, st = await _load(db, token)
+    cafe, rec, st = await _load(db, token, lock=True)
+    _must_be_open(cafe, rec)
+    replies = {str(k): str(v).strip()[:300] for k, v in list((replies or {}).items())[:20] if str(v or "").strip()}
+    tiers = await svc.live_tiers(db, cafe.id)
+    eff = svc.effective_listing(cafe, tiers, rec.draft or {})
+    was_changes = rec.review_state == "changes_requested"
+    if was_changes and svc.owner_turn_done(rec) != "fixed":
+        # "Fixed" has to mean fixed: check each thing we asked for before it goes back to the founder.
+        now_a, before = _clean(raw, cafe), st.get("before")
+        before = _clean(before, cafe) if before else None
+        after_eff = svc.effective_listing(cafe, tiers, svc.merge_draft(rec.draft or {}, to_draft_patch(now_a, rec.draft or {}, eff, now_a.get("ownerName"))))
+        left = not_fixed(rec, before, now_a, {*missing(before or {}), *_gaps(eff, rec)}, {*missing(now_a), *_gaps(after_eff, rec)}, replies)
+        if left:
+            st.update({"answers": now_a, "savedAt": svc.utcnow().isoformat()})
+            _put_state(rec, st)
+            await db.commit()
+            raise ValidationException(message="Not done yet: " + "; ".join((n["message"] or "").removeprefix(ASK).rstrip(".") for n in left) + ". Change it, or tell us why you can't.",
+                                      error_code="FIXES_LEFT", details=[{"id": n["id"], "step": n["step"], "message": n["message"]} for n in left])
     if user is None:
         # Keep what they typed, then ask them to sign in: nothing is lost and the café gets a real owner to lock in.
         st["answers"] = _clean(raw, cafe)
@@ -1048,17 +1170,11 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
         await db.commit()
         raise AuthException(message="Sign in to send this to KHEL-O. Your answers are saved.", error_code="SIGN_IN_TO_SUBMIT")
     a = _clean(raw, cafe, strict=True)
-    was_changes = rec.review_state == "changes_requested"
     name = svc.display(cafe, rec)[0]
     second: Optional[str] = None
     if not await _is_staff(db, user):          # an intern or admin filling it for the owner is not the owner
-        if rec.claimant_user_id is None:
-            rec.claimant_user_id, rec.claimed_at = user.id, svc.utcnow()
-        elif rec.claimant_user_id != user.id:
+        if await _apply_as_owner(db, cafe, rec, st, user):
             second = user.email
-            st["otherSubmitters"] = list(dict.fromkeys([*(st.get("otherSubmitters") or []), user.email]))[:5]
-    tiers = await svc.live_tiers(db, cafe.id)
-    eff = svc.effective_listing(cafe, tiers, rec.draft or {})
     patch = to_draft_patch(a, rec.draft or {}, eff, a.get("ownerName"))
     rec.draft = svc.merge_draft(rec.draft or {}, patch)
     rec.draft_version += 1
@@ -1077,8 +1193,9 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
                "ownerName": a.get("ownerName"), "skipped": skipped})
     if was_changes:
         st["fixedAt"] = now.isoformat()
+        rec.review_notes = [{**n, "ownerReply": replies[n["id"]]} if not n.get("resolved") and replies.get(n.get("id")) else n for n in (rec.review_notes or [])]
     _put_state(rec, st)
-    if rec.review_state in ("published", "rejected", "approved"):
+    if rec.review_state in ("published", "approved"):
         rec.review_state = "none"
     # A task in the intern's Follow-ups: check and send to the founder.
     note = ("The owner fixed what the founder asked. Your founder can see it now. Check it too." if was_changes
@@ -1110,6 +1227,12 @@ async def _tell_intern(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, tit
     if rec.assigned_to:
         from app.services.onboarding_notify import tell
         await tell(db, [rec.assigned_to], title, body, f"/intern/cafes/{cafe.id}", key)
+
+
+def _gaps(eff: dict, rec: AcquisitionRecord) -> set:
+    """What the listing itself still lacks, in the same words the founder's checklist uses."""
+    from app.services import acquisition_readiness as rd
+    return {m["label"] for m in rd.evaluate(eff, set(), {"research": rec.research, "interest": rec.interest})["missing"]}
 
 
 def owner_link(cafe: Cafe, rec: AcquisitionRecord) -> Optional[str]:

@@ -228,9 +228,12 @@ async def test_founder_types_a_request_and_sees_what_the_owner_changed(db_sessio
     assert len(_of(await _board(async_client, admin), cafe)["must"]) == 2
 
     ps5["qty"], rig["runsOn"] = 4, ["ps5", "junk"]
-    assert (await _submit(db_session, async_client, token, {"items": [ps5, rig]}, owner=owner)).status_code == 200
+    form = (await async_client.get(f"{F}/{token}")).json()["data"]
+    photo = next(n["id"] for n in form["notes"] if n["step"] == "photos")
+    assert (await _submit(db_session, async_client, token, {"items": [ps5, rig]}, owner=owner, replies={photo: "Tomorrow, the lights are off"})).status_code == 200
     k = _of(await _board(async_client, admin), cafe)
     assert k["group"] == "check" and k["asked"] == [own, "Send PS5 photos too"] and k["setups"]["total"] == 4 and k["setups"]["unsure"] is False
+    assert k["replies"] == [{"ask": "Send PS5 photos too", "reply": "Tomorrow, the lights are off"}]
     assert k["changes"][0]["before"].startswith("6 PS5 Slim Digital") and k["changes"][0]["after"].startswith("4 PS5 Slim Digital") and len(k["changes"]) == 2
 
     assert (await ask(items=["Opening hours"])).status_code == 200                   # a second round never repeats what they already did

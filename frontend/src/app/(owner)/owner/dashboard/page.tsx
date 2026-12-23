@@ -36,6 +36,8 @@ import { Card, CardContent, Button, Badge, BookingStatusBadge, Modal, PageSpinne
 import { PendingApprovalView } from '@/components/owner/PendingApprovalView';
 import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { OwnerFixStrip } from '@/components/owner/OwnerFixStrip';
+import { MyCafeStatus } from '@/components/owner/MyCafeStatus';
+import { useMyApplication } from '@/hooks/useMyApplication';
 import { DraftApplicationView } from '@/components/owner/DraftApplicationView';
 import { ChangesRequestedView } from '@/components/owner/ChangesRequestedView';
 import { RejectedView } from '@/components/owner/RejectedView';
@@ -357,6 +359,8 @@ export default function OwnerDashboardPage() {
     }
   };
 
+  // Not their café yet: where their application stands, not an advert.
+  const application = useMyApplication(statusState.status === 'prospective');
   // The app tour opens for approved owners on every visit until finished or skipped.
   useOwnerTourAutoStart(statusState.status === 'verified' && activeRole === 'cafe_owner');
 
@@ -367,7 +371,8 @@ export default function OwnerDashboardPage() {
   }
 
   if (statusState.status === 'prospective') {
-    return <ProspectiveOwnerView />;
+    if (application.isPending && application.fetchStatus !== 'idle') return <PageSpinner showTip />;
+    return application.data ? <MyCafeStatus mine={application.data} /> : <ProspectiveOwnerView />;
   }
 
   if (statusState.status === 'draft') {
@@ -420,7 +425,9 @@ export default function OwnerDashboardPage() {
   // Seats nobody is sitting at right now, online-bookable or not. Capping this
   // at the online limit said "0 free" in an empty café with online booking off.
   const seatsFreeNow = Math.max(0, totalSeatsCount - occupiedNowCount);
-  const showClosedOnlineBanner = activeRole !== 'staff' && Boolean(statusState.cafe) && totalSeatsCount > 0 && appSeatCap === 0 && !cafeSettings?.bookingsPaused && !cafeSettings?.isEmergencyMode;
+  // Handed over, but KHEL-O hasn't opened bookings yet.
+  const bookingSoon = Boolean(statusState.cafe?.isLeadListing);
+  const showClosedOnlineBanner = !bookingSoon && activeRole !== 'staff' && Boolean(statusState.cafe) && totalSeatsCount > 0 && appSeatCap === 0 && !cafeSettings?.bookingsPaused && !cafeSettings?.isEmergencyMode;
 
   // "Needs Your Attention" = bookings whose session start time has already
   // passed but nobody checked them in yet — the thing an owner actually
@@ -444,7 +451,7 @@ export default function OwnerDashboardPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {!isStaff && <OwnerFixStrip always />}
+      {!isStaff && <OwnerFixStrip />}
       {!isStaff && <OwnerAlertsPrompt />}
       {/* The café's own name leads, at h1, because it is the one thing on this
           screen that says "this is you". The operating status is a pill beside
@@ -459,14 +466,14 @@ export default function OwnerDashboardPage() {
               variant={
                 cafeSettings?.isEmergencyMode
                   ? 'error'
-                  : cafeSettings?.bookingsPaused
+                  : cafeSettings?.bookingsPaused || bookingSoon
                   ? 'warning'
                   : 'success'
               }
               size="md"
               className="gap-1.5 shadow-sm"
             >
-              <span className={`h-2 w-2 rounded-full ${cafeSettings?.isEmergencyMode ? 'bg-red-500 animate-ping' : cafeSettings?.bookingsPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
+              <span className={`h-2 w-2 rounded-full ${cafeSettings?.isEmergencyMode ? 'bg-red-500 animate-ping' : cafeSettings?.bookingsPaused || bookingSoon ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
               {cafeSettings?.isEmergencyMode && <AlertCircle className="h-3.5 w-3.5" />}
               {!cafeSettings?.isEmergencyMode && cafeSettings?.bookingsPaused && <PauseCircle className="h-3.5 w-3.5" />}
               <span>
@@ -474,7 +481,7 @@ export default function OwnerDashboardPage() {
                   ? 'Closed (emergency)'
                   : cafeSettings?.bookingsPaused
                   ? 'Online bookings paused'
-                  : isStaff ? 'Staff desk' : 'Live'}
+                  : isStaff ? 'Staff desk' : bookingSoon ? 'Booking soon' : 'Live'}
               </span>
             </Badge>
           </div>
@@ -497,6 +504,10 @@ export default function OwnerDashboardPage() {
           {!isStaff && <PageHelp page="dashboard" />}
         </div>
       </div>
+
+      {bookingSoon && !isStaff && (
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-body text-amber-950" data-testid="booking-soon-note">Players can see your café but can’t book yet. Check your prices and setups; KHEL-O opens bookings after a last check and tells you.</p>
+      )}
 
       {/* Phones: Quick Find as a full search bar on the first screen, so owners
           find it without knowing the header icon. Desktop has it in the top bar. */}
