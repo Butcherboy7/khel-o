@@ -23,7 +23,8 @@ export function Bar({ pct, label, tone = 'primary' }: { pct: number; label?: str
 }
 
 export function Section({ id, title, hint, status, children, defaultOpen = true, help }: { id?: string; title: string; hint?: string; status?: ReactNode; children: ReactNode; defaultOpen?: boolean; help?: GuideId }) {
-  const [open, setOpen] = useState(defaultOpen);
+  // On a phone every form starts as one line, so a café is a short list of headings instead of nine screens.
+  const [open, setOpen] = useState(() => defaultOpen && (typeof window === 'undefined' || window.innerWidth >= 1024));
   const ref = useRef<HTMLElement>(null);
   // A "what's missing" jump opens a folded section.
   useEffect(() => {
@@ -105,6 +106,19 @@ export function Empty({ title, body, action }: { title: string; body?: string; a
       {body && <p className="mx-auto mt-1 max-w-sm text-body text-text-secondary">{body}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
+  );
+}
+
+/** Back / Next for a long list. It stays in one place, so going through pages is one repeated tap and never a long scroll. */
+export function Pager({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (p: number) => void }) {
+  if (total <= size) return null;
+  const pages = Math.ceil(total / size);
+  return (
+    <nav aria-label="Pages" className="flex items-center gap-2 border-t border-border px-4 py-3">
+      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={cn(btnSoft, 'flex-1 sm:flex-none')}>Back</button>
+      <span className="flex-1 whitespace-nowrap text-center text-caption text-text-secondary" aria-live="polite">{(page - 1) * size + 1}–{Math.min(total, page * size)} of {total}</span>
+      <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} className={cn(btnSoft, 'flex-1 sm:flex-none')}>Next</button>
+    </nav>
   );
 }
 

@@ -26,6 +26,7 @@ import { Checklist, History, PreviewCard, jump } from './SidePanel';
 import { fmtWhen } from '@/lib/acquisition/words';
 import { NextStep } from './NextStep';
 import { HelpTip, useFirstVisitGuide } from './Guide';
+import { isMobile, useOwnerWhatsApp } from './ContactButtons';
 
 const SAVE_TEXT = { idle: 'Saves by itself as you type', dirty: 'Unsaved…', saving: 'Saving…', saved: 'All changes saved', offline: 'Offline: saved on this phone, will sync', conflict: 'Merging changes…', error: 'Couldn’t save. Retrying' } as const;
 
@@ -76,6 +77,16 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
   const CALL_KINDS = ['no_answer', 'busy', 'switched_off', 'wrong_number', 'call_back', 'spoke_staff', 'spoke_owner', 'interested', 'not_interested', 'whatsapp_sent', 'ig_dm_sent', 'wa_requested', 'info_collected'];
   const lastCall = hist.find((h) => CALL_KINDS.includes(h.kind)) ?? null;
   const reminder = meta.tasks.filter((t) => t.status === 'open' && (t.kind === 'callback' || t.kind === 'other')).sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0] ?? null;
+  const wa = useOwnerWhatsApp(ws.cafe.id, eff.profile.whatsapp || eff.profile.phone, () => void refreshHistory());
+  useEffect(() => { if (wa.error) toast((wa.error as Error).message, 'bad'); }, [wa.error]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // A second number we found while researching the café, unless it is now the main one.
+  const alt = (ws.record.research as { altPhone?: string; altPhoneFrom?: string });
+  const last10 = (p?: string | null) => (p ?? '').replace(/\D/g, '').slice(-10);
+  const altNumber = eff.profile.altPhone || alt.altPhone;
+  const second = altNumber && last10(altNumber) !== last10(eff.profile.phone) ? { phone: altNumber, from: eff.profile.altPhone ? undefined : alt.altPhoneFrom } : null;
+  const insta = (eff.profile.instagram || '').replace(/^@/, '') || null;
+  // Coming from a Call button: "what happened?" is on screen when she hangs up.
+  useEffect(() => { if (window.location.hash === '#sec-call') setTimeout(() => document.getElementById('sec-call')?.scrollIntoView({ block: 'start' }), 150); }, []);
   const internal = useCallback(async (body: Record<string, unknown>) => {
     try {
       const r = await patchInternal(ws.cafe.id, body);
@@ -180,9 +191,9 @@ function Inner({ ws, refresh }: { ws: Workspace; refresh: () => void }) {
         <div className={cn('space-y-4', tab !== 'work' && 'hidden lg:block')}>
           <NextStep readiness={r} phone={eff.profile.phone} interest={meta.interest} reviewState={meta.reviewState} canEdit={ready} unresolved={unresolved.length}
             sending={submit.isPending} onSend={() => submit.mutate()} onNext={nextCafe} finding={finding}
-            last={lastCall ? { kind: lastCall.kind, at: lastCall.createdAt } : null} reminder={reminder} onRemind={remind} whatsapp={eff.profile.whatsapp}
+            last={lastCall ? { kind: lastCall.kind, at: lastCall.createdAt } : null} other={second ? { href: `tel:${second.phone}`, label: 'Call the second number' } : insta ? { href: `https://ig.me/m/${insta}`, label: 'Message on Instagram' } : null} reminder={reminder} onRemind={remind} onWhatsApp={isMobile(eff.profile.whatsapp || eff.profile.phone) ? () => wa.mutate() : undefined}
             form={formStage((ws.record.research as { ownerForm?: Record<string, string> }).ownerForm)} />
-          <CallPanel script={{ cafe: eff.profile.name || ws.cafe.name, city: eff.profile.city || ws.cafe.city || '', me: (me?.fullName ?? '').split(' ')[0], votes: ws.demand.votes, open: r.levels.basic.checks.some((c) => c.key === 'spoke' && !c.ok) }} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} onPhone={canEdit ? (v) => d.update({ profile: { phone: v } }) : undefined} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
+          <CallPanel cafeId={ws.cafe.id} onSent={() => void refreshHistory()} second={second} instagram={insta} script={{ cafe: eff.profile.name || ws.cafe.name, city: eff.profile.city || ws.cafe.city || '', me: (me?.fullName ?? '').split(' ')[0], votes: ws.demand.votes, open: r.levels.basic.checks.some((c) => c.key === 'spoke' && !c.ok) }} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} onPhone={canEdit ? (v) => d.update({ profile: { phone: v } }) : undefined} lastContactedAt={ws.internal.lastContactedAt} ownerName={ws.internal.ownerName} disabled={ws.record.isPractice ? false : false} busy={call.isPending} onLog={async (body, msg) => { try { await call.mutateAsync({ body, msg }); return true; } catch { return false; } }} />
           {!ws.record.isPractice && <OwnerStrip cafeId={ws.cafe.id} owner={ws.owner} isAdmin={!!ws.permissions.isAdmin} noIntern={!ws.record.assignedTo} />}
           {!ws.record.isPractice && <OwnerFormCard cafeId={ws.cafe.id} phone={eff.profile.phone} whatsapp={eff.profile.whatsapp} state={(ws.record.research as { ownerForm?: Parameters<typeof OwnerFormCard>[0]['state'] }).ownerForm} />}
           <ProfileForm eff={eff} canEdit={canEdit} update={d.update} status={statusFor(r.levels.basic.pct)} />

@@ -17,9 +17,9 @@ export interface Guide { title: string; tip: string; steps: GuideStep[]; doubts:
 export const GUIDES: Record<GuideId, Guide> = {
   welcome: {
     title: 'Your desk',
-    tip: 'Today shows the one café to call next and how your day is going. Start with the big red button.',
+    tip: 'Start at the top and work down. Red button calls, green button opens WhatsApp. It is the same on every screen.',
     steps: [
-      { target: '[data-tour="next"]', title: 'Your next café', body: 'We pick the most important café for you. Tap “Open and call” to start.' },
+      { target: '[data-tour="next"]', title: 'Cafés to contact', body: 'Number 1 is the most important. Red Call rings them. Green WhatsApp opens the chat with the form link already typed.' },
       { target: '[data-tour="stats"]', title: 'Your day so far', body: 'Every call you log is counted here. You don’t need to keep a list anywhere.' },
       { target: '[data-tour="followups-link"]', title: 'Follow-ups', body: 'When someone says “call me later”, it comes back here at the right time. A red number means something is due.' },
       { target: '[data-tour="practice"]', title: 'Practice Café', body: 'A pretend café only you can see. Try every button here first. Nothing goes live.' },
@@ -27,7 +27,7 @@ export const GUIDES: Record<GuideId, Guide> = {
       { target: '[data-tour="find-m"], [data-tour="find"]', title: 'Find any café', body: 'Tap the magnifying glass and type a name, area or phone number. A café calling you back? Type their number to see who it is.' },
     ],
     doubts: [
-      { q: 'Where do I start?', a: 'Tap “Open and call” on the big card. The café page then tells you each step.' },
+      { q: 'Where do I start?', a: 'Tap the red Call on number 1. The café page then tells you each step.' },
       { q: 'Nothing to call?', a: 'Check Follow-ups, or ask your founder for more cafés.' },
       { q: 'Can I break something?', a: 'No. Nothing goes live until your founder checks it. Try anything on the Practice Café.' },
       { q: 'How do I find a café quickly?', a: 'Tap the magnifying glass at the top (on a computer, press Ctrl+K). Type the name, the area, or their phone number.' },
@@ -39,7 +39,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     tip: 'One page for one café: call them, note what happened, fill in what they tell you, then send it to your founder.',
     steps: [
       { target: '[data-tour="next-step"]', title: 'Do this next', body: 'This box always says the one thing to do now. Just follow it, step by step.' },
-      { target: '[data-tour="call-buttons"]', title: 'Call the café', body: 'Tap Call to ring them. On a computer, tap Copy and dial from your phone.' },
+      { target: '[data-tour="call-buttons"]', title: 'Call the café', body: 'Red rings them. Green opens WhatsApp with the form link typed. Below are other ways in, like a second number or Instagram, if we found them.' },
       { target: '[data-tour="call-script"]', title: 'What to say', body: 'Read this while it rings. Tap Hindi if that is easier.' },
       { target: '[data-tour="call-outcomes"]', title: 'After the call', body: 'Tap what happened. That’s all. We set the reminder for you.' },
       { target: '#sec-profile', title: 'Fill in what they tell you', body: 'Type the answers into these boxes while you talk. Everything saves by itself.' },
@@ -56,14 +56,14 @@ export const GUIDES: Record<GuideId, Guide> = {
     title: 'Calling',
     tip: 'Call, read “What to say”, then tap one button for what happened.',
     steps: [
-      { target: '[data-tour="call-buttons"]', title: 'Call', body: 'Tap Call on your phone. WhatsApp opens a chat with the café.' },
+      { target: '[data-tour="call-buttons"]', title: 'Call', body: 'Red rings them. Green opens WhatsApp with the form link already typed.' },
       { target: '[data-tour="call-script"]', title: 'What to say', body: 'Hello, why you’re calling, 4 questions, photos, thank you. In English or Hindi.' },
       { target: '[data-tour="call-outcomes"]', title: 'Tap what happened', body: 'No answer, busy, call back later, spoke to staff or the owner. One tap.' },
       { target: '[data-tour="call-more"]', title: 'Something else?', body: 'Sent them a WhatsApp or Instagram message, or want to write a note? It’s in here.' },
       { target: '[data-tour="history"]', title: 'Made a mistake?', body: 'Everything you tap shows here. Tap Undo within a minute to take it back.', tab: 'history' },
     ],
     doubts: [
-      { q: 'Nobody picked up.', a: 'Tap “No answer”. After 3 tries we remind you to try again next week.' },
+      { q: 'Nobody picked up.', a: 'Tap “No answer”. After 3 tries we remind you to try again next week. If the café has a second number or Instagram, try that too.' },
       { q: 'They said “call later”.', a: 'Tap “Call back later” and pick a time. It shows up in Follow-ups at that time.' },
       { q: 'I tapped the wrong button.', a: 'Tap Undo on the black message at the bottom, or in History, within a minute.' },
       { q: 'They ask about money or commission.', a: 'Say: “Our founder will call you and explain everything.” Never promise a price, discount or payment.' },
@@ -160,14 +160,13 @@ export const GUIDES: Record<GuideId, Guide> = {
     tip: 'Every café given to you. Search, filter by stage, or add a café you found.',
     steps: [
       { target: '[data-tour="search"]', title: 'Find a café', body: 'Type a name, an area or a phone number.' },
-      { target: '[data-tour="stages"]', title: 'Filter', body: 'Tap a stage to see only those cafés, like “Call back”.' },
+      { target: '[data-tour="stages"]', title: 'Filter', body: 'Pick a stage to see only those cafés, like “Call back”.' },
       { target: '[data-tour="add-cafe"]', title: 'Found a new café?', body: 'Add it here. We check it isn’t already on KHEL-O.' },
       { target: '[data-tour="cafe-card"]', title: 'Open a café', body: 'Tap any café to call it and fill in its details.' },
     ],
     doubts: [
       { q: 'A café isn’t on my list.', a: 'Tap “Add café”. If someone already has it, we tell you who.' },
       { q: 'What do the coloured labels mean?', a: 'Where the café is: not called yet, waiting, interested, sent for review, or live.' },
-      { q: 'Basic and Verified bars?', a: 'How complete the café is. Basic 100% means you can send it.' },
     ],
   },
   followups: {

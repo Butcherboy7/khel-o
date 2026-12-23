@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Phone, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { addCafe, getAreas, getCafes, STAGES } from '@/lib/api/acquisition';
 import { ApiError } from '@/lib/api/errors';
-import { Bar, Empty, Field, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
-import { ago, fmtWhen } from '@/lib/acquisition/words';
+import { Empty, Field, Pager, Skeleton, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { parsePaste } from '@/lib/acquisition/smartPaste';
 import { HelpTip } from '@/components/acquisition/Guide';
-import { waNumber } from '@/components/acquisition/CallPanel';
+import { CafeListRow } from '@/components/acquisition/CafeListRow';
 import { cn } from '@/lib/cn';
 
 const LAST_CITY = 'acq-last-city';
@@ -144,8 +143,13 @@ function List() {
   const { node } = useToast();
   const [term, setTerm] = useState(q);
   useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 300); return () => clearTimeout(t); }, [q]);
-  const res = useQuery({ queryKey: ['acq', 'cafes', stage, term, sort], queryFn: () => getCafes({ stage: stage || undefined, q: term || undefined, sort }), placeholderData: (p) => p });
+  const [size] = useState(() => (typeof window !== 'undefined' && window.innerWidth >= 1024 ? 20 : 8));
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [stage, term, sort]);
+  const res = useQuery({ queryKey: ['acq', 'cafes', stage, term, sort, page, size], queryFn: () => getCafes({ stage: stage || undefined, q: term || undefined, sort, page, pageSize: size }), placeholderData: (p) => p });
   const d = res.data;
+  // The last café on the last page moved to another stage: step back instead of showing an empty page.
+  useEffect(() => { if (d && d.page === page && page > 1 && !d.items.length) setPage(page - 1); }, [d, page]);
   const setStage = (s: string) => router.replace(s ? `/intern/cafes?stage=${s}` : '/intern/cafes', { scroll: false });
 
   return (
@@ -160,56 +164,33 @@ function List() {
           <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-text-secondary" aria-hidden />
           <input aria-label="Search cafés" className={cn(inputCls, 'pl-9')} placeholder="Search name, area or phone" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <select aria-label="Sort" className={cn(inputCls, 'w-full sm:w-auto')} value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select aria-label="Sort" className={cn(inputCls, 'hidden lg:block lg:w-auto')} value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="priority">Most important first</option><option value="recent">Recently updated</option><option value="oldest_contact">Longest since contact</option><option value="name">Name A–Z</option>
         </select>
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Filter by stage" data-tour="stages">
-        <button role="tab" aria-selected={!stage} onClick={() => setStage('')} className={cn('whitespace-nowrap rounded-full border px-3 py-1.5 text-caption font-semibold', !stage ? 'border-primary bg-primary text-white' : 'border-border bg-card')}>All {d ? `(${d.allCount})` : ''}</button>
-        {STAGES.map((s) => (
-          <button key={s.value} role="tab" aria-selected={stage === s.value} onClick={() => setStage(s.value)} className={cn('whitespace-nowrap rounded-full border px-3 py-1.5 text-caption font-semibold', stage === s.value ? 'border-primary bg-primary text-white' : 'border-border bg-card')}>
-            {s.label} {d?.stageCounts[s.value] ? `(${d.stageCounts[s.value]})` : ''}
-          </button>
-        ))}
+      <div data-tour="stages">
+        <select aria-label="Show" className={cn(inputCls, 'lg:hidden')} value={stage} onChange={(e) => setStage(e.target.value)}>
+          <option value="">Show: all cafés {d ? `(${d.allCount})` : ''}</option>
+          {STAGES.filter((s) => s.value === stage || d?.stageCounts[s.value]).map((s) => <option key={s.value} value={s.value}>{s.label} ({d?.stageCounts[s.value] ?? 0})</option>)}
+        </select>
+        <div className="hidden flex-wrap gap-2 lg:flex" role="tablist" aria-label="Filter by stage">
+          <button role="tab" aria-selected={!stage} onClick={() => setStage('')} className={cn('min-h-9 whitespace-nowrap rounded-full border px-3 text-caption font-semibold', !stage ? 'border-primary bg-primary text-white' : 'border-border bg-card')}>All {d ? `(${d.allCount})` : ''}</button>
+          {STAGES.map((s) => (
+            <button key={s.value} role="tab" aria-selected={stage === s.value} onClick={() => setStage(s.value)} className={cn('min-h-9 whitespace-nowrap rounded-full border px-3 text-caption font-semibold', stage === s.value ? 'border-primary bg-primary text-white' : 'border-border bg-card')}>
+              {s.label} {d?.stageCounts[s.value] ? `(${d.stageCounts[s.value]})` : ''}
+            </button>
+          ))}
+        </div>
       </div>
 
       {res.isError && !d ? <p className="rounded-2xl border border-error/30 bg-error/5 p-4 text-body text-error">We couldn’t load your cafés. <button className="underline" onClick={() => res.refetch()}>Try again</button></p>
         : !d ? <div className="space-y-2"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
         : d.items.length === 0 ? <Empty title={q || stage ? 'No cafés match' : 'No cafés yet'} body={q || stage ? 'Try a different search or filter.' : 'Your founder will assign cafés to you. You can also add one yourself.'} />
         : (
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" data-testid="cafe-list">
-            {d.items.map((c, idx) => (
-              <li key={c.id} data-tour={idx === 0 ? 'cafe-card' : undefined} className="overflow-hidden rounded-2xl border border-border bg-card">
-                <Link href={`/intern/cafes/${c.id}`} className="block p-4 hover:bg-surface">
-                  <div className="flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-h3 text-text-primary">{c.name}{c.isPractice ? ' (practice)' : ''}</p>
-                      <p className="truncate text-caption text-text-secondary">{[c.area, c.city].filter(Boolean).join(', ')}</p>
-                    </div>
-                    <StageBadge stage={c.stage} label={c.stageLabel} />
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div><p className="mb-1 text-caption text-text-secondary">Basic {c.basicPct}%</p><Bar pct={c.basicPct} label={`${c.name} basic`} /></div>
-                    <div><p className="mb-1 text-caption text-text-secondary">Verified {c.verifiedPct}%</p><Bar pct={c.verifiedPct} label={`${c.name} verified`} /></div>
-                  </div>
-                  <p className="mt-3 text-caption text-text-secondary">
-                    Last contact {ago(c.lastContactedAt)}{c.nextFollowUp ? ` · next ${fmtWhen(c.nextFollowUp)}` : ''}{c.demand > 0 ? ` · ${c.demand} gamers asking` : ''}
-                  </p>
-                </Link>
-                {/* One tap to call or WhatsApp straight from the list; the café opens too, so logging what happened is one more tap. */}
-                <div className="flex gap-2 border-t border-border px-4 py-3">
-                  {c.phone ? (
-                    <>
-                      <a href={`tel:${c.phone}`} onClick={() => router.push(`/intern/cafes/${c.id}`)} className={cn(btnPrimary, 'h-10 flex-1 text-caption')} aria-label={`Call ${c.name}`}><Phone className="h-4 w-4" /> Call</a>
-                      <a href={`https://wa.me/${waNumber(c.whatsapp || c.phone)}`} target="_blank" rel="noreferrer" className={cn(btnPrimary, 'h-10 flex-1 border-transparent bg-[#1f9d55] text-caption hover:bg-[#1a8a4a]')} aria-label={`WhatsApp ${c.name}`}><MessageCircle className="h-4 w-4" /> WhatsApp</a>
-                    </>
-                  ) : (
-                    <Link href={`/intern/cafes/${c.id}#sec-call`} className={cn(btnSoft, 'h-10 flex-1 text-caption')}>No number yet: add it</Link>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <ul className="divide-y divide-border" data-testid="cafe-list">{d.items.map((c) => <CafeListRow key={c.id} c={c} badge={!stage} />)}</ul>
+            <Pager page={page} size={size} total={d.total} onPage={setPage} />
+          </div>
         )}
       {adding && <AddCafe onClose={closeAdd} start={addParam ?? ''} />}
       {node}

@@ -54,7 +54,7 @@ export function GuideHost() {
 
   const pathname = usePathname();
   useEffect(() => {
-    const on = (e: Event) => { const g = (e as CustomEvent<GuideId>).detail; if (GUIDES[g]) { setSteps(GUIDES[g].steps); setI(0); setId(g); } };
+    const on = (e: Event) => { const g = (e as CustomEvent<GuideId>).detail; if (GUIDES[g]) { document.getElementById(`sec-${g}`)?.dispatchEvent(new CustomEvent('acq-open')); setSteps(GUIDES[g].steps); setI(0); setId(g); } };
     window.addEventListener('acq-guide', on);
     return () => window.removeEventListener('acq-guide', on);
   }, []);
