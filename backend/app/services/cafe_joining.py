@@ -88,7 +88,7 @@ def _record_group(rec: AcquisitionRecord, cafe: Cafe) -> Optional[str]:
         return "go_live" if cafe.is_lead_listing and st.get("submittedAt") else None
     if st.get("sentAt") or st.get("openedAt") or rec.source == "self":
         return "waiting"
-    if rec.interest == "interested" or rec.stage == "info_pending":
+    if rec.interest == "interested":        # a "maybe, call me again" is still the intern's call list, not a yes
         return "send_form"
     return None
 
@@ -131,6 +131,9 @@ async def board(db: AsyncSession) -> dict:
     seen = {c.id for _, c, _ in picked}
     apps = [c for c in (await db.execute(select(Cafe).where(Cafe.verification_status == VerificationStatus.PENDING, Cafe.is_lead_listing == False))  # noqa: E712
                         ).scalars().all() if c.id not in seen]
+    # The same café can be on the intern's list and have applied by itself: the application is further along, so it wins.
+    applied = {(_key(c.name), (c.city or '').lower()) for c in apps}
+    picked = [(r, c, g) for r, c, g in picked if g != "send_form" or (_key(c.name), (c.city or '').lower()) not in applied]
     intros = list((await db.execute(select(OwnerIntro).where(OwnerIntro.status == "new").order_by(OwnerIntro.created_at.desc()))).scalars().all())
 
     people = [r.claimant_user_id for r, _, _ in picked] + [c.owner_id for c in apps]
