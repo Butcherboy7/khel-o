@@ -104,7 +104,7 @@ def _steps(rec: AcquisitionRecord, group: str) -> tuple[str, Optional[str]]:
         how = "submitted" if rec.review_state in ("submitted", "approved") else svc.owner_turn_done(rec)
         if how == "submitted":
             return "Your intern checked it and sent it to you.", _iso(rec.submitted_at)
-        return ("The owner fixed what you asked for." if how == "fixed" else "The owner filled the details form."), st.get("fixedAt") if how == "fixed" else st.get("submittedAt")
+        return ("The owner sent it back. Check what they changed." if how == "fixed" else "The owner filled the details form."), st.get("fixedAt") if how == "fixed" else st.get("submittedAt")
     if group == "go_live":
         return "Published as Booking soon. Players can't book it until you switch it live.", _iso(rec.published_at)
     if group == "send_form":
