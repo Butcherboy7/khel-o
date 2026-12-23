@@ -122,6 +122,18 @@ async def presign(cafe_id: UUID, payload: sch.PresignIn, user: User = Depends(re
     return _ok(await rev.stage_photo_presign(cafe, payload))
 
 
+@router.get("/owner-jobs")
+async def owner_jobs(user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
+    """The owners this intern should message, and exactly what to ask each one."""
+    return _ok({"items": await joining.owner_jobs(db, user)})
+
+
+@router.post("/cafes/{cafe_id}/message-owner")
+async def message_owner(cafe_id: UUID, user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
+    cafe, rec = await svc.load_for_user(db, cafe_id, user, _is_admin(user))
+    return _ok(await joining.message_owner(db, cafe, rec, user))
+
+
 @router.post("/cafes/{cafe_id}/nudge")
 async def intern_nudges_owner(cafe_id: UUID, user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
     """The intern's own reminder button: a notification to the owner naming what is still needed."""
@@ -172,16 +184,26 @@ async def review_queue(_a: User = Depends(require_admin), db: AsyncSession = Dep
 @admin_router.get("/joining")
 async def joining_board(_a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
     """Every café on its way in, once each, with what is missing and the next step."""
-    return _ok(await joining.board(db))
+    return _ok({**await joining.board(db), "interns": await joining.interns(db)})
+
+
+class InternPhoneIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=20)
+
+
+@admin_router.put("/interns/{user_id}/phone")
+async def save_intern_phone(user_id: UUID, payload: InternPhoneIn, _a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok(await joining.set_intern_phone(db, user_id, payload.phone))
 
 
 class AskIn(BaseModel):
     items: list[str] = Field(min_length=1, max_length=20)
+    via_intern: bool = Field(False, alias="viaIntern")
 
 
 @admin_router.post("/cafes/{cafe_id}/ask")
 async def ask_owner(cafe_id: UUID, payload: AskIn, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    return _ok(await joining.ask(db, cafe_id, admin, payload.items))
+    return _ok(await joining.ask(db, cafe_id, admin, payload.items, payload.via_intern))
 
 
 @admin_router.post("/cafes/{cafe_id}/nudge")

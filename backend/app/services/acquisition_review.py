@@ -78,7 +78,7 @@ async def tell_intern(db: AsyncSession, rec: AcquisitionRecord, cafe: Cafe, titl
     try:
         from app.models.notification import Notification, NotificationType
         from app.services.push_service import PushService
-        url = f"/intern/cafes/{cafe.id}"
+        url = f"/intern/owners#{cafe.id}" if rec.review_state == "changes_requested" else f"/intern/cafes/{cafe.id}"
         db.add(Notification(user_id=rec.assigned_to, title=title[:255], message=body, notification_type=NotificationType.SYSTEM,
                             link=url, dedupe_key=f"acq-{rec.review_state}-{rec.id}-{rec.draft_version}-{len(rec.review_notes or [])}"[:128]))
         await db.commit()
@@ -139,7 +139,7 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     _log(db, cafe, admin, "review", "Changes requested: " + "; ".join(n.message for n in notes)[:900])
     audit(db, admin, "acq.changes_requested", cafe, "; ".join(n.message for n in notes))
     out = await _finish(db, cafe, rec, admin)
-    await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap for their number and form link.")
+    await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap to message them in one tap.")
     await _tell_owner(db, cafe, rec, f"KHEL-O needs {len(notes)} small fix{'es' if len(notes) != 1 else ''} for {svc.display(cafe, rec)[0]}",
                       f"Still needed: {asked}"[:300] + ". Tap to do it.", "chg")
     return out

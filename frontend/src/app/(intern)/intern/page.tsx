@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowRight, BellRing, CheckCircle2, MessageSquareWarning, Phone, XCircle } from 'lucide-react';
-import { getToday, internNudgesOwner } from '@/lib/api/acquisition';
-import type { ApiError } from '@/lib/api/errors';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, CheckCircle2, Phone, XCircle } from 'lucide-react';
+import { getToday } from '@/lib/api/acquisition';
+import { OwnerJobs } from '@/components/acquisition/OwnerJobs';
+import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { Skeleton, StageBadge, btnPrimary, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
 import { ShareOwnerLink } from '@/components/acquisition/ShareOwnerLink';
-import { waNumber } from '@/components/acquisition/CallPanel';
 import { useAuthStore } from '@/store/authStore';
 
 function Stat({ n, label }: { n: number; label: string }) {
@@ -16,18 +16,6 @@ function Stat({ n, label }: { n: number; label: string }) {
     <div className="rounded-2xl border border-border bg-card p-4">
       <p className="font-heading text-price-lg text-text-primary">{n}</p>
       <p className="text-caption text-text-secondary">{label}</p>
-    </div>
-  );
-}
-
-/** A notification to the owner's phone, naming what is still needed. Once a day per café. */
-function NudgeOwner({ cafeId }: { cafeId: string }) {
-  const m = useMutation({ mutationFn: () => internNudgesOwner(cafeId) });
-  const said = m.data ? (m.data.sent ? 'Notification sent to the owner.' : 'Already reminded today. Try calling.') : m.error ? ((m.error as unknown as ApiError).message || 'That didn’t work. Try again.') : '';
-  return (
-    <div>
-      <button type="button" disabled={m.isPending || !!m.data} onClick={() => m.mutate()} className={`${btnSoft} min-h-11 w-full justify-center sm:w-auto`}><BellRing className="h-4 w-4" aria-hidden /> Nudge the owner</button>
-      {said && <p className="mt-1 text-caption text-text-secondary" role="status">{said}</p>}
     </div>
   );
 }
@@ -55,45 +43,14 @@ export default function InternToday() {
         <HelpTip id="welcome" />
       </div>
 
+      <OwnerJobs limit={3} />
+      <OwnerAlertsPrompt title="Know the moment there’s work" line="Turn on notifications and this phone tells you when an owner needs a message." />
+
       <section aria-label="Get a café owner's details" className="rounded-2xl border border-border bg-card p-4" data-tour="owner-link">
         <h2 className="text-h3 text-text-primary">Get a café owner’s details</h2>
         <p className="mb-3 text-caption text-text-secondary">Send this link to any café owner. They fill it themselves, and the café comes to you.</p>
         <ShareOwnerLink internId={user?.id} />
       </section>
-
-      {fixes.length > 0 && (
-        <section aria-label="Your founder asked for changes" className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
-          <div className="flex items-start gap-3">
-            <MessageSquareWarning className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-700" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <h2 className="text-h3 text-text-primary">{fixes.length === 1 ? 'Your founder asked for a change' : `Your founder asked for changes on ${fixes.length} cafés`}</h2>
-              <p className="text-body text-text-secondary">Do these first. Call the owner, ask them to change it, and send them their form link.</p>
-            </div>
-          </div>
-          <ul className="mt-3 space-y-2">
-            {fixes.map((c) => (
-              <li key={c.id} className="rounded-xl border border-amber-200 bg-card p-3">
-                <Link href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-body font-semibold text-text-primary">{c.name}</p>
-                    <p className="mt-0.5 text-caption font-semibold text-text-primary">Ask the owner for:</p>
-                    <ul className="list-disc pl-5 text-body text-text-primary">{c.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>
-                  </div>
-                  <span className="flex-shrink-0 text-caption font-semibold text-primary">Open</span>
-                  <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
-                </Link>
-                {c.ownerFixed ? <p className="mt-2 flex items-center gap-1.5 text-caption font-semibold text-success"><CheckCircle2 className="h-4 w-4" aria-hidden /> The owner fixed it. Your founder is checking.</p> : (
-                  <div className="mt-3 space-y-2">
-                    {c.phone && <a href={`tel:+${waNumber(c.phone)}`} className={`${btnPrimary} min-h-11 w-full justify-center sm:w-auto`}><Phone className="h-4 w-4" aria-hidden /> Call the owner</a>}
-                    <ShareOwnerLink compact cafeId={c.id} phone={c.phone} message={`Hi! To put ${c.name} on KHEL-O we still need:\n${c.notes.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\nYou can add it here:`} />
-                    {c.alertsOn ? <NudgeOwner cafeId={c.id} /> : <p className="text-caption text-text-secondary">Their notifications are off, so call or use WhatsApp.</p>}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {decisions.length > 0 && (
         <section aria-label="Your founder's decisions" className="rounded-2xl border border-border bg-card p-4" data-tour="decisions">

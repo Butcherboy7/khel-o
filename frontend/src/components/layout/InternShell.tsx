@@ -3,17 +3,19 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, CirclePlay, HelpCircle, Home, ListChecks, LogOut, Search, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CirclePlay, HelpCircle, Home, ListChecks, LogOut, MessageCircle, Search, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { getToday } from '@/lib/api/acquisition';
 import { GuideHost, guideForPath, startGuide } from '@/components/acquisition/Guide';
+import { needsHer, useOwnerJobs } from '@/components/acquisition/OwnerJobs';
 import { QuickFind, openQuickFind } from '@/components/acquisition/QuickFind';
 
 const NAV: { label: string; href: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
   { label: 'Today', href: '/intern', icon: Home, match: (p) => p === '/intern' },
+  { label: 'Owners', href: '/intern/owners', icon: MessageCircle, match: (p) => p.startsWith('/intern/owners') },
   { label: 'My cafés', href: '/intern/cafes', icon: ListChecks, match: (p) => p.startsWith('/intern/cafes') },
   { label: 'Follow-ups', href: '/intern/follow-ups', icon: CalendarClock, match: (p) => p.startsWith('/intern/follow-ups') },
   { label: 'Help', href: '/intern/help', icon: HelpCircle, match: (p) => p.startsWith('/intern/help') },
@@ -24,6 +26,8 @@ export function InternShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuthStore();
   const today = useQuery({ queryKey: ['acq', 'today'], queryFn: getToday, staleTime: 30_000, refetchInterval: 60_000 });
   const due = (today.data?.dueCount ?? 0);
+  const owners = (useOwnerJobs().data?.items ?? []).filter(needsHer).length;
+  const count = (href: string) => (href === '/intern/follow-ups' ? due : href === '/intern/owners' ? owners : 0);
 
   return (
     <div className="min-h-screen bg-surface text-text-primary lg:flex">
@@ -43,7 +47,7 @@ export function InternShell({ children }: { children: ReactNode }) {
               className={cn('flex h-11 items-center gap-3 rounded-xl px-3 text-body font-semibold', n.match(pathname) ? 'bg-primary/10 text-primary' : 'text-text-secondary hover:bg-surface')}>
               <n.icon className="h-5 w-5" aria-hidden />
               <span className="flex-1">{n.label}</span>
-              {n.href === '/intern/follow-ups' && due > 0 && <span className="rounded-full bg-error px-1.5 text-[11px] font-bold leading-5 text-white">{due}</span>}
+              {count(n.href) > 0 && <span className="rounded-full bg-error px-1.5 text-[11px] font-bold leading-5 text-white">{count(n.href)}</span>}
             </Link>
           ))}
         </nav>
@@ -68,13 +72,13 @@ export function InternShell({ children }: { children: ReactNode }) {
         <main id="intern-main" className="mx-auto w-full max-w-[1320px] px-4 py-5 lg:px-8 lg:py-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Intern sections" data-tour="nav">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Intern sections" data-tour="nav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} aria-current={n.match(pathname) ? 'page' : undefined}
             className={cn('relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', n.match(pathname) ? 'text-primary' : 'text-text-secondary')}>
             <n.icon className="h-5 w-5" aria-hidden />
             {n.label}
-            {n.href === '/intern/follow-ups' && due > 0 && <span className="absolute right-[28%] top-2 rounded-full bg-error px-1.5 text-[10px] font-bold leading-4 text-white">{due}</span>}
+            {count(n.href) > 0 && <span className="absolute right-[20%] top-2 rounded-full bg-error px-1.5 text-[10px] font-bold leading-4 text-white">{count(n.href)}</span>}
           </Link>
         ))}
       </nav>
