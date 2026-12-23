@@ -181,8 +181,9 @@ const AA = '/api/v1/admin/acquisition';
 
 export const getToday = () => call<Today>(() => apiClient.get(`${A}/today`));
 export const getNext = (after?: string) => call<{ cafe: NextCafe | null }>(() => apiClient.get(`${A}/next`, { params: { after } }));
-export const getCafes = (p: { stage?: string; q?: string; sort?: string; page?: number; pageSize?: number; assigned?: string }) =>
-  call<CafeList>(() => apiClient.get(`${A}/cafes`, { params: p }));
+export const getCafes = ({ pageSize, ...p }: { stage?: string; q?: string; sort?: string; page?: number; pageSize?: number; assigned?: string }) =>
+  // The server calls it page_size; "pageSize" was ignored and every list silently stopped at 50 cafés.
+  call<CafeList>(() => apiClient.get(`${A}/cafes`, { params: { ...p, page_size: pageSize } }));
 export const getAreas = (city: string) => call<{ items: { name: string; count: number }[] }>(() => apiClient.get(`${A}/areas`, { params: { city } }));
 export const getWorkspace = (id: string) => call<Workspace>(() => apiClient.get(`${A}/cafes/${id}`));
 export const getHistory = (id: string, before?: string) => call<{ items: LogEntry[] }>(() => apiClient.get(`${A}/cafes/${id}/history`, { params: { before } }));
