@@ -86,9 +86,6 @@ export const HYDERABAD_LOCALITIES: Locality[] = [
 
 export const LOCALITY_BY_SLUG: Record<string, Locality> = Object.fromEntries(HYDERABAD_LOCALITIES.map((l) => [l.slug, l]));
 
-/** Old or duplicate area URLs, and where they moved. */
-export const LOCALITY_REDIRECTS: Record<string, string> = { 'chanda-nagar': 'chandanagar', kphb: 'kphb-colony', 'kukatpally-housing-board-colony': 'kphb-colony' };
-
 /**
  * Where a café is, for cafés whose record has no coordinates. Read from each café's own Google Maps link on
  * 24 Dec 2026, so these are the café's pin, not the middle of its area. Ignored once the record has coordinates.

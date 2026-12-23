@@ -129,7 +129,7 @@ export async function LocalityGuidePage({ loc, siteUrl }: { loc: Locality; siteU
             <Link href="/cafes/hyderabad" className="hover:text-primary">Hyderabad</Link> / {loc.name}
           </nav>
           <h1 className="font-heading text-[1.75rem] font-bold leading-[1.1] tracking-[-0.015em] text-text-primary text-balance md:text-[2.4rem]">
-            Gaming cafés in {loc.name}, Hyderabad
+            Gaming cafés {facts.here.length ? 'in' : 'near'} {loc.name}, Hyderabad
           </h1>
           <p className="text-body-emphasis text-text-primary">{lead}</p>
           {facts.here.length === 0 && (
