@@ -1,15 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BellOff, BellRing, Handshake, MessageCircle, Phone, Send } from 'lucide-react';
+import { ArrowRight, BellOff, BellRing, ChevronDown, ChevronRight, Handshake, MessageCircle, Phone, Send } from 'lucide-react';
 import { askOwner, getJoining, handToIntern, messageOwner, nudgeIntern, nudgeOwner, saveInternPhone, type InternPerson, type JoinCard, type JoinGroup } from '@/lib/api/acquisition';
 import { setOwnerIntroStatus } from '@/lib/api/ownerIntros';
 import type { ApiError } from '@/lib/api/errors';
 import { waNumber } from '@/components/acquisition/CallPanel';
 import { Skeleton, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { ago } from '@/lib/acquisition/words';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { cn } from '@/lib/cn';
 
 const GROUPS: { key: JoinGroup; title: string; hint: string }[] = [
@@ -58,11 +59,13 @@ function OwnerChip({ c }: { c: JoinCard }) {
   return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold', tone)}><Icon className="h-3.5 w-3.5" aria-hidden />{text}</span>;
 }
 
-function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson | null; onDone: () => void; toast: (t: string, tone?: 'ok' | 'bad') => void }) {
+/** `sheet`: inside the phone's pop-up, which already shows the name; shorter, with the buttons always in reach. */
+function Card({ c, helper, onDone, toast, sheet = false }: { sheet?: boolean; c: JoinCard; helper: InternPerson | null; onDone: () => void; toast: (t: string, tone?: 'ok' | 'bad') => void }) {
   const all = [...c.must, ...c.nice];
   const canAsk = c.group === 'check';
   const canType = canAsk || (c.group === 'fixing' && c.kind === 'form');
   const [note, setNote] = useState('');
+  const [typing, setTyping] = useState(!sheet);
   const own = note.trim();
   const [off, setOff] = useState<string[]>([]);
   const picked = canAsk ? all.filter((m) => !off.includes(m)) : [];
@@ -98,15 +101,17 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
   const nudge = useMutation({ mutationFn: () => nudgeOwner(c.cafeId!), onSuccess: (r) => toast(r.sent ? 'Notification sent to the owner.' : 'Already reminded today.'), onError: bad });
   const called = useMutation({ mutationFn: () => setOwnerIntroStatus(c.intro!.id, 'contacted'), onSuccess: () => { toast('Done. Moved off your list.'); onDone(); }, onError: bad });
 
+  const canNudge = (c.group === 'waiting' || c.group === 'fixing') && c.alertsOn;
+  const Tag = sheet ? 'div' : 'li';
   return (
-    <li id={c.id} className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-testid={`join-${c.group}`}>
-      <div>
+    <Tag id={sheet ? undefined : c.id} className={cn('flex flex-col gap-3', !sheet && 'scroll-mt-24 rounded-2xl border border-border bg-card p-4')} data-testid={sheet ? 'join-sheet' : `join-${c.group}`}>
+      {!sheet && <div>
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 text-h3 text-text-primary">{c.name}</h3>
           {c.since && <span className="flex-none pt-1 text-caption text-text-secondary">{ago(c.since)}</span>}
         </div>
         <p className="text-caption text-text-secondary">{[c.area, c.city, c.ownerName && `Owner: ${c.ownerName}`, c.intern && `Intern: ${c.intern}`].filter(Boolean).join(' · ')}</p>
-      </div>
+      </div>}
       <p className="text-body text-text-primary">{c.text}</p>
 
       {c.changes && (
@@ -124,7 +129,7 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
       {c.setups && c.setups.lines.length > 0 && (
         <div className="rounded-xl bg-surface px-3 py-2">
           <p className="text-caption font-semibold text-text-primary">{c.setups.total} {c.setups.total === 1 ? 'setup' : 'setups'} in total{c.setups.unsure ? ', if the racing simulators are separate' : ''}</p>
-          <ul className="text-body text-text-primary">{c.setups.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+          {sheet ? <p className="text-body text-text-primary">{c.setups.lines.join(', ')}</p> : <ul className="text-body text-text-primary">{c.setups.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
         </div>
       )}
       {c.group === 'check' && all.length === 0 && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-body font-semibold text-emerald-900">Nothing is missing.</p>}
@@ -145,9 +150,10 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
         </fieldset>
       )}
 
-      {canType && (
+      {canType && !typing && <button type="button" onClick={() => setTyping(true)} className="min-h-11 self-start text-body font-semibold text-primary-dark underline">Ask for something else</button>}
+      {canType && typing && (
         <label className="block text-caption font-semibold text-text-primary">Or type what you want asked
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} className={cn(inputCls, 'mt-1 h-auto min-h-16 py-2 text-body font-normal')} placeholder="e.g. How many PCs, PS5s and PS4s in total?" />
+          <textarea autoFocus={sheet} value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} className={cn(inputCls, 'mt-1 h-auto min-h-16 py-2 text-body font-normal')} placeholder="e.g. How many PCs, PS5s and PS4s in total?" />
           {own && c.kind === 'form' && <span className="mt-1 block font-normal text-text-secondary">It shows first on the owner’s form{c.intern ? ` and on ${shared(c.intern) ? 'your intern' : c.intern.split(' ')[0]}’s Today page` : ''}, whichever WhatsApp button you tap.</span>}
         </label>
       )}
@@ -155,6 +161,7 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
       <div className="flex flex-wrap items-center gap-2">
         <OwnerChip c={c} />
         {c.signedIn && !c.alertsOn && <a href={waUrl(c.phone, alertsText(c))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-caption font-semibold text-primary-dark underline">Ask them to turn it on</a>}
+        {sheet && canNudge && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className="inline-flex min-h-10 items-center text-caption font-semibold text-primary-dark underline">Send a notification</button>}
         {c.intro && c.group !== 'intro' && <span className="inline-flex items-center gap-1 text-caption text-text-secondary"><Handshake className="h-3.5 w-3.5" aria-hidden /> A player also shared {c.intro.ownerName}’s number</span>}
       </div>
 
@@ -162,19 +169,71 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
         <p className={cn('text-caption font-semibold', c.messagedAt ? 'text-success' : 'text-error')}>{c.messagedAt ? `${c.messagedBy ?? 'Someone'} messaged the owner ${ago(c.messagedAt)}.` : 'Nobody has messaged the owner about this yet.'}</p>
       )}
 
-      <div className="mt-auto flex flex-wrap gap-2">
+      <div className={cn('mt-auto flex flex-wrap gap-2', sheet && 'sticky -bottom-5 -mx-6 -mb-5 border-t border-border bg-card px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3')}>
         {c.group === 'check' && <Link href={c.href} className={cn(btnPrimary, 'flex-1 whitespace-nowrap')}>See details and approve</Link>}
         {c.group === 'go_live' && <Link href={c.href} className={cn(btnPrimary, 'flex-1')}>Open and go live</Link>}
-        {canAsk && <button type="button" disabled={nothing || ask.isPending} onClick={() => ask.mutate()} className={cn(btnSoft, 'flex-1 whitespace-nowrap')}><MessageCircle className="h-4 w-4" aria-hidden /> Ask the owner</button>}
-        {helper && (canAsk || ['fixing', 'send_form', 'waiting'].includes(c.group)) && <button type="button" disabled={toIntern.isPending || nothing} onClick={() => toIntern.mutate()} className={cn(['fixing', 'send_form'].includes(c.group) ? btnPrimary : btnSoft, 'order-first w-full whitespace-nowrap', c.group === 'check' && 'order-none')}><Send className="h-4 w-4" aria-hidden /> {canAsk ? `Send this list to ${first(helper.name)}` : `Send to ${first(helper.name)} on WhatsApp`}</button>}
+        {canAsk && <button type="button" disabled={nothing || ask.isPending} onClick={() => ask.mutate()} className={cn(btnSoft, 'flex-1 whitespace-nowrap', sheet && 'order-2')}><MessageCircle className="h-4 w-4" aria-hidden /> Ask the owner</button>}
+        {helper && (canAsk || ['fixing', 'send_form', 'waiting'].includes(c.group)) && <button type="button" disabled={toIntern.isPending || nothing} onClick={() => toIntern.mutate()} className={cn(['fixing', 'send_form'].includes(c.group) ? btnPrimary : btnSoft, 'order-first w-full whitespace-nowrap', c.group === 'check' && (sheet ? 'order-3 w-auto flex-1' : 'order-none'))}><Send className="h-4 w-4" aria-hidden /> {canAsk ? (sheet ? `Ask ${first(helper.name)}` : `Send this list to ${first(helper.name)}`) : `Send to ${first(helper.name)} on WhatsApp`}</button>}
         {c.group === 'send_form' && <button type="button" disabled={send.isPending} onClick={() => send.mutate()} className={cn(helper ? btnSoft : btnPrimary, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> Send the form myself</button>}
         {(c.group === 'waiting' || c.group === 'fixing') && <button type="button" disabled={send.isPending || ask.isPending} onClick={() => (own ? ask.mutate() : send.mutate())} className={cn(btnSoft, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner</button>}
-        {(c.group === 'waiting' || c.group === 'fixing') && c.alertsOn && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className={cn(btnSoft, 'flex-1')}><Send className="h-4 w-4" aria-hidden /> Send notification</button>}
+        {!sheet && canNudge && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className={cn(btnSoft, 'flex-1')}><Send className="h-4 w-4" aria-hidden /> Send notification</button>}
         {c.group === 'intro' && <button type="button" disabled={called.isPending} onClick={() => called.mutate()} className={cn(btnSoft, 'flex-1')}>I’ve called them</button>}
         {c.phone && <a href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} className={cn(c.group === 'intro' ? btnPrimary : btnSoft, c.group === 'intro' ? 'order-first flex-1' : 'px-3')}><Phone className="h-4 w-4" aria-hidden />{c.group === 'intro' && ' Call'}</a>}
         {['send_form', 'waiting', 'fixing'].includes(c.group) && <Link href={c.href} className={cn(btnSoft, 'px-3')}>Open</Link>}
       </div>
-    </li>
+    </Tag>
+  );
+}
+
+const FIRST = 6;
+/** One line that says why a café is on the list. */
+function rowLine(c: JoinCard): string {
+  const n = c.must.length + c.nice.length;
+  if (c.changes) return 'Sent back. See what changed.';
+  if (c.group === 'check') return n ? `${n} missing` : 'Nothing missing';
+  if (c.group === 'fixing') return `${c.must.length} left · ${c.messagedAt ? `messaged ${ago(c.messagedAt)}` : 'not messaged yet'}`;
+  if (c.group === 'waiting') return c.messagedAt ? `Messaged ${ago(c.messagedAt)}` : 'Not messaged yet';
+  return [c.area, c.city].filter(Boolean).join(', ');
+}
+
+/** Phones: groups fold, one open at a time; each café is one row that opens in a pop-up. */
+function PhoneList({ cards, onOpen }: { cards: JoinCard[]; onOpen: (id: string) => void }) {
+  const groups = GROUPS.map((g) => ({ ...g, items: cards.filter((c) => c.group === g.key) })).filter((g) => g.items.length);
+  const [open, setOpen] = useState<JoinGroup | null>(groups[0]?.key ?? null);
+  const [all, setAll] = useState(false);
+  return (
+    <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card lg:hidden" data-testid="phone-list">
+      {groups.map((g) => {
+        const on = open === g.key;
+        return (
+          <section key={g.key}>
+            <h2>
+              <button type="button" aria-expanded={on} onClick={() => { setOpen(on ? null : g.key); setAll(false); }} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left">
+                <span className="min-w-0 flex-1 text-h3 text-text-primary">{g.title}</span>
+                <span className="flex-none rounded-full bg-surface px-2.5 py-0.5 text-caption font-bold text-text-primary">{g.items.length}</span>
+                <ChevronDown className={cn('h-5 w-5 flex-none text-text-secondary transition-transform motion-reduce:transition-none', on && 'rotate-180')} aria-hidden />
+              </button>
+            </h2>
+            {on && (
+              <ul className="divide-y divide-border border-t border-border bg-surface/60">
+                {(all ? g.items : g.items.slice(0, FIRST)).map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => onOpen(c.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-surface" data-testid="join-row">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-body font-semibold text-text-primary">{c.name}</span>
+                        <span className="block truncate text-caption text-text-secondary">{rowLine(c)}</span>
+                      </span>
+                      <ChevronRight className="h-5 w-5 flex-none text-text-secondary" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+                {!all && g.items.length > FIRST && <li><button type="button" onClick={() => setAll(true)} className="min-h-12 w-full px-4 text-body font-semibold text-primary-dark">Show all {g.items.length}</button></li>}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -208,6 +267,10 @@ export function CafesJoining({ brief = false }: { brief?: boolean }) {
   const qc = useQueryClient();
   const { toast, node } = useToast();
   const q = useQuery({ queryKey: ['acq', 'joining'], queryFn: getJoining, staleTime: 15_000, refetchInterval: 60_000 });
+  const [openId, setOpenId] = useState<string | null>(null);
+  const loaded = !!q.data;
+  // A link to one café (/admin/joining#<id>) opens it straight away on a phone.
+  useEffect(() => { if (!brief && loaded && window.location.hash && window.matchMedia('(max-width: 1023px)').matches) setOpenId(window.location.hash.slice(1)); }, [brief, loaded]);
   const done = () => { void qc.invalidateQueries({ queryKey: ['acq'] }); void qc.invalidateQueries({ queryKey: ['admin', 'badges'] }); void qc.invalidateQueries({ queryKey: ['admin', 'inbox'] }); };
   if (q.isError) return <p className="rounded-2xl border border-border bg-card px-4 py-3 text-body text-text-primary">Couldn’t load the cafés. <button type="button" className="font-semibold text-primary-dark underline" onClick={() => void q.refetch()}>Try again</button></p>;
   if (!q.data) return <Skeleton className="h-40" />;
@@ -240,12 +303,17 @@ export function CafesJoining({ brief = false }: { brief?: boolean }) {
     );
   }
 
+  const opened = cards.find((c) => c.id === openId) ?? null;
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4 lg:gap-8">
+      {cards.length > 0 && <PhoneList cards={cards} onOpen={setOpenId} />}
+      <BottomSheet isOpen={!!opened} onClose={() => setOpenId(null)} title={opened?.name} description={opened ? [opened.area, opened.city, opened.ownerName && `Owner: ${opened.ownerName}`].filter(Boolean).join(' · ') || undefined : undefined}>
+        {opened && <Card key={opened.id} sheet c={opened} helper={helperOf(opened)} onDone={done} toast={toast} />}
+      </BottomSheet>
       {working.map((p) => <InternBox key={p.id} p={p} cards={cards} onDone={done} toast={toast} />)}
       {cards.length === 0 && <p className="rounded-2xl border border-border bg-card px-4 py-6 text-body text-text-secondary">No café is joining right now. One shows up here when an owner applies, fills the form, or says yes on a call.</p>}
       {GROUPS.filter((g) => counts[g.key] > 0).map((g) => (
-        <section key={g.key} aria-labelledby={`g-${g.key}`}>
+        <section key={g.key} className="hidden lg:block" aria-labelledby={`g-${g.key}`}>
           <h2 id={`g-${g.key}`} className="text-h2 text-text-primary">{g.title} <span className="text-text-secondary">({counts[g.key]})</span></h2>
           <p className="mb-3 text-body text-text-secondary">{g.hint}</p>
           <ul className="grid gap-3 lg:grid-cols-2">{cards.filter((c) => c.group === g.key).map((c) => <Card key={c.id} c={c} helper={helperOf(c)} onDone={done} toast={toast} />)}</ul>

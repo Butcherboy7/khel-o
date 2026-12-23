@@ -50,6 +50,22 @@ export function Section({ id, title, hint, status, children, defaultOpen = true,
   );
 }
 
+/** A plain card on a computer; on a phone it folds to one line, so a long page is a short list of headings. */
+export function PhoneFold({ title, hint, children, className, defaultOpen = false }: { title: string; hint?: string; children: ReactNode; className?: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section aria-label={title} className={cn('min-w-0 rounded-2xl border border-border bg-card lg:p-4', className)}>
+      <h2 className="hidden text-h3 lg:mb-3 lg:block">{title}</h2>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left lg:hidden">
+        <span className="min-w-0 flex-1 text-h3 text-text-primary">{title}</span>
+        {hint && <span className="flex-none text-caption text-text-secondary">{hint}</span>}
+        <ChevronDown aria-hidden className={cn('h-5 w-5 flex-none text-text-secondary transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
+      </button>
+      <div className={cn('px-4 pb-4 lg:block lg:p-0', !open && 'hidden')}>{children}</div>
+    </section>
+  );
+}
+
 export function Field({ label, hint, children, error }: { label: string; hint?: string; children: ReactNode; error?: string }) {
   return (
     <label className="block">
