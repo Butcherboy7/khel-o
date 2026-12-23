@@ -102,13 +102,15 @@ async def test_wrong_person_is_taken_off_and_the_real_owner_gets_it(db_session, 
     assert (await async_client.post(f"{F}/{token}/claim", headers=H(intern))).json()["error"]["code"] == "STAFF_CANT_CLAIM"
     real, late = await _owner(db_session), await _owner(db_session)
     assert (await async_client.post(f"{F}/{token}/claim", headers=H(real))).status_code == 200
-    assert (await async_client.post(f"{F}/{token}/claim", headers=H(late))).json()["error"]["code"] == "ALREADY_CLAIMED"
+    # the real owner may well be the second to ask: they are listed too, and the founder picks
+    assert (await async_client.post(f"{F}/{token}/claim", headers=H(late))).status_code == 200
+    assert set((await _ws(async_client, cafe, admin))["owner"]["otherSubmitters"]) == {wrong.email, late.email}
     card = next(c for c in (await async_client.get(f"{ADM}/joining", headers=H(admin))).json()["data"]["cards"] if c["cafeId"] == str(cafe.id))
     assert "asked for their café dashboard" in card["text"]
 
     give = lambda who: async_client.post(f"{ADM}/cafes/{cafe.id}/give-dashboard", json={"ownerEmail": who}, headers=H(admin, True))
     assert (await async_client.post(f"{ADM}/cafes/{cafe.id}/give-dashboard", json={"ownerEmail": real.email}, headers=H(intern))).status_code == 403
-    assert (await give(late.email)).json()["error"]["code"] == "OWNER_CHANGED"
+    assert (await give("stranger@example.com")).json()["error"]["code"] == "OWNER_CHANGED"
     assert (await give(real.email)).status_code == 200
     assert (await _fresh(db_session, cafe.id)).owner_id == real.id
     assert (await give(wrong.email)).json()["error"]["code"] == "HAS_OWNER"
@@ -195,7 +197,7 @@ async def test_reminders_day_1_and_3_then_the_founder_and_never_twice(db_session
     async def at(days):
         return await owner_reminders.run(db_session, noon + timedelta(days=days))
     mine = lambda: _notes(db_session, owner.id)
-    late = lambda ns: [n for n in ns if n.title.startswith("Call the owner:")]
+    late = lambda ns: [n for n in ns if n.title == f"Call the owner: {cafe.name}"]
     assert (await owner_reminders.run(db_session, noon.replace(hour=20) + timedelta(days=2)))["owner"] == 0        # 1:30 at night
     assert (await at(1))["owner"] >= 1 and len([n for n in await mine() if "almost on KHEL-O" in n.title]) == 1
     await at(2)
@@ -206,7 +208,7 @@ async def test_reminders_day_1_and_3_then_the_founder_and_never_twice(db_session
     await at(8)
     assert len([n for n in await mine() if "almost on KHEL-O" in n.title]) == 2
     assert len(late(await _notes(db_session, admin.id))) == 1
-    assert len(mail) == 3
+    assert len([m for m in mail if m[0] == owner.email]) == 3
 
     menu = {"url": build_public_url(f"cafes/{cafe.id}/pending/menu.jpg"), "category": "price_menu"}
     assert (await _submit(db_session, async_client, token, {**PS5, "photos": [menu]}, owner=owner)).status_code == 200
@@ -222,3 +224,86 @@ async def test_someone_who_started_and_left_gets_one_reminder(db_session, async_
     for d in (2, 3, 4):
         await owner_reminders.run(db_session, noon + timedelta(days=d))
     assert len([n for n in await _notes(db_session, owner.id) if n.title.startswith("Finish")]) == 1
+
+
+# ------------------------------------------------------------------ found by the independent review
+async def _self_apply(async_client, user, cafe):
+    return await async_client.post(APPLY, json={"cafeName": cafe.name, "city": cafe.city}, headers=H(user))
+
+
+async def test_typing_a_cafes_name_never_opens_someone_elses_form(db_session, async_client):
+    admin, intern, _, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    await async_client.put(f"{F}/{token}", json={"answers": {**PS5, "ownerName": "Ravi", "whatsapp": "9876543210"}})      # the owner, not signed in yet
+    stranger, ravi = await _owner(db_session), await _owner(db_session)
+    r = await _self_apply(async_client, stranger, cafe)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "FORM_STARTED" and token not in r.text and "9876543210" not in r.text
+    rec = await _rec(db_session, cafe.id)
+    assert rec.claimant_user_id is None and rec.research["ownerForm"]["otherSubmitters"] == [stranger.email]
+    assert any(cafe.name in n.title and stranger.email in n.message for n in await _notes(db_session, admin.id))
+    assert (await _submit(db_session, async_client, token, PS5, owner=ravi)).json()["data"]["claimed"] is True
+
+
+async def test_applying_for_a_published_cafe_reaches_the_founder(db_session, async_client):
+    admin, intern, owner, cafe, token = await _applied_and_sent(db_session, async_client)
+    await _placeholder(db_session, cafe)
+    assert (await _publish(async_client, admin, cafe, handOver=False)).status_code == 200
+    second = await _owner(db_session)
+    assert (await _self_apply(async_client, second, cafe)).json()["error"]["code"] == "ALREADY_CLAIMED"
+    card = next(c for c in (await async_client.get(f"{ADM}/joining", headers=H(admin))).json()["data"]["cards"] if c["cafeId"] == str(cafe.id))
+    assert "asked for their café dashboard" in card["text"]
+    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/give-dashboard", json={"ownerEmail": second.email}, headers=H(admin, True))
+    assert r.status_code == 200 and (await _fresh(db_session, cafe.id)).owner_id == second.id
+
+
+async def test_a_fix_typed_before_the_request_still_counts(db_session, async_client):
+    admin, intern, owner, cafe, token = await _applied_and_sent(db_session, async_client)
+    form = (await async_client.get(f"{F}/{token}")).json()["data"]["answers"]
+    cheaper = {**form, "items": [{**i, "price": 111} for i in form["items"]]}
+    await async_client.put(f"{F}/{token}", json={"answers": cheaper})                         # changed, not sent
+    await _ask(async_client, admin, cafe, "PS5 price should be 111", field="pricing")
+    r = await _submit(db_session, async_client, token, {"items": cheaper["items"]}, owner=owner)
+    assert r.status_code == 200, r.text
+
+
+def test_naming_a_setup_is_not_pricing_it():
+    from types import SimpleNamespace
+    from app.services import owner_form as of
+    rec = SimpleNamespace(review_state="changes_requested", review_notes=[{"id": "1", "field": "pricing", "message": "Please add: PlayStation 5 price", "resolved": False}])
+    left = lambda was, still: of.not_fixed(rec, None, {}, set(was), set(still), {})
+    assert left(["PlayStation 5 price"], ["PlayStation 5 (Sofa) price"])
+    assert not left(["PlayStation 5 price"], [])
+    assert not left(["PlayStation 5 price", "PlayStation 5 (Pro) price"], ["PlayStation 5 (Pro) price"])
+
+
+async def test_reopening_a_not_interested_cafe_puts_it_back_on_the_board(db_session, async_client):
+    admin, intern, owner, cafe, token = await _applied_and_sent(db_session, async_client)
+    await async_client.post(f"{ADM}/cafes/{cafe.id}/reject", json={"reason": "Not interested now", "notInterested": True}, headers=H(admin, True))
+    await _ask(async_client, admin, cafe, "Please add: Price menu photo")
+    rec = await _rec(db_session, cafe.id)
+    assert rec.interest == "interested" and rec.rejection_reason is None
+    assert any(c["cafeId"] == str(cafe.id) for c in (await async_client.get(f"{ADM}/joining", headers=H(admin))).json()["data"]["cards"])
+
+
+async def test_nobody_can_reject_or_overwrite_a_cafe_its_owner_runs(db_session, async_client):
+    admin, intern, owner, cafe, token = await _applied_and_sent(db_session, async_client)
+    await _placeholder(db_session, cafe)
+    assert (await _publish(async_client, admin, cafe, ownerEmail=owner.email)).status_code == 200
+    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/reject", json={"reason": "Stale page", "notInterested": False}, headers=H(admin, True))
+    assert r.json()["error"]["code"] == "CAFE_RUNS_ITSELF"
+    ver = (await _ws(async_client, cafe, admin))["record"]["draftVersion"]
+    for who in (intern, admin):
+        r = await async_client.patch(f"{A}/cafes/{cafe.id}/draft", json={"draftVersion": ver, "patch": {"profile": {"description": "Overwritten"}}}, headers=H(who, who is admin))
+        assert r.status_code == 403, r.text
+    assert (await _rec(db_session, cafe.id)).review_state == "published"
+
+
+async def test_undoing_a_call_keeps_what_the_owner_sent_meanwhile(db_session, async_client):
+    admin, intern, _, (cafe,) = await _setup(db_session, async_client)
+    token = await _link(async_client, cafe, intern)
+    log = (await async_client.post(f"{A}/cafes/{cafe.id}/calls", json={"kind": "no_answer"}, headers=H(intern))).json()["data"]
+    log_id = log["logId"]
+    owner = await _owner(db_session)
+    assert (await _submit(db_session, async_client, token, PS5, owner=owner)).status_code == 200
+    assert (await async_client.delete(f"{A}/calls/{log_id}", headers=H(intern))).status_code == 200
+    assert (await _rec(db_session, cafe.id)).research["ownerForm"]["submittedAt"]

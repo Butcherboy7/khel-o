@@ -282,9 +282,18 @@ def task_out(t: AcquisitionTask, cafe_names: Optional[dict] = None) -> dict:
             "dueAt": aware(t.due_at).isoformat(), "status": t.status, "note": t.note, "escalated": t.escalated}
 
 
+async def lock_record(db: AsyncSession, rec: AcquisitionRecord) -> None:
+    """Hold the record and read it fresh. Interns, the founder and the owner's autosave all write the same JSON columns,
+    so anyone who changes them does it from the newest copy or somebody's work is lost."""
+    await db.flush()
+    await db.refresh(rec, with_for_update=True)
+
+
 def can_edit(cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> tuple[bool, Optional[str]]:
     if not cafe.is_lead_listing and not rec.is_practice:
         return False, "This café manages its own page."
+    if rec.handed_over_at:
+        return False, "The owner has the dashboard now, so they keep these details up to date. You can still log calls and add notes."
     if rec.review_state == "submitted" and not is_admin:
         return False, "Waiting for founder review. You can still log calls and add notes."
     return True, None
@@ -476,6 +485,7 @@ def _log_media(rec: AcquisitionRecord, cafe: Cafe, draft: dict, user: User) -> N
 
 
 async def save_draft(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, is_admin: bool, version: int, patch: dict) -> dict:
+    await lock_record(db, rec)
     ok, why = can_edit(cafe, rec, is_admin)
     if not ok:
         raise ForbiddenException(message=why or "This café can't be edited.", error_code="READ_ONLY")

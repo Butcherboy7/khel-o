@@ -83,6 +83,7 @@ async def add_call(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
                 meta["calledAt"] = ca.astimezone(timezone.utc).isoformat()
         except ValueError:
             pass
+    await svc.lock_record(db, rec)
     owner_for = rec.assigned_to or user.id
     kind = p.kind
     # Everything this entry changes, so Undo can put it back exactly (not just delete the log line).
@@ -193,8 +194,12 @@ async def delete_call(db: AsyncSession, log_id: UUID, user: User) -> dict:
     rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == log.cafe_id))).scalars().first()
     snap = (log.meta or {}).get("_undo") if isinstance(log.meta, dict) else None
     if snap and rec and cafe:
+        await svc.lock_record(db, rec)
         rec.interest = snap.get("interest")
-        rec.research = snap.get("research") or {}
+        # Undo the call, never what the owner or founder did in that minute.
+        now_r = rec.research or {}
+        rec.research = {**{k: v for k, v in (snap.get("research") or {}).items() if k not in ("ownerForm", "handover")},
+                        **{k: now_r[k] for k in ("ownerForm", "handover") if k in now_r}}
         last = snap.get("lastContactedAt")
         cafe.lead_last_contacted_at = datetime.fromisoformat(last) if last else None
         cafe.lead_owner_name = snap.get("ownerName")
@@ -237,6 +242,7 @@ async def patch_internal(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, u
     if p.priority is not None and is_admin:
         rec.priority = p.priority
     if p.research is not None:
+        await svc.lock_record(db, rec)
         r = dict(rec.research or {})
         for k in RESEARCH_KEYS:
             if k in p.research:

@@ -17,7 +17,7 @@ export function MyCafeStatus({ mine }: { mine: MyApplication }) {
   const [title, line] = ({
     filling: ['Finish your café’s details', 'Your answers are saved. Carry on where you left off.'],
     checking: ['We’re checking your café', 'If we need anything, it shows here and we message you.'],
-    fix: [n === 1 ? 'We need one thing from you' : `We need ${n} things from you`, 'Send it and we check your café again.'],
+    fix: [n === 1 ? 'We need one thing from you' : `We need ${n} things from you`, `Send ${n === 1 ? 'it' : 'them'} and we check your café again.`],
     checking_fixes: ['We’re checking your changes', 'You’ve done your part. We message you as soon as we’ve looked.'],
     approved: ['You’re approved', 'Players see your café as Booking soon. We’re opening your dashboard and will message you.'],
     live: ['Your café is live', 'Players can book you now. We’re opening your dashboard and will message you.'],

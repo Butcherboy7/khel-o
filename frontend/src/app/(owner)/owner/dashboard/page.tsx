@@ -371,7 +371,14 @@ export default function OwnerDashboardPage() {
   }
 
   if (statusState.status === 'prospective') {
-    if (application.isPending && application.fetchStatus !== 'idle') return <PageSpinner showTip />;
+    // Never the "list your café" page to someone who already did: wait for the answer, and say so if it didn't come.
+    if (application.isError) return (
+      <div className="mx-auto max-w-lg py-10 text-center">
+        <p className="text-body text-text-primary">Couldn’t load your café. Check your internet and try again.</p>
+        <Button variant="primary" className="mt-4" onClick={() => void application.refetch()} isLoading={application.isFetching}>Try again</Button>
+      </div>
+    );
+    if (application.isPending) return <PageSpinner showTip />;
     return application.data ? <MyCafeStatus mine={application.data} /> : <ProspectiveOwnerView />;
   }
 
