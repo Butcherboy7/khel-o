@@ -7,7 +7,8 @@ import { makeOwnerFormLink } from '@/lib/api/ownerForm';
 import type { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
 import { waNumber } from './CallPanel';
-import { btnPrimary, btnSmall } from './bits';
+import { btnSoft } from './bits';
+import { btnWhatsApp, isMobile } from './ContactButtons';
 
 interface FormState { sentAt?: string | null; openedAt?: string | null; submittedAt?: string | null; skipped?: string[] | null; ownerName?: string | null }
 
@@ -50,16 +51,17 @@ export function OwnerFormCard({ cafeId, phone, whatsapp, state, onSent }: { cafe
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><FileText className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-h3 text-text-primary">Let the owner fill it</p>
-          <p className="text-caption text-text-secondary">Send a form link. They tap what they have, add prices and photos. It fills this café for you.</p>
+          <p className="text-caption text-text-secondary">The green WhatsApp button sends them the form. They tap what they have, add prices and photos, and it fills this café for you.</p>
         </div>
       </div>
       {status && <p className={cn('mt-3 flex gap-2 rounded-xl border p-3 text-caption', status.tone)}>{st.submittedAt && <CheckCircle2 className="h-4 w-4 shrink-0" />}{status.text}</p>}
       {st.submittedAt && st.skipped && st.skipped.length > 0 && <p className="mt-2 text-caption text-text-secondary">They skipped: {st.skipped.join(', ')}. Ask on the next call.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={send} className={cn(btnPrimary, 'flex-1 border-transparent bg-[#1f9d55] hover:bg-[#1a8a4a] sm:flex-none')}>
+        {/* With a mobile number, the green WhatsApp button at the top already sends this form: one button for one job. */}
+        {!isMobile(to) && <button type="button" disabled={busy} onClick={send} className={cn(btnWhatsApp, 'flex-1 sm:flex-none')}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />} {st.sentAt ? 'Send again on WhatsApp' : 'Send form on WhatsApp'}
-        </button>
-        <button type="button" disabled={busy} onClick={copy} className={btnSmall}><Copy className="h-3.5 w-3.5" /> Copy link</button>
+        </button>}
+        <button type="button" disabled={busy} onClick={copy} className={btnSoft}><Copy className="h-4 w-4" /> Copy the form link</button>
       </div>
       {msg && <p className="mt-2 break-all text-caption text-text-secondary" role="status">{msg}</p>}
     </section>
