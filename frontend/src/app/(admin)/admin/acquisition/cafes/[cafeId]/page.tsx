@@ -211,7 +211,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               );
             })}</div>
           </PhoneFold>
-          {w.record.reviewNotes.length > 0 && <section className="rounded-2xl border border-border bg-card p-4"><h2 className="mb-2 text-h3">Earlier review notes</h2><ul className="space-y-1">{w.record.reviewNotes.map((n) => <li key={n.id} className="text-body"><b>{n.field}</b>: {n.message} <span className="text-caption text-text-secondary">({n.resolved ? 'resolved' : 'open'})</span></li>)}</ul></section>}
+          {w.record.reviewNotes.length > 0 && <PhoneFold title="Earlier review notes" hint={`${w.record.reviewNotes.length}`}><ul className="space-y-1">{w.record.reviewNotes.map((n) => <li key={n.id} className="text-body"><b>{n.field}</b>: {n.message} <span className="text-caption text-text-secondary">({n.resolved ? 'resolved' : 'open'})</span></li>)}</ul></PhoneFold>}
         </div>
 
         <div className="contents lg:block lg:space-y-5">
@@ -242,7 +242,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
             </div>
           </section>
           <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
-          <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="After approval">
+          {/* On a phone, going live only shows once the café is published: before that nothing here can be tapped. */}
+          <section className={cn('space-y-3 rounded-2xl border border-border bg-card p-4', !isLive && state !== 'published' && 'hidden lg:block')} aria-label="After approval">
             <h2 className="text-h3">Status on KHEL-O: <span className={isLive ? 'text-success' : 'text-warning'}>{isLive ? 'Live' : 'Booking soon'}</span></h2>
             <p className="text-caption text-text-secondary">{isLive ? 'Players can book this café now.' : 'Players can find and follow this café, but not book yet. Demand is being collected.'}</p>
             {isLive
