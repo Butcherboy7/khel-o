@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Phone, XCircle } from 'lucide-react';
 import { getToday } from '@/lib/api/acquisition';
+import { CallList } from '@/components/acquisition/CallList';
 import { OwnerJobs } from '@/components/acquisition/OwnerJobs';
 import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { Skeleton, StageBadge, btnPrimary, btnSoft } from '@/components/acquisition/bits';
@@ -44,6 +45,7 @@ export default function InternToday() {
       </div>
 
       <OwnerJobs limit={3} />
+      <CallList has={t.assigned > 0} />
       <OwnerAlertsPrompt title="Know the moment there’s work" line="Turn on notifications and this phone tells you when an owner needs a message." />
 
       <section aria-label="Get a café owner's details" className="rounded-2xl border border-border bg-card p-4" data-tour="owner-link">
