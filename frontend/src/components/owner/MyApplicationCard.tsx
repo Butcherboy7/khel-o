@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Store } from 'lucide-react';
 import { Button, Card, CardContent } from '@/components/ui';
+import { rememberOwnerApplied } from '@/components/owner/OwnerFixStrip';
 import { getMyApplication, type MyApplication } from '@/lib/api/ownerForm';
 
 /** Profile: "Own a gaming café?", or where the person's application stands. */
 export function MyApplicationCard() {
   const [mine, setMine] = useState<MyApplication | null>(null);
-  useEffect(() => { getMyApplication().then(setMine).catch(() => setMine(null)); }, []);
+  useEffect(() => { getMyApplication().then((m) => { if (m) rememberOwnerApplied(); setMine(m); }).catch(() => setMine(null)); }, []);
   const title = mine ? mine.cafeName : 'Own a Gaming Café?';
   const line = mine ? `${mine.label}${mine.fixCount > 0 ? ` · ${mine.fixCount} to fix` : ''}` : 'List your venue on KHEL-O to automate station bookings.';
   const href = mine?.url ?? '/list-your-cafe';

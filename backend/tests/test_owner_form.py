@@ -376,8 +376,8 @@ async def test_founder_sees_it_at_once_and_the_intern_is_told_to_call(db_session
     assert mine(await queue()) is None
     assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
     counts = (await async_client.get("/api/v1/admin/inbox/badges", headers=H(admin))).json()["data"]["counts"]
-    assert counts["/admin/acquisition/review"] >= 1                                # the red count in the menu
-    box = next(g for g in (await async_client.get("/api/v1/admin/inbox", headers=H(admin))).json()["data"]["groups"] if g["key"] == "cafe-details")
+    assert counts["/admin/joining"] >= 1                                # the red count in the menu
+    box = next(g for g in (await async_client.get("/api/v1/admin/inbox", headers=H(admin))).json()["data"]["groups"] if g["key"] == "joining")
     assert any(str(cafe.id) in i["href"] for i in box["items"])
     assert mine(await queue())["from"] == "sent"                                   # the intern pushed nothing
     r = await async_client.post(f"/api/v1/admin/acquisition/cafes/{cafe.id}/request-changes", headers=H(admin),

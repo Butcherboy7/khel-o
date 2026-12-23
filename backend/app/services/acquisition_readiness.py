@@ -46,6 +46,7 @@ def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
     research = record.get("research") or {}
     onboarding = research.get("onboarding") or {}
     items = list(setups) + list(acts)
+    owner_sent = bool((research.get("ownerForm") or {}).get("submittedAt"))     # the owner filled the details form themselves
 
     phone = _digits(prof.get("phone"))
     phone_ok = bool(phone) and phone[-10:] != PLACEHOLDER_PHONE and research.get("phoneVerified") is not False
@@ -72,7 +73,7 @@ def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
          "inventory", ("Fill in: " + "; ".join(incomplete_acts[:3])) if incomplete_acts else "Add what the café has (PCs, PlayStations, pool…)"),
         ("prices", "A price with a unit for everything", bool(items) and not unpriced, "prices",
          "Add a price and say what it is for (per PC or per player) on: " + ", ".join(unpriced[:4]) if unpriced else "Add prices"),
-        ("spoke", "You have spoken to the café", bool(set(SPOKE_KINDS) & log_kinds), "call",
+        ("spoke", "You have spoken to the café", owner_sent or bool(set(SPOKE_KINDS) & log_kinds), "call",
          "Record the call: what happened when you spoke to them"),
     ]
 
@@ -81,7 +82,7 @@ def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
     usable = [p for p in photos if photo_ok(p)]
     wants = set(confirmed.get("what") or [])
     verified = [
-        ("owner_spoke", "The owner spoke to us", bool({"spoke_owner", "interested"} & log_kinds), "call", "Speak to the owner and record it"),
+        ("owner_spoke", "The owner spoke to us", owner_sent or bool({"spoke_owner", "interested"} & log_kinds), "call", "Speak to the owner and record it"),
         ("owner_confirmed", "Owner confirmed what they have and the prices",
          {"inventory", "pricing"} <= wants and bool(items) and all((i.get("price") or {}).get("confirmed") for i in items), "prices",
          "Tick 'owner confirmed' on every price and on the inventory"),

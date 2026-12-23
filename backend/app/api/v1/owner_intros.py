@@ -139,7 +139,7 @@ async def create_owner_intro(
     )
     db.add(intro)
     await db.commit()
-    await alert_admins(db, "Owner intro", f"{current_user.full_name} knows the owner of {cafe_name}.", "/admin/leads#owner-intros")
+    await alert_admins(db, "Owner intro", f"{current_user.full_name} knows the owner of {cafe_name}.", "/admin/joining")
 
     try:
         platform = await PlatformSettingsRepository(db).get_or_create()

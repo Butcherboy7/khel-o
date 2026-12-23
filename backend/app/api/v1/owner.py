@@ -1082,7 +1082,7 @@ async def submit_onboarding_application(
 
     await db.commit()
     await db.refresh(cafe)
-    await alert_admins(db, "New café application", f"{cafe.name} is waiting for verification.", "/admin/verification-queue")
+    await alert_admins(db, "New café application", f"{cafe.name} is waiting for verification.", "/admin/joining")
 
     return {
         "success": True,

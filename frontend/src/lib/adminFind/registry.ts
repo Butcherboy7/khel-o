@@ -18,7 +18,7 @@ export interface AdminFindItem {
 export const ADMIN_FIND_ITEMS: AdminFindItem[] = [
   // Home
   { id: 'overview', title: 'Overview', description: 'Today across KHEL-O: bookings, money, what needs you', area: 'Home', href: '/admin', kind: 'page', keywords: ['dashboard', 'home', 'summary', 'today', 'stats', 'kpi'] },
-  { id: 'applications', title: 'Café applications', description: 'New cafés waiting to be checked and approved', area: 'Home', href: '/admin/verification-queue', kind: 'page', keywords: ['verify', 'verification', 'approve', 'pending', 'onboarding', 'queue', 'new cafes', 'kyc'] },
+  { id: 'applications', title: 'Cafés joining', description: 'Applications, details forms and introductions: what is missing and the next step', area: 'Cafés', href: '/admin/joining', kind: 'page', keywords: ['verify', 'verification', 'approve', 'pending', 'onboarding', 'queue', 'new cafes', 'kyc', 'applications', 'joining', 'owner form', 'owner intro', 'cafes to check'] },
   { id: 'health', title: 'Marketplace health', description: 'Cafés with no bookings, stale prices, problems', area: 'Home', href: '/admin/marketplace-health', kind: 'page', keywords: ['health', 'problems', 'issues', 'inactive', 'stale'] },
   { id: 'support', title: 'Support tickets', description: 'Questions and complaints from players and owners', area: 'Home', href: '/admin/support', kind: 'page', keywords: ['help', 'complaint', 'tickets', 'issue', 'contact', 'messages'] },
   // Cafés
@@ -57,7 +57,7 @@ export const ADMIN_FIND_ITEMS: AdminFindItem[] = [
   { id: 'audit', title: 'Audit log', description: 'Every admin action, who did it and when', area: 'Team', href: '/admin/audit-log', kind: 'page', keywords: ['history', 'log', 'who changed', 'actions'] },
   { id: 'settings', title: 'Settings', description: 'Platform settings and switches', area: 'Team', href: '/admin/settings', kind: 'page', keywords: ['config', 'switches', 'fees', 'platform'] },
   // Actions
-  { id: 'act-approve', title: 'Approve a new café', description: 'Open the applications waiting for you', area: 'Do', href: '/admin/verification-queue', kind: 'action', keywords: ['approve', 'verify', 'accept cafe', 'review application'] },
+  { id: 'act-approve', title: 'Approve a new café', description: 'Open the applications waiting for you', area: 'Do', href: '/admin/joining', kind: 'action', keywords: ['approve', 'verify', 'accept cafe', 'review application'] },
   { id: 'act-pay-cafe', title: 'Mark a café paid', description: 'Record a payout you sent to a café', area: 'Do', href: '/admin/cafe-payouts', kind: 'action', keywords: ['pay', 'paid', 'payout', 'settle', 'transfer done'] },
   { id: 'act-refund', title: 'Refund or cancel a booking', description: 'Find the booking, then Cancel or Refund', area: 'Do', href: '/admin/bookings', kind: 'action', keywords: ['refund', 'cancel', 'money back', 'reverse'] },
   { id: 'act-new-challenge', title: 'New challenge', description: 'Set up a tournament at a café', area: 'Do', href: '/admin/challenges/new', kind: 'action', keywords: ['create tournament', 'new tournament', 'host', 'tekken'] },

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDiff, getHistory, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
+import { getDiff, getHistory, getJoining, getWorkspace, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
 import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
@@ -37,6 +37,9 @@ function metaText(h: LogEntry): string {
   return bits.join(' · ');
 }
 
+const REVIEW_WORDS: Record<string, string> = { none: 'not checked yet', submitted: 'waiting for you', changes_requested: 'you asked for changes', approved: 'approved', published: 'published', rejected: 'not published' };
+const DIFF_WORDS: Record<string, string> = { add: 'New', change: 'Changes', remove: 'Goes away', note: 'Note for us' };
+
 const FIELDS = [['inventory', 'Setups'], ['pricing', 'Prices'], ['photos', 'Photos'], ['profile', 'Café details'], ['contact', 'Contact'], ['general', 'Something else']] as const;
 
 /** 15 and 30 minute prices the owner gave. */
@@ -51,6 +54,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const { toast, node } = useToast();
   const ws = useQuery({ queryKey: ['acq', 'ws', cafeId], queryFn: () => getWorkspace(cafeId), staleTime: 0 });
   const diff = useQuery({ queryKey: ['acq', 'diff', cafeId], queryFn: () => getDiff(cafeId), staleTime: 0 });
+  const join = useQuery({ queryKey: ['acq', 'joining'], queryFn: getJoining, staleTime: 15_000 });
   const hist = useQuery({ queryKey: ['acq', 'hist', cafeId], queryFn: () => getHistory(cafeId), staleTime: 0 });
   const [excluded, setExcluded] = useState<string[]>([]);
   const [notes, setNotes] = useState<{ field: string; message: string }[]>([]);
@@ -75,6 +79,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const prof = eff.profile;
   const owner = w.internal;
   const isLive = !w.cafe.isLeadListing;
+  const card = join.data?.cards.find((c) => c.cafeId === cafeId);
+  const missing = card ? [...card.must, ...card.nice] : [];
   const area = prof.area || w.cafe.area || w.cafe.city;
   const ownerFirst = (owner.ownerName || '').split(' ')[0] || 'there';
   const extras = eff.pricingExtras || {};
@@ -89,22 +95,35 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/acquisition/review" className="text-body text-primary underline">Waiting for you</Link>
+        <Link href="/admin/joining" className="text-body text-primary underline">Cafés joining</Link>
         <h1 className="flex-1 text-h1">{w.cafe.name}</h1>
         <StageBadge stage={w.record.stage} label={w.record.stageLabel} />
         <Link className={btnSoft} href={`/intern/cafes/${cafeId}`}>Open workspace</Link>
       </div>
-      <p className="text-body text-text-secondary">{[w.cafe.area, w.cafe.city].filter(Boolean).join(', ')} · Intern: {w.record.assignedToName || 'unassigned'} · Review state: <b>{state}</b></p>
+      <p className="text-body text-text-secondary">{[w.cafe.area, w.cafe.city].filter(Boolean).join(', ')} · Intern: {w.record.assignedToName || 'none yet'} · Status: <b>{waiting ? 'waiting for you' : REVIEW_WORDS[state] ?? state}</b></p>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">
-          <section className="rounded-2xl border border-border bg-card p-4" aria-label="What will change">
-            <h2 className="mb-3 text-h3">What publishing will change</h2>
-            {diff.data.diff.length === 0 ? <p className="text-body text-text-secondary">No changes. The live café already matches.</p> : (
-              <ul className="space-y-1.5" data-testid="diff">{diff.data.diff.map((l, i) => (
-                <li key={i} className="flex gap-2 text-body"><span className={cn('mt-0.5 w-14 flex-shrink-0 text-caption font-bold uppercase', l.kind === 'add' ? 'text-success' : l.kind === 'remove' ? 'text-error' : l.kind === 'note' ? 'text-warning' : 'text-primary')}>{l.kind}</span><span><b className="text-caption text-text-secondary">{l.section} </b>{l.text}</span></li>
-              ))}</ul>
-            )}
+          <section className="rounded-2xl border border-border bg-card p-4" aria-label="Before you approve" data-testid="before-approve">
+            <h2 className="text-h3">{isLive ? 'This café is live' : canAct || waiting ? 'Is it ready for players?' : 'Where this café stands'}</h2>
+            <p className="mt-1 text-body text-text-primary">{prof.name || w.cafe.name} has {eff.setups.length + eff.activities.length} kind{eff.setups.length + eff.activities.length === 1 ? '' : 's'} of setup and {photos.filter((p) => p.category !== 'price_menu').length} photos.</p>
+            {(canAct || waiting) && <p className="text-body text-text-secondary">Publishing shows these details to players as “Booking soon”. They can’t book until you also tap Go live.</p>}
+            {(canAct || waiting) && card && (missing.length === 0 ? <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-body font-semibold text-emerald-900">Nothing is missing.</p> : (
+              <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2">
+                <p className="text-caption font-semibold text-amber-900">Missing. Tap one to add it to your message to the owner</p>
+                <ul>{missing.map((m) => { const on = notes.some((n) => n.message === `Please add: ${m}`); return (
+                  <li key={m} className="flex min-h-11 items-center gap-2 text-body text-text-primary"><span className="min-w-0 flex-1">{m}{card.must.includes(m) && !card.canPublish && <span className="ml-2 rounded-full bg-error/10 px-2 py-0.5 text-[11px] font-bold text-error">Must have</span>}</span>
+                    <button type="button" aria-pressed={on} onClick={() => setNotes(on ? notes.filter((n) => n.message !== `Please add: ${m}`) : [...notes, { field: 'general', message: `Please add: ${m}` }])} className="min-h-10 flex-none px-2 text-caption font-bold text-primary-dark underline">{on ? 'Added' : 'Ask for this'}</button></li>); })}</ul>
+              </div>
+            ))}
+            <details className="mt-3 border-t border-border pt-2">
+              <summary className="min-h-10 cursor-pointer py-2 text-caption font-semibold text-text-primary">See every change ({diff.data.diff.length})</summary>
+              {diff.data.diff.length === 0 ? <p className="text-body text-text-secondary">No changes. The page on KHEL-O already matches.</p> : (
+                <ul className="space-y-1.5" data-testid="diff">{diff.data.diff.map((l, i) => (
+                  <li key={i} className="flex gap-2 text-body"><span className={cn('w-20 flex-shrink-0 text-caption font-semibold leading-6', l.kind === 'add' ? 'text-success' : l.kind === 'remove' ? 'text-error' : 'text-text-secondary')}>{DIFF_WORDS[l.kind] ?? l.kind}</span><span className="min-w-0 break-words">{l.text}</span></li>
+                ))}</ul>
+              )}
+            </details>
           </section>
           <section className="rounded-2xl border border-border bg-card p-4" aria-label="Owner and sales">
             <h2 className="mb-3 text-h3">Owner and sales</h2>
@@ -199,7 +218,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           {w.record.reviewNotes.length > 0 && <section className="rounded-2xl border border-border bg-card p-4"><h2 className="mb-2 text-h3">Earlier review notes</h2><ul className="space-y-1">{w.record.reviewNotes.map((n) => <li key={n.id} className="text-body"><b>{n.field}</b>: {n.message} <span className="text-caption text-text-secondary">({n.resolved ? 'resolved' : 'open'})</span></li>)}</ul></section>}
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-5 lg:order-none">
           <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
           <Checklist readiness={w.readiness} />
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">

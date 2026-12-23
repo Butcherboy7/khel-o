@@ -165,7 +165,7 @@ export interface Today {
   practiceCafeId: string | null; stageCounts: Record<string, number>;
   /** Cafés the founder sent back, newest first, with the first few things to fix. */
   decisions?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; result: 'published' | 'rejected'; reason: string | null; at: string }[];
-  changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number; ownerFixed?: boolean; phone?: string | null }[];
+  changesRequested?: { id: string; name: string; area: string | null; stage: Stage; stageLabel: string; notes: string[]; noteCount: number; alertsOn?: boolean; ownerFixed?: boolean; phone?: string | null }[];
 }
 export interface TaskGroups { groups: Record<'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'waitingOwner' | 'waitingFounder', Task[]>; dueCount: number; overdueCount: number }
 
@@ -239,6 +239,19 @@ export interface ImportResult { applied: boolean; counts: { new: number; matched
 
 export type Range = 'today' | 'week' | 'month' | 'all';
 export const getOverview = (range: Range) => call<Overview>(() => apiClient.get(`${AA}/overview`, { params: { range } }));
+export type JoinGroup = 'check' | 'go_live' | 'send_form' | 'intro' | 'waiting';
+/** One café on its way in: what is going on, what is missing, whether the owner can get a notification. */
+export interface JoinCard {
+  id: string; cafeId: string | null; kind: 'form' | 'application' | 'intro'; group: JoinGroup; name: string; area: string | null; city: string | null; text: string; since: string | null;
+  must: string[]; nice: string[]; canPublish: boolean; ownerName: string | null; phone: string | null; signedIn: boolean; alertsOn: boolean; appAdded: boolean;
+  intern: string | null; selfApplied: boolean; intro: { id: string; ownerName: string; phone: string; note: string | null } | null; href: string;
+}
+export const getJoining = () => call<{ cards: JoinCard[]; counts: Record<JoinGroup, number>; needYou: number }>(() => apiClient.get(`${AA}/joining`));
+export const askOwner = (id: string, items: string[]) => call<{ message: string; url: string; phone: string | null; pushed: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/ask`, { items }));
+export const nudgeOwner = (id: string) => call<{ sent: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/nudge`));
+export const nudgeIntern = (id: string) => call<{ sent: boolean; text: string }>(() => apiClient.post(`${AA}/cafes/${id}/nudge-intern`));
+/** The intern's reminder button: a notification to the owner naming what is still needed. */
+export const internNudgesOwner = (id: string) => call<{ sent: boolean }>(() => apiClient.post(`${A}/cafes/${id}/nudge`));
 export const getReviewQueue = () => call<{ items: ReviewItem[] }>(() => apiClient.get(`${AA}/review`));
 export const getDiff = (id: string) => call<{ diff: DiffLine[]; draftVersion: number }>(() => apiClient.get(`${AA}/cafes/${id}/diff`));
 export const publishCafe = (id: string, draftVersion: number, excludePhotoUrls: string[]) =>

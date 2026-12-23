@@ -137,7 +137,7 @@ async def pulse(
         .where(*gate(Cafe.created_at)).order_by(Cafe.created_at.desc()).limit(limit))).all()
     for cafe, owner in v:
         items.append(_item("venue_signup", cafe.id, "New venue", f"{cafe.name}, {cafe.city} · owner {_first(owner)}",
-                           cafe.created_at, "/admin/verification-queue"))
+                           cafe.created_at, "/admin/joining"))
 
     t = (await db.execute(
         select(SupportTicket, User.full_name).join(User, User.id == SupportTicket.user_id)

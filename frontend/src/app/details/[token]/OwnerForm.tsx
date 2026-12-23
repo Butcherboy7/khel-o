@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { getCafe, listCafes } from '@/lib/api/cafes';
 import { customerPrice } from '@/lib/format';
 import { forgetOwnerForm, readOwnerForm, rememberOwnerForm } from '@/lib/ownerFormReturn';
+import { rememberOwnerApplied } from '@/components/owner/OwnerFixStrip';
 import type { CafeListItem, HardwareTier } from '@/types';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { useAuthStore } from '@/store/authStore';
@@ -410,6 +411,7 @@ export function OwnerForm({ token }: { token: string }) {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }      // sending carries every answer
     try {
       const r = await submitOwnerForm(token, a, consent);
+      rememberOwnerApplied();
       setSkipped(r.skipped); setSignIn(false); setStep(data?.appAdded || isInstalled() || isStaff() ? 'done' : 'app'); window.scrollTo({ top: 0 });
     } catch (e) {
       if ((e as ApiError)?.code === 'SIGN_IN_TO_SUBMIT') { setSignIn(true); setSending(false); return; }

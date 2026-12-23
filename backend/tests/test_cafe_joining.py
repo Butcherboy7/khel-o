@@ -1,0 +1,146 @@
+"""Cafés joining: one list, each café once, what is missing, and the next step."""
+import uuid
+
+from sqlalchemy import select
+
+from app.models.acquisition import AcquisitionRecord
+from app.models.cafe import Cafe, VerificationStatus
+from app.models.owner_intro import OwnerIntro
+from app.models.push_subscription import PushSubscription
+from tests.test_acquisition_api import A, H, _setup
+from tests.test_owner_form import F, _link, _owner, _submit
+
+J = "/api/v1/admin/acquisition"
+
+
+async def _board(async_client, admin):
+    r = await async_client.get(f"{J}/joining", headers=H(admin))
+    assert r.status_code == 200, r.text
+    return r.json()["data"]
+
+
+def _of(board, cafe):
+    hit = [k for k in board["cards"] if k["cafeId"] == str(cafe.id)]
+    assert len(hit) <= 1                                       # never the same café twice
+    return hit[0] if hit else None
+
+
+async def _alerts_on(db_session, user):
+    db_session.add(PushSubscription(user_id=user.id, endpoint=f"https://push.test/{uuid.uuid4()}", p256dh_key="k", auth_key="a"))
+    await db_session.commit()
+
+
+async def test_a_cafe_moves_through_the_steps(db_session, async_client):
+    admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
+    assert _of(await _board(async_client, admin), cafe) is None                    # not interested yet: not on the list
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalars().one()
+    rec.interest = "interested"
+    await db_session.commit()
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["group"] == "send_form" and "nobody has sent" in k["text"]
+    before = (await _board(async_client, admin))["needYou"]
+
+    token = await _link(async_client, cafe, intern)
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["group"] == "waiting" and "hasn't opened" in k["text"]
+    assert (await _board(async_client, admin))["needYou"] == before - 1             # sending it clears it from your count
+    await async_client.get(f"{F}/{token}")
+    assert "opened the form" in _of(await _board(async_client, admin), cafe)["text"]
+
+    owner = await _owner(db_session)
+    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["group"] == "check" and k["signedIn"] and k["alertsOn"] is False
+    assert "Photos" in k["nice"] and not any("spoken" in m for m in k["must"] + k["nice"])
+    counts = (await async_client.get("/api/v1/admin/inbox/badges", headers=H(admin))).json()["data"]["counts"]
+    assert counts["/admin/joining"] == (await _board(async_client, admin))["needYou"]
+    assert "/admin/leads" not in counts and "/admin/verification-queue" not in counts
+
+
+async def test_ask_for_what_is_missing(db_session, async_client):
+    admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    early = await async_client.post(f"{J}/cafes/{cafe.id}/ask", json={"items": ["Photos"]}, headers=H(admin))
+    assert early.status_code == 422                                                # not our turn yet
+    assert (await _submit(db_session, async_client, token, {}, owner=owner)).status_code == 200
+    await _alerts_on(db_session, owner)
+    r = await async_client.post(f"{J}/cafes/{cafe.id}/ask", json={"items": ["Opening hours", "Price menu photo"]}, headers=H(admin))
+    assert r.status_code == 200, r.text
+    d = r.json()["data"]
+    assert "Opening hours" in d["message"] and "Price menu photo" in d["message"] and token in d["message"] and d["pushed"] is True
+    form = (await async_client.get(f"{F}/{token}")).json()["data"]
+    assert form["fixSteps"] == ["photos", "place"]                                 # the owner lands on the right screens
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["group"] == "waiting" and len(k["must"]) == 2
+
+
+async def test_everyone_is_told_the_same_exact_list(db_session, async_client):
+    from app.models.notification import Notification
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    await _submit(db_session, async_client, token, {}, owner=owner)
+    await _alerts_on(db_session, owner)
+    early = await async_client.post(f"{A}/cafes/{cafe.id}/nudge", headers=H(intern))
+    assert early.json()["error"]["code"] == "NOTHING_TO_NUDGE"                      # the owner did their part: nothing to nudge about
+    await async_client.post(f"{J}/cafes/{cafe.id}/ask", json={"items": ["Opening hours"]}, headers=H(admin))
+
+    async def got(user):
+        rows = (await db_session.execute(select(Notification).where(Notification.user_id == user.id))).scalars().all()
+        return " | ".join(f"{n.title} {n.message}" for n in rows)
+    assert "Opening hours" in await got(owner) and "Opening hours" in await got(intern)
+    fix_note = next(m for m in (await got(intern)).split(" | ") if m.startswith("Fix needed"))
+    assert "Price menu photo" not in await got(owner) + fix_note                    # missing too, but it wasn't asked for
+    mine = (await async_client.get("/api/v1/owner-apply/mine", headers=H(owner))).json()["data"]
+    assert mine["fixes"] == ["Please add: Opening hours"]                           # what the owner's own screen shows
+    row = next(c for c in (await async_client.get(f"{A}/today", headers=H(intern))).json()["data"]["changesRequested"] if c["id"] == str(cafe.id))
+    assert row["notes"] == ["Opening hours"] and row["alertsOn"] is True
+
+    r = await async_client.post(f"{A}/cafes/{cafe.id}/nudge", headers=H(intern))    # the intern's own reminder
+    assert r.status_code == 200, r.text
+    assert "almost on KHEL-O Still needed: Opening hours" in await got(owner)
+    assert (await async_client.post(f"{A}/cafes/{cafe.id}/nudge", headers=H(other))).status_code == 404
+    r = await async_client.post(f"{J}/cafes/{cafe.id}/nudge-intern", headers=H(admin))
+    assert r.status_code == 200 and "Ask them for: Opening hours" in r.json()["data"]["text"]
+    assert (await async_client.post(f"{J}/cafes/{cafe.id}/nudge-intern", headers=H(intern))).status_code == 403
+
+
+async def test_nudge_needs_notifications_and_is_once_a_day(db_session, async_client):
+    admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
+    url = f"{J}/cafes/{cafe.id}/nudge"
+    r = await async_client.post(url, headers=H(admin))
+    assert r.json()["error"]["code"] == "OWNER_NOT_SIGNED_IN"
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    await _submit(db_session, async_client, token, {}, owner=owner)
+    assert (await async_client.post(url, headers=H(admin))).json()["error"]["code"] == "ALERTS_OFF"
+    await _alerts_on(db_session, owner)
+    await async_client.post(f"{J}/cafes/{cafe.id}/ask", json={"items": ["Photos"]}, headers=H(admin))
+    from app.models.notification import Notification
+    bells = lambda: db_session.execute(select(Notification).where(Notification.user_id == owner.id, Notification.dedupe_key.like("join-nudge%")))
+    for _ in range(2):
+        assert (await async_client.post(url, headers=H(admin))).status_code == 200
+    assert len((await bells()).scalars().all()) == 1
+    assert (await async_client.post(url, headers=H(intern))).status_code == 403
+
+
+async def test_old_application_and_introduction_are_one_card(db_session, async_client):
+    admin, _intern, _other, _ = await _setup(db_session, async_client)
+    owner = await _owner(db_session)
+    tag = uuid.uuid4().hex[:6]
+    cafe = Cafe(id=uuid.uuid4(), owner_id=owner.id, name=f"Zolt{tag} Arena | Gaming Hub", address_line1="Road 1", city="Bengaluru", state="Karnataka", pincode="560001",
+                phone_number="+919876543210", verification_status=VerificationStatus.PENDING, is_active=True, is_lead_listing=False)
+    db_session.add(cafe)
+    for name in (f"Zolt{tag} Arena", f"Lonely{tag} Cafe"):
+        db_session.add(OwnerIntro(cafe_name=name, owner_name="Ravi", owner_phone="+919876500000", relation="regular", submitted_by_user_id=owner.id))
+    await db_session.commit()
+    b = await _board(async_client, admin)
+    k = _of(b, cafe)
+    assert k["kind"] == "application" and k["group"] == "check" and k["intro"]["ownerName"] == "Ravi"
+    assert any("photos" in m.lower() for m in k["nice"]) and k["must"]             # says what the application lacks
+    assert [x["group"] for x in b["cards"] if tag in x["name"]].count("intro") == 1   # only the café we don't have
+
+
+async def test_owner_who_filled_the_form_counts_as_contact():
+    from app.services import acquisition_readiness as rd
+    def spoke(research):
+        return next(c for c in rd.evaluate({}, set(), {"research": research})["levels"]["basic"]["checks"] if c["key"] == "spoke")["ok"]
+    assert spoke({"ownerForm": {"submittedAt": "2026-12-22T10:00:00+00:00"}}) and not spoke({"ownerForm": {"openedAt": "x"}}) and not spoke({})

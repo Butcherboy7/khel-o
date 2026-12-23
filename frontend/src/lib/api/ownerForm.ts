@@ -47,7 +47,7 @@ export interface OwnerFormData {
   pageUrl?: string | null; mapsWebsiteAt?: string | null; appAdded?: boolean;
 }
 export interface FixNote { id?: string; step: string; message: string; by?: string; at?: string }
-export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number }
+export interface MyApplication { cafeName: string; state: string; label: string; url: string | null; approved: boolean; handedOver: boolean; fixCount: number; fixes?: string[] }
 export interface OwnerFormLink { url: string; message: string }
 
 const enc = encodeURIComponent;

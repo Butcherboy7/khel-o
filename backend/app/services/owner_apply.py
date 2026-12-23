@@ -65,7 +65,7 @@ async def my_application(db: AsyncSession, user: User) -> Optional[dict]:
     link = of.owner_link(cafe, rec)
     return {"cafeName": svc.display(cafe, rec)[0], "state": rec.review_state, "label": label, "url": link,
             "approved": rec.review_state == "published", "handedOver": bool(rec.handed_over_at),
-            "fixCount": len(of.fix_list(rec))}
+            "fixCount": len(of.fix_list(rec)), "fixes": [f["message"] for f in of.fix_list(rec)]}
 
 
 async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: Optional[str], maps: Optional[str],
@@ -128,5 +128,5 @@ async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: O
     await db.commit()
     from app.services.admin_alerts import alert_admins
     await alert_admins(db, f"New café application: {name}", f"{user.full_name or user.email} applied from the app." + ("" if rec.assigned_to else " No intern yet."),
-                       "/admin/acquisition", dedupe=f"apply-new-{rec.id}")
+                       "/admin/joining", dedupe=f"apply-new-{rec.id}")
     return out

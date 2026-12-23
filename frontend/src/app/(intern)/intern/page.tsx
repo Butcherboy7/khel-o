@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, MessageSquareWarning, Phone, XCircle } from 'lucide-react';
-import { getToday } from '@/lib/api/acquisition';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowRight, BellRing, CheckCircle2, MessageSquareWarning, Phone, XCircle } from 'lucide-react';
+import { getToday, internNudgesOwner } from '@/lib/api/acquisition';
+import type { ApiError } from '@/lib/api/errors';
 import { Skeleton, StageBadge, btnPrimary, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
 import { ShareOwnerLink } from '@/components/acquisition/ShareOwnerLink';
@@ -15,6 +16,18 @@ function Stat({ n, label }: { n: number; label: string }) {
     <div className="rounded-2xl border border-border bg-card p-4">
       <p className="font-heading text-price-lg text-text-primary">{n}</p>
       <p className="text-caption text-text-secondary">{label}</p>
+    </div>
+  );
+}
+
+/** A notification to the owner's phone, naming what is still needed. Once a day per café. */
+function NudgeOwner({ cafeId }: { cafeId: string }) {
+  const m = useMutation({ mutationFn: () => internNudgesOwner(cafeId) });
+  const said = m.data ? (m.data.sent ? 'Notification sent to the owner.' : 'Already reminded today. Try calling.') : m.error ? ((m.error as unknown as ApiError).message || 'That didn’t work. Try again.') : '';
+  return (
+    <div>
+      <button type="button" disabled={m.isPending || !!m.data} onClick={() => m.mutate()} className={`${btnSoft} min-h-11 w-full justify-center sm:w-auto`}><BellRing className="h-4 w-4" aria-hidden /> Nudge the owner</button>
+      {said && <p className="mt-1 text-caption text-text-secondary" role="status">{said}</p>}
     </div>
   );
 }
@@ -63,8 +76,8 @@ export default function InternToday() {
                 <Link href={`/intern/cafes/${c.id}`} className="flex min-w-0 items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-semibold text-text-primary">{c.name}</p>
-                    {c.notes.map((n, k) => <p key={k} className="line-clamp-2 text-caption text-text-secondary">“{n}”</p>)}
-                    {c.noteCount > c.notes.length && <p className="text-caption text-text-secondary">and {c.noteCount - c.notes.length} more</p>}
+                    <p className="mt-0.5 text-caption font-semibold text-text-primary">Ask the owner for:</p>
+                    <ul className="list-disc pl-5 text-body text-text-primary">{c.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>
                   </div>
                   <span className="flex-shrink-0 text-caption font-semibold text-primary">Open</span>
                   <ArrowRight className="h-4 w-4 flex-shrink-0 text-text-secondary" aria-hidden />
@@ -72,7 +85,8 @@ export default function InternToday() {
                 {c.ownerFixed ? <p className="mt-2 flex items-center gap-1.5 text-caption font-semibold text-success"><CheckCircle2 className="h-4 w-4" aria-hidden /> The owner fixed it. Your founder is checking.</p> : (
                   <div className="mt-3 space-y-2">
                     {c.phone && <a href={`tel:+${waNumber(c.phone)}`} className={`${btnPrimary} min-h-11 w-full justify-center sm:w-auto`}><Phone className="h-4 w-4" aria-hidden /> Call the owner</a>}
-                    <ShareOwnerLink compact cafeId={c.id} phone={c.phone} message={`Hi! KHEL-O needs a small change for ${c.name}: ${c.notes.join('; ')}. You can change it here:`} />
+                    <ShareOwnerLink compact cafeId={c.id} phone={c.phone} message={`Hi! To put ${c.name} on KHEL-O we still need:\n${c.notes.map((n, i) => `${i + 1}. ${n}`).join('\n')}\n\nYou can add it here:`} />
+                    {c.alertsOn ? <NudgeOwner cafeId={c.id} /> : <p className="text-caption text-text-secondary">Their notifications are off, so call or use WhatsApp.</p>}
                   </div>
                 )}
               </li>

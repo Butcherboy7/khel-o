@@ -3,6 +3,7 @@
 import { Clock, ShieldCheck, CheckCircle2, MessageSquare, Phone, ArrowLeft } from 'lucide-react';
 import { Card, CardContent, Badge, Button } from '@/components/ui';
 import Link from 'next/link';
+import { AppInstallAndAlerts } from '@/components/customer/AppInstallAndAlerts';
 
 interface PendingApprovalViewProps {
   cafeName?: string;
@@ -28,6 +29,11 @@ export function PendingApprovalView({ cafeName = 'Your Café', onRefreshStatus }
       <p className="text-body text-text-secondary leading-relaxed mb-8">
         Your application for <span className="font-semibold text-text-primary">{cafeName}</span> has been received and is currently being inspected by the KHEL verification team.
       </p>
+
+      <section className="mb-8 w-full text-left" aria-labelledby="hear-first">
+        <h2 id="hear-first" className="mb-2 font-heading text-h3 text-text-primary">Hear the moment you’re approved</h2>
+        <div className="rounded-2xl border border-border bg-card"><AppInstallAndAlerts /></div>
+      </section>
 
       <Card elevation="raised" className="w-full mb-8 text-left bg-surface border border-border/80">
         <CardContent className="p-6 flex flex-col gap-4">
