@@ -8,6 +8,7 @@ import type { SeoPage } from '@/lib/api/seo';
 /** One device a landing page tells people to book, with the price checkout charges and when it is cheapest. */
 export interface SetupRow {
   key: string;
+  cafeId: string;
   cafeName: string;
   area: string | null;
   setup: string;
@@ -28,7 +29,7 @@ export interface SetupRow {
  */
 export const loadSetups = cache(async (page: Pick<SeoPage, 'setups'>): Promise<SetupRow[]> => {
   const setups = page.setups ?? [];
-  const ids = Array.from(new Set(setups.map((s) => s.cafeId))).slice(0, 12);
+  const ids = Array.from(new Set(setups.map((s) => s.cafeId))).slice(0, 40);
   const cafes = new Map(
     (await Promise.all(ids.map((id) => getCafe(id).then((r) => r.cafe).catch(() => null))))
       .filter((c): c is NonNullable<typeof c> => !!c)
@@ -41,6 +42,7 @@ export const loadSetups = cache(async (page: Pick<SeoPage, 'setups'>): Promise<S
     const slug = cafe.slug || cafe.id;
     return [{
       key: s.tierId,
+      cafeId: s.cafeId,
       cafeName: cleanName(cafe.name),
       area: venueArea(cafe.addressLine2),
       setup: s.name,

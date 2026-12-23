@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookableCafeTitle, cityTitle, emptyAreaTitle, landingCopy } from './seoTitles';
+import { bookableCafeTitle, cityTitle, emptyAreaTitle, landingCopy, leadCafeTitle } from './seoTitles';
 
 const page = (facet: any, minPrice: number | null, fromPrices = {}) => ({
   facet, fromPrices,
@@ -27,6 +27,12 @@ describe('search titles', () => {
     expect(emptyAreaTitle('Uppal', { price: 89, km: 5.6 })).toBe('Gaming Café Near Uppal: Play from ₹89/hr, 6 km Away');
     expect(emptyAreaTitle('Uppal', undefined)).toBe('Gaming Café in Uppal? Help Us Bring One');
     expect(cityTitle('Hyderabad', 'Gaming Cafés', { pc: 140, ps5: 90, playstation: 80 }, 90)).toBe('Gaming Cafés in Hyderabad: PC ₹139, PS5 ₹89/hr');
+  });
+  it('leads with the name and city people type for a Booking Soon café', () => {
+    const has = { photos: true, timings: true, price: null };
+    expect(leadCafeTitle('Zega Gaming', 'Koramangala', 'Bengaluru', has, 'Gaming Café')).toBe('Zega Gaming, Bengaluru: Photos, Timings & Location');
+    expect(leadCafeTitle('G5 Arena', 'Gachibowli', 'Hyderabad', { ...has, timings: false }, 'Gaming Café')).toBe('G5 Arena, Gachibowli, Hyderabad: Photos & Location');
+    expect(leadCafeTitle('Hyderabad Snooker Academy', 'Abids', 'Hyderabad', { photos: false, timings: false, price: null }, 'Snooker & Pool')).toBe('Hyderabad Snooker Academy, Abids: Snooker & Pool, Location');
   });
   it('does not use "game zone", which means mall arcades', () => {
     for (const slug of ['playstation', 'pc-gaming', 'snooker', 'bowling', 'vr', 'racing-simulator']) {
