@@ -67,7 +67,7 @@ export function InternShell({ children }: { children: ReactNode }) {
           <p className="flex-1 whitespace-nowrap font-heading text-h3">KHEL-O<span className="hidden text-text-secondary sm:inline"> · Intern</span></p>
           <button type="button" onClick={openQuickFind} aria-label="Find a café" data-tour="find-m" className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-surface"><Search className="h-5 w-5" /></button>
           <button type="button" onClick={() => startGuide(guideForPath(pathname))} className="flex h-10 items-center gap-1 rounded-xl bg-primary/10 px-3 text-caption font-semibold text-primary"><CirclePlay className="h-4 w-4" aria-hidden />Tutorial</button>
-          <RoleSwitcher />
+          <RoleSwitcher compact />
           <button type="button" onClick={() => logout()} aria-label="Log out" className="rounded-lg p-2"><LogOut className="h-5 w-5" /></button>
         </header>
         <main id="intern-main" className="mx-auto w-full max-w-[1320px] px-4 py-5 lg:px-8 lg:py-8">{children}</main>

@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { BellRing, MessageCircle, Phone } from 'lucide-react';
-import { getOwnerJobs, internNudgesOwner, messageOwner, type OwnerJob } from '@/lib/api/acquisition';
+import { getOwnerJobs, internNudgesOwner, type OwnerJob } from '@/lib/api/acquisition';
 import type { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
 import { cn } from '@/lib/cn';
 import { waNumber } from './CallPanel';
 import { btnPrimary, btnSoft } from './bits';
+import { btnWhatsApp, useOwnerWhatsApp } from './ContactButtons';
 
 const DAY = 86_400_000;
 export const useOwnerJobs = () => useQuery({ queryKey: ['acq', 'owner-jobs'], queryFn: getOwnerJobs, staleTime: 15_000, refetchInterval: 60_000 });
@@ -18,19 +19,7 @@ const quiet = (j: OwnerJob) => !!j.messagedAt && Date.now() - Date.parse(j.messa
 export const needsHer = (j: OwnerJob) => !j.messagedAt || quiet(j);
 
 function Job({ j }: { j: OwnerJob }) {
-  const qc = useQueryClient();
-  const wa = useMutation({
-    mutationFn: async () => {
-      const w = window.open('', '_blank');        // open on the tap itself, or the phone blocks it
-      try {
-        const r = await messageOwner(j.cafeId);
-        const to = r.phone ?? j.phone;
-        const url = `https://wa.me/${to ? waNumber(to) : ''}?text=${encodeURIComponent(r.message)}`;
-        if (w) w.location.href = url; else window.location.href = url;
-      } catch (e) { w?.close(); throw e; }
-    },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['acq'] }); },
-  });
+  const wa = useOwnerWhatsApp(j.cafeId, j.phone);
   const nudge = useMutation({ mutationFn: () => internNudgesOwner(j.cafeId) });
   const err = (wa.error ?? nudge.error) as unknown as ApiError | null;
   const callFirst = quiet(j);
@@ -45,9 +34,8 @@ function Job({ j }: { j: OwnerJob }) {
         : <p className="mt-2 text-body text-text-primary">{j.group === 'send_form' ? 'They said yes. Send them the form.' : 'They haven’t finished the form. Remind them.'}</p>}
       <p className={cn('mt-2 text-caption font-semibold', needsHer(j) ? 'text-error' : 'text-success')} role="status">{status}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {callFirst && call}
-        <button type="button" disabled={wa.isPending} onClick={() => wa.mutate()} className={cn(callFirst ? btnSoft : btnPrimary, 'min-h-12 flex-[2] whitespace-nowrap', !callFirst && 'border-transparent bg-[#1f7d47] [--edge:#14522f] hover:bg-[#1a6b3c]')}><MessageCircle className="h-4 w-4" aria-hidden /> {j.messagedAt ? 'WhatsApp again' : 'WhatsApp the owner'}</button>
-        {!callFirst && call}
+        {call}
+        <button type="button" disabled={wa.isPending} onClick={() => wa.mutate()} className={cn(callFirst ? btnSoft : btnWhatsApp, 'min-h-12 flex-1 whitespace-nowrap')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</button>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-5">
         {j.alertsOn && <button type="button" disabled={nudge.isPending || !!nudge.data} onClick={() => nudge.mutate()} className="inline-flex min-h-10 items-center gap-1.5 text-caption font-semibold text-primary-dark underline"><BellRing className="h-3.5 w-3.5" aria-hidden /> {nudge.data ? (nudge.data.sent ? 'Notification sent' : 'Already notified today') : 'Also send a notification'}</button>}

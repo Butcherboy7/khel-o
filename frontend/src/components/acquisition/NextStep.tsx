@@ -2,7 +2,6 @@
 
 import { ArrowRight, BellRing, CheckCircle2, MessageCircle, Phone, PhoneMissed, Send, Search, Sparkles } from 'lucide-react';
 import { fmtWhen } from '@/lib/acquisition/words';
-import { waNumber } from './CallPanel';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { Readiness } from '@/lib/api/acquisition';
@@ -20,7 +19,10 @@ interface P {
   /** The next open reminder on this café, if any. */
   reminder?: { dueAt: string } | null;
   onRemind?: (when: Date) => void;
-  whatsapp?: string | null;
+  /** Opens WhatsApp with the form message typed. Absent when the café has no mobile number. */
+  onWhatsApp?: () => void;
+  /** No main number, but we do have a second number or an Instagram: use that first. */
+  other?: { href: string; label: string } | null;
 }
 
 const NO_PICKUP = ['no_answer', 'busy', 'switched_off'];
@@ -64,7 +66,6 @@ export function NextStep(p: P) {
     action = next;
   } else if (notSpoken && p.last && Date.now() - new Date(p.last.at).getTime() < 12 * 3_600_000 && [...NO_PICKUP, 'wrong_number', 'call_back', 'whatsapp_sent', 'ig_dm_sent'].includes(p.last.kind)) {
     const k = p.last.kind;
-    const wa = p.whatsapp || p.phone;
     if (k === 'wrong_number') {
       icon = <Search className="h-5 w-5" />;
       title = 'That number was wrong';
@@ -83,7 +84,7 @@ export function NextStep(p: P) {
         <div className="flex flex-wrap gap-2">
           {p.onRemind && <button type="button" className={btnSmall} onClick={() => p.onRemind!(inHours(2))}><BellRing className="h-3.5 w-3.5" /> In 2 hours</button>}
           {p.onRemind && <button type="button" className={btnSmall} onClick={() => p.onRemind!(tomorrowAt(18))}>Tomorrow evening</button>}
-          {wa && <a className={btnSmall} href={`https://wa.me/${waNumber(wa)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>}
+          {p.onWhatsApp && <button type="button" className={btnSmall} onClick={p.onWhatsApp}><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</button>}
           <button type="button" className={btnPrimary} onClick={p.onNext} disabled={p.finding}>{p.finding ? 'Finding…' : 'Next café'} <ArrowRight className="h-4 w-4" /></button>
         </div>
       );
@@ -93,6 +94,11 @@ export function NextStep(p: P) {
       body = 'When they reply, open this café and fill in what they said. Meanwhile, call the next one.';
       action = next;
     }
+  } else if (!p.phone && p.other) {
+    icon = <Phone className="h-5 w-5" />;
+    title = 'Step 1: reach them another way';
+    body = 'We have no main number for this café. Try this first, and ask them for the number gamers can call.';
+    action = <a href={p.other.href} target={p.other.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className={btnPrimary}>{p.other.label} <ArrowRight className="h-4 w-4" /></a>;
   } else if (!p.phone) {
     icon = <Search className="h-5 w-5" />;
     title = 'Step 1: find their phone number';
@@ -108,7 +114,7 @@ export function NextStep(p: P) {
     icon = <MessageCircle className="h-5 w-5" />;
     title = 'Step 2: send the owner the details form';
     body = 'They said yes, so send one WhatsApp link now, while they remember you. They tap their prices, photos and timings in about 3 minutes, and it fills this page for you.';
-    action = <button type="button" className={btnPrimary} onClick={() => document.querySelector('[data-tour="owner-form"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Send the form <ArrowRight className="h-4 w-4" /></button>;
+    action = <button type="button" className={btnPrimary} onClick={p.onWhatsApp ?? (() => document.querySelector('[data-tour="owner-form"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))}>Send the form <ArrowRight className="h-4 w-4" /></button>;
   } else if (fill.length && p.form === 'sent') {
     tone = 'wait'; icon = <MessageCircle className="h-5 w-5" />;
     title = 'Form sent. Waiting for the owner';
