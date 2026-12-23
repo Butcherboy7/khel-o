@@ -156,6 +156,7 @@ async def ask_maps_website(db: AsyncSession, cafe: Cafe) -> bool:
     rec = (await db.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalar_one_or_none()
     if rec is None or rec.is_practice or not _is_live(cafe):
         return False
+    await svc.lock_record(db, rec)
     st = _state(rec)
     if st.get("mapsAskedAt") or not st.get("nonce"):
         return False
@@ -185,6 +186,7 @@ def link_url(token: str) -> str:
 
 async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> dict:
     """Same link every time for a café (so a resend never breaks the first one)."""
+    await svc.lock_record(db, rec)
     st = _state(rec)
     if not st.get("nonce"):
         st["nonce"] = secrets.token_hex(4)
@@ -392,6 +394,11 @@ def _part(a: dict, step: str) -> Any:
     return out
 
 
+def _same_words(label: str) -> str:
+    """'PlayStation 5 (Sofa) price' -> 'PlayStation 5 price': giving a setup a name is not giving it a price."""
+    return re.sub(r"\s*\([^)]*\)", "", label).strip().lower()
+
+
 def not_fixed(rec: AcquisitionRecord, before: Optional[dict], after: dict, was_missing: set, still_missing: set, replies: dict) -> list[dict]:
     """The requests the owner neither did nor answered. "Please add: X" is checked for real; the founder's own words count as
     done when that part of the form changed. A written reply always counts, so nobody can get stuck."""
@@ -404,7 +411,9 @@ def not_fixed(rec: AcquisitionRecord, before: Optional[dict], after: dict, was_m
         if label and label in still_missing:
             left.append(n)
         elif label and label in was_missing:
-            continue
+            same = _same_words(label)
+            if sum(_same_words(x) == same for x in still_missing) >= sum(_same_words(x) == same for x in was_missing):
+                left.append(n)
         elif before is not None and _part(before, n["step"]) == _part(after, n["step"]):
             left.append(n)
     return left
@@ -1110,8 +1119,13 @@ async def _no_real_owner(db: AsyncSession, cafe: Cafe) -> bool:
 
 
 async def can_claim(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord) -> bool:
-    """Published without anyone signing in: nobody has the dashboard, so the owner can still ask for it from their link."""
-    return rec.review_state == "published" and not rec.handed_over_at and rec.claimant_user_id is None and not rec.is_practice and await _no_real_owner(db, cafe)
+    """Published but not handed over: nobody has the dashboard, so the owner can still ask for it from their link."""
+    return rec.review_state == "published" and not rec.handed_over_at and not rec.is_practice and await _no_real_owner(db, cafe)
+
+
+def note_person(st: dict, user: User) -> None:
+    """Someone else who says this café is theirs. The founder can pick them as the owner."""
+    st["otherSubmitters"] = list(dict.fromkeys([*(st.get("otherSubmitters") or []), user.email]))[-10:]
 
 
 async def _apply_as_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, st: dict, user: User) -> bool:
@@ -1119,7 +1133,7 @@ async def _apply_as_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     if rec.claimant_user_id is None:
         rec.claimant_user_id, rec.claimed_at = user.id, svc.utcnow()
     elif rec.claimant_user_id != user.id:
-        st["otherSubmitters"] = list(dict.fromkeys([*(st.get("otherSubmitters") or []), user.email]))[:5]
+        note_person(st, user)
         return True
     return False
 
@@ -1129,8 +1143,8 @@ async def claim(db: AsyncSession, token: str, user: User) -> dict:
     cafe, rec, st = await _load(db, token, lock=True)
     if await _is_staff(db, user):
         raise ValidationException(message="You're signed in as KHEL-O team. The owner has to do this from their own account.", error_code="STAFF_CANT_CLAIM")
-    if rec.claimant_user_id != user.id and not await can_claim(db, cafe, rec):
-        raise ConflictException(message="Someone already asked for this café's dashboard. Message us on WhatsApp and we'll sort it out.", error_code="ALREADY_CLAIMED")
+    if not await can_claim(db, cafe, rec):
+        raise ConflictException(message="This café already has an owner on KHEL-O. If that's wrong, message us on WhatsApp.", error_code="ALREADY_CLAIMED")
     await _apply_as_owner(db, cafe, rec, st, user)
     st["claimAskedAt"] = st.get("claimAskedAt") or svc.utcnow().isoformat()
     _put_state(rec, st)
@@ -1189,7 +1203,8 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
         cafe.lead_notes = "\n".join(x for x in (cafe.lead_notes, note_line) if x)[:4000]
     now = svc.utcnow()
     skipped = missing(a)
-    st.update({"answers": a, "savedAt": now.isoformat(), "submittedAt": now.isoformat(), "submitCount": int(st.get("submitCount") or 0) + 1,
+    # "sent" is what the founder looks at; "answers" keeps moving while the owner types.
+    st.update({"answers": a, "sent": a, "savedAt": now.isoformat(), "submittedAt": now.isoformat(), "submitCount": int(st.get("submitCount") or 0) + 1,
                "ownerName": a.get("ownerName"), "skipped": skipped})
     if was_changes:
         st["fixedAt"] = now.isoformat()

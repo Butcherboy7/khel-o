@@ -82,7 +82,7 @@ async def _ready(db: AsyncSession, cafe: Cafe, rec: Optional[AcquisitionRecord])
 
 def _wants_dashboard(rec: AcquisitionRecord) -> bool:
     """They signed in after the café was published and nobody has given them the dashboard yet."""
-    return bool(((rec.research or {}).get("ownerForm") or {}).get("claimAskedAt")) and bool(rec.claimant_user_id) and not rec.handed_over_at
+    return bool(((rec.research or {}).get("ownerForm") or {}).get("claimAskedAt")) and not rec.handed_over_at
 
 
 def _record_group(rec: AcquisitionRecord, cafe: Cafe) -> Optional[str]:

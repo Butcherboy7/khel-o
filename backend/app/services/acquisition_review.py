@@ -122,10 +122,17 @@ def plain_ask(message: str) -> str:
     return message.strip().removeprefix("Please add: ").rstrip(".")
 
 
-async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
-    await db.refresh(rec, with_for_update=True)         # the owner may be saving their form this very second
+def _not_running(cafe: Cafe, rec: AcquisitionRecord) -> None:
     if rec.handed_over_at or (not cafe.is_lead_listing and rec.review_state == "published"):
-        raise ConflictException(message="This café runs its own page now, so its form is closed. Message the owner, or edit the details yourself.", error_code="CAFE_RUNS_ITSELF")
+        raise ConflictException(message="The owner runs this café now, so its form is closed. Message them, or change it from Cafés.", error_code="CAFE_RUNS_ITSELF")
+
+
+async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
+    await svc.lock_record(db, rec)                      # the owner may be saving their form this very second
+    _not_running(cafe, rec)
+    if rec.review_state == "rejected":                  # asking again reopens it
+        rec.rejection_reason = None
+        rec.interest = "interested" if rec.interest == "not_interested" else rec.interest
     now = svc.utcnow().isoformat()
     asked = "; ".join(plain_ask(n.message) for n in notes)
     from app.services import owner_form as of
@@ -134,8 +141,12 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
         # A new round: remember their answers as they were (to show you what changed) and don't ask again for what they already did.
         rec.review_notes = [{**n, "resolved": True} for n in (rec.review_notes or [])]
         st = {**st, "before": None}
-    if st.get("answers") and not st.get("before"):
-        of._put_state(rec, {**st, "before": st["answers"]})
+    if not st.get("before"):
+        # What you looked at when you asked: the form they last sent (not what they typed since), or what we already had.
+        seen = st.get("sent") or (st.get("answers") if st.get("submittedAt") else None)
+        if seen is None:
+            seen = of._prefill(cafe, rec, svc.effective_listing(cafe, await svc.live_tiers(db, cafe.id), rec.draft or {}))
+        of._put_state(rec, {**st, "before": seen})
     existing = [n for n in (rec.review_notes or []) if not n.get("resolved")]
     rec.review_notes = existing + [{"id": uuid.uuid4().hex[:8], "field": n.field, "message": n.message.strip(), "by": admin.full_name, "at": now, "resolved": False} for n in notes]
     rec.review_state = "changes_requested"
@@ -157,6 +168,8 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
 
 
 async def reject(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, reason: str, not_interested: bool) -> dict:
+    await svc.lock_record(db, rec)
+    _not_running(cafe, rec)                             # another admin may have handed it over while this page was open
     rec.review_state = "rejected"
     rec.rejection_reason = reason.strip()
     rec.reviewed_at, rec.reviewed_by = svc.utcnow(), admin.id
@@ -189,7 +202,7 @@ async def publish(db: AsyncSession, cafe_id: UUID, admin: User, version: int, ex
         raise NotReady([m for m in ready["missing"] if m["level"] == "basic"])
     diff = listing_publisher.build_diff(cafe, tiers, rec.draft or {})
     already = rec.handed_over_at is not None
-    claimant = await _confirmed_owner(db, cafe, rec, owner_email) if (hand_over and rec.claimant_user_id and not already) else None
+    claimant = await _confirmed_owner(db, cafe, rec, owner_email) if (hand_over and not already and (rec.claimant_user_id or owner_email)) else None
     try:
         result = await listing_publisher.publish(db, cafe, rec, admin, exclude)
         handed = await hand_over_cafe(db, cafe, rec, admin, claimant) if claimant is not None else None

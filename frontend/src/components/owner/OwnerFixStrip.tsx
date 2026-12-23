@@ -68,7 +68,7 @@ export function OwnerFixGate() {
   };
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="fix-gate-title" onKeyDown={trap} data-testid="owner-fix-gate"
-      className="fixed inset-0 z-modal flex flex-col bg-card outline-none">
+      className="fixed inset-0 z-[80] flex flex-col bg-card outline-none">
       <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-5 pb-6 pt-[max(40px,env(safe-area-inset-top))]">
         <h2 id="fix-gate-title" className="break-words font-heading text-[26px] font-bold leading-tight text-text-primary [text-wrap:balance]">{mine.cafeName} needs {things(mine.fixes!.length)} from you</h2>
         <p className="mt-2 text-body text-text-secondary">Send {mine.fixes!.length === 1 ? 'it' : 'these'} and we check your café again. Everything else you filled is saved.</p>

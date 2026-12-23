@@ -121,16 +121,34 @@ async def self_apply(db: AsyncSession, user: User, name: str, city: str, area: O
         if not cafe.is_lead_listing:
             raise ConflictException(message=f"{cafe.name} is already on KHEL-O. If you run it, message us on WhatsApp and we'll sort it.", error_code="ALREADY_LIVE")
         rec = await svc.ensure_record(db, cafe, None)
-        if rec.claimant_user_id and rec.claimant_user_id != user.id:
-            from app.services.admin_alerts import alert_admins
-            await alert_admins(db, f"Second person applied: {cafe.name}", f"{user.email} tried to claim a café someone else already claimed.",
-                               f"/admin/acquisition/cafes/{cafe.id}", dedupe=f"apply-2nd-{rec.id}-{user.id}")
-            raise ConflictException(message="Someone has already applied for this café. We'll call you to sort it out.", error_code="ALREADY_CLAIMED")
+        await svc.lock_record(db, rec)
+        from app.services.admin_alerts import alert_admins
+        st, page, published = of._state(rec), f"/admin/acquisition/cafes/{cafe.id}", rec.review_state == "published"
+        taken = bool(rec.claimant_user_id and rec.claimant_user_id != user.id)
+        # Someone filled this café's form without signing in. Knowing the café's name must not open their phone number and prices.
+        filled = not rec.claimant_user_id and bool(st.get("answers"))
+        if not staff and (taken or filled):
+            of.note_person(st, user)
+            if published:
+                st["claimAskedAt"] = st.get("claimAskedAt") or now.isoformat()
+            of._put_state(rec, st)
+            await db.commit()
+            await alert_admins(db, f"{'Second person' if taken else 'Someone'} applied: {cafe.name}",
+                               f"{user.full_name or 'Someone'} ({user.email}) says this is their café" + (", but someone else signed in for it first." if taken else ". Its form was already filled by someone who didn't sign in.") + " Check who runs it.",
+                               page, dedupe=f"apply-2nd-{rec.id}-{user.id}")
+            raise ConflictException(message="Someone has already applied for this café. We'll call you to sort it out." if taken else
+                                    "This café's form is already started. Open the link KHEL-O sent you on WhatsApp to finish it. No link? Message us and we'll sort it out.",
+                                    error_code="ALREADY_CLAIMED" if taken else "FORM_STARTED")
+        if published and not staff:                 # their details are already up: what they want is the dashboard
+            of._put_state(rec, {**st, "claimAskedAt": st.get("claimAskedAt") or now.isoformat()})
         rec.assigned_to = rec.assigned_to or await _intern_from(db, by)
         if not staff:
             rec.claimant_user_id, rec.claimed_at = user.id, now
         out = _result(cafe, rec, False)
         await db.commit()
+        if published and not staff:
+            await alert_admins(db, f"{cafe.name}: owner wants their dashboard", f"{user.full_name or 'Someone'} ({user.email}) says this is their café. Check it's really them, then give them the dashboard.",
+                               page, dedupe=f"claim-{rec.id}-{user.id}")
         return out
     made = await act.add_new_cafe(db, user, NewCafeIn(name=name, area=area, city=city, maps_url=maps, force=True), assign_to=None)
     cafe = await db.get(Cafe, UUID(made["id"]))
