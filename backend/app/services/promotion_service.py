@@ -976,6 +976,7 @@ class PromotionService:
         campaign_id: Optional[UUID] = None,
         gamer_id: Optional[UUID] = None,
         room_players: Optional[int] = None,
+        set_price_deals: bool = True,
     ) -> Decimal:
         # Row-locked so a concurrent booking applying the same promo can't read
         # current_uses until this one commits — closes the race where N
@@ -989,6 +990,8 @@ class PromotionService:
 
         if str(promo.cafe_id) != str(cafe_id):
             raise ValidationException(message="Promotion does not belong to this café", error_code="PROMOTION_CAFE_MISMATCH")
+        if not set_price_deals and promo.promotion_type == PromotionType.FIXED_PRICE:
+            raise ValidationException(message="This offer isn't for the game you picked, which has its own price here", error_code="PROMOTION_GAME_MISMATCH")
 
         # A link-only offer is never usable without its campaign's access code,
         # and the campaign's spot cap is shared by every offer inside it
@@ -1171,6 +1174,7 @@ class PromotionService:
         is_coop: bool,
         campaign_id: Optional[UUID] = None,
         room_players: Optional[int] = None,
+        set_price_deals: bool = True,
     ):
         """Preview-only (no row lock, no side effects) equivalent of
         apply_promotion_to_booking, used by the /bookings/quote endpoint so
@@ -1180,7 +1184,7 @@ class PromotionService:
         applied, for an "works on bookings of 1hr+" message."""
         eligible, best_hint, best_hint_message, _suggested = await self.list_eligible_offers(
             cafe_id, tier_id, base_amount, session_datetime, duration_hours, seats_count, is_coop, campaign_id,
-            room_players=room_players,
+            room_players=room_players, set_price_deals=set_price_deals,
         )
         if eligible:
             promo, discount = eligible[0]
@@ -1198,10 +1202,12 @@ class PromotionService:
         is_coop: bool,
         campaign_id: Optional[UUID] = None,
         room_players: Optional[int] = None,
+        set_price_deals: bool = True,
     ):
         """Every offer that applies to this exact slot, biggest saving first,
         plus the best near-miss for a nudge. One source of truth for the
-        quote's "available offers" and the auto-pick at booking time."""
+        quote's "available offers" and the auto-pick at booking time.
+        set_price_deals=False leaves out "₹X for N hours" deals (the game has its own price)."""
         now_utc = datetime.now(timezone.utc)
         candidates = await self.promo_repo.get_active_for_cafe(cafe_id, now_utc)
         if campaign_id is not None:
@@ -1213,6 +1219,9 @@ class PromotionService:
         # Only offers for this tier (or "all tiers") are even candidates;
         # matches apply_promotion_to_booking's PROMOTION_TIER_MISMATCH check.
         candidates = [p for p in candidates if not p.applicable_tier_id or str(p.applicable_tier_id) == str(tier_id)]
+
+        if not set_price_deals:
+            candidates = [p for p in candidates if p.promotion_type != PromotionType.FIXED_PRICE]
 
         # A nudge toward a length this setup can't be booked for (past the
         # owner's longest booking) would only send the customer to an error.

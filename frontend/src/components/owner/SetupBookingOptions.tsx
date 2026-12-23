@@ -6,6 +6,7 @@ import { InfoTip } from '@/components/shared/InfoTip';
 import { NumericField } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { basePriceForMinutes } from '@/lib/pricing';
+import { GamePricesEditor, gamePricesPayload } from './GamePricesEditor';
 import type { TierConfig } from '@/types';
 
 /** Only these three are valid "shortest booking" values now — above 1 hour,
@@ -57,6 +58,7 @@ type BookingOptionFields = Pick<
   | 'coopPrice30m'
   | 'lengthPrices'
   | 'maxBookingMinutes'
+  | 'gamePrices'
 >;
 
 export function bookingOptionsFrom(src: BookingOptionFields | undefined) {
@@ -74,6 +76,7 @@ export function bookingOptionsFrom(src: BookingOptionFields | undefined) {
     coopPrice30m: src?.coopPrice30m ?? null,
     lengthPrices: src?.lengthPrices ?? {},
     maxBookingMinutes: src?.maxBookingMinutes ?? null,
+    gamePrices: src?.gamePrices ?? {},
   };
 }
 
@@ -102,7 +105,9 @@ export function bookingOptionsPayload(config: TierConfig) {
   const lengthPrices = Object.fromEntries(
     Object.entries(o.lengthPrices).filter(([k, v]) => Number(k) >= 90 && allowed.includes(Number(k)) && Number(v) > 0)
   );
+  const games = config.tierType === 'activity' ? {} : { gamePrices: gamePricesPayload(o.gamePrices) };
   const minutes = {
+    ...games,
     minBookingMinutes: o.minBookingMinutes,
     maxBookingMinutes: o.maxBookingMinutes,
     lengthPrices,
@@ -502,6 +507,10 @@ export function SetupBookingOptions({ config, onChange }: Props) {
           Exactly what customers pay. Type a price to set your own; leave it blank to use the hourly rate.
         </p>
       </div>
+
+      {config.tierType !== 'activity' && (
+        <GamePricesEditor value={o.gamePrices} gta6={config.platform === 'playstation' || config.platform === 'xbox'} onChange={(gamePrices) => onChange({ gamePrices })} />
+      )}
     </div>
   );
 }

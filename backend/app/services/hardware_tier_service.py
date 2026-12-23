@@ -150,6 +150,7 @@ class HardwareTierService:
             "price_30m": tier_in.price_30m,
             "coop_price_30m": tier_in.coop_price_30m,
             "length_prices": {str(m): p for m, p in sorted(tier_in.length_prices.items())},
+            "game_prices": tier_in.game_prices,
             "max_booking_minutes": tier_in.max_booking_minutes,
             "is_active": True
         }
@@ -385,6 +386,8 @@ class HardwareTierService:
         if "length_prices" in update_dict:
             # JSON keys are strings; null clears them like {} does.
             update_dict["length_prices"] = {str(m): p for m, p in sorted((update_dict["length_prices"] or {}).items())}
+        if update_dict.get("game_prices", 0) is None:
+            update_dict["game_prices"] = {}
         # The repository skips None values, so an owner clearing one of these
         # (back to "worked out from the hourly rate" / "8 hours" / "standard
         # start") never stuck. Clear them on the locked row directly; the

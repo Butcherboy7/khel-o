@@ -92,6 +92,12 @@ def gaming_fields(s: dict) -> dict:
                          "is_room": bool(s.get("isRoom")) and kind == "pc", "length_prices": _packages(s.get("packages")),
                          "refresh_rate_hz": s.get("refreshRateHz") if kind == "pc" else None}
     f["max_booking_minutes"] = _longest(f["length_prices"])
+    if s.get("gamePrices") is not None:                          # not asked = leave a live game price alone
+        from app.services.pricing_service import clean_game_prices
+        try:
+            f["game_prices"] = clean_game_prices(s["gamePrices"])
+        except ValueError as e:
+            _fail(str(e))
     _short_prices(f, s.get("shortPrices"), (c or {}).get("price30") if coop else None)
     if kind == "pc":
         specs = {k: str(v) for k, v in (s.get("specs") or {}).items() if k in _PC_SPEC_KEYS and v}
@@ -155,7 +161,7 @@ def validate_with_schema(f: dict) -> None:
             refresh_rate_hz=f["refresh_rate_hz"], is_custom_model=False,
             length_prices={int(k): v for k, v in f["length_prices"].items()}, max_booking_minutes=f.get("max_booking_minutes"),
             min_booking_minutes=f.get("min_booking_minutes", 60), price_15m=f.get("price_15m"), price_30m=f.get("price_30m"),
-            coop_price_30m=f.get("coop_price_30m"))
+            coop_price_30m=f.get("coop_price_30m"), game_prices=f.get("game_prices") or {})
     except ValidationError as e:
         err = e.errors()[0]
         _fail(f"'{f['name']}': {err.get('msg', 'something looks wrong')}".replace("Value error, ", ""))

@@ -2,6 +2,8 @@
 
 import { OwnerStrip } from '@/components/acquisition/OwnerStrip';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { DeleteCafe } from '@/components/admin/CafeEditSheet';
 import { use, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,6 +53,7 @@ function ShortPrices({ of }: { of?: Record<string, number> | null }) {
 export default function ReviewCafe({ params }: { params: Promise<{ cafeId: string }> }) {
   const { cafeId } = use(params);
   const qc = useQueryClient();
+  const router = useRouter();
   const { toast, node } = useToast();
   const ws = useQuery({ queryKey: ['acq', 'ws', cafeId], queryFn: () => getWorkspace(cafeId), staleTime: 0 });
   const diff = useQuery({ queryKey: ['acq', 'diff', cafeId], queryFn: () => getDiff(cafeId), staleTime: 0 });
@@ -99,7 +102,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
         <Link href="/admin/joining" className="text-body text-primary underline">Cafés joining</Link>
         <h1 className="flex-1 text-h1">{w.cafe.name}</h1>
         <StageBadge stage={w.record.stage} label={w.record.stageLabel} />
-        <Link className={btnSoft} href={`/intern/cafes/${cafeId}`}>Open workspace</Link>
+        <Link className={btnSoft} href={`/intern/cafes/${cafeId}`}>Edit details</Link>
+        <DeleteCafe cafeId={cafeId} name={w.cafe.name} onDeleted={() => { done(); router.push('/admin/joining'); }} />
       </div>
       <p className="text-body text-text-secondary">{[w.cafe.area, w.cafe.city].filter(Boolean).join(', ')} · Intern: {w.record.assignedToName || 'none yet'} · Status: <b>{waiting ? 'waiting for you' : REVIEW_WORDS[state] ?? state}</b></p>
 

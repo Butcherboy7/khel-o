@@ -3,6 +3,10 @@ import type { Promotion } from './promotion';
 import type { Platform } from '@/constants/platforms';
 import type { TierAttributes } from './taxonomy';
 
+/** One game's own prices on a setup: 1 hour, 30 minutes, and packages (minutes -> ₹). */
+export interface GamePrice { name: string; hour: number; half?: number | null; lengths?: Record<string, number> }
+export type GamePrices = Record<string, GamePrice>;
+
 export interface HardwareTier {
   id: string;
   cafeId: string;
@@ -70,6 +74,8 @@ export interface HardwareTier {
   maxBookingMinutes?: number | null;
   /** Owner-set 30-min co-op price for 2 players; null = derived. */
   coopPrice30m?: number | null;
+  /** Games that cost different here, by game key ({ gta6: { name: 'GTA 6', hour: 250 } }). {} clears. */
+  gamePrices?: GamePrices;
   createdAt: string;
   updatedAt: string;
 }
@@ -122,6 +128,8 @@ export interface TierCreateRequest {
   maxBookingMinutes?: number | null;
   /** Owner-set 30-min co-op price for 2 players; null = derived. */
   coopPrice30m?: number | null;
+  /** Games that cost different here, by game key ({ gta6: { name: 'GTA 6', hour: 250 } }). {} clears. */
+  gamePrices?: GamePrices;
 }
 
 export interface TierUpdateRequest {
@@ -171,6 +179,8 @@ export interface TierUpdateRequest {
   maxBookingMinutes?: number | null;
   /** Owner-set 30-min co-op price for 2 players; null = derived. */
   coopPrice30m?: number | null;
+  /** Games that cost different here, by game key ({ gta6: { name: 'GTA 6', hour: 250 } }). {} clears. */
+  gamePrices?: GamePrices;
 }
 
 export interface TierConfig {
@@ -219,6 +229,8 @@ export interface TierConfig {
   maxBookingMinutes?: number | null;
   /** Owner-set 30-min co-op price for 2 players; null = derived. */
   coopPrice30m?: number | null;
+  /** Games that cost different here, by game key ({ gta6: { name: 'GTA 6', hour: 250 } }). {} clears. */
+  gamePrices?: GamePrices;
 }
 
 export interface ConsoleInfo {

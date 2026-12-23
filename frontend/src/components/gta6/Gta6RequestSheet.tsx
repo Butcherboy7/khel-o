@@ -9,6 +9,8 @@ interface Gta6RequestSheetProps {
   onClose: () => void;
   /** "ask": checkout asks "Are you playing GTA 6?" first. "direct": the GTA 6 page, they already said yes. */
   mode?: 'ask' | 'direct' | 'demand' | 'pc';
+  /** They already said at checkout what they will play, so don't ask again. */
+  known?: 'gta6' | 'other' | null;
   /** The founder's number, shown in 'pc' mode so the player can confirm by WhatsApp or a call. */
   founderPhone?: string | null;
   /** The request was saved. */
@@ -26,14 +28,16 @@ interface Gta6RequestSheetProps {
  * (the founder is told). Yes books GTA 6 at the GTA 6 price; No books the console for another game at the normal
  * price. The player then pays in full once the café says yes.
  */
-export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', onSent, summary, body, defaultPhone, founderPhone }: Gta6RequestSheetProps) {
+export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', known = null, onSent, summary, body, defaultPhone, founderPhone }: Gta6RequestSheetProps) {
   const pc = mode === 'pc';
   const demand = mode === 'demand' || pc;
   const founderDigits = (founderPhone ?? '').replace(/\D/g, '');
   const founderShown = founderDigits.length >= 10 ? `+${founderDigits.slice(0, founderDigits.length - 10)} ${founderDigits.slice(-10, -5)} ${founderDigits.slice(-5)}` : null;
-  const direct = mode !== 'ask';
-  const [step, setStep] = useState<'ask' | 'yes'>(direct ? 'yes' : 'ask');
-  const [game, setGame] = useState<'gta6' | 'other'>(demand ? 'other' : 'gta6');
+  const direct = mode !== 'ask' || !!known;
+  const [stepAt, setStep] = useState<'ask' | 'yes'>(direct ? 'yes' : 'ask');
+  const step = direct ? 'yes' : stepAt;
+  const [gameAsked, setGame] = useState<'gta6' | 'other'>(demand ? 'other' : 'gta6');
+  const game = known && !pc ? known : gameAsked;
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -53,6 +53,35 @@ MODELS: dict[str, dict[str, tuple[str, str, str, Optional[str]]]] = {
 OLD_MODEL_NAMES = {"series x": "series_x", "series s": "series_s", "switch oled": "switch_oled", "switch 2": "switch_2", "ps5 slim": "ps5_slim", "ps5 pro": "ps5_pro", "ps4 pro": "ps4_pro"}
 
 
+GTA6 = "GTA 6"
+
+
+def runs_gta6(i: dict) -> bool:
+    """PS5 (any) and Xbox Series; an Xbox One can't."""
+    return i.get("kind") in ("ps5", "xbox") and i.get("model") not in ("one_x", "one_s")
+
+
+def priced_games(a: dict) -> list[str]:
+    """The games this café charges a different price for: GTA 6 when they said so, then the ones they added."""
+    gta = [GTA6] if a.get("gta6Price") == "different" and GTA6 in (a.get("games") or []) else []
+    return gta + [g for g in a.get("gamePriceNames") or [] if g != GTA6]
+
+
+def _game_prices_of(i: dict, a: dict) -> dict[str, dict]:
+    """{game: {"price", "price30", "packages"}} the owner typed for this setup, only for games they still charge differently for."""
+    gp = i.get("gamePrices") or {}
+    return {g: gp[g] for g in priced_games(a) if (gp.get(g) or {}).get("price") and (g != GTA6 or runs_gta6(i))}
+
+
+def _game_price_text(i: dict, a: dict) -> str:
+    out = []
+    for g, p in _game_prices_of(i, a).items():
+        bits = [f"\u20b9{p['price']:g}/hr"] + ([f"30 min \u20b9{p['price30']:g}"] if p.get("price30") else [])
+        bits += [f"{x['hours']:g} hr \u20b9{x['price']:g}" for x in p.get("packages") or [] if x.get("price")]
+        out.append(f"{g}: {', '.join(bits)}")
+    return " · ".join(out)
+
+
 def _model(i: dict) -> Optional[tuple]:
     return (MODELS.get(i["kind"]) or {}).get(i.get("model") or "")
 
@@ -218,6 +247,10 @@ def _entry_from(k: str, row: dict) -> dict:
           "playerMode": "per_person" if unit in ("per_person_hour", "per_person_session") else "same",
           "packages": [{"hours": round(int(p["minutes"]) / 60, 1), "price": p["amount"]} for p in (row.get("packages") or []) if p.get("minutes")]}
     it["perPerson"] = it["playerMode"] == "per_person"
+    if row.get("gamePrices"):
+        it["gamePrices"] = {g["name"]: {"price": g["hour"], "price30": g.get("half"),
+                                        "packages": [{"hours": int(m) / 60, "price": v} for m, v in (g.get("lengths") or {}).items()]}
+                            for g in row["gamePrices"].values()}
     if k == "pc":
         it["gpu"] = (row.get("specs") or {}).get("gpu")
         it["hz"] = row.get("refreshRateHz")
@@ -256,7 +289,11 @@ def _prefill(cafe: Cafe, rec: AcquisitionRecord, eff: dict) -> dict:
         specials = []
     prof = eff.get("profile") or {}
     games = sorted({g for s in (eff.get("setups") or []) for g in (s.get("games") or [])})
+    own = list(dict.fromkeys(g for i in items for g in i.get("gamePrices") or {}))
+    if GTA6 in own and GTA6 not in games:
+        games.append(GTA6)
     return {
+        "gta6Price": "different" if GTA6 in own else None, "gamePriceNames": [g for g in own if g != GTA6],
         "items": items, "games": games, "specials": specials, "happy": {"days": None, "from": None, "to": None}, "weekendDays": None,
         "groupDeal": None, "memberships": None,
         "openingTime": prof.get("openingTime"), "closingTime": prof.get("closingTime"), "open24h": bool(prof.get("open24h")),
@@ -411,6 +448,19 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
             out["shoes"] = it.get("shoes") if it.get("shoes") in ("included", "extra") else None
             out["shoePrice"] = _money(it.get("shoePrice")) if out["shoes"] == "extra" else None
             out["playerMode"], out["perPerson"] = "same", False      # a lane is booked whole
+        if k in SETUP_KINDS:
+            out["gamePrices"] = {}
+            for g, p in list((it.get("gamePrices") if isinstance(it.get("gamePrices"), dict) else {}).items())[:6]:
+                g, p = " ".join(str(g).split())[:40], p if isinstance(p, dict) else {}
+                row = {"price": _money(p.get("price")), "price30": _money(p.get("price30")), "packages": []}
+                for x in (p.get("packages") or [])[:6]:
+                    h = _num((x or {}).get("hours"), 1.5, 12)
+                    if h:
+                        row["packages"].append({"hours": round(h * 2) / 2, "price": _money((x or {}).get("price"))})
+                if strict and row["price"] and row["price30"] and row["price30"] > row["price"]:
+                    raise ValidationException(message=f"{_label(out)}, {g}: 30 minutes can't cost more than 1 hour.", error_code="FORM_PRICE")
+                if g:
+                    out["gamePrices"][g] = row
         out["games"] = [str(g).strip()[:40] for g in (it.get("games") or []) if str(g).strip()][:30]
         items.append(out)
     specials = [x for x in dict.fromkeys(raw.get("specials") or []) if x in SPECIALS]
@@ -473,6 +523,8 @@ def _clean(raw: dict, cafe: Cafe, strict: bool = False) -> dict:
         raise ValidationException(message="Calling number: type it, or tick 'same as WhatsApp'.", error_code="FORM_PHONE")
     return {
         "items": items, "games": list(dict.fromkeys(games)),
+        "gta6Price": raw.get("gta6Price") if raw.get("gta6Price") in ("same", "different") else None,
+        "gamePriceNames": list(dict.fromkeys(n for g in (raw.get("gamePriceNames") or [])[:5] if (n := " ".join(str(g).split())[:40]) and n != GTA6)),
         "openingTime": t(raw.get("openingTime")), "closingTime": t(raw.get("closingTime")), "open24h": bool(raw.get("open24h")),
         "weeklyOff": (str(raw.get("weeklyOff") or "").strip()[:60]) or None, "whatsapp": wa, "instagram": ig,
         "ownerName": owner_name, "ownerRole": raw.get("ownerRole") if raw.get("ownerRole") in ("owner", "manager", "partner") else None,
@@ -582,15 +634,15 @@ PHOTO_WORDS = {"price_menu": "Price menu photos", "exterior": "Outside photos", 
 
 def changes(before: dict, after: dict) -> list[dict]:
     """What the owner changed, line by line: {what, before, after}."""
-    def item(i: dict) -> str:
+    def item(i: dict, a: dict) -> str:
         bits = [f"{i['qty']} {_short(i)}", f"₹{i['price']:g}/hr" if i.get("price") else "no price"]
         bits += [i["gpu"]] if i.get("gpu") else []
         extra = _extras_text(i, set(SPECIALS))
-        return ", ".join(b for b in [*bits, extra] if b)
+        return ", ".join(b for b in [*bits, extra, _game_price_text(i, a)] if b)
 
     def facts(a: dict) -> dict:
         have = [i for i in a.get("items") or [] if i.get("qty")]
-        out = {f"i{i['id']}": (LABEL[i["kind"]] if i["kind"] != "custom" else i.get("name") or "Other", item(i)) for i in have}
+        out = {f"i{i['id']}": (LABEL[i["kind"]] if i["kind"] != "custom" else i.get("name") or "Other", item(i, a)) for i in have}
         photos: dict[str, int] = {}
         for p in a.get("photos") or []:
             w = PHOTO_WORDS.get(p.get("category"), "Other photos")
@@ -638,6 +690,15 @@ def missing(a: dict) -> list[str]:
         out.append("Weekend prices")
     if "packages" in sp and not any(p.get("price") for i in have for p in i.get("packages") or []):
         out.append("Package prices")
+    can = [i for i in have if runs_gta6(i)]
+    if GTA6 in (a.get("games") or []) and can:
+        if not a.get("gta6Price"):
+            out.append("GTA 6: same price as other games, or different?")
+        elif a["gta6Price"] == "different":
+            out += [f"{_label(i)}: GTA 6 price" for i in can if not ((i.get("gamePrices") or {}).get(GTA6) or {}).get("price")]
+    for g in a.get("gamePriceNames") or []:
+        if not any(g in _game_prices_of(i, a) for i in have):
+            out.append(f"{g} price")
     if "short" in sp and not any(i.get("price15") or i.get("price30") for i in have):
         out.append("15 / 30 minute prices")
     if "group" in sp and not a.get("groupDeal"):
@@ -855,6 +916,12 @@ def _fill_row(row: dict, i: dict, a: dict, sp: set, is_setup: bool) -> None:
         row["coop"] = {"mode": "each" if mode == "per_person" else mode, "maxPlayers": int(i.get("coopMax") or 2),
                        "extra": i.get("extraPlayer") if mode == "extra" else None, "price30": i.get("coop30") if mode == "extra" else None}
         row["playersPerSetup"] = max(2, int(i.get("coopMax") or 2))
+    # Only once they were asked: "same" clears a game price we had, silence leaves it alone.
+    if a.get("gta6Price") or priced_games(a):
+        keep = {k: v for k, v in (row.get("gamePrices") or {}).items() if k == "gta6" and not a.get("gta6Price")}
+        row["gamePrices"] = {**keep, **{("gta6" if g == GTA6 else g): {"name": g, "hour": p["price"], "half": p.get("price30"),
+                             "lengths": {str(int(round(x["hours"] * 60))): x["price"] for x in p.get("packages") or [] if x.get("price")}}
+                             for g, p in _game_prices_of(i, a).items()}}
     games = i.get("games") or []
     if not games:
         # Café-wide games go to the setups they fit (PC games on PCs, console games on consoles).

@@ -28,6 +28,7 @@ export type {
 } from './cafe';
 
 export type { HardwareTier, TierCreateRequest, TierUpdateRequest, TierConfig, ExpectedFps } from './tier';
+export type { GamePrice, GamePrices } from './tier';
 
 export type {
   Booking,

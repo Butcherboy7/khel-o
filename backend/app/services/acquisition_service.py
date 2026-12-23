@@ -156,7 +156,7 @@ def tier_to_setup(t: HardwareTier) -> dict:
         "refreshRateHz": t.refresh_rate_hz, "controllers": None, "playersPerSetup": t.coop_max_players if t.coop_enabled else 1,
         "screen": None, "games": [],
         "price": {"amount": float(t.price_per_hour), "unit": "per_setup_hour", "sessionMinutes": None, "confirmed": False},
-        "packages": packages, "premiumZone": False, "isRoom": bool(t.is_room), "fieldStatus": {}, "notes": None,
+        "packages": packages, "gamePrices": dict(t.game_prices or {}), "premiumZone": False, "isRoom": bool(t.is_room), "fieldStatus": {}, "notes": None,
     }
 
 

@@ -1,3 +1,5 @@
+import type { GamePrices } from '@/types/tier';
+
 /** What a booking costs before any offer — a line-for-line mirror of
  * backend app/services/pricing_service.base_price_for_minutes, so the
  * checkout estimate matches what the server charges.
@@ -61,6 +63,19 @@ export function basePriceForMinutes(
         ? unit + extra * Math.max(players - 1, 0) * (minutes / 60)
         : unit * seats;
   return round2(total);
+}
+
+/** One key per game however it is typed ("GTA VI" -> "gta6"). Mirrors pricing_service.game_key. */
+export function gameKey(game: string | null | undefined): string {
+  const g = (game ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return /(^| )(gta 6|gta6|gta vi|grand theft auto vi|grand theft auto 6)( |$)/.test(g) ? 'gta6' : g.slice(0, 40);
+}
+
+/** The setup priced for this game: its own prices when the café charges differently for it, else the setup as it is.
+ *  Mirrors pricing_service.tier_for_game. */
+export function tierForGame<T extends PriceableTier & { gamePrices?: GamePrices }>(tier: T, game: string | null | undefined): T {
+  const own = tier.gamePrices?.[gameKey(game)];
+  return own ? { ...tier, pricePerHour: own.hour, price15m: null, price30m: own.half ?? null, coopPrice30m: null, lengthPrices: own.lengths ?? {} } : tier;
 }
 
 /** A package price the owner set for exactly this length (3 hr, 5 hr...) that beats paying

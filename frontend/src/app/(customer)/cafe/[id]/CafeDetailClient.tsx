@@ -795,6 +795,9 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                           <span className="rupee-symbol">₹</span>{shownPrice(tier.pricePerHour)}
                         </span>
                       )}
+                      {Object.entries(tier.gamePrices ?? {}).map(([k, g]) => (
+                        <span key={k} className="whitespace-nowrap text-[11px] font-semibold text-text-primary">{g.name} <span className="rupee-symbol">₹</span>{shownPrice(g.hour)}/hr</span>
+                      ))}
                       {isLead && <span className="whitespace-nowrap text-[11px] text-text-secondary">{cafe.leadRigsConfirmedAt ? 'café’s price' : '(approx)'}</span>}
                       {/* Only live news earns a line here: how many are free right now. */}
                       {liveData?.openNow && freeNowByTier.has(tier.id) && tier.totalSeats > 0 && (

@@ -97,6 +97,10 @@ class HardwareTier(Base):
     # rate for the extra time (or hourly x length when there's none) — see
     # pricing_service.base_price_for_minutes. Empty = all hourly, as before.
     length_prices: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default='{}', nullable=False)
+    # A named game that costs something else on this setup:
+    # {"gta6": {"name": "GTA 6", "hour": 250, "half": 150, "lengths": {"180": 650}}}. Empty = every game costs the same.
+    # No end date, so it never lapses. See pricing_service.tier_for_game.
+    game_prices: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default='{}', nullable=False)
     # Longest session customers can book; null = 8 hours (MAX_MINUTES).
     max_booking_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
