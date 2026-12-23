@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import type { SeoIndexEntry } from '@/lib/api/seo';
 import { citySlugToName } from '@/constants/cities';
+import { UPCOMING_GAMES } from '@/constants/upcomingGames';
+import { teamChallengeConfig } from '@/challenges';
+import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
+
+const pill = 'rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
 
 /**
  * Server-rendered links from the homepage to every indexable landing page,
@@ -11,6 +16,15 @@ export function PopularPages({ pages }: { pages: SeoIndexEntry[] }) {
   const usable = pages.filter((p) => citySlugToName(p.path.split('/')[2] ?? '') != null);
   const cities = Array.from(new Set(usable.map((p) => p.city)));
   if (cities.length === 0) return null;
+
+  // What people are looking for this month. The event link goes away by itself when sign-ups close.
+  const event = teamChallengeConfig(FEATURED_CHALLENGE_SLUG);
+  const now = [
+    ...(event && Date.now() < Date.parse(event.dates.registrationCloses) ? [{ href: `/challenge/${event.slug}`, label: `Valorant 5v5 Open, ${event.edition.whenValue}` }] : []),
+    { href: '/cafes/hyderabad/valorant', label: 'Play Valorant in Hyderabad' },
+    { href: '/gta6/hyderabad', label: 'Play GTA 6 in Hyderabad' },
+    ...UPCOMING_GAMES.map((g) => ({ href: `/play/${g.slug}`, label: `${g.short} at a café` })),
+  ];
 
   // Busiest city first: that is where most people searching are.
   const size = (city: string) => usable.find((p) => p.type === 'city' && p.city === city)?.cafeCount ?? 0;
@@ -26,6 +40,12 @@ export function PopularPages({ pages }: { pages: SeoIndexEntry[] }) {
         <span className="hidden text-caption font-semibold text-text-secondary group-open:inline">Hide</span>
       </summary>
       <div className="flex flex-col gap-4 border-t border-border px-4 py-4">
+      <nav aria-label="Popular now" className="flex flex-col gap-2">
+        <span className="text-overline uppercase tracking-wider text-text-secondary">Popular now</span>
+        <div className="flex flex-wrap gap-2">
+          {now.map((l) => <Link key={l.href} href={l.href} className={pill}>{l.label}</Link>)}
+        </div>
+      </nav>
       {cities.map((city) => {
         const items = usable
           .filter((p) => p.city === city)

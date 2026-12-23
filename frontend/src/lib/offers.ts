@@ -1,4 +1,5 @@
 import type { Promotion } from '@/types/promotion';
+import { customerPrice } from '@/lib/format';
 /** How many spots left before "Only N left" appears. Above this the cap is
  *  not worth mentioning; at or below it, it is the reason to book now. */
 export const LOW_SPOTS_AT = 5;
@@ -67,4 +68,44 @@ export function hourlyOffer(regular: number, promo?: Promotion | null): { price:
     return { price, pct: Math.round((1 - price / regular) * 100) };
   }
   return null;
+}
+
+export interface TimedPrice { price: number; when: string | null }
+
+/**
+ * The lowest hourly price a player can really get from a recurring offer (a weekday-morning
+ * ₹80 off, a 25% happy hour), whether or not its window is open right now. The title says
+ * "from ₹99/hr" only together with when that price applies, never as the all-day price.
+ * Offers are not stacked; each applies to its own setup (or all setups) for a 1-hour booking.
+ */
+export function lowestOfferPrice(
+  tiers: { id: string; pricePerHour: number }[] | null | undefined,
+  promos: Promotion[] | null | undefined,
+): TimedPrice | null {
+  let best: TimedPrice | null = null;
+  for (const t of tiers ?? []) {
+    const regular = t.pricePerHour;
+    if (!(regular > 0)) continue;
+    for (const p of promos ?? []) {
+      if (p.isActive === false || p.slotsRemaining === 0) continue;
+      if (p.applicableTierId && p.applicableTierId !== t.id) continue;
+      if ((p.minBookingMinutes ?? 0) > 60) continue;
+      let raw: number | null = null;
+      if (p.promotionType === 'percentage' && (p.discountPercentage ?? 0) > 0) {
+        raw = Math.round(regular * (1 - (p.discountPercentage as number) / 100));
+      } else if (p.promotionType === 'fixed_amount' && (p.fixedDiscountAmount ?? 0) > 0) {
+        raw = regular - Number(p.fixedDiscountAmount);
+      } else if (
+        p.promotionType === 'fixed_price' &&
+        Math.round(Number(p.minDurationHours ?? 0) * 60) === 60 &&
+        p.fixedPriceAmount != null
+      ) {
+        raw = Number(p.fixedPriceAmount);
+      }
+      if (raw == null || !(raw > 0) || raw >= regular) continue;
+      const price = customerPrice(raw);
+      if (best == null || price < best.price) best = { price, when: p.when ? p.when.replace(' · ', ' ') : null };
+    }
+  }
+  return best;
 }

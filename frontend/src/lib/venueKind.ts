@@ -50,15 +50,25 @@ export function venueKind(venue: { name: string; tiers?: TierLike[] | null }): V
 }
 
 /** The locality kept in addressLine2 ("Kompally"); a full address line is not one. */
+const AREA_ALIASES: [RegExp, string][] = [
+  [/kukatpally housing board|\bkphb\b/i, 'KPHB Colony'],
+  [/\bchik+a?dpally\b/i, 'Chikkadpally'],
+  [/^\s*chanda\s+nagar\s*$/i, 'Chandanagar'],
+];
+
 export function cleanArea(raw: string | null | undefined): string {
+  const alias = AREA_ALIASES.find(([re]) => re.test(raw ?? ''));
+  if (alias) return alias[1];
   // Researched cafés were filed as "near Tolichowki", "Porur / Kolapakkam" or "Navalur (OMR)". One name per
   // place keeps one locality page per place. Same rule as the backend seo_service.clean_area.
-  return (raw ?? '')
+  const area = (raw ?? '')
     .replace(/\s*\([^)]*\)/g, '')
     .replace(/^\s*(?:near|nr\.?|around)\s+/i, '')
     .split(/\s*\/\s*/)[0]
     .replace(/\s+/g, ' ')
     .replace(/^[\s\-,.]+|[\s\-,.]+$/g, '');
+  // "HAFEEZPET" -> "Hafeezpet"; short ones ("ECIL") are real capitals.
+  return area.length > 4 && area === area.toUpperCase() ? area.toLowerCase().replace(/\b[a-z]/g, (ch) => ch.toUpperCase()) : area;
 }
 
 const NOT_A_LOCALITY = /^(india|telangana|andhra pradesh|karnataka|maharashtra|tamil nadu|kerala|delhi)$/i;
