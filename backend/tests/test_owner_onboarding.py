@@ -97,7 +97,7 @@ async def test_self_apply_refuses_a_live_café_and_a_claimed_one(db_session, asy
     a, b = await _owner(db_session), await _owner(db_session)
     r = await async_client.post(APPLY, json={"cafeName": live.name, "city": live.city}, headers=H(a))
     assert r.status_code == 409 and r.json()["error"]["code"] == "ALREADY_LIVE"
-    lead = await _lead(db_session, "Lead Cafe")
+    lead = await _lead(db_session, "Claimable Lead Cafe")
     await db_session.commit()
     ok = await async_client.post(APPLY, json={"cafeName": lead.name, "city": lead.city}, headers=H(a))
     assert ok.status_code == 200 and ok.json()["data"]["created"] is False                              # attaches to the lead
