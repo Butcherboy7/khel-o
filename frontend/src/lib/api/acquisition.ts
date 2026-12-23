@@ -239,15 +239,22 @@ export interface ImportResult { applied: boolean; counts: { new: number; matched
 
 export type Range = 'today' | 'week' | 'month' | 'all';
 export const getOverview = (range: Range) => call<Overview>(() => apiClient.get(`${AA}/overview`, { params: { range } }));
-export type JoinGroup = 'check' | 'go_live' | 'send_form' | 'intro' | 'waiting';
+export type JoinGroup = 'check' | 'fixing' | 'go_live' | 'send_form' | 'intro' | 'waiting';
 /** One café on its way in: what is going on, what is missing, whether the owner can get a notification. */
 export interface JoinCard {
   id: string; cafeId: string | null; kind: 'form' | 'application' | 'intro'; group: JoinGroup; name: string; area: string | null; city: string | null; text: string; since: string | null;
   must: string[]; nice: string[]; canPublish: boolean; ownerName: string | null; phone: string | null; signedIn: boolean; alertsOn: boolean; appAdded: boolean;
-  intern: string | null; selfApplied: boolean; intro: { id: string; ownerName: string; phone: string; note: string | null } | null; href: string;
+  intern: string | null; internId: string | null; messagedAt: string | null; messagedBy: string | null; selfApplied: boolean; intro: { id: string; ownerName: string; phone: string; note: string | null } | null; href: string;
 }
-export const getJoining = () => call<{ cards: JoinCard[]; counts: Record<JoinGroup, number>; needYou: number }>(() => apiClient.get(`${AA}/joining`));
-export const askOwner = (id: string, items: string[]) => call<{ message: string; url: string; phone: string | null; pushed: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/ask`, { items }));
+export const getJoining = () => call<{ cards: JoinCard[]; counts: Record<JoinGroup, number>; needYou: number; interns: InternPerson[] }>(() => apiClient.get(`${AA}/joining`));
+export interface InternPerson { id: string; name: string; phone: string | null; alertsOn: boolean }
+export const saveInternPhone = (id: string, phone: string) => call<{ phone: string }>(() => apiClient.put(`${AA}/interns/${id}/phone`, { phone }));
+/** An owner the intern should message, with exactly what to ask for. */
+export interface OwnerJob { id: string; cafeId: string; group: 'fixing' | 'send_form' | 'waiting'; name: string; area: string | null; since: string | null; must: string[]; ownerName: string | null; phone: string | null; alertsOn: boolean; messagedAt: string | null; messagedBy: string | null }
+export const getOwnerJobs = () => call<{ items: OwnerJob[] }>(() => apiClient.get(`${A}/owner-jobs`));
+/** The WhatsApp text for the owner; also notes that they were messaged. */
+export const messageOwner = (id: string) => call<{ message: string; url: string; phone: string | null }>(() => apiClient.post(`${A}/cafes/${id}/message-owner`));
+export const askOwner = (id: string, items: string[], viaIntern = false) => call<{ message: string; url: string; phone: string | null; pushed: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/ask`, { items, viaIntern }));
 export const nudgeOwner = (id: string) => call<{ sent: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/nudge`));
 export const nudgeIntern = (id: string) => call<{ sent: boolean; text: string }>(() => apiClient.post(`${AA}/cafes/${id}/nudge-intern`));
 /** The intern's reminder button: a notification to the owner naming what is still needed. */

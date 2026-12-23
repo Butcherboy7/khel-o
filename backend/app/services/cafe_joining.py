@@ -17,9 +17,11 @@ from app.core.exceptions import NotFoundException, ValidationException
 from app.core.time import IST
 from app.models.acquisition import AcquisitionRecord
 from app.models.cafe import Cafe, VerificationStatus
+from app.models.lead_request import LeadCallLog
 from app.models.owner_intro import OwnerIntro
 from app.models.push_subscription import PushSubscription
-from app.models.user import User
+from app.models.user import User, UserRole
+from app.models.user_role import UserRoleMapping
 from app.schemas.acquisition import ChangeNote
 from app.services import acquisition_readiness as rd
 from app.services import acquisition_service as svc
@@ -27,7 +29,9 @@ from app.services.acquisition_review import plain_ask
 from app.services import owner_form as of
 
 # Where a café stands. The first four need the founder; "waiting" is the owner's turn.
-GROUPS = ("check", "go_live", "send_form", "intro", "waiting")
+GROUPS = ("check", "fixing", "go_live", "send_form", "intro", "waiting")
+# What an intern can move along by messaging the owner.
+OWNER_JOBS = ("fixing", "send_form", "waiting")
 NEEDS_YOU = ("check", "go_live", "send_form", "intro")
 # Checks that are about our own process, not something to ask the owner for.
 _NOT_FOR_OWNER = {"spoke", "owner_spoke", "owner_confirmed", "cover"}
@@ -83,7 +87,7 @@ def _record_group(rec: AcquisitionRecord, cafe: Cafe) -> Optional[str]:
     if rec.review_state in ("submitted", "approved") or svc.owner_turn_done(rec):
         return "check"
     if rec.review_state == "changes_requested":
-        return "waiting"
+        return "fixing"
     if rec.review_state == "published":
         return "go_live" if cafe.is_lead_listing and st.get("submittedAt") else None
     if st.get("sentAt") or st.get("openedAt") or rec.source == "self":
@@ -124,22 +128,70 @@ def _phone_of(cafe: Cafe, rec: Optional[AcquisitionRecord]) -> Optional[str]:
     return next((g for g in map(of._good_phone, raw) if g), None)
 
 
-async def board(db: AsyncSession) -> dict:
-    rows = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
-                             .where(AcquisitionRecord.is_practice == False))).all()  # noqa: E712
-    picked = [(r, c, g) for r, c in rows if (g := _record_group(r, c))]
+async def _last_messages(db: AsyncSession, cafe_ids: list) -> dict:
+    """Newest WhatsApp to the owner per café: {cafe_id: (when, who)}."""
+    if not cafe_ids:
+        return {}
+    rows = (await db.execute(select(LeadCallLog.cafe_id, LeadCallLog.created_at, User.full_name).join(User, User.id == LeadCallLog.admin_id, isouter=True)
+                             .where(LeadCallLog.cafe_id.in_(cafe_ids), LeadCallLog.kind == "whatsapp_sent").order_by(LeadCallLog.created_at))).all()
+    return {cid: (_iso(at), who) for cid, at, who in rows}
+
+
+async def interns(db: AsyncSession) -> list[dict]:
+    """Everyone on the intern desk, and whether we can reach them on WhatsApp or by notification."""
+    people = (await db.execute(select(User).join(UserRoleMapping, UserRoleMapping.user_id == User.id).where(UserRoleMapping.role == UserRole.INTERN).order_by(User.created_at))).scalars().all()
+    on = await _alerts(db, [u.id for u in people])
+    return [{"id": str(u.id), "name": u.full_name, "phone": of._good_phone(u.phone_number), "alertsOn": u.id in on} for u in {u.id: u for u in people}.values()]
+
+
+async def set_intern_phone(db: AsyncSession, user_id: UUID, raw: str) -> dict:
+    """The founder saves an intern's WhatsApp number, so lists go straight to their chat."""
+    phone = of._good_phone(raw)
+    if not phone:
+        raise ValidationException(message="Enter a 10-digit mobile number.", error_code="PHONE_INVALID")
+    if str(user_id) not in {i["id"] for i in await interns(db)}:
+        raise NotFoundException(message="That person isn't an intern.", error_code="NOT_AN_INTERN")
+    user = await db.get(User, user_id)
+    user.phone_number = phone
+    await db.commit()
+    return {"phone": phone}
+
+
+async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
+    """An intern's owners to message: exactly what to ask each one, not-yet-messaged first."""
+    cards = (await board(db, only_intern=user.id))["cards"]
+    jobs = [{k: c[k] for k in ("id", "cafeId", "group", "name", "area", "since", "must", "ownerName", "phone", "alertsOn", "messagedAt", "messagedBy")} for c in cards if c["group"] in OWNER_JOBS]
+    jobs.sort(key=lambda j: (OWNER_JOBS.index(j["group"]), j["messagedAt"] or ""))
+    return sorted(jobs, key=lambda j: j["messagedAt"] is not None)
+
+
+async def message_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> dict:
+    """The WhatsApp text for this owner (form link + the exact list), and a note that it was sent, so nobody asks twice."""
+    link = await of.create_link(db, cafe, rec, user)
+    db.add(LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind="whatsapp_sent", note="Sent the owner their form link" + (f" and asked for: {still_needed(rec)}"[:400] if still_needed(rec) else "")))
+    cafe.lead_last_contacted_at = svc.utcnow()
+    await db.commit()
+    return {"message": link["message"], "url": link["url"], "phone": _phone_of(cafe, rec)}
+
+
+async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
+    q = select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id).where(AcquisitionRecord.is_practice == False)  # noqa: E712
+    if only_intern:
+        q = q.where(AcquisitionRecord.assigned_to == only_intern)
+    picked = [(r, c, g) for r, c in (await db.execute(q)).all() if (g := _record_group(r, c)) and (not only_intern or g in OWNER_JOBS)]
     seen = {c.id for _, c, _ in picked}
-    apps = [c for c in (await db.execute(select(Cafe).where(Cafe.verification_status == VerificationStatus.PENDING, Cafe.is_lead_listing == False))  # noqa: E712
+    apps = [] if only_intern else [c for c in (await db.execute(select(Cafe).where(Cafe.verification_status == VerificationStatus.PENDING, Cafe.is_lead_listing == False))  # noqa: E712
                         ).scalars().all() if c.id not in seen]
     # The same café can be on the intern's list and have applied by itself: the application is further along, so it wins.
     applied = {(_key(c.name), (c.city or '').lower()) for c in apps}
     picked = [(r, c, g) for r, c, g in picked if g != "send_form" or (_key(c.name), (c.city or '').lower()) not in applied]
-    intros = list((await db.execute(select(OwnerIntro).where(OwnerIntro.status == "new").order_by(OwnerIntro.created_at.desc()))).scalars().all())
+    intros = [] if only_intern else list((await db.execute(select(OwnerIntro).where(OwnerIntro.status == "new").order_by(OwnerIntro.created_at.desc()))).scalars().all())
 
     people = [r.claimant_user_id for r, _, _ in picked] + [c.owner_id for c in apps]
     users = {u.id: u for u in (await db.execute(select(User).where(User.id.in_([p for p in people if p])))).scalars().all()}
     alerts = await _alerts(db, people)
     names = await svc.user_names(db, [r.assigned_to for r, _, _ in picked])
+    messages = await _last_messages(db, [c.id for _, c, _ in picked])
     cards: list[dict] = []
 
     for r, c, g in picked:
@@ -154,7 +206,11 @@ async def board(db: AsyncSession) -> dict:
         elif r.review_state == "changes_requested":
             must = [plain_ask(n["message"]) for n in of.fix_list(r) if n.get("message")]
         owner = users.get(r.claimant_user_id)
-        cards.append({"id": str(c.id), "cafeId": str(c.id), "kind": "form", "group": g, "name": name, "area": area, "city": c.city, "text": text, "since": since,
+        said, by = messages.get(c.id, (None, None))
+        if said and since and g == "fixing" and svc.parse_due(said) < svc.parse_due(since):
+            said, by = None, None                   # that message was before you asked for this
+        cards.append({"messagedAt": said, "messagedBy": by, "internId": str(r.assigned_to) if r.assigned_to else None,
+                      "id": str(c.id), "cafeId": str(c.id), "kind": "form", "group": g, "name": name, "area": area, "city": c.city, "text": text, "since": since,
                       "must": must, "nice": nice, "canPublish": publishable, "ownerName": st.get("ownerName") or c.lead_owner_name or (owner.full_name if owner else None),
                       "phone": _phone_of(c, r), "signedIn": bool(owner), "alertsOn": r.claimant_user_id in alerts if owner else False,
                       "appAdded": bool(st.get("installedAt") or st.get("installSaidAt")), "intern": names.get(r.assigned_to) or None,
@@ -166,7 +222,7 @@ async def board(db: AsyncSession) -> dict:
         cards.append({"id": str(c.id), "cafeId": str(c.id), "kind": "application", "group": "check", "name": c.name, "area": c.address_line2, "city": c.city,
                       "text": "The owner applied from the old sign-up page.", "since": _iso(c.created_at), "must": must, "nice": nice, "canPublish": True,
                       "ownerName": owner.full_name if owner else None, "phone": next((g for g in map(of._good_phone, (c.phone_number, owner.phone_number if owner else None)) if g), None),
-                      "signedIn": bool(owner), "alertsOn": c.owner_id in alerts, "appAdded": False, "intern": None, "selfApplied": True, "intro": None,
+                      "signedIn": bool(owner), "alertsOn": c.owner_id in alerts, "appAdded": False, "intern": None, "internId": None, "messagedAt": None, "messagedBy": None, "selfApplied": True, "intro": None,
                       "href": f"/admin/cafes/{c.id}/review"})
 
     by_id, by_name = {k["cafeId"]: k for k in cards}, {(_key(k["name"])): k for k in cards}
@@ -179,7 +235,7 @@ async def board(db: AsyncSession) -> dict:
         cards.append({"id": str(i.id), "cafeId": str(i.cafe_id) if i.cafe_id else None, "kind": "intro", "group": "intro", "name": i.cafe_name, "area": i.area, "city": None,
                       "text": f"A player knows the owner, {i.owner_name}, and shared their number.", "since": _iso(i.created_at), "must": [], "nice": [], "canPublish": False,
                       "ownerName": i.owner_name, "phone": of._good_phone(i.owner_phone) or i.owner_phone, "signedIn": False, "alertsOn": False, "appAdded": False, "intern": None,
-                      "selfApplied": False, "intro": intro, "href": f"/admin/acquisition/cafes/{i.cafe_id}" if i.cafe_id else "/admin/leads#owner-intros"})
+                      "internId": None, "messagedAt": None, "messagedBy": None, "selfApplied": False, "intro": intro, "href": f"/admin/acquisition/cafes/{i.cafe_id}" if i.cafe_id else "/admin/leads#owner-intros"})
     cards.sort(key=lambda k: k["since"] or "", reverse=True)
     cards.sort(key=lambda k: GROUPS.index(k["group"]))
     counts = {g: sum(1 for k in cards if k["group"] == g) for g in GROUPS}
@@ -205,7 +261,7 @@ def _field(item: str) -> str:
         "profile" if any(w in s for w in ("hour", "maps", "area", "address", "about")) else "inventory"
 
 
-async def ask(db: AsyncSession, cafe_id: UUID, admin: User, items: list[str]) -> dict:
+async def ask(db: AsyncSession, cafe_id: UUID, admin: User, items: list[str], via_intern: bool = False) -> dict:
     """Ask the owner for exactly these things: the form marks each one, the owner gets a push, and we get the WhatsApp text."""
     from app.services import acquisition_review as rev
     cafe, rec = await _load(db, cafe_id)
@@ -215,7 +271,8 @@ async def ask(db: AsyncSession, cafe_id: UUID, admin: User, items: list[str]) ->
     if rec is None or rec.is_practice or not (rec.review_state in ("submitted", "approved") or svc.owner_turn_done(rec)):
         raise ValidationException(message="This café isn't waiting for your check.", error_code="NOT_YOUR_TURN")
     await rev.request_changes(db, cafe, rec, admin, [ChangeNote(field=_field(i), message=f"Please add: {i}"[:400]) for i in items])
-    link = await of.create_link(db, cafe, rec, admin)
+    # Through the intern: it is only marked as messaged once she sends it.
+    link = await (of.create_link(db, cafe, rec, admin) if via_intern else message_owner(db, cafe, rec, admin))
     on = await _alerts(db, [rec.claimant_user_id])
     return {"message": link["message"], "url": link["url"], "phone": _phone_of(cafe, rec), "pushed": rec.claimant_user_id in on}
 
@@ -261,5 +318,5 @@ async def nudge_intern(db: AsyncSession, cafe_id: UUID) -> dict:
     else:
         title, body = f"Call the owner: {name}", "They haven't finished their details form. Help them complete it."
     day = svc.utcnow().astimezone(IST).date().isoformat()
-    told = await tell(db, [rec.assigned_to], title, body, f"/intern/cafes/{cafe.id}", f"join-intern-{cafe.id}-{group}-{day}")
+    told = await tell(db, [rec.assigned_to], title, body, f"/intern/owners#{cafe.id}", f"join-intern-{cafe.id}-{group}-{day}")
     return {"sent": told > 0, "text": f"{title}. {body}"}

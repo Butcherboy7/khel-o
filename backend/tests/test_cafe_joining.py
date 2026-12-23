@@ -74,7 +74,7 @@ async def test_ask_for_what_is_missing(db_session, async_client):
     form = (await async_client.get(f"{F}/{token}")).json()["data"]
     assert form["fixSteps"] == ["photos", "place"]                                 # the owner lands on the right screens
     k = _of(await _board(async_client, admin), cafe)
-    assert k["group"] == "waiting" and len(k["must"]) == 2
+    assert k["group"] == "fixing" and len(k["must"]) == 2 and k["messagedBy"] == admin.full_name
 
 
 async def test_everyone_is_told_the_same_exact_list(db_session, async_client):
@@ -140,6 +140,36 @@ async def test_old_application_and_introduction_are_one_card(db_session, async_c
     assert k["kind"] == "application" and k["group"] == "check" and k["intro"]["ownerName"] == "Ravi"
     assert any("photos" in m.lower() for m in k["nice"]) and k["must"]             # says what the application lacks
     assert [x["group"] for x in b["cards"] if tag in x["name"]].count("intro") == 1   # only the café we don't have
+
+
+async def test_founder_hands_it_to_the_intern_who_messages_the_owner(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    await _submit(db_session, async_client, token, {}, owner=owner)
+    jobs = lambda who: async_client.get(f"{A}/owner-jobs", headers=H(who))
+    assert str(cafe.id) not in {j["id"] for j in (await jobs(intern)).json()["data"]["items"]}      # with the founder, not her job
+    r = await async_client.post(f"{J}/cafes/{cafe.id}/ask", json={"items": ["Opening hours"], "viaIntern": True}, headers=H(admin))
+    assert r.status_code == 200, r.text
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["group"] == "fixing" and k["messagedAt"] is None                       # asked, but nobody has messaged the owner yet
+    job = next(j for j in (await jobs(intern)).json()["data"]["items"] if j["id"] == str(cafe.id))
+    assert job["must"] == ["Opening hours"] and job["phone"] and job["messagedAt"] is None
+    assert str(cafe.id) not in {j["id"] for j in (await jobs(other)).json()["data"]["items"]}
+    r = await async_client.post(f"{A}/cafes/{cafe.id}/message-owner", headers=H(intern))
+    assert r.status_code == 200 and "Opening hours" in r.json()["data"]["message"] and token in r.json()["data"]["message"]
+    assert _of(await _board(async_client, admin), cafe)["messagedBy"] == intern.full_name   # the founder sees it was done
+    assert (await async_client.post(f"{A}/cafes/{cafe.id}/message-owner", headers=H(other))).status_code == 404
+
+
+async def test_founder_saves_an_interns_number(db_session, async_client):
+    admin, intern, _other, _ = await _setup(db_session, async_client)
+    url = f"{J}/interns/{intern.id}/phone"
+    assert (await async_client.put(url, json={"phone": "12345678"}, headers=H(admin))).status_code == 422
+    assert (await async_client.put(url, json={"phone": "9876512345"}, headers=H(intern))).status_code == 403
+    assert (await async_client.put(f"{J}/interns/{admin.id}/phone", json={"phone": "9876512345"}, headers=H(admin))).status_code == 404
+    assert (await async_client.put(url, json={"phone": "98765 12345"}, headers=H(admin))).status_code == 200
+    me = next(i for i in (await _board(async_client, admin))["interns"] if i["id"] == str(intern.id))
+    assert me["phone"] == "+919876512345" and me["alertsOn"] is False
 
 
 async def test_a_cafe_that_said_yes_and_applied_is_one_card(db_session, async_client):

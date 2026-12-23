@@ -27,7 +27,7 @@ async def main() -> None:
             who = rec.assigned_to
             if who:
                 sent += await tell(db, [who], f"Nudge the owner: {cafe.name}", "They haven't fixed the founder's notes in a day. Tap to send a reminder.",
-                                   f"/intern/cafes/{cafe.id}", f"nudge-{task.id}")
+                                   f"/intern/owners#{cafe.id}", f"nudge-{task.id}")
             task.escalated = True
         await db.commit()
         print(f"owner nudges: {len(rows)} overdue, {sent} told")
