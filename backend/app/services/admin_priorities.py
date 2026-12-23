@@ -134,18 +134,7 @@ async def priorities(db: AsyncSession) -> list[dict]:
         "The intern says the owner needs the founder to close it.", len(fc), "/admin/acquisition/activity",
         [{"label": r[0], "detail": f"{r[1] or ''} · {r[4] or ''}: {(r[3] or '')[:80]}", "phone": _p(r[2])} for r in fc])
 
-    # 5. Interested cafés not sent for approval yet.
-    hot = await _rows(db, """
-        select c.name, c.address_line2, coalesce(c.lead_owner_phone, c.phone_number), u.full_name,
-               extract(day from now()-coalesce(c.lead_last_contacted_at, r.updated_at))::int, coalesce(json_array_length(r.draft->'photos'),0)
-          from acquisition_records r join cafes c on c.id=r.cafe_id left join users u on u.id=r.assigned_to
-         where r.interest='interested' and r.review_state in ('none','changes_requested') and not r.is_practice and r.stage<>'published'
-         order by c.lead_last_contacted_at nulls first""")
-    stale = len([r for r in hot if (r[4] or 0) >= 2])
-    add("interested", "today", "Cafés that said yes, not listed yet",
-        f"Get photos and the price card while they're warm. {stale} have gone quiet for 2+ days." if stale else "Get photos and the price card while they're warm.",
-        len(hot), "/admin/acquisition/activity",
-        [{"label": r[0], "detail": f"{r[1] or ''} · {r[3] or ''} · {r[4] or 0}d since contact · {r[5]} photos", "phone": _p(r[2])} for r in hot])
+    # 5. Cafés that said yes, and introductions to an owner, live on the Cafés joining list (cafe_joining.py).
 
     # 6. Intern follow-ups that are overdue.
     over = await _rows(db, """
@@ -157,11 +146,7 @@ async def priorities(db: AsyncSession) -> list[dict]:
         "Promised call backs and photo chases that are past due.", len(over), "/admin/acquisition/activity",
         [{"label": r[0], "detail": f"{r[3] or ''} · {r[2] or r[1]} · {r[4]}d late", "phone": ""} for r in over])
 
-    # 7. Owner intros and café tips from gamers, not handled.
-    intros = await _rows(db, "select cafe_name, area, owner_name, owner_phone from owner_intros where status='new' order by created_at")
-    add("intros", "today", "Gamers who know a café owner",
-        "Warm intros are the easiest cafés to sign. Call the owner and say who sent you.", len(intros), "/admin/leads#owner-intros",
-        [{"label": r[0], "detail": f"{r[1] or ''} · owner {r[2] or ''}", "phone": _p(r[3])} for r in intros])
+    # 7. Café tips from gamers, not handled.
     sugg = await _rows(db, "select cafe_name, city, cafe_phone, suggester_name from cafe_suggestions where status='new' order by created_at")
     add("suggestions", "week", "Cafés gamers suggested",
         "Add them to the intern list.", len(sugg), "/admin/cafe-suggestions",

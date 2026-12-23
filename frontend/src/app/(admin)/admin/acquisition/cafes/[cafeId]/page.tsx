@@ -10,13 +10,13 @@ import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
-import { Bar, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
-import { Checklist } from '@/components/acquisition/SidePanel';
+import { Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { cn } from '@/lib/cn';
 
 const UNIT: Record<string, string> = { per_setup_hour: 'per setup per hour', per_person_hour: 'per person per hour', per_hour: 'per hour', per_session: 'per session', per_game: 'per game', per_person_session: 'per person per session' };
 const phoneDigits = (raw?: string | null) => { const d = (raw || '').replace(/\D/g, ''); return d.length === 10 ? `91${d}` : d; };
-const Row = ({ k, v }: { k: string; v?: string | number | null }) => <div className="flex gap-3 text-body"><dt className="w-32 flex-shrink-0 text-text-secondary">{k}</dt><dd className="min-w-0 break-words">{v || v === 0 ? v : <span className="text-text-secondary">not given</span>}</dd></div>;
+/** A blank answer is left out: what is missing is listed once, at the top. */
+const Row = ({ k, v }: { k: string; v?: string | number | null }) => (v || v === 0 ? <div className="flex gap-3 text-body"><dt className="w-32 flex-shrink-0 text-text-secondary">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div> : null);
 
 const SPEC_LABEL: Record<string, string> = { gpu: 'GPU', cpu: 'CPU', ram: 'RAM', storage: 'Storage', monitor: 'Monitor', model: 'Model' };
 const EXTRAS: [string, string][] = [['weekend', 'Weekend'], ['peak', 'Peak hours'], ['offPeak', 'Off-peak'], ['memberships', 'Memberships'], ['dayPass', 'Day pass'], ['groupOffers', 'Group offers']];
@@ -80,6 +80,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const owner = w.internal;
   const isLive = !w.cafe.isLeadListing;
   const card = join.data?.cards.find((c) => c.cafeId === cafeId);
+  const mustHave = card && (canAct || waiting) && !card.canPublish ? card.must : [];
   const missing = card ? [...card.must, ...card.nice] : [];
   const area = prof.area || w.cafe.area || w.cafe.city;
   const ownerFirst = (owner.ownerName || '').split(' ')[0] || 'there';
@@ -116,6 +117,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
                     <button type="button" aria-pressed={on} onClick={() => setNotes(on ? notes.filter((n) => n.message !== `Please add: ${m}`) : [...notes, { field: 'general', message: `Please add: ${m}` }])} className="min-h-10 flex-none px-2 text-caption font-bold text-primary-dark underline">{on ? 'Added' : 'Ask for this'}</button></li>); })}</ul>
               </div>
             ))}
+            {(canAct || waiting) && <a href="#decide" className={cn(btnPrimary, 'mt-3 w-full lg:hidden')}>{notes.length ? `Send ${notes.length} to the owner` : 'Approve or ask'}</a>}
             <details className="mt-3 border-t border-border pt-2">
               <summary className="min-h-10 cursor-pointer py-2 text-caption font-semibold text-text-primary">See every change ({diff.data.diff.length})</summary>
               {diff.data.diff.length === 0 ? <p className="text-body text-text-secondary">No changes. The page on KHEL-O already matches.</p> : (
@@ -219,17 +221,16 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
         </div>
 
         <div className="space-y-5 lg:order-none">
-          <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
-          <Checklist readiness={w.readiness} />
-          <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
+          <section id="decide" className="scroll-mt-24 space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Decide">
             <h2 className="text-h3">Decide</h2>
-            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
+            <button type="button" className={cn(btnPrimary, 'w-full')} disabled={!(canAct || waiting) || mustHave.length > 0 || pub.isPending} onClick={() => pub.mutate()} data-testid="publish">{pub.isPending ? 'Publishing…' : 'Publish to KHEL-O'}</button>
+            {mustHave.length > 0 && <p className="text-caption text-text-primary">You can publish once we have: <b>{mustHave.join(', ')}</b>. Ask the owner, or <Link href={`/intern/cafes/${cafeId}`} className="font-semibold text-primary-dark underline">fill it in yourself</Link>.</p>}
             {(canAct || waiting) && w.owner?.claimed && !w.owner.handedOverAt && <p className="text-caption text-text-secondary">Publishing also gives {w.owner.claimantName || 'the owner'} their café login.</p>}
             {waiting && <p className="text-caption text-text-secondary">Sent by the owner. You can publish it or ask for changes now, no need to wait for the intern.</p>}
             {!canAct && !waiting && <p className="text-caption text-text-secondary">You can publish once the owner sends the form or the intern sends it for review.</p>}
             <div className="border-t border-border pt-3">
               <p className="mb-2 text-caption font-semibold">Ask for changes</p>
-              {notes.map((n, i) => <p key={i} className="mb-1 flex justify-between text-body"><span><b>{n.field}</b>: {n.message}</span><button onClick={() => setNotes(notes.filter((_, j) => j !== i))} aria-label="Remove note">✕</button></p>)}
+              {notes.map((n, i) => <p key={i} className="mb-1 flex justify-between text-body"><span><b>{FIELDS.find(([v]) => v === n.field)?.[1] ?? n.field}</b>: {n.message}</span><button onClick={() => setNotes(notes.filter((_, j) => j !== i))} aria-label="Remove note">✕</button></p>)}
               <div className="grid grid-cols-[1fr_auto] gap-2">
                 <select aria-label="Which part" className={inputCls} value={draft.field} onChange={(e) => setDraft({ ...draft, field: e.target.value })}>{FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
                 <textarea aria-label="What to fix" rows={2} className={cn(inputCls, 'order-last col-span-2 h-auto py-2')} value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} placeholder="What should they fix?" />
@@ -246,19 +247,20 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!(canAct || waiting)} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
             </div>
           </section>
+          <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="After approval">
             <h2 className="text-h3">Status on KHEL-O: <span className={isLive ? 'text-success' : 'text-warning'}>{isLive ? 'Live' : 'Booking soon'}</span></h2>
             <p className="text-caption text-text-secondary">{isLive ? 'Players can book this café now.' : 'Players can find and follow this café, but not book yet. Demand is being collected.'}</p>
             {isLive
               ? <button className={cn(btnSoft, 'w-full')} disabled={live.isPending} onClick={() => { if (window.confirm('Take this café back to Booking soon? Players will not be able to book it.')) live.mutate(false); }}>Back to Booking soon</button>
               : <button className={cn(btnPrimary, 'w-full')} disabled={live.isPending || state !== 'published'} onClick={() => { if (window.confirm(`Go live: players will be able to book ${w.cafe.name}. Continue?`)) live.mutate(true); }} data-testid="go-live">{live.isPending ? 'Going live…' : 'Go live (bookable)'}</button>}
+            {!isLive && <p className="text-caption text-text-secondary">Once live, PS5 and Xbox slots come to you as a request to confirm with the café first. A single PC is booked and paid straight away.</p>}
             {!isLive && state !== 'published' && <p className="text-caption text-text-secondary">Publish the details first. Going live is a separate step, after that.</p>}
             {waPhone
               ? <a href={`https://wa.me/${waPhone}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" className={cn(btnSoft, 'flex w-full items-center justify-center gap-2')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner ({isLive ? 'now live' : 'booking soon'})</a>
               : <p className="text-caption text-text-secondary">No owner phone on file, so there is no WhatsApp button.</p>}
             <p className="text-caption text-text-secondary">The message is honest: no guaranteed customers, but we will show the café to people searching near {area}. You can edit it in WhatsApp before sending.</p>
           </section>
-          <div className="rounded-2xl border border-border bg-card p-4"><p className="mb-1 text-caption font-semibold">Basic {w.readiness.levels.basic.pct}% · Verified {w.readiness.levels.verified.pct}%</p><Bar pct={w.readiness.levels.verified.pct} /></div>
         </div>
       </div>
       {node}

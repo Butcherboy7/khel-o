@@ -89,7 +89,7 @@ def evaluate(eff: dict, log_kinds: set, record: dict) -> dict:
         ("gpu", "Graphics card known for every PC",
          all(_s((s.get("specs") or {}).get("gpu")).lower() not in ("", "unknown") for s in gaming_pcs), "inventory",
          "Add the graphics card for every PC group (or ask the owner)"),
-        ("console_model", "Console model known",
+        ("console_model", "Exact console model (PS5 Slim, Pro...)",
          all(s.get("kind") != "other_console" for s in consoles), "inventory", "Pick the exact console model"),
         ("photos", "At least 3 photos we may use (one of the place, one of the equipment)",
          len(usable) >= 3 and any(p.get("category") in ("exterior", "interior") for p in usable)
