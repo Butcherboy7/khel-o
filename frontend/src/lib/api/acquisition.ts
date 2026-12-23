@@ -248,6 +248,7 @@ export interface JoinCard {
 }
 export const getJoining = () => call<{ cards: JoinCard[]; counts: Record<JoinGroup, number>; needYou: number; interns: InternPerson[] }>(() => apiClient.get(`${AA}/joining`));
 export interface InternPerson { id: string; name: string; phone: string | null; alertsOn: boolean }
+export const handToIntern = (cafeId: string, userId: string) => call<{ internId: string }>(() => apiClient.post(`${AA}/cafes/${cafeId}/hand-to/${userId}`));
 export const saveInternPhone = (id: string, phone: string) => call<{ phone: string }>(() => apiClient.put(`${AA}/interns/${id}/phone`, { phone }));
 /** An owner the intern should message, with exactly what to ask for. */
 export interface OwnerJob { id: string; cafeId: string; group: 'fixing' | 'send_form' | 'waiting'; name: string; area: string | null; since: string | null; must: string[]; ownerName: string | null; phone: string | null; alertsOn: boolean; messagedAt: string | null; messagedBy: string | null }

@@ -187,6 +187,11 @@ async def joining_board(_a: User = Depends(require_admin), db: AsyncSession = De
     return _ok({**await joining.board(db), "interns": await joining.interns(db)})
 
 
+@admin_router.post("/cafes/{cafe_id}/hand-to/{user_id}")
+async def hand_to_intern(cafe_id: UUID, user_id: UUID, _a: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    return _ok(await joining.hand_to_intern(db, cafe_id, user_id))
+
+
 class InternPhoneIn(BaseModel):
     phone: str = Field(min_length=6, max_length=20)
 

@@ -161,6 +161,20 @@ async def test_founder_hands_it_to_the_intern_who_messages_the_owner(db_session,
     assert (await async_client.post(f"{A}/cafes/{cafe.id}/message-owner", headers=H(other))).status_code == 404
 
 
+async def test_a_cafe_with_no_intern_lands_on_the_list_of_whoever_it_is_sent_to(db_session, async_client):
+    admin, intern, other, (cafe,) = await _setup(db_session, async_client)
+    await _link(async_client, cafe, intern)
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalars().one()
+    rec.assigned_to = None
+    await db_session.commit()
+    hand = lambda who, by: async_client.post(f"{J}/cafes/{cafe.id}/hand-to/{who.id}", headers=H(by))
+    assert (await hand(other, other)).status_code == 403
+    assert (await hand(admin, admin)).status_code == 404                            # not an intern
+    assert (await hand(other, admin)).json()["data"]["internId"] == str(other.id)
+    assert str(cafe.id) in {j["id"] for j in (await async_client.get(f"{A}/owner-jobs", headers=H(other))).json()["data"]["items"]}
+    assert (await hand(intern, admin)).json()["data"]["internId"] == str(other.id)  # never taken from someone already on it
+
+
 async def test_founder_saves_an_interns_number(db_session, async_client):
     admin, intern, _other, _ = await _setup(db_session, async_client)
     url = f"{J}/interns/{intern.id}/phone"

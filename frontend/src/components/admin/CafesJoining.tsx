@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, BellOff, BellRing, Handshake, MessageCircle, Phone, Send } from 'lucide-react';
-import { askOwner, getJoining, messageOwner, nudgeIntern, nudgeOwner, saveInternPhone, type InternPerson, type JoinCard, type JoinGroup } from '@/lib/api/acquisition';
+import { askOwner, getJoining, handToIntern, messageOwner, nudgeIntern, nudgeOwner, saveInternPhone, type InternPerson, type JoinCard, type JoinGroup } from '@/lib/api/acquisition';
 import { setOwnerIntroStatus } from '@/lib/api/ownerIntros';
 import type { ApiError } from '@/lib/api/errors';
 import { waNumber } from '@/components/acquisition/CallPanel';
@@ -83,6 +83,7 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
   // The founder sends the list to the intern's WhatsApp; the link inside opens the owner's chat for them.
   const toIntern = useMutation({
     mutationFn: () => openWhatsApp(helper!.phone, async () => {
+      if (c.kind === 'form' && !c.internId) await handToIntern(c.cafeId!, helper!.id);      // so it is on their Owners list too
       if (canAsk && c.kind === 'form') await askOwner(c.cafeId!, picked, true);
       else if (c.kind === 'form') void nudgeIntern(c.cafeId!).catch(() => {});
       return `${hey(helper!.name)} Please do this today:\n\n${internLines(c, canAsk ? picked : c.must)}`;
