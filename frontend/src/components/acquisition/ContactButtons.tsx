@@ -44,9 +44,11 @@ export function ContactButtons({ cafeId, name, phone, whatsapp, openCafe = false
     <div className={className}>
       <div className="flex gap-2">
         {phone
-          ? <a href={`tel:${phone}`} onClick={openCafe ? () => router.push(`/intern/cafes/${cafeId}#sec-call`) : undefined} aria-label={`Call ${name}`} className={cn(btnPrimary, 'flex-1 whitespace-nowrap sm:min-w-28')}><Phone className="h-4 w-4" aria-hidden /> Call</a>
-          : openCafe && <Link href={`/intern/cafes/${cafeId}#sec-call`} className={cn(btnSoft, 'flex-1 whitespace-nowrap')}>Find a number</Link>}
-        {isMobile(number) && <button type="button" disabled={wa.isPending} onClick={() => wa.mutate()} aria-label={`WhatsApp ${name}`} className={cn(btnWhatsApp, 'flex-1 whitespace-nowrap sm:min-w-28')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</button>}
+          ? <a href={`tel:${phone}`} onClick={openCafe ? () => router.push(`/intern/cafes/${cafeId}#sec-call`) : undefined} aria-label={`Call ${name}`} className={cn(btnPrimary, 'flex-1 whitespace-nowrap sm:w-32 sm:flex-none')}><Phone className="h-4 w-4 flex-none" aria-hidden /> Call</a>
+          : openCafe && <Link href={`/intern/cafes/${cafeId}#sec-call`} className={cn(btnSoft, 'flex-1 whitespace-nowrap px-2 sm:w-32 sm:flex-none')}>Find a number</Link>}
+        {isMobile(number) && <button type="button" disabled={wa.isPending} onClick={() => wa.mutate()} aria-label={`WhatsApp ${name}`} className={cn(btnWhatsApp, 'flex-1 whitespace-nowrap sm:w-32 sm:flex-none')}><MessageCircle className="h-4 w-4 flex-none" aria-hidden /> WhatsApp</button>}
+        {/* No WhatsApp (a landline): keep its space on a computer so Call never moves. */}
+        {!isMobile(number) && <span className="hidden w-32 sm:block" aria-hidden />}
       </div>
       {wa.error && <p className="mt-1 text-caption text-error" role="alert">{(wa.error as Error).message || 'That didn’t work. Try again.'}</p>}
     </div>
