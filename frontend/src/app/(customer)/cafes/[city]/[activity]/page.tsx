@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { listAllCafes, cafePath } from '@/lib/api/cafes';
 import { getSeoPage } from '@/lib/api/seo';
@@ -12,8 +12,7 @@ import { getPublicEnv } from '@/lib/runtimeEnv';
 import { landingCopy } from '@/lib/seoTitles';
 import { cheapest, loadSetups } from '@/lib/setups';
 import { SetupList } from '@/components/seo/SetupList';
-import { GTA6_CITY_SLUGS } from '@/constants/gta6';
-import { LOCALITY_BY_SLUG, LOCALITY_REDIRECTS } from '@/constants/hyderabadLocalities';
+import { LOCALITY_BY_SLUG } from '@/constants/hyderabadLocalities';
 import { LocalityBlock, LocalityGuidePage, localityFacts, localityMeta } from '@/components/locality/LocalityBlock';
 import { LocalityDirectory } from '@/components/locality/LocalityDirectory';
 
@@ -35,32 +34,12 @@ function withShownPrices<T extends { minPrice: number | null; maxPrice: number |
   return { ...stats, minPrice: range.min, maxPrice: range.max };
 }
 
-/** Pages that merged into another one, with their query (utm tags, offer codes) kept. */
-const MERGED: Record<string, string> = { 'ea-sports-fc-24': 'fifa', 'ea-fc-24': 'fifa', cs2: 'counter-strike-2', gta5: 'gta-5', 'gta-v': 'gta-5', 'gta-v-online': 'gta-5' };
-
-function movedTo(city: string, slug: string): string | null {
-  if (slug === 'gta-6' || slug === 'gta6') return GTA6_CITY_SLUGS.includes(city) ? `/gta6/${city}` : '/gta6/near-me';
-  if (MERGED[slug]) return `/cafes/${city}/${MERGED[slug]}`;
-  if (city === 'hyderabad' && LOCALITY_REDIRECTS[slug]) return `/cafes/hyderabad/${LOCALITY_REDIRECTS[slug]}`;
-  // Old area URLs filed as "near-tolichowki" now live at "tolichowki" (one page per place).
-  if (slug.startsWith('near-') && slug.length > 5) return `/cafes/${city}/${slug.slice(5)}`;
-  return null;
-}
-
-function withQuery(path: string, sp: Record<string, string | string[] | undefined> | undefined): string {
-  const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp ?? {})) for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) q.append(k, x);
-  const qs = q.toString();
-  return qs ? `${path}?${qs}` : path;
-}
-
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
 // The segment is named [activity] for URL stability, but it carries any
 // facet the SEO service knows: platform/activity, game, GPU or price.
 interface PageProps {
   params: Promise<{ city: string; activity: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 // Shared by generateMetadata and the page body — one pair of calls per request.
@@ -101,10 +80,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const bookable = cafes.filter((c) => !c.isLeadListing).length;
   const { title } = landingCopy(page, bookable);
   const names = cafes.slice(0, 3).map((c) => cleanName(c.name)).join(', ');
+  // When it is cheapest is the reason to tap: "₹149/hr Weekdays 11 AM–4 PM at XQZ Hyderabad". Live offers only.
+  const deal = ['area', 'activity', 'game', 'gpu'].includes(facet.type) ? cheapest(await loadSetups(page)) : null;
+  const onPs5 = facet.slug === 'playstation' && page.fromPrices?.ps5 != null;
+  const from = onPs5 ? customerPrice(page.fromPrices.ps5) : stats.minPrice;
   const description = [
-    stats.minPrice != null && bookable > 0 ? `From ₹${stats.minPrice}/hr.` : null,
+    deal?.when && !onPs5 ? `Cheapest: ₹${deal.price}/hr, ${deal.when}, on the ${deal.row.setup}.` : from != null && bookable > 0 ? `${onPs5 ? 'PS5 from' : 'From'} ₹${from}/hr.` : null,
     `${names}${cafes.length > 3 ? ` and ${cafes.length - 3} more` : ''}.`,
-    facet.slug === 'playstation' && page.fromPrices?.ps5 != null ? 'Play GTA 6 on PS5.' : null,
+    onPs5 ? 'Play GTA 6 without buying a console.' : null,
     bookable > 0
       ? 'See prices, timings and photos, pick a free slot, pay online and walk in with a QR pass.'
       : 'See where they are, timings and photos. Online booking is coming soon.',
@@ -126,10 +109,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function FacetPage({ params, searchParams }: PageProps) {
+export default async function FacetPage({ params }: PageProps) {
   const { city: citySlug, activity: facetSlug } = await params;
-  const moved = movedTo(citySlug, facetSlug);
-  if (moved) permanentRedirect(withQuery(moved, await searchParams));
   const data = await resolve(citySlug, facetSlug);
   if (!data && citySlug === 'hyderabad' && facetSlug === 'localities') return <LocalityDirectory />;
   if (!data && citySlug === 'hyderabad' && LOCALITY_BY_SLUG[facetSlug]) return <LocalityGuidePage loc={LOCALITY_BY_SLUG[facetSlug]} siteUrl={SITE_URL} />;

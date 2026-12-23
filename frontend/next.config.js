@@ -125,8 +125,19 @@ const nextConfig = {
     };
     const cityRedirects = Object.entries(CITY_ALIASES).map(([from, to]) => ({ source: `/cafes/${from}`, destination: `/cafes/${to}`, permanent: true }));
     // The page was called Rewards before it became Achievements.
+    // Landing pages that merged into one. Here, not in the page: a page that redirects while it is already
+    // streaming answers 200 "Not found" to Google instead of a real 308.
+    const MERGED_PAGES = {
+      cs2: 'counter-strike-2', 'cs-2': 'counter-strike-2', gta5: 'gta-5', 'gta-v': 'gta-5', 'gta-v-online': 'gta-5',
+      'ea-sports-fc-24': 'fifa', 'ea-sports-fc-25': 'fifa', 'ea-fc-24': 'fifa', 'ea-fc-25': 'fifa',
+      'chanda-nagar': 'chandanagar', kphb: 'kphb-colony',
+    };
+    const mergedRedirects = Object.entries(MERGED_PAGES).map(([from, to]) => ({ source: `/cafes/:city/${from}`, destination: `/cafes/:city/${to}`, permanent: true }));
     return [
       ...cityRedirects,
+      ...mergedRedirects,
+      { source: '/cafes/:city/gta-6', destination: '/gta6/:city', permanent: true },
+      { source: '/cafes/:city/near-:area', destination: '/cafes/:city/:area', permanent: true },
       { source: '/rewards', destination: '/achievements', permanent: true },
       // The challenge link used to say 3v3; it is a 5v5 now. Old shared links keep working.
       { source: '/challenge/valorant-3v3-xqz/:path*', destination: '/challenge/valorant-5v5-xqz/:path*', permanent: true },
