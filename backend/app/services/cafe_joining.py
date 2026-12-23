@@ -157,6 +157,17 @@ async def set_intern_phone(db: AsyncSession, user_id: UUID, raw: str) -> dict:
     return {"phone": phone}
 
 
+async def hand_to_intern(db: AsyncSession, cafe_id: UUID, user_id: UUID) -> dict:
+    """A café nobody looks after goes on this intern's list. One that already has an intern stays with them."""
+    cafe, rec = await _load(db, cafe_id)
+    if rec is None or str(user_id) not in {i["id"] for i in await interns(db)}:
+        raise NotFoundException(message="We couldn't find that café or intern.", error_code="NOT_FOUND")
+    if rec.assigned_to is None:
+        rec.assigned_to = user_id
+        await db.commit()
+    return {"internId": str(rec.assigned_to)}
+
+
 async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
     """An intern's owners to message: exactly what to ask each one, not-yet-messaged first."""
     cards = (await board(db, only_intern=user.id))["cards"]
