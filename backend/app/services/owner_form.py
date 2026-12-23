@@ -585,9 +585,9 @@ def changes(before: dict, after: dict) -> list[dict]:
     def item(i: dict) -> str:
         bits = [f"{i['qty']} {_short(i)}", f"₹{i['price']:g}/hr" if i.get("price") else "no price"]
         bits += [i["gpu"]] if i.get("gpu") else []
-        bits += ["separate" if i["runsOn"] == ["own"] else "on " + " / ".join(LABEL[x] for x in i["runsOn"])] if i.get("runsOn") else []
+        bits += ["" if i["runsOn"] == ["own"] else ""] if i.get("runsOn") else []
         extra = _extras_text(i, set(SPECIALS))
-        return ", ".join(bits + ([extra] if extra else []))
+        return ", ".join(b for b in [*bits, extra] if b)
 
     def facts(a: dict) -> dict:
         have = [i for i in a.get("items") or [] if i.get("qty")]
