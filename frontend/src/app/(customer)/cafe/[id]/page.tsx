@@ -8,7 +8,9 @@ import Link from 'next/link';
 import { getCafeLinks, getCafeWaitlistCount } from '@/lib/api/seo';
 import { listCafeReviews } from '@/lib/api/reviews';
 import { customerPrice, formatTime, isOpen24h, titleCaseCity } from '@/lib/format';
-import { hourlyOffer } from '@/lib/offers';
+import { hourlyOffer, lowestOfferPrice } from '@/lib/offers';
+import { bookableCafeTitle } from '@/lib/seoTitles';
+import { CAFE_PINS } from '@/constants/hyderabadLocalities';
 import { cleanName, venueArea, venueKind } from '@/lib/venueKind';
 import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
 import { LeadCafeFacts, leadFaq, reportedSetups } from '@/components/seo/LeadCafeFacts';
@@ -62,44 +64,6 @@ function promoSummary(promos: CafeDetail['activePromotions']): string {
     if (parts.length === 2) break;
   }
   return parts.length ? ` Offers: ${parts.join('; ')}.` : '';
-}
-
-/**
- * The lowest hourly price a player can really get from a recurring offer (a weekday-morning
- * ₹80 off, a 25% happy hour), whether or not its window is open right now. The title says
- * "from ₹99/hr" only together with when that price applies, never as the all-day price.
- * Offers are not stacked; each applies to its own setup (or all setups) for a 1-hour booking.
- */
-function lowestOfferPrice(
-  tiers: CafeDetail['tiers'],
-  promos: CafeDetail['activePromotions'],
-): { price: number; when: string | null } | null {
-  let best: { price: number; when: string | null } | null = null;
-  for (const t of tiers ?? []) {
-    const regular = t.pricePerHour;
-    if (!(regular > 0)) continue;
-    for (const p of promos ?? []) {
-      if (p.isActive === false || p.slotsRemaining === 0) continue;
-      if (p.applicableTierId && p.applicableTierId !== t.id) continue;
-      if ((p.minBookingMinutes ?? 0) > 60) continue;
-      let raw: number | null = null;
-      if (p.promotionType === 'percentage' && (p.discountPercentage ?? 0) > 0) {
-        raw = Math.round(regular * (1 - (p.discountPercentage as number) / 100));
-      } else if (p.promotionType === 'fixed_amount' && (p.fixedDiscountAmount ?? 0) > 0) {
-        raw = regular - Number(p.fixedDiscountAmount);
-      } else if (
-        p.promotionType === 'fixed_price' &&
-        Math.round(Number(p.minDurationHours ?? 0) * 60) === 60 &&
-        p.fixedPriceAmount != null
-      ) {
-        raw = Number(p.fixedPriceAmount);
-      }
-      if (raw == null || !(raw > 0) || raw >= regular) continue;
-      const price = customerPrice(raw);
-      if (best == null || price < best.price) best = { price, when: p.when ? p.when.replace(' · ', ' ') : null };
-    }
-  }
-  return best;
 }
 
 const getCafeLinksCached = cache((cafeId: string) => getCafeLinks(cafeId).catch(() => null));
@@ -164,16 +128,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const factLine = facts ? ` ${facts.charAt(0).toUpperCase()}${facts.slice(1)}.` : '';
   const offerLine = cafe.isLeadListing ? '' : promoSummary(cafe.activePromotions);
 
-  // A bookable venue leads with what only KHEL-O offers in that results
-  // list (JustDial, Instagram and the café's own listing can't take a
-  // booking): "Rockstar Gaming Cafe, Bowenpally — Book Online from ₹140/hr".
-  // A Booking Soon listing can't be booked, so it keeps the descriptive
-  // "— Snooker & Pool in Hyderabad" form.
+  // A bookable venue leads with its own name and the price of each device; a Booking Soon one with what the page has.
   const place = `${name}${area ? `, ${area}` : ''}`;
   const plays6 = !cafe.isLeadListing && (cafe.tiers ?? []).some((t) => t.runsGta6);
+  // Booking Soon pages are found by the café's own name; people then want its photos, timings and location.
+  const leadHas = [cafe.photos?.length ? 'Photos' : null, cafe.openingTime && cafe.closingTime ? 'Timings' : null, 'Location'].filter(Boolean) as string[];
   const title = cafe.isLeadListing
-    ? `${place} — ${kind.label} in ${city}${cafe.leadRigsConfirmedAt && minPrice ? `, from ₹${minPrice}/hr` : ''}`
-    : `${place} — ${plays6 ? 'Book GTA 6' : 'Pre-Book'}${headlinePrice ? ` from ₹${headlinePrice.price}/hr` : minPrice ? ` from ₹${minPrice}/hr` : ''}`;
+    ? `${place}: ${cafe.leadRigsConfirmedAt && minPrice ? `From ₹${minPrice}/hr, ` : ''}${leadHas.length > 1 ? `${leadHas.slice(0, -1).join(', ')} & ${leadHas[leadHas.length - 1]}` : `${kind.label} in ${city}`}`
+    : bookableCafeTitle(place, cafe.tiers ?? [], minPrice, kind.key);
   // A Booking Soon listing can't be booked yet; never say it can.
   // Booking soon: what listings report (never as confirmed) and how many other places are close by.
   const listed = cafe.isLeadListing && (cafe.tiers?.length ?? 0) === 0 ? reportedSetups(cafe) : [];
@@ -249,9 +211,10 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
           postalCode: cafe.pincode || undefined,
           addressCountry: 'IN',
         },
-        geo: cafe.latitude != null && cafe.longitude != null
-          ? { '@type': 'GeoCoordinates', latitude: cafe.latitude, longitude: cafe.longitude }
-          : undefined,
+        geo: (() => {
+          const pin = cafe.latitude != null && cafe.longitude != null ? [cafe.latitude, cafe.longitude] : CAFE_PINS[cafe.id];
+          return pin ? { '@type': 'GeoCoordinates', latitude: pin[0], longitude: pin[1] } : undefined;
+        })(),
         // Same hours every day — that's all the café model stores. Lets Google
         // show "Open now" and match "open late" searches.
         ...(cafe.openingTime && cafe.closingTime

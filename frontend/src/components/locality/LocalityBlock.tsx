@@ -3,10 +3,14 @@ import { PlatformLine } from '@/components/seo/PlatformLine';
 import { NearbyCafes } from '@/components/locality/NearbyCafes';
 import { SuggestCafeForm } from '@/components/gta6/SuggestCafeForm';
 import { closestLocalities, listedIn, nearbyBookable } from '@/lib/locality';
+import { emptyAreaTitle } from '@/lib/seoTitles';
 import type { Locality } from '@/constants/hyderabadLocalities';
 
 const chip =
   'rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
+
+/** The nearest place with consoles or PCs: a snooker hall is not the answer to "gaming café near me". */
+const nearestGaming = <T extends { platforms: string[] }>(near: T[]): T | undefined => near.find((c) => c.platforms.length > 0) ?? near[0];
 
 /** Facts the page can state, all derived from the café data and the locality centres. */
 export async function localityFacts(loc: Locality) {
@@ -20,7 +24,7 @@ export async function localityFacts(loc: Locality) {
 
 /** The questions this page can answer from its own data. No landmark or claim is added that the data does not hold. */
 export function localityFaq(loc: Locality, f: Awaited<ReturnType<typeof localityFacts>>) {
-  const nearest = f.near[0];
+  const nearest = nearestGaming(f.near);
   const q: { question: string; answer: string }[] = [
     {
       question: `Is there a gaming café in ${loc.name}?`,
@@ -49,10 +53,25 @@ export function localityFaq(loc: Locality, f: Awaited<ReturnType<typeof locality
 export async function LocalityBlock({ loc, facts }: { loc: Locality; facts: Awaited<ReturnType<typeof localityFacts>> }) {
   const close = closestLocalities(loc, 3);
   const source = `locality-${loc.slug}`;
+  // The point of an area page with no café: hear from people there, so we know which owners to call first.
+  const suggest = (
+    <section id="suggest" aria-labelledby="suggest-h" className="flex scroll-mt-24 flex-col gap-3 rounded-3xl border-2 border-primary/30 bg-card p-4 md:p-6">
+      <h2 id="suggest-h" className="font-heading text-h2 text-text-primary">Know a gaming café in {loc.name}?</h2>
+      <p className="max-w-[60ch] text-body text-text-secondary">
+        {facts.here.length === 0
+          ? `Nobody can book a café in ${loc.name} on KHEL-O yet. Give us its name: we contact the owner and message you when you can book it.`
+          : 'Tell us. We contact the owner and message you when it is listed on KHEL-O.'}
+      </p>
+      <div className="max-w-xl"><SuggestCafeForm place="Hyderabad" source={`${source}-suggest`} /></div>
+    </section>
+  );
+  const ask = facts.here.length === 0;
   return (
     <div className="flex flex-col gap-6">
       <PlatformLine />
       <NearbyCafes place={loc.name} cafes={facts.near} hereCount={facts.here.length} source={source} />
+
+      {ask && suggest}
 
       <section aria-labelledby="around-h" className="flex flex-col gap-2">
         <h2 id="around-h" className="font-heading text-h2 text-text-primary">Gaming cafés around {loc.name}</h2>
@@ -67,11 +86,7 @@ export async function LocalityBlock({ loc, facts }: { loc: Locality; facts: Awai
         </div>
       </section>
 
-      <section aria-labelledby="suggest-h" className="flex max-w-xl flex-col gap-3">
-        <h2 id="suggest-h" className="font-heading text-h2 text-text-primary">Know a gaming café in {loc.name}?</h2>
-        <p className="text-body text-text-secondary">Tell us. We contact the owner and message you when it is listed on KHEL-O.</p>
-        <SuggestCafeForm place="Hyderabad" source={`${source}-suggest`} />
-      </section>
+      {!ask && suggest}
     </div>
   );
 }
@@ -81,7 +96,7 @@ export async function LocalityGuidePage({ loc, siteUrl }: { loc: Locality; siteU
   const facts = await localityFacts(loc);
   const faq = localityFaq(loc, facts);
   const url = `${siteUrl}/cafes/hyderabad/${loc.slug}`;
-  const nearest = facts.near[0];
+  const nearest = nearestGaming(facts.near);
   const lead = facts.here.length
     ? `${facts.here.length} bookable ${facts.here.length === 1 ? 'café' : 'cafés'} in ${loc.name}.`
     : nearest
@@ -117,6 +132,11 @@ export async function LocalityGuidePage({ loc, siteUrl }: { loc: Locality; siteU
             Gaming cafés in {loc.name}, Hyderabad
           </h1>
           <p className="text-body-emphasis text-text-primary">{lead}</p>
+          {facts.here.length === 0 && (
+            <a href="#suggest" className="inline-flex min-h-[44px] w-fit items-center text-body-emphasis font-bold text-primary hover:underline">
+              Know one in {loc.name}? Tell us, we&apos;ll bring it on
+            </a>
+          )}
         </header>
         <LocalityBlock loc={loc} facts={facts} />
         <section aria-labelledby="faq-h" className="flex max-w-[68ch] flex-col gap-3">
@@ -140,14 +160,14 @@ export async function LocalityGuidePage({ loc, siteUrl }: { loc: Locality; siteU
 
 /** Title and description for a locality page, from the same facts. Punchy but only states what the data holds. */
 export function localityMeta(loc: Locality, f: Awaited<ReturnType<typeof localityFacts>>) {
-  const nearest = f.near[0];
+  const nearest = nearestGaming(f.near);
   const title = f.here.length
     ? `Gaming Cafés in ${loc.name}: Book PS5 & PC Online`
-    : `Gaming Cafés in ${loc.name}: Nearest PS5 & PC, Book Online`;
+    : emptyAreaTitle(loc.name, nearest ? { price: nearest.price, km: nearest.km } : undefined);
   const description = f.here.length
     ? `${f.here.map((h) => h.name).join(', ')} in ${loc.name}. Compare setups and prices and book online on KHEL-O.`
     : nearest
-      ? `No bookable café in ${loc.name} yet. The nearest to book is ${nearest.name}, about ${nearest.km.toFixed(1)} km away${f.minPrice != null ? `, from ₹${f.minPrice}/hr` : ''}. Compare, book and pay on KHEL-O.`
+      ? `Nearest you can book: ${nearest.name}, about ${nearest.km.toFixed(1)} km from ${loc.name}${nearest.price != null ? `, from ₹${nearest.price}/hr` : ''}. No café in ${loc.name} on KHEL-O yet. Know one? Tell us and we'll bring it on.`
       : `Looking for a gaming café in ${loc.name}, Hyderabad? Tell KHEL-O and we find one.`;
   return { title, description };
 }

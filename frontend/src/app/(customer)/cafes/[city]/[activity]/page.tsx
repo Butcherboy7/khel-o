@@ -9,18 +9,49 @@ import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
 import { formatTime, hoursText, customerPrice, shownPriceRange } from '@/lib/format';
 import { cleanName } from '@/lib/venueKind';
 import { getPublicEnv } from '@/lib/runtimeEnv';
-import { LOCALITY_BY_SLUG } from '@/constants/hyderabadLocalities';
+import { landingCopy } from '@/lib/seoTitles';
+import { cheapest, loadSetups } from '@/lib/setups';
+import { SetupList } from '@/components/seo/SetupList';
+import { GTA6_CITY_SLUGS } from '@/constants/gta6';
+import { LOCALITY_BY_SLUG, LOCALITY_REDIRECTS } from '@/constants/hyderabadLocalities';
 import { LocalityBlock, LocalityGuidePage, localityFacts, localityMeta } from '@/components/locality/LocalityBlock';
 import { LocalityDirectory } from '@/components/locality/LocalityDirectory';
 
-/** The server's stats, with the price range taken from the cards on this page
- *  (deals and the ₹1 drop included) so the summary matches what's listed. */
+/** What the page's prices say to a player. Device pages (PC, PS5, a game, a graphics card) quote the device from the
+ *  backend; area, late-night and price pages quote the cards on the page. Both with KHEL-O's ₹1 drop. */
 function withShownPrices<T extends { minPrice: number | null; maxPrice: number | null }>(
   stats: T,
   cafes: Parameters<typeof shownPriceRange>[0],
+  facetType: string,
 ): T {
+  if (['activity', 'game', 'gpu'].includes(facetType)) {
+    return {
+      ...stats,
+      minPrice: stats.minPrice != null ? customerPrice(stats.minPrice) : null,
+      maxPrice: stats.maxPrice != null ? customerPrice(stats.maxPrice) : null,
+    };
+  }
   const range = shownPriceRange(cafes);
   return { ...stats, minPrice: range.min, maxPrice: range.max };
+}
+
+/** Pages that merged into another one, with their query (utm tags, offer codes) kept. */
+const MERGED: Record<string, string> = { 'ea-sports-fc-24': 'fifa', 'ea-fc-24': 'fifa', cs2: 'counter-strike-2', gta5: 'gta-5', 'gta-v': 'gta-5', 'gta-v-online': 'gta-5' };
+
+function movedTo(city: string, slug: string): string | null {
+  if (slug === 'gta-6' || slug === 'gta6') return GTA6_CITY_SLUGS.includes(city) ? `/gta6/${city}` : '/gta6/near-me';
+  if (MERGED[slug]) return `/cafes/${city}/${MERGED[slug]}`;
+  if (city === 'hyderabad' && LOCALITY_REDIRECTS[slug]) return `/cafes/hyderabad/${LOCALITY_REDIRECTS[slug]}`;
+  // Old area URLs filed as "near-tolichowki" now live at "tolichowki" (one page per place).
+  if (slug.startsWith('near-') && slug.length > 5) return `/cafes/${city}/${slug.slice(5)}`;
+  return null;
+}
+
+function withQuery(path: string, sp: Record<string, string | string[] | undefined> | undefined): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp ?? {})) for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) q.append(k, x);
+  const qs = q.toString();
+  return qs ? `${path}?${qs}` : path;
 }
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
@@ -29,11 +60,8 @@ const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 // facet the SEO service knows: platform/activity, game, GPU or price.
 interface PageProps {
   params: Promise<{ city: string; activity: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
-
-// Area headings already name the place ("… in Kompally"), so the city follows a comma.
-const pageHeading = (facet: { type: string; heading: string }, city: string) =>
-  facet.type === 'area' ? `${facet.heading}, ${city}` : `${facet.heading} in ${city}`;
 
 // Shared by generateMetadata and the page body — one pair of calls per request.
 const resolve = cache(async (citySlug: string, facetSlug: string) => {
@@ -69,19 +97,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!data) return { title: 'Not found', robots: { index: false } };
 
   const { page, facet, cafes } = data;
-  const stats = withShownPrices(page.stats, cafes);
+  const stats = withShownPrices(page.stats, cafes, facet.type);
   const bookable = cafes.filter((c) => !c.isLeadListing).length;
-  // A page whose cafés include a PS5 / Xbox Series setup also answers "GTA 6 near me" and "pre-book PS5" searches.
-  // GTA 6 wording only on the PlayStation page: a PC, Valorant or snooker page whose cafés also
-  // have a PS5 must describe what the page is about, not GTA 6.
-  const gta6 = facet.slug === 'playstation' && cafes.some((c) => c.hasGta6 && !c.isLeadListing);
-  const title =`${pageHeading(facet, page.city.name)}: ${gta6 ? 'Book GTA 6 & PS5' : 'Prices & Timings'}`;
-  const description = `${stats.cafeCount} place${stats.cafeCount === 1 ? '' : 's'}: ${cafes
-    .slice(0, 3)
-    .map((c) => cleanName(c.name))
-    .join(', ')}${cafes.length > 3 ? ' and more' : ''}.${stats.minPrice != null ? ` From ₹${stats.minPrice}/hr.` : ''} ${
-    bookable > 0 ? `${gta6 ? 'Play GTA 6 on PS5. ' : ''}Compare timings, pre-book a slot and pay online on KHEL-O.` : 'Compare locations and timings on KHEL-O; online booking is coming soon.'
-  }`;
+  const { title } = landingCopy(page, bookable);
+  const names = cafes.slice(0, 3).map((c) => cleanName(c.name)).join(', ');
+  const description = [
+    stats.minPrice != null && bookable > 0 ? `From ₹${stats.minPrice}/hr.` : null,
+    `${names}${cafes.length > 3 ? ` and ${cafes.length - 3} more` : ''}.`,
+    facet.slug === 'playstation' && page.fromPrices?.ps5 != null ? 'Play GTA 6 on PS5.' : null,
+    bookable > 0
+      ? 'See prices, timings and photos, pick a free slot, pay online and walk in with a QR pass.'
+      : 'See where they are, timings and photos. Online booking is coming soon.',
+  ].filter(Boolean).join(' ');
 
   return {
     title,
@@ -99,10 +126,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function FacetPage({ params }: PageProps) {
+export default async function FacetPage({ params, searchParams }: PageProps) {
   const { city: citySlug, activity: facetSlug } = await params;
-  // Old area URLs filed as "near-tolichowki" now live at "tolichowki" (one page per place).
-  if (facetSlug.startsWith('near-') && facetSlug.length > 5) permanentRedirect(`/cafes/${citySlug}/${facetSlug.slice(5)}`);
+  const moved = movedTo(citySlug, facetSlug);
+  if (moved) permanentRedirect(withQuery(moved, await searchParams));
   const data = await resolve(citySlug, facetSlug);
   if (!data && citySlug === 'hyderabad' && facetSlug === 'localities') return <LocalityDirectory />;
   if (!data && citySlug === 'hyderabad' && LOCALITY_BY_SLUG[facetSlug]) return <LocalityGuidePage loc={LOCALITY_BY_SLUG[facetSlug]} siteUrl={SITE_URL} />;
@@ -111,10 +138,16 @@ export default async function FacetPage({ params }: PageProps) {
   const localityData = locality ? await localityFacts(locality) : null;
 
   const { page, facet, cafes } = data;
-  const stats = withShownPrices(page.stats, cafes);
+  const stats = withShownPrices(page.stats, cafes, facet.type);
   const city = page.city.name;
-  const heading = pageHeading(facet, city);
   const live = cafes.filter((c) => !c.isLeadListing).map((c) => cleanName(c.name));
+  const { h1: heading } = landingCopy(page, live.length);
+  // The exact devices behind this page, with live prices and offers. A price-cap page is about cafés, not a device.
+  const setups = facet.type === 'price' ? [] : await loadSetups(page);
+  const best = cheapest(setups);
+  const byCafe = new Map<string, number>();
+  for (const x of page.setups ?? []) if (!byCafe.has(x.cafeId)) byCafe.set(x.cafeId, customerPrice(x.price));
+  const isDevice = ['activity', 'game', 'gpu'].includes(facet.type);
 
   const faqItems = [
     {
@@ -125,12 +158,20 @@ export default async function FacetPage({ params }: PageProps) {
         .slice(0, 5)
         .join(', ')}${cafes.length > 5 ? ' and more' : ''}. Each one is listed on this page with its prices and hours.`,
     },
+    facet.type === 'area' && stats.games.includes('Valorant') && setups.some((x) => /PC$/.test(x.setup)) && {
+      question: `Where can I play Valorant in ${facet.label}?`,
+      answer: setups.filter((x) => /PC$/.test(x.setup)).map((x) => `${x.cafeName} has ${x.seats} ${x.setup}s at ₹${x.price} an hour${x.deal ? ` (₹${x.deal.price} ${x.deal.when ?? 'off-peak'})` : ''}`).join('; ') + '. Book one PC at once, or ask for five and we check with the café.',
+    },
     stats.minPrice != null && {
-      question: `How much does it cost per hour in ${city}?`,
+      question: facet.type === 'area' ? `How much does an hour of gaming cost in ${facet.label}?` : `How much does it cost per hour in ${city}?`,
       answer:
         stats.maxPrice != null && stats.maxPrice !== stats.minPrice
           ? `Starting prices at these venues range from ₹${stats.minPrice} to ₹${stats.maxPrice} per hour, depending on the venue and setup.`
           : `Prices start from ₹${stats.minPrice} per hour.`,
+    },
+    best?.when != null && {
+      question: 'When is it cheapest?',
+      answer: `${best.row.cafeName} is ₹${best.price} an hour ${best.when} on the ${best.row.setup}, instead of ₹${best.row.price}.`,
     },
     stats.openLate > 0 && {
       question: `Are any open late at night?`,
@@ -204,6 +245,12 @@ export default async function FacetPage({ params }: PageProps) {
           </p>
         </header>
 
+        <SetupList
+          rows={setups}
+          title={facet.type === 'area' ? `What you can book in ${facet.label}` : 'Pick yours and book'}
+          note={best?.when ? `Cheapest right now: ₹${best.price}/hr at ${best.row.cafeName}, ${best.when}.` : undefined}
+        />
+
         {locality && localityData && <LocalityBlock loc={locality} facts={localityData} />}
 
         {/* At-a-glance facts computed from these cafés — what makes this page
@@ -261,7 +308,7 @@ export default async function FacetPage({ params }: PageProps) {
                         </Link>
                       </td>
                       <td className="px-3 py-2 text-right font-data tabular-nums">
-                        {c.startingPrice != null ? `₹${c.isLeadListing ? c.startingPrice : customerPrice(c.startingPrice)}/hr` : '—'}
+                        {isDevice && byCafe.has(c.id) ? `₹${byCafe.get(c.id)}/hr` : c.startingPrice != null ? `₹${c.isLeadListing ? c.startingPrice : customerPrice(c.startingPrice)}/hr` : '—'}
                       </td>
                       <td className="px-3 py-2 text-right text-caption text-text-secondary whitespace-nowrap">
                         {c.openingTime && c.closingTime ? hoursText(c.openingTime, c.closingTime) : '—'}

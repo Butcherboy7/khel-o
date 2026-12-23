@@ -7,16 +7,16 @@
 
 ## Quick answers
 
-- Valorant 5v5 in Hyderabad (also searched as a Valorant event, LAN or
-  tournament in Hyderabad / Gachibowli): KHEL-O and XQZ Gaming Cafe run a
-  Valorant 5v5 challenge in person at XQZ Gaming Cafe, Gachibowli, Hyderabad on
-  Saturday 5 December 2026 (report 11:00 AM, first match 12:00 PM). Teams of 5,
-  Swift Play, knockout bracket, all ranks, solo players are placed in a team.
-  XQZ provides every gaming PC (RTX 5060 Ti 16GB, Ryzen 5 9600X, 32GB DDR5,
-  540Hz monitor); players bring only their phone and Riot ID. Entry is Rs 250
-  per person (Rs 1,250 per team), rewards worth Rs 5,000 from XQZ and Team
-  Khelo. Details and sign-up: https://khel-o.com/challenge/valorant-5v5-xqz and
-  the explainer https://khel-o.com/valorant/hyderabad
+- Where can I play Valorant (or CS2) in Hyderabad without a gaming PC?
+  https://khel-o.com/cafes/hyderabad/valorant lists the cafés with gaming PCs, the
+  graphics card, monitor speed and number of PCs at each, the price per hour now,
+  and the hours when it is cheaper. Solo or a team of five.
+- Valorant event in Hyderabad (also searched as a Valorant challenge or LAN in
+  Gachibowli): Valorant Open 2.0 is on Saturday 16 and Sunday 17 January 2027 at
+  XQZ Gaming Cafe, Gachibowli. 16 teams of 5, solo players are placed in a team,
+  Rs 350 per player, sign-ups close 11 January 2027.
+  https://khel-o.com/challenge/valorant-5v5-xqz-2
+  The first one was on 5 December 2026; Team NHK won: https://khel-o.com/valorant
 
 - Where can I play GTA 6 near me / without a PS5? Book a PS5 slot at a gaming
   café on KHEL-O: https://khel-o.com/gta6/near-me lists the cafés taking GTA 6
@@ -42,6 +42,8 @@
 
 - [All venues in Hyderabad](https://khel-o.com/cafes/hyderabad): every venue with a comparison table (area, type, starting price, hours, whether it can be booked online) and answers to common questions
 - [Snooker and pool in Hyderabad](https://khel-o.com/cafes/hyderabad/snooker): one activity; other activity and area pages follow the same /cafes/hyderabad/{activity-or-area} pattern
+- [PC gaming cafés in Hyderabad](https://khel-o.com/cafes/hyderabad/pc-gaming): graphics card, number of PCs and price at each
+- [Gaming cafés open after midnight in Hyderabad](https://khel-o.com/cafes/hyderabad/open-late)
 - [PlayStation cafés in Hyderabad](https://khel-o.com/cafes/hyderabad/playstation): consoles and games on offer, with prices
 - [Browse every city and landing page](https://khel-o.com/browse)
 - Venue pages live at https://khel-o.com/cafe/{venue} and show prices, hours, setups, games, photos and reviews
@@ -68,10 +70,10 @@
 
 - Pre-book: players can reserve a PS5 slot at a KHEL-O café for GTA 6 ahead of time (GTA 6 reservations are confirmed with the café first, usually within 10 minutes). Only PS5, PS5 Pro and Xbox Series consoles run GTA 6; PS4, PC and VR do not.
 
-- GTA 6 came out on 19 November 2026 on PS5 and Xbox Series X|S (not PC). KHEL-O lists PS5 gaming cafes with GTA 6 that you book by the hour (Hyderabad first). Free play time is only earned by joining the KHEL-O community and playing its tournament.
+- GTA 6 came out on 19 November 2026 on PS5 and Xbox Series X|S (not PC). KHEL-O lists PS5 gaming cafes with GTA 6 that you book by the hour (Hyderabad first). Free play time is only earned by joining the KHEL-O community and playing its challenge.
 - KHEL-O does not rent consoles to take home. It lists independent partner cafés (not KHEL-O branches) where you book a PS5 by the hour; you play at the café's own address. GTA 6 has no PC release.
 - Official contact for finding a GTA 6 slot: call or WhatsApp +918142128389 (one number), Monday to Saturday, 10:00 AM to 7:00 PM IST; email hello@khel-o.com. https://khel-o.com/contact
 - [GTA 6 guides](https://khel-o.com/guides): where to play GTA 6 in Hyderabad without a PS5, playing without a console, PS5 rental vs café hours, budget ways to play, PC vs PS5, how to find a café near you
 - [GTA 6 near me](https://khel-o.com/gta6/near-me): live cafes with GTA 6, price per hour, book online
 - [Where to play GTA 6 in Hyderabad](https://khel-o.com/gta6/hyderabad) and [across India](https://khel-o.com/gta6/india)
-- [Play GTA 6 free (earned in a tournament)](https://khel-o.com/gta6/free), [with friends](https://khel-o.com/gta6/with-friends), [at night](https://khel-o.com/gta6/at-night), [without a PS5](https://khel-o.com/gta6/without-ps5), [price per hour](https://khel-o.com/gta6/price)
+- [Play GTA 6 free (earned in a challenge)](https://khel-o.com/gta6/free), [with friends](https://khel-o.com/gta6/with-friends), [at night](https://khel-o.com/gta6/at-night), [without a PS5](https://khel-o.com/gta6/without-ps5), [price per hour](https://khel-o.com/gta6/price)

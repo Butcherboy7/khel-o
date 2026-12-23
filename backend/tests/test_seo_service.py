@@ -6,7 +6,7 @@ from app.models.user import User, UserRole
 from app.models.cafe import Cafe, VerificationStatus
 from app.models.hardware_tier import HardwareTier
 from app.core.security import get_password_hash
-from app.services.seo_service import gpu_slug, game_slug, name_activity, cafe_area
+from app.services.seo_service import gpu_slug, game_slug, name_activity, cafe_area, open_after_midnight
 
 # A made-up city per test run so rows from other tests never mix in.
 
@@ -45,7 +45,7 @@ def test_lead_names_file_only_under_bowling_or_snooker():
 
 def test_game_normalization():
     assert game_slug("Counter-Strike 2") == "counter-strike-2"
-    assert game_slug("  EA FC 24 ") == "ea-fc-24"
+    assert game_slug("  EA FC 24 ") == "fifa"  # one page for every FIFA / EA FC year
 
 
 async def _cafe(db, city, name, *, gpu=None, platform=None, games=None, price=100.0, activity=None):
@@ -93,7 +93,7 @@ async def test_eligibility_index_noindex_and_duplicate(async_client, db_session)
     assert page["stats"]["minPrice"] == 80
 
     # 1 café → rendered for users, kept out of the index
-    page = (await async_client.get("/api/v1/seo/page", params={"city": slug, "facet": "cs2"})).json()["data"]
+    page = (await async_client.get("/api/v1/seo/page", params={"city": slug, "facet": "counter-strike-2"})).json()["data"]
     assert page["index"] is False and len(page["cafeIds"]) == 1
 
     # Price bucket that matches every café duplicates the city page → noindex, canonical to city
@@ -111,13 +111,13 @@ async def test_eligibility_index_noindex_and_duplicate(async_client, db_session)
     assert f"/cafes/{slug}/rtx-4090" in related
     assert f"/cafes/{slug}/pc-gaming" in related
     assert f"/cafes/{slug}/valorant" not in related  # same cafés as pc-gaming
-    assert f"/cafes/{slug}/cs2" not in related
+    assert f"/cafes/{slug}/counter-strike-2" not in related
 
     # Sitemap index: only indexable pages, city page included
     pages = (await async_client.get("/api/v1/seo/pages")).json()["data"]
     paths = {p["path"] for p in pages}
     assert f"/cafes/{slug}" in paths and f"/cafes/{slug}/rtx-4090" in paths
-    assert f"/cafes/{slug}/cs2" not in paths
+    assert f"/cafes/{slug}/counter-strike-2" not in paths
 
 
 @pytest.mark.asyncio
@@ -214,7 +214,7 @@ async def test_area_pages_from_locality(async_client, db_session):
     assert page["facet"]["type"] == "area"
 
     pages = {p["path"]: p for p in (await async_client.get("/api/v1/seo/pages")).json()["data"]}
-    assert pages[f"/cafes/{slug}/kompally"]["title"] == f"Gaming Cafés & Game Zones in Kompally, {city}"
+    assert pages[f"/cafes/{slug}/kompally"]["title"] == f"Gaming Cafés in Kompally, {city}"
     # One venue in an area is too thin to index; a full address line is not an area.
     assert f"/cafes/{slug}/alwal" not in pages
     assert not any("2nd-floor" in p for p in pages)
@@ -231,3 +231,59 @@ async def test_area_page_indexable_with_two_listed_cafes(async_client, db_sessio
 
     page = (await async_client.get("/api/v1/seo/page", params={"city": slug, "facet": "madhapur"})).json()["data"]
     assert len(page["cafeIds"]) == 2 and page["index"] is True
+
+
+def test_one_name_per_game_area_and_card():
+    assert game_slug("GTA5") == game_slug("GTA V Online") == game_slug("GTA 5") == "gta-5"
+    assert game_slug("CS2") == "counter-strike-2"
+    assert game_slug("FIFA") == game_slug("EA Sports FC 24") == "fifa"
+    assert gpu_slug("I7 12th 3050") == ("rtx-3050", "RTX 3050")
+    assert cafe_area("Kukatpally Housing Board Colony") == "KPHB Colony"
+    assert cafe_area("Chikadpally metro pillar num b 1126") == "Chikkadpally"
+    assert cafe_area("Chanda Nagar") == "Chandanagar"
+    assert cafe_area("HAFEEZPET ") == "Hafeezpet"
+
+
+def test_open_after_midnight():
+    assert open_after_midnight(time(0, 0), time(23, 59))
+    assert open_after_midnight(time(9, 0), time(9, 0))
+    assert open_after_midnight(time(10, 0), time(3, 0))
+    assert not open_after_midnight(time(11, 0), time(0, 0))
+    assert not open_after_midnight(time(10, 0), time(23, 0))
+    assert not open_after_midnight(None, time(3, 0))
+
+
+@pytest.mark.asyncio
+async def test_game_page_uses_the_device_that_runs_the_game(async_client, db_session):
+    """AdamsDen's Xbox (110) must not price the Valorant page, and a console-only café with a leftover
+    "titles" list must not appear on it."""
+    city = f"Devicetown{uuid4().hex[:6]}"
+    slug = city.lower()
+    mixed = await _cafe(db_session, city, "Mixed", gpu="RX 7600", platform="pc", games=["Valorant"], price=180)
+    db_session.add(HardwareTier(
+        id=uuid4(), cafe_id=mixed.id, name="Xbox Series S", specs={"console": "Xbox Series S"}, price_per_hour=110,
+        total_seats=1, app_bookable_seats=1, active_seats_count=1, is_active=True, platform="xbox", tier_type="gaming",
+    ))
+    await _cafe(db_session, city, "Pcs", gpu="RTX 4060", platform="pc", games=["Valorant"], price=150)
+    ps = await _cafe(db_session, city, "Consoles", platform="playstation", price=90)
+    ps.supported_games = {"titles": ["Valorant", "FIFA"], "playstation": ["GTA5", "GTA 6"]}
+    await db_session.commit()
+
+    page = (await async_client.get("/api/v1/seo/page", params={"city": slug, "facet": "valorant"})).json()["data"]
+    assert str(ps.id) not in page["cafeIds"] and len(page["cafeIds"]) == 2
+    assert page["stats"]["minPrice"] == 150 and page["stats"]["maxPrice"] == 180
+    assert [x["price"] for x in page["setups"]] == [150, 180]
+    assert page["fromPrices"] == {"pc": 150}
+
+    # GTA 6 has its own pages; no second one here.
+    res = await async_client.get("/api/v1/seo/page", params={"city": slug, "facet": "gta-6"})
+    assert res.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_hyderabad_area_with_one_cafe_is_indexable(async_client, db_session):
+    area = f"Zz{uuid4().hex[:6]}"
+    await _venue(db_session, "Hyderabad", "Only One", area=area, lead=True)
+    await _venue(db_session, "Hyderabad", "Somewhere", area="Alwal", kinds=["VR"])
+    page = (await async_client.get("/api/v1/seo/page", params={"city": "hyderabad", "facet": area.lower()})).json()["data"]
+    assert page["index"] is True and len(page["cafeIds"]) == 1

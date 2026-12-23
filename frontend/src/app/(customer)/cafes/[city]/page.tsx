@@ -12,6 +12,7 @@ import { formatTime, hoursText, customerPrice, shownPriceRange } from '@/lib/for
 import { cleanName, listVenueKind, venueArea } from '@/lib/venueKind';
 import type { CafeListItem } from '@/types';
 
+import { cityTitle } from '@/lib/seoTitles';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
@@ -95,9 +96,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const city = citySlugToName(slug);
   if (!city) return { title: 'City not found' };
 
-  const cafes = (await getCityCafes(city))?.items ?? [];
+  const [res, seo] = await Promise.all([getCityCafes(city), getSeoPage(slug).catch(() => null)]);
+  const cafes = res?.items ?? [];
   const s = summarize(cafes);
-  const title = `${headline(s)} in ${city}: Prices & Timings`;
+  const title = cityTitle(city, headline(s), seo?.fromPrices, cafes.length);
   const description = cafes.length > 0
     ? `${plural(cafes.length, 'place', 'places')} to play in ${city}: ${mix(s)}.${
         s.minPrice != null ? ` Prices from ₹${s.minPrice}/hr.` : ''

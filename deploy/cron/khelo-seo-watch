@@ -1,0 +1,6 @@
+# /etc/cron.d/khelo-seo-watch — gaming trend alerts, event reminders and IndexNow (server clock is UTC)
+#
+# Source of truth for /etc/cron.d/khelo-seo-watch on the production box. Not applied automatically.
+# Hourly 9 am to 10 pm IST for trends and reminders; 6 am IST once a day also sends changed pages to Bing.
+35 3-16 * * * root flock -n /tmp/khelo-seo-watch.lock docker exec -e PYTHONPATH=/app khel_o_backend python scripts/seo_watch.py >> /var/log/khelo-seo-watch.log 2>&1
+30 0 * * * root flock -n /tmp/khelo-seo-watch.lock docker exec -e PYTHONPATH=/app khel_o_backend python scripts/seo_watch.py --index >> /var/log/khelo-seo-watch.log 2>&1

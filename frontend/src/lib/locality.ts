@@ -1,9 +1,9 @@
 import { cache } from 'react';
-import { listCafes, cafePath } from '@/lib/api/cafes';
+import { listAllCafes, cafePath } from '@/lib/api/cafes';
 import { customerPrice } from '@/lib/format';
-import { cleanName } from '@/lib/venueKind';
+import { cleanName, venueArea } from '@/lib/venueKind';
 import { getGta6Cafes } from '@/lib/gta6Live';
-import { PROVISIONAL_CAFE_PINS, type Locality, HYDERABAD_LOCALITIES } from '@/constants/hyderabadLocalities';
+import { CAFE_PINS, type Locality, HYDERABAD_LOCALITIES } from '@/constants/hyderabadLocalities';
 import type { CafeListItem } from '@/types';
 
 /** A café reduced to what a locality page shows, with its straight-line distance from the locality centre. */
@@ -21,7 +21,7 @@ export interface NearCafe {
   /** What GTA 6 costs per hour here (differs from `price`, the café's general starting price); null when not bookable for GTA 6. */
   gta6Price: number | null;
   href: string;
-  /** False when this café's coordinates are an estimate from its locality centre (all of them for now). */
+  /** The distance starts from the café's own map pin. */
   exactPin: boolean;
 }
 
@@ -33,17 +33,17 @@ export function haversineKm(aLat: number, aLon: number, bLat: number, bLon: numb
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** Every café on the public list (it pages at 50). Cached per request. */
+/** Every Hyderabad café on the public list. Cached per request. */
 const allCafes = cache(async (): Promise<CafeListItem[]> => {
   try {
-    const pages = await Promise.all([1, 2, 3].map((page) => listCafes({ limit: 50, page }).then((r) => r.items).catch(() => [] as CafeListItem[])));
-    return pages.flat();
+    // All of Hyderabad: reading only the first 150 cafés of the country missed most Booking Soon ones here.
+    return await listAllCafes({ city: 'Hyderabad' });
   } catch {
     return [];
   }
 });
 
-const sameArea = (a: string | null | undefined, name: string) => !!a && a.trim().toLowerCase() === name.toLowerCase();
+const sameArea = (a: string | null | undefined, name: string) => venueArea(a)?.toLowerCase() === name.toLowerCase();
 
 /** Cafés that bookable-online, sorted by distance from the locality centre. Lead listings are not bookable and are left out. */
 export async function nearbyBookable(loc: Locality): Promise<NearCafe[]> {
@@ -53,19 +53,19 @@ export async function nearbyBookable(loc: Locality): Promise<NearCafe[]> {
   for (const c of cafes) {
     if (c.isLeadListing || !c.isActive) continue;
     const exact = c.latitude != null && c.longitude != null;
-    const pin: [number, number] | undefined = exact ? [c.latitude as number, c.longitude as number] : PROVISIONAL_CAFE_PINS[c.id];
+    const pin: [number, number] | undefined = exact ? [c.latitude as number, c.longitude as number] : CAFE_PINS[c.id];
     if (!pin) continue;
     out.push({
       id: c.id,
       name: cleanName(c.name),
-      area: c.addressLine2?.trim() || null,
+      area: venueArea(c.addressLine2),
       km: haversineKm(loc.lat, loc.lon, pin[0], pin[1]),
       price: c.startingPrice != null ? customerPrice(c.startingPrice) : null,
       platforms: c.platforms ?? [],
       hasGta6: !!c.hasGta6 || gta.has(c.id),
       gta6Price: gta.get(c.id) ?? null,
       href: cafePath(c),
-      exactPin: exact,
+      exactPin: true,
     });
   }
   return out.sort((a, b) => a.km - b.km);

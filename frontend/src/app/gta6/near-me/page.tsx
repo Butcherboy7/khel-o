@@ -13,7 +13,7 @@ async function copy() {
   const cafes = await getGta6Cafes();
   const min = cafes.length ? Math.min(...cafes.map((c) => c.price)) : null;
   const cities = Array.from(new Set(cafes.map((c) => c.city)));
-  const title = min != null ? `GTA 6 Near Me: Gaming Cafe from ₹${min}/hr, Book a PS5 Now` : 'GTA 6 Near Me: Play at a PS5 Café';
+  const title = min != null ? `GTA 6 Gaming Cafe Near Me: No PS5? Play from ₹${min}/hr` : 'GTA 6 Near Me: Play at a PS5 Café';
   const description = `${min != null ? `Playing GTA 6 from ₹${min} per hour.` : 'GTA 6 is out.'} Find a gaming cafe or gaming zone with GTA 6 near you.${
     cities.length ? ` ${cafes.length} ${cafes.length === 1 ? 'café' : 'cafés'} live in ${cities.join(', ')}.` : ''
   } Book in a minute, walk in with a QR pass. City not listed? We'll bring one.`;

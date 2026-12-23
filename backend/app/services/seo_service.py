@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import taxonomy
 from app.core.activities import activity_def, tier_activity
+from app.core.game_platforms import rule_for, tier_runs_gta6
 from app.core.slug import slugify
 from app.models.cafe import Cafe, VerificationStatus
 from app.models.hardware_tier import HardwareTier
@@ -56,6 +57,8 @@ NEARBY_LIMIT = 6
 
 _GPU_RE = re.compile(r"\b(rtx|gtx|rx)\s*-?\s*(\d{3,4})\s*(super|ti|xt|xtx)?\b", re.I)
 
+_BARE_RTX_RE = re.compile(r"\b([345]0[5-9]0)\s*(super|ti)?\b", re.I)
+
 # Gaming platforms have their own pages (PLATFORM_FACETS); these are the rest.
 _GAMING_KEYS = {"pc-gaming", "console"}
 # People search "snooker" for snooker, pool and billiards halls alike, so cue
@@ -68,7 +71,19 @@ ACTIVITY_PAGES = {  # activity key -> (slug, label, heading); slugs are live URL
     "racing-simulator": ("racing-simulator", "Racing simulators", "Racing Simulator Venues"),
 }
 # Order used to pick the page kept when two pages list the same cafés.
-FACET_ORDER = ["activity", "area", "game", "gpu", "price"]
+FACET_ORDER = ["activity", "area", "hours", "game", "gpu", "price"]
+# Cities whose area pages also carry the locality guide (nearest bookable cafés, WhatsApp, "know a café?"),
+# so one listed café is already enough to be worth indexing. Without this, Kondapur (1 café) was hidden
+# from Google while an area with no café at all was not.
+GUIDE_CITIES = {"hyderabad"}
+# Games whose page lives somewhere better than /cafes/<city>/<game>.
+PAGE_OVERRIDES = {
+    # frontend/src/constants/upcomingGames.ts
+    ("hyderabad", "forza-horizon-6"): "/play/forza-horizon-6",
+    ("hyderabad", "god-of-war-laufey"): "/play/god-of-war-laufey",
+}
+# Several games run in the same cafés; when their café sets match, this one keeps the page.
+GAME_PRIORITY = ("valorant",)
 AREA_MAX_LEN = 30
 
 PLATFORM_FACETS = {
@@ -83,15 +98,35 @@ def gpu_slug(raw: str | None) -> Optional[tuple[str, str]]:
     """'NVIDIA RTX 4090 24GB' -> ('rtx-4090', 'RTX 4090'); non-GPU text -> None."""
     m = _GPU_RE.search(raw or "")
     if not m:
-        return None
+        # "I7 12th 3050": the number alone names one card family (30/40/50-series are all RTX).
+        bare = _BARE_RTX_RE.search(raw or "")
+        if not bare:
+            return None
+        return gpu_slug(f"RTX {bare.group(1)} {bare.group(2) or ''}")
     brand, num, suffix = m.group(1).upper(), m.group(2), (m.group(3) or "")
     suffix_label = {"SUPER": "Super", "TI": "Ti"}.get(suffix.upper(), suffix.upper())
     label = f"{brand} {num}" + (f" {suffix_label}" if suffix else "")
     return slugify(label), label
 
 
+# One name per game: owners type "GTA5", "GTA 5" and "GTA V Online" for the same thing, which split one
+# search ("gta 5 gaming cafe") across three thin pages.
+_GAME_ALIASES = {
+    "gta5": "GTA 5", "gta-5": "GTA 5", "gta-v": "GTA 5", "gta-v-online": "GTA 5", "gta-online": "GTA 5",
+    "cs2": "Counter-Strike 2", "cs-2": "Counter-Strike 2", "csgo": "Counter-Strike 2", "cs-go": "Counter-Strike 2",
+    "fifa": "EA Sports FC (FIFA)", "ea-sports-fc-24": "EA Sports FC (FIFA)", "ea-fc-24": "EA Sports FC (FIFA)",
+    "ea-fc-25": "EA Sports FC (FIFA)", "ea-sports-fc-25": "EA Sports FC (FIFA)", "ea-sports-fc-26": "EA Sports FC (FIFA)",
+}
+_GAME_SLUGS = {"GTA 5": "gta-5", "Counter-Strike 2": "counter-strike-2", "EA Sports FC (FIFA)": "fifa"}
+
+
+def game_label(raw: str) -> str:
+    return _GAME_ALIASES.get(slugify(raw.strip()), raw.strip())
+
+
 def game_slug(raw: str) -> str:
-    return slugify(raw.strip())
+    label = game_label(raw)
+    return _GAME_SLUGS.get(label, slugify(label))
 
 
 def _haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -109,6 +144,19 @@ class Facet:
 
 
 @dataclass
+class Setup:
+    """One bookable device type, reduced to what a landing page states about it."""
+    tier_id: UUID
+    name: str
+    platform: Optional[str]  # pc | playstation | xbox | nintendo | None (activity)
+    price: float
+    seats: int
+    refresh_hz: Optional[int]
+    runs_gta6: bool
+    facets: set[str] = field(default_factory=set)  # the facet pages this device answers
+
+
+@dataclass
 class CafeFacts:
     id: UUID
     name: str
@@ -122,6 +170,7 @@ class CafeFacts:
     facets: dict[str, Facet] = field(default_factory=dict)
     games: list[str] = field(default_factory=list)
     gpus: list[str] = field(default_factory=list)
+    setups: list[Setup] = field(default_factory=list)
 
 
 def _platforms_of(tier: HardwareTier) -> set[str]:
@@ -186,19 +235,40 @@ _NEAR_RE = re.compile(r"^\s*(?:near|nr\.?|around)\s+", re.I)
 _PAREN_RE = re.compile(r"\s*\([^)]*\)")
 
 
+# Spellings and long forms of one place, as owners typed them. Mirrored in frontend/src/lib/venueKind.ts.
+_AREA_ALIASES = [
+    (re.compile(r"kukatpally housing board|\bkphb\b", re.I), "KPHB Colony"),
+    (re.compile(r"\bchik+a?dpally\b", re.I), "Chikkadpally"),
+    (re.compile(r"^\s*chanda\s+nagar\s*$", re.I), "Chandanagar"),
+]
+
+
 def clean_area(raw: str | None) -> str:
     """One name per place. Researched cafés were filed as "near Tolichowki", "Porur / Kolapakkam" or
     "Navalur (OMR)", which split one locality into several thin pages. Keep the first named place."""
+    for pattern, name in _AREA_ALIASES:
+        if pattern.search(raw or ""):
+            return name
     area = _PAREN_RE.sub("", raw or "")
     area = _NEAR_RE.sub("", area)
     area = re.split(r"\s*/\s*", area)[0]
-    return re.sub(r"\s+", " ", area).strip(" -,.")
+    area = re.sub(r"\s+", " ", area).strip(" -,.")
+    return area.title() if len(area) > 4 and area.isupper() else area
 
 
 def cafe_area(address_line2: str | None) -> Optional[str]:
     """The locality kept in address_line2 ("Kompally"), or None for a longer address line."""
     area = clean_area(address_line2)
     return area if area and len(area) <= AREA_MAX_LEN and "," not in area else None
+
+
+def open_after_midnight(opening: Optional[time], closing: Optional[time]) -> bool:
+    """Listed hours run past midnight: open 24 hours, or closing between 00:30 and 6 AM."""
+    if not opening or not closing:
+        return False
+    if opening == closing or (opening == time(0, 0) and closing >= time(23, 59)):
+        return True
+    return time(0, 30) <= closing <= time(6, 0)
 
 
 def page_title(facet: Facet, city: str) -> str:
@@ -238,7 +308,7 @@ class SeoService:
                 id=c.id, name=c.name, slug=c.slug, city_slug=slugify(c.city), city_raw=c.city.strip(),
                 min_price=min((float(t.price_per_hour) for t in ts), default=None),
                 closing=c.closing_time,
-                bookable=bool(ts),
+                bookable=bool(ts) and not c.is_lead_listing,
                 coords=(float(c.latitude), float(c.longitude)) if c.latitude is not None and c.longitude is not None else None,
             )
 
@@ -258,7 +328,7 @@ class SeoService:
                     add(_activity_facet(key, key))
             area = cafe_area(c.address_line2)
             if area and slugify(area) != f.city_slug:
-                add(Facet("area", slugify(area), area, f"Gaming Cafés & Game Zones in {area}"))
+                add(Facet("area", slugify(area), area, f"Gaming Cafés in {area}"))
             for t in ts:
                 g = gpu_slug((t.specs or {}).get("gpu"))
                 if g:
@@ -269,12 +339,37 @@ class SeoService:
                 for cap in PRICE_BUCKETS:
                     if f.min_price <= cap:
                         add(Facet("price", f"under-{cap}", f"Under ₹{cap}/hr", f"Gaming Cafés Under ₹{cap}/hr"))
-            for games in (c.supported_games or {}).values():
-                for g in games if isinstance(games, list) else []:
-                    if isinstance(g, str) and g.strip():
-                        add(Facet("game", game_slug(g), g.strip(), f"Gaming Cafés to Play {g.strip()}"))
-                        if g.strip() not in f.games:
-                            f.games.append(g.strip())
+            # A game counts only on a device the café still has. A leftover list ("titles": ["Valorant"]) at a
+            # PS5-only café used to put it on the Valorant page.
+            by_platform = {str(k).lower(): v for k, v in (c.supported_games or {}).items() if isinstance(v, list)}
+            for t in ts:
+                platforms = _platforms_of(t)
+                setup = Setup(
+                    tier_id=t.id, name=(t.name or "").strip(), platform=next(iter(platforms), None),
+                    price=float(t.price_per_hour), seats=int(t.total_seats or 0),
+                    refresh_hz=t.refresh_rate_hz, runs_gta6=tier_runs_gta6(t),
+                )
+                setup.facets.update(PLATFORM_FACETS[p][0] for p in platforms)
+                act = _tier_activity(t)
+                if act:
+                    setup.facets.add(_activity_facet(*act).slug)
+                g = gpu_slug((t.specs or {}).get("gpu"))
+                if g:
+                    setup.facets.add(g[0])
+                    setup.name = f"{g[1]} PC"
+                for p in platforms:
+                    for raw in by_platform.get(p, []):
+                        # GTA 6 has its own pages (/gta6/<city>); a second one here disagreed with them.
+                        if not isinstance(raw, str) or not raw.strip() or rule_for(raw):
+                            continue
+                        label, gs = game_label(raw), game_slug(raw)
+                        add(Facet("game", gs, label, f"Gaming Cafés to Play {label}"))
+                        setup.facets.add(gs)
+                        if label not in f.games:
+                            f.games.append(label)
+                f.setups.append(setup)
+            if open_after_midnight(c.opening_time, c.closing_time):
+                add(Facet("hours", "open-late", "Open after midnight", "Late Night Gaming Cafés"))
             facts.append(f)
         return facts
 
@@ -284,11 +379,12 @@ class SeoService:
         return raw if raw != raw.lower() else raw.title()
 
     @staticmethod
-    def _eligibility(matched: int, city_total: int, facet: Optional[Facet] = None, bookable: int = 0) -> bool:
+    def _eligibility(matched: int, city_total: int, facet: Optional[Facet] = None, bookable: int = 0, city_slug: str = "") -> bool:
         if MIN_INDEXABLE_BOOKABLE_AREA and facet is not None and facet.type == "area" and facet.slug not in AREA_INDEX_GRANDFATHERED:
             if bookable < MIN_INDEXABLE_BOOKABLE_AREA:
                 return False
-        return matched >= MIN_INDEXABLE_CAFES and matched < city_total
+        need = 1 if facet is not None and facet.type == "area" and city_slug in GUIDE_CITIES else MIN_INDEXABLE_CAFES
+        return matched >= need and matched < city_total
 
     def _facet_pages(self, city_cafes: list[CafeFacts]) -> list[tuple[Facet, list[CafeFacts]]]:
         facets: dict[str, Facet] = {}
@@ -302,7 +398,12 @@ class SeoService:
     @staticmethod
     def _specificity(facet: Facet) -> tuple:
         cap = int(facet.slug.split("-")[1]) if facet.type == "price" else 0
-        return (FACET_ORDER.index(facet.type), cap, facet.slug)
+        first = 0 if facet.type != "game" or facet.slug in GAME_PRIORITY else 1
+        return (FACET_ORDER.index(facet.type), first, cap, facet.slug)
+
+    @staticmethod
+    def _path(city_slug: str, slug: str) -> str:
+        return PAGE_OVERRIDES.get((city_slug, slug), f"/cafes/{city_slug}/{slug}")
 
     def _indexable(self, city_cafes: list[CafeFacts]) -> dict[str, str]:
         """slug -> canonical slug for every facet page in the city that passes
@@ -311,7 +412,7 @@ class SeoService:
         kept_by_set: dict[frozenset, str] = {}
         result: dict[str, str] = {}
         eligible = [
-            (f, m) for f, m in self._facet_pages(city_cafes) if self._eligibility(len(m), len(city_cafes), f, sum(1 for c in m if c.bookable))
+            (f, m) for f, m in self._facet_pages(city_cafes) if self._eligibility(len(m), len(city_cafes), f, sum(1 for c in m if c.bookable), city_cafes[0].city_slug)
         ]
         for facet, matched in sorted(eligible, key=lambda fm: self._specificity(fm[0])):
             key = frozenset(c.id for c in matched)
@@ -330,7 +431,8 @@ class SeoService:
                           "city": city, "cafe_count": len(cafes)})
             canon = self._indexable(cafes)
             for facet, matched in self._facet_pages(cafes):
-                if canon.get(facet.slug) == facet.slug:
+                # An overridden page is a fixed route the sitemap already lists.
+                if canon.get(facet.slug) == facet.slug and (city_slug, facet.slug) not in PAGE_OVERRIDES:
                     pages.append({"path": f"/cafes/{city_slug}/{facet.slug}", "title": page_title(facet, city),
                                   "type": facet.type, "city": city, "cafe_count": len(matched)})
         return pages
@@ -346,7 +448,7 @@ class SeoService:
         facet_pages = self._facet_pages(city_cafes)
         canon = self._indexable(city_cafes)
         related = [
-            {"path": f"{city_path}/{facet.slug}", "label": facet.label, "type": facet.type, "count": len(m)}
+            {"path": self._path(city_slug, facet.slug), "label": facet.label, "type": facet.type, "count": len(m)}
             for facet, m in facet_pages
             if canon.get(facet.slug) == facet.slug and facet.slug != facet_slug
         ]
@@ -360,15 +462,31 @@ class SeoService:
                 return None
             facet, matched = hit
             target = canon.get(facet_slug)
-            index = target == facet_slug
+            index = target == facet_slug and (city_slug, facet_slug) not in PAGE_OVERRIDES
             if len(matched) == len(city_cafes):
                 canonical = city_path  # same as the city page
             elif target:
-                canonical = f"{city_path}/{target}"  # itself, or the page it duplicates
+                canonical = self._path(city_slug, target)  # itself, or the page it duplicates
             else:
                 canonical = f"{city_path}/{facet_slug}"  # thin: noindex, self-canonical
 
-        prices = [c.min_price for c in matched if c.min_price is not None]
+        # Price of the device that answers the page: a Valorant page quotes PCs, never the café's cheaper Xbox.
+        by_device = facet is not None and facet.type in ("activity", "game", "gpu")
+        live = [c for c in matched if c.bookable] or matched
+        setups = sorted(
+            ((c, s) for c in live for s in c.setups if not by_device or facet.slug in s.facets),
+            key=lambda cs: cs[1].price,
+        )
+        prices = [s.price for _, s in setups]
+        from_prices: dict[str, float] = {}
+        for c, s in setups:
+            if not c.bookable:
+                continue
+            keys = {s.platform} if s.platform else {f for f in s.facets if f in {a[0] for a in ACTIVITY_PAGES.values()}}
+            if s.runs_gta6 and s.platform == "playstation":
+                keys.add("ps5")
+            for k in keys:
+                from_prices.setdefault(k, s.price)
         games = Counter(g for c in matched for g in c.games)
         gpus = Counter(g for c in matched for g in c.gpus)
         return {
@@ -386,6 +504,14 @@ class SeoService:
                 "open_late": sum(1 for c in matched if c.closing and (c.closing >= time(23, 0) or c.closing < time(5, 0))),
             },
             "related": related,
+            # Cheapest bookable device of each kind on this page (stored prices; the site shows ₹1 less).
+            "from_prices": from_prices,
+            # The devices that answer this page, cheapest first, for "pick your setup".
+            "setups": [
+                {"cafe_id": str(c.id), "cafe_name": c.name, "cafe_slug": c.slug, "tier_id": str(s.tier_id),
+                 "name": s.name, "platform": s.platform, "price": s.price, "seats": s.seats, "refresh_hz": s.refresh_hz}
+                for c, s in setups if c.bookable
+            ],
         }
 
     async def get_cafe_links(self, cafe_id: UUID) -> Optional[dict]:
@@ -397,7 +523,7 @@ class SeoService:
         city_path = f"/cafes/{me.city_slug}"
         canon = self._indexable(city_cafes)
         facets = [
-            {"path": f"{city_path}/{s}", "label": facet.label, "type": facet.type}
+            {"path": self._path(me.city_slug, s), "label": facet.label, "type": facet.type}
             for s, facet in me.facets.items()
             if canon.get(s) == s
         ]

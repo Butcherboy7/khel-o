@@ -20,6 +20,9 @@ export const CONSOLE_KEYWORDS = [
   'xbox', 'switch', 'nintendo', 'dualsense', 'console',
 ];
 
+// A snooker table or a racing rig is not a PC: Snooker Syndicate (tables only) used to get a "PC" chip.
+const NOT_A_PC = /snooker|billiard|\bpool\b|bowling|simulator|\bsim\b|\bvr\b|carrom|foosball|darts|table tennis|air hockey|arcade|karaoke/;
+
 function nameBasedHasConsole(tierNames: string[] | undefined): boolean {
   if (!tierNames || tierNames.length === 0) return false;
   return tierNames.some((t) => {
@@ -36,7 +39,7 @@ function nameBasedHasPc(tierNames: string[] | undefined): boolean {
   if (!tierNames || tierNames.length === 0) return true;
   return tierNames.some((t) => {
     const lower = t.toLowerCase();
-    return !CONSOLE_KEYWORDS.some((kw) => lower.includes(kw));
+    return !CONSOLE_KEYWORDS.some((kw) => lower.includes(kw)) && !NOT_A_PC.test(lower);
   });
 }
 

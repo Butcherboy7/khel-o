@@ -1,0 +1,66 @@
+import { cache } from 'react';
+import { getCafe } from '@/lib/api/cafes';
+import { customerPrice, hoursText } from '@/lib/format';
+import { lowestOfferPrice, type TimedPrice } from '@/lib/offers';
+import { cleanName, venueArea } from '@/lib/venueKind';
+import type { SeoPage } from '@/lib/api/seo';
+
+/** One device a landing page tells people to book, with the price checkout charges and when it is cheapest. */
+export interface SetupRow {
+  key: string;
+  cafeName: string;
+  area: string | null;
+  setup: string;
+  seats: number;
+  refreshHz: number | null;
+  /** Per hour, what the player pays before the platform fee. */
+  price: number;
+  /** A cheaper price at set times ("Weekdays 11 AM–4 PM"), from the café's live offers; null when there is none. */
+  deal: TimedPrice | null;
+  hours: string | null;
+  cafeHref: string;
+  bookHref: string;
+}
+
+/**
+ * The page's devices joined with each café's live offers and hours. Offers come from the café record checkout
+ * uses, so an offer that ended yesterday is gone from here today.
+ */
+export const loadSetups = cache(async (page: Pick<SeoPage, 'setups'>): Promise<SetupRow[]> => {
+  const setups = page.setups ?? [];
+  const ids = Array.from(new Set(setups.map((s) => s.cafeId))).slice(0, 12);
+  const cafes = new Map(
+    (await Promise.all(ids.map((id) => getCafe(id).then((r) => r.cafe).catch(() => null))))
+      .filter((c): c is NonNullable<typeof c> => !!c)
+      .map((c) => [c.id, c]),
+  );
+  return setups.flatMap((s) => {
+    const cafe = cafes.get(s.cafeId);
+    if (!cafe) return [];
+    const tier = cafe.tiers.find((t) => t.id === s.tierId);
+    const slug = cafe.slug || cafe.id;
+    return [{
+      key: s.tierId,
+      cafeName: cleanName(cafe.name),
+      area: venueArea(cafe.addressLine2),
+      setup: s.name,
+      seats: s.seats,
+      refreshHz: s.refreshHz,
+      price: customerPrice(s.price),
+      deal: tier ? lowestOfferPrice([tier], cafe.activePromotions) : null,
+      hours: cafe.openingTime && cafe.closingTime ? hoursText(cafe.openingTime, cafe.closingTime) : null,
+      cafeHref: `/cafe/${slug}`,
+      bookHref: `/bookings/new?cafeId=${cafe.id}&tierId=${s.tierId}`,
+    }];
+  });
+});
+
+/** The lowest price anyone can get, and when: the number a headline is allowed to use. */
+export function cheapest(rows: SetupRow[]): { row: SetupRow; price: number; when: string | null } | null {
+  let best: { row: SetupRow; price: number; when: string | null } | null = null;
+  for (const row of rows) {
+    const options = [{ price: row.price, when: null as string | null }, ...(row.deal ? [row.deal] : [])];
+    for (const o of options) if (!best || o.price < best.price) best = { row, price: o.price, when: o.when };
+  }
+  return best;
+}
