@@ -1509,7 +1509,7 @@ function ClaimCafe({ token }: { token: string }) {
     <div className="mt-5">
       <p className="text-body font-semibold text-text-primary">Is this your café? Get your dashboard to manage bookings and prices.</p>
       {user ? <button type="button" disabled={state === 'busy'} onClick={() => void ask()} className={cn(primaryBtn, 'mt-3 w-full')}>Yes, it’s my café</button>
-        : <div className="mt-3 flex justify-center"><GoogleSignInButton onSuccess={() => void ask()} onError={setMsg} inAppKeeps="Come back to this page and tap again." /></div>}
+        : <div className="mt-3 w-full"><GoogleSignInButton onSuccess={() => void ask()} onError={setMsg} inAppKeeps="Come back to this page and tap again." /></div>}
       {msg && <p role="alert" className="mt-2 text-caption text-red-700">{msg}</p>}
     </div>
   );
