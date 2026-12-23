@@ -280,11 +280,11 @@ export default function AdminCafeReviewPage() {
           )}
 
           {/* Sticky action bar */}
-          <div className="sticky bottom-0 flex items-center justify-end gap-3 border-t border-border bg-surface p-4 rounded-2xl shadow-card">
-            <Button variant="secondary" onClick={() => setIsChangesModalOpen(true)}>
+          <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center justify-end gap-2 border border-border bg-card p-3 rounded-2xl shadow-card lg:bottom-0 lg:gap-3 lg:p-4">
+            <Button variant="secondary" onClick={() => setIsChangesModalOpen(true)} className="flex-1 lg:flex-none">
               Request Changes
             </Button>
-            <Button variant="destructive-outline" onClick={() => setIsRejectModalOpen(true)}>
+            <Button variant="destructive-outline" onClick={() => setIsRejectModalOpen(true)} className="flex-1 lg:flex-none">
               Reject
             </Button>
             <Button
@@ -292,7 +292,7 @@ export default function AdminCafeReviewPage() {
               onClick={() => approveMutation.mutate()}
               isLoading={approveMutation.isPending}
               loadingText="Approving..."
-              className="gap-1.5"
+              className="order-first w-full gap-1.5 lg:order-none lg:w-auto"
             >
               <CheckCircle2 className="h-4 w-4" />
               Approve Café
