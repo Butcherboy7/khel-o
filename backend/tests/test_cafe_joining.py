@@ -34,6 +34,9 @@ async def test_a_cafe_moves_through_the_steps(db_session, async_client):
     admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
     assert _of(await _board(async_client, admin), cafe) is None                    # not interested yet: not on the list
     rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalars().one()
+    rec.interest, rec.stage = "maybe", "info_pending"                              # "call me tomorrow" is not a yes
+    await db_session.commit()
+    assert _of(await _board(async_client, admin), cafe) is None
     rec.interest = "interested"
     await db_session.commit()
     k = _of(await _board(async_client, admin), cafe)
@@ -137,6 +140,19 @@ async def test_old_application_and_introduction_are_one_card(db_session, async_c
     assert k["kind"] == "application" and k["group"] == "check" and k["intro"]["ownerName"] == "Ravi"
     assert any("photos" in m.lower() for m in k["nice"]) and k["must"]             # says what the application lacks
     assert [x["group"] for x in b["cards"] if tag in x["name"]].count("intro") == 1   # only the café we don't have
+
+
+async def test_a_cafe_that_said_yes_and_applied_is_one_card(db_session, async_client):
+    admin, _intern, _other, (lead,) = await _setup(db_session, async_client)
+    rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == lead.id))).scalars().one()
+    rec.interest = "interested"
+    owner = await _owner(db_session)
+    app = Cafe(id=uuid.uuid4(), owner_id=owner.id, name=lead.name.upper(), address_line1="Road 1", city=lead.city, state="Telangana", pincode="500001",
+               phone_number="+919876543210", verification_status=VerificationStatus.PENDING, is_active=True, is_lead_listing=False)
+    db_session.add(app)
+    await db_session.commit()
+    b = await _board(async_client, admin)
+    assert _of(b, app)["group"] == "check" and _of(b, lead) is None
 
 
 async def test_owner_who_filled_the_form_counts_as_contact():
