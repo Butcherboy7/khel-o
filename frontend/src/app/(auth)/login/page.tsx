@@ -13,6 +13,7 @@ import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { useBotGuard } from '@/components/auth/BotGuard';
 import { getBookingIntent, clearBookingIntent } from '@/lib/bookingIntent';
 import { returnTarget } from '@/lib/returnTo';
+import { internLanding } from '@/lib/workHome';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -58,7 +59,11 @@ function LoginForm() {
       const res = await login({ email, password, ...(await guardFields()) });
       setAuth(res.user, res.accessToken, res.refreshToken);
 
-      if (redirectPath) {
+      const desk = internLanding(res.user.roles, redirectPath);
+      if (desk) {
+        clearBookingIntent();
+        router.push(desk);
+      } else if (redirectPath) {
         clearBookingIntent();
         router.push(redirectPath);
       } else {

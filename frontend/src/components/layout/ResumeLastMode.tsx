@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { markRoleSwitch, useAuthStore } from '@/store/authStore';
+import { workHome } from '@/lib/workHome';
 
 const KEY = 'khelo_last_mode';
 
@@ -15,7 +16,7 @@ let resumed = false; // only the first page the app opens on, never later client
 
 /**
  * An admin who opens the app (or the home screen icon) lands on the Admin Panel, and a café owner or staff member on the
- * Owner Portal, not the gamer home, even if they were in Gamer mode last time (the Gamer switch is one tap away). Rendered inside the customer shell; does nothing for anyone else.
+ * Owner Portal, and an intern on the Intern Desk, not the gamer home, even if they were in Gamer mode last time (the Gamer switch is one tap away). Rendered inside the customer shell; does nothing for anyone else.
  */
 export function ResumeLastMode() {
   const router = useRouter();
@@ -35,11 +36,8 @@ export function ResumeLastMode() {
       const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
       if (nav && new URL(nav.name).pathname !== '/') return;
     } catch { /* old browser: keep the old behaviour */ }
-    // Where this person works: admins open the Admin Panel, café owners and staff their Owner Portal.
-    const roles = (user.roles ?? []) as string[];
-    const target = roles.includes('admin') ? { role: 'admin', route: '/admin' }
-      : roles.includes('cafe_owner') ? { role: 'cafe_owner', route: '/owner/dashboard' }
-      : roles.includes('staff') ? { role: 'staff', route: '/owner/dashboard' } : null;
+    // Where this person works: admins open the Admin Panel, café owners and staff their Owner Portal, interns the Intern Desk.
+    const target = workHome(user.roles as string[] | undefined);
     if (!target) return;
     void (async () => {
       if (activeRole !== target.role) {

@@ -9,6 +9,7 @@ import { getPublicEnv } from '@/lib/runtimeEnv';
 import { fireAnalyticsEvent } from '@/lib/api/analyticsEvents';
 import { InAppBrowserNotice } from '@/components/auth/InAppBrowserNotice';
 import { returnTarget } from '@/lib/returnTo';
+import { internLanding } from '@/lib/workHome';
 // google-identity.d.ts is a global ambient type augmentation, picked up
 // automatically via tsconfig.json's `include` -- it has no runtime module
 // to import, so a value import of it breaks the production webpack build.
@@ -40,7 +41,8 @@ export function GoogleSignInButton({ redirectPath, onError, onSuccess, inAppKeep
           onSuccess();
           return;
         }
-        const back = returnTarget(redirectPath);
+        const asked = returnTarget(redirectPath);
+        const back = internLanding(res.user.roles, asked) ?? asked;
         if (back) {
           router.push(back);
           return;
