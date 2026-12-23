@@ -63,6 +63,9 @@ export function HomeSections() {
       {/* Homepage to the other hubs. Each link goes to a page that exists to answer that question. */}
       <nav aria-label="Explore KHEL-O" className="flex flex-wrap gap-2">
         {[
+          ['/gaming-cafe-near-me', 'Gaming cafe near me: open now'],
+          ['/guides/gaming-cafe-price-per-hour', 'What an hour costs at every café'],
+          ['/guides/indoor-games-in-hyderabad', 'Indoor games in Hyderabad with friends'],
           ['/gta6/hyderabad', 'Play GTA 6 at a PS5 café in Hyderabad'],
           ['/gta6/pc', 'GTA 6 on PC: not out yet, play it now'],
           ['/cafes/hyderabad/localities', 'Gaming cafés in every Hyderabad area'],

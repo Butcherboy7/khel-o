@@ -45,6 +45,27 @@ const allCafes = cache(async (): Promise<CafeListItem[]> => {
 
 const sameArea = (a: string | null | undefined, name: string) => venueArea(a)?.toLowerCase() === name.toLowerCase();
 
+export interface PinnedCafe {
+  id: string;
+  name: string;
+  area: string | null;
+  lat: number;
+  lon: number;
+  openingTime: string | null;
+  closingTime: string | null;
+  href: string;
+}
+
+/** Every bookable Hyderabad café with its map pin, for sorting by the visitor's own position. */
+export async function bookableCafes(): Promise<PinnedCafe[]> {
+  return (await allCafes()).flatMap((c) => {
+    if (c.isLeadListing || !c.isActive) return [];
+    const pin = c.latitude != null && c.longitude != null ? [c.latitude, c.longitude] : CAFE_PINS[c.id];
+    if (!pin) return [];
+    return [{ id: c.id, name: cleanName(c.name), area: venueArea(c.addressLine2), lat: pin[0], lon: pin[1], openingTime: c.openingTime ?? null, closingTime: c.closingTime ?? null, href: cafePath(c) }];
+  });
+}
+
 /** Cafés that bookable-online, sorted by distance from the locality centre. Lead listings are not bookable and are left out. */
 export async function nearbyBookable(loc: Locality): Promise<NearCafe[]> {
   const cafes = await allCafes();

@@ -9,7 +9,7 @@ import { getCafeLinks, getCafeWaitlistCount } from '@/lib/api/seo';
 import { listCafeReviews } from '@/lib/api/reviews';
 import { customerPrice, formatTime, isOpen24h, titleCaseCity } from '@/lib/format';
 import { hourlyOffer, lowestOfferPrice } from '@/lib/offers';
-import { bookableCafeTitle } from '@/lib/seoTitles';
+import { bookableCafeTitle, leadCafeTitle } from '@/lib/seoTitles';
 import { CAFE_PINS } from '@/constants/hyderabadLocalities';
 import { cleanName, venueArea, venueKind } from '@/lib/venueKind';
 import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
@@ -132,9 +132,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const place = `${name}${area ? `, ${area}` : ''}`;
   const plays6 = !cafe.isLeadListing && (cafe.tiers ?? []).some((t) => t.runsGta6);
   // Booking Soon pages are found by the café's own name; people then want its photos, timings and location.
-  const leadHas = [cafe.photos?.length ? 'Photos' : null, cafe.openingTime && cafe.closingTime ? 'Timings' : null, 'Location'].filter(Boolean) as string[];
   const title = cafe.isLeadListing
-    ? `${place}: ${cafe.leadRigsConfirmedAt && minPrice ? `From ₹${minPrice}/hr, ` : ''}${leadHas.length > 1 ? `${leadHas.slice(0, -1).join(', ')} & ${leadHas[leadHas.length - 1]}` : `${kind.label} in ${city}`}`
+    ? leadCafeTitle(name, area, city, { photos: !!cafe.photos?.length, timings: !!(cafe.openingTime && cafe.closingTime), price: cafe.leadRigsConfirmedAt ? minPrice : null }, kind.label)
     : bookableCafeTitle(place, cafe.tiers ?? [], minPrice, kind.key);
   // A Booking Soon listing can't be booked yet; never say it can.
   // Booking soon: what listings report (never as confirmed) and how many other places are close by.
