@@ -366,7 +366,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         {hostBlocked && (
           <div role="alert" className="mb-4 rounded-2xl border border-[#F2C94C]/50 bg-[#241D0A] p-4 text-[15px] leading-snug text-[#F8E7B0]">
             <p className="font-semibold">{hostBlocked}</p>
-            <Link href={`/challenge/${cfg.slug}`} className="mt-2 inline-block font-bold text-[#F2C94C] underline underline-offset-4">Back to the tournament page</Link>
+            <Link href={`/challenge/${cfg.slug}`} className="mt-2 inline-block font-bold text-[#F2C94C] underline underline-offset-4">Back to the challenge page</Link>
           </div>
         )}
         {banner && (
@@ -456,7 +456,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             )}
             {returning && (
               <p role="status" className="rounded-xl border border-[#F2C94C]/40 bg-[#F2C94C]/10 px-3.5 py-3 text-[14.5px] leading-snug text-[#F6E7B4]">
-                <b className="text-[#F2C94C]">Welcome back!</b> We filled this in from your last KHEL-O tournament. Just check your <b>current rank</b> and update it if it changed.
+                <b className="text-[#F2C94C]">Welcome back!</b> We filled this in from your last KHEL-O challenge. Just check your <b>current rank</b> and update it if it changed.
               </p>
             )}
             {kind === 'team' && <p className="-mb-1 text-[15px] font-bold text-[#F2C94C]">You (the captain)</p>}
@@ -516,7 +516,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
             <TapButton href={cfg.links.communityInvite} done={taps.community} onTap={tap('community')} tone="whatsapp" icon={<WhatsAppIcon className="h-7 w-7 text-[#25D366]" />}>
               Join the KHEL-O community <span className="ml-1 rounded bg-[#25D366]/20 px-1.5 py-0.5 align-middle text-[11px] font-bold uppercase tracking-wide text-[#9BF0B9]">Required</span>
             </TapButton>
-            <p className="mt-1 text-[14px] leading-snug text-[#B4B0B8]">Follow us on Instagram too. Every follow helps us bring more tournaments like this to Hyderabad.</p>
+            <p className="mt-1 text-[14px] leading-snug text-[#B4B0B8]">Follow us on Instagram too. Every follow helps us bring more challenges like this to Hyderabad.</p>
             <TapButton href={instaUrl(cfg.links.kheloInstagramHandle)} done={taps.instaKhelo} onTap={tap('instaKhelo')} tone="instagram" icon={<Instagram className="h-6 w-6" />}>
               Follow Khelo on Instagram
             </TapButton>

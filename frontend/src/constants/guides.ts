@@ -171,7 +171,7 @@ export const GUIDES: Guide[] = [
       {
         h2: 'A note on "free" GTA 6',
         p: [
-          'There is no legal free download of GTA 6, and sites that promise one are scams or malware. What KHEL-O offers is free play time you earn by joining the KHEL-O WhatsApp community and playing in a tournament.',
+          'There is no legal free download of GTA 6, and sites that promise one are scams or malware. What KHEL-O offers is free play time you earn by joining the KHEL-O WhatsApp community and playing in a challenge.',
         ],
       },
     ],

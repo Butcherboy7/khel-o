@@ -235,7 +235,7 @@ export function TeamMe({ cfg, isNew }: { cfg: TeamChallengeConfig; isNew: boolea
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.qr} alt={`Check-in QR for ${p.fullName}`} className={`flex-none transition-[width,height] duration-200 ${bigQr ? 'h-0 w-0' : 'h-24 w-24'}`} />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[#D0463C]"><QrCode className="h-4 w-4" aria-hidden /> Your tournament pass</span>
+                    <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[#D0463C]"><QrCode className="h-4 w-4" aria-hidden /> Your challenge pass</span>
                     <span className="mt-0.5 block truncate text-[17px] font-bold">{p.fullName}</span>
                     <span className="block truncate text-[13.5px] text-[#4A4450]">{p.riotId}</span>
                     <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ${p.checkedIn ? 'bg-[#13221A] text-[#7FE0A0]' : 'bg-[#0A0809] text-[#F2C94C]'}`}>

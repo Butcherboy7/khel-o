@@ -4,7 +4,7 @@
  * below are what makes each page its own answer, so keep them specific and true.
  *
  * Rules for this copy:
- * - "Free" only ever with its condition: join the community and play the tournament.
+ * - "Free" only ever with its condition: join the community and play the challenge.
  * - No claims about GTA 6's own online modes, PC or cloud versions beyond "PS5 and Xbox at launch".
  * - Prices, cafés and hours come from the live listings at render time, never from here.
  */
@@ -31,24 +31,24 @@ export interface Gta6Intent {
 export const GTA6_INTENTS: Gta6Intent[] = [
   {
     slug: 'free',
-    title: 'Play GTA 6 Free: Earn Play Time in a KHEL-O Tournament',
+    title: 'Play GTA 6 Free: Earn Play Time in a KHEL-O Challenge',
     description:
-      'Want to play GTA 6 free? Join the KHEL-O gamer community and play our next tournament: players who take part earn free GTA 6 time at a PS5 café. Or book a PS5 from ₹{price}/hr.',
-    h1: 'Play GTA 6 free: earn it in our tournament',
-    line: 'Join the community, play the tournament, earn free GTA 6 time at a PS5 café.',
+      'Want to play GTA 6 free? Join the KHEL-O gamer community and play our next challenge: players who take part earn free GTA 6 time at a PS5 café. Or book a PS5 from ₹{price}/hr.',
+    h1: 'Play GTA 6 free: earn it in our challenge',
+    line: 'Join the community, play the challenge, earn free GTA 6 time at a PS5 café.',
     body: [
-      'GTA 6 is a paid game on PS5 and Xbox, so there is no legal way to download it for free. What KHEL-O offers is free play time you earn: join our WhatsApp gamer community and play in our next tournament, and everyone who takes part gets free GTA 6 time at a partner café, plus launch goodies.',
+      'GTA 6 is a paid game on PS5 and Xbox, so there is no legal way to download it for free. What KHEL-O offers is free play time you earn: join our WhatsApp gamer community and play in our next challenge, and everyone who takes part gets free GTA 6 time at a partner café, plus launch goodies.',
       'The rules and rewards are posted inside the community. If you would rather just play now, the cafés above take bookings by the hour.',
     ],
     faq: [
       {
         question: 'Can I play GTA 6 for free?',
         answer:
-          'You can earn free GTA 6 play time at a PS5 café: join the KHEL-O WhatsApp community and play in our next tournament. Players who take part get free time as a reward. Free download sites for GTA 6 are scams or malware.',
+          'You can earn free GTA 6 play time at a PS5 café: join the KHEL-O WhatsApp community and play in our next challenge. Players who take part get free time as a reward. Free download sites for GTA 6 are scams or malware.',
       },
       {
         question: 'How do I get the free GTA 6 time?',
-        answer: 'Join the community from this page, enter the next tournament posted there, and play. The reward and how to use it are posted in the community.',
+        answer: 'Join the community from this page, enter the next challenge posted there, and play. The reward and how to use it are posted in the community.',
       },
     ],
   },

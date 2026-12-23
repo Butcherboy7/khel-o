@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 
 const SITE = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 const EVENTS: Record<string, { title: string; about: string }> = {
-  'valorant-5v5-xqz': { title: 'Valorant 5v5 at XQZ', about: 'the Valorant 5v5 tournament at XQZ Gaming Cafe' },
+  'valorant-5v5-xqz': { title: 'Valorant 5v5 at XQZ', about: 'the Valorant 5v5 challenge at XQZ Gaming Cafe' },
 };
 
 type Loaded = { kind: 'cafe' | 'event'; id: string; name: string; slug: string; heading: string; average: number | null; count: number; reviews: Review[]; subject?: string; cafeReviews?: Review[] } | null;
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!d) return { title: 'Reviews | KHEL-O', robots: { index: false } };
   const title = d.kind === 'event' ? `How was the ${d.heading}? | KHEL-O` : `${d.name} reviews and ratings | KHEL-O`;
   const description = d.kind === 'event'
-    ? 'Played in it or came to watch? Rate the tournament and XQZ in 20 seconds. Your review shows in the KHEL-O Community tab.'
+    ? 'Played in it or came to watch? Rate the challenge and XQZ in 20 seconds. Your review shows in the KHEL-O Community tab.'
     : d.count > 0
     ? `${d.average ?? ''} out of 5 from ${d.count} gamer${d.count === 1 ? '' : 's'}. Read what players said and add your own review.`
     : `Played at ${d.name}? Leave a quick review and help the next gamer decide.`;
@@ -81,7 +81,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
         {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />}
         {d.kind === 'event' && <EventPhotoRotator caption="Remember this? Saturday 5 December at XQZ" />}
         <header className="flex flex-col gap-1">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">{d.kind === 'event' ? `Tournament · ${d.name}` : 'Review this café'}</p>
+          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">{d.kind === 'event' ? `Challenge · ${d.name}` : 'Review this café'}</p>
           <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary md:text-[36px]">{d.heading}</h1>
           {d.count > 0 && d.average ? (
             <p className="flex items-center gap-2 text-body text-text-secondary"><Stars n={Math.round(d.average)} /> {d.average} from {d.count} review{d.count === 1 ? '' : 's'}</p>
@@ -90,11 +90,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
           )}
         </header>
 
-        <ReviewComposer cafeId={d.kind === 'cafe' ? d.id : undefined} subject={d.subject} label={d.kind === 'event' ? 'the tournament' : d.name} />
+        <ReviewComposer cafeId={d.kind === 'cafe' ? d.id : undefined} subject={d.subject} label={d.kind === 'event' ? 'the challenge' : d.name} />
         {d.kind === 'event' && <ReviewComposer cafeId={d.id} label={d.name.replace(/\s+Hyderabad$/i, '')} />}
 
         {[
-          { key: 'a', title: d.kind === 'event' ? 'What gamers said about the tournament' : 'What gamers said', items: d.reviews },
+          { key: 'a', title: d.kind === 'event' ? 'What gamers said about the challenge' : 'What gamers said', items: d.reviews },
           ...(d.kind === 'event' ? [{ key: 'b', title: `What gamers said about ${d.name.replace(/\s+Hyderabad$/i, '')}`, items: d.cafeReviews ?? [] }] : []),
         ].filter((g) => g.items.length > 0).map((g) => (
           <section key={g.key} aria-label={g.title} className="flex flex-col gap-3">
