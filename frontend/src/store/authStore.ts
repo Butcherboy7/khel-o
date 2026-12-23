@@ -111,7 +111,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       set({ accessToken, refreshToken, activeRole: activeRole as UserActiveRole, user });
     } catch (err: any) {
-      throw new Error(err?.response?.data?.detail?.message || err?.message || 'Failed to switch role');
+      throw new Error(err?.response?.data?.error?.message || err?.response?.data?.detail?.message || err?.message || 'Failed to switch role');
     }
   },
 

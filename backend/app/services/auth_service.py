@@ -330,7 +330,7 @@ class AuthService:
 
     async def switch_active_role(self, user: User, target_role: str, db_session) -> Dict[str, Any]:
         target_role = target_role.strip().lower()
-        if target_role not in ["gamer", "cafe_owner", "staff", "admin"]:
+        if target_role not in ["gamer", "cafe_owner", "staff", "admin", "intern"]:
             raise ForbiddenException("Invalid target role", error_code="INVALID_ROLE")
 
         from sqlalchemy import select
