@@ -82,6 +82,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
     try {
       if (role !== activeRole) await switchActiveRole(role);
       router.push(ROLE_META[role].route);
+      setOpen(false);
     } catch (err: any) {
       setError(err?.message || "You don't have permission to switch to that mode");
     } finally {
@@ -97,6 +98,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
       const only = ROLE_META[targets[0]];
       const OnlyIcon = only.icon;
       return (
+        <div className="relative">
         <button
           type="button"
           onClick={() => handleSwitch(targets[0])}
@@ -107,6 +109,12 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
         >
           {isSwitching ? <RefreshCw className="h-4 w-4 animate-spin" /> : <OnlyIcon className="h-4 w-4" />}
         </button>
+        {error && (
+          <p role="alert" className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-card px-3 py-2 text-caption font-medium text-error shadow-overlay">
+            {error}
+          </p>
+        )}
+        </div>
       );
     }
     return (
@@ -134,7 +142,7 @@ export function RoleSwitcher({ compact = false }: { compact?: boolean }) {
                   type="button"
                   role="menuitem"
                   disabled={isSwitching}
-                  onClick={async () => { setOpen(false); await handleSwitch(role); }}
+                  onClick={() => handleSwitch(role)}
                   className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-body font-semibold text-text-primary transition hover:bg-surface active:bg-border/60 disabled:opacity-60"
                 >
                   <Icon className="h-4 w-4 text-text-secondary" />

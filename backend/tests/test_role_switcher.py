@@ -208,5 +208,27 @@ async def test_approved_owner_can_switch_to_gamer(async_client: AsyncClient):
         data_owner = resp_owner.json()["data"]
         assert data_owner["activeRole"] == "cafe_owner"
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("granted", [True, False])
+async def test_only_an_intern_can_switch_to_the_intern_desk(async_client: AsyncClient, granted: bool):
+    """An intern goes gamer -> intern from the home page; anyone else is refused."""
+    async with AsyncSessionLocal() as db:
+        user = User(id=uuid.uuid4(), email=f"intern_switcher_{uuid.uuid4().hex[:6]}@test.com",
+                    password_hash=get_password_hash("password123"), full_name="Intern Switcher",
+                    role=UserRole.GAMER, is_active=True)
+        db.add(user)
+        await db.flush()
+        db.add(UserRoleMapping(id=uuid.uuid4(), user_id=user.id, role=UserRole.GAMER, cafe_id=None))
+        if granted:
+            db.add(UserRoleMapping(id=uuid.uuid4(), user_id=user.id, role=UserRole.INTERN, cafe_id=None))
+        await db.commit()
+        headers = {"Authorization": f"Bearer {create_access_token(subject=str(user.id), role='gamer')}"}
 
-
+    resp = await async_client.post("/api/v1/auth/switch-role", json={"targetRole": "intern"}, headers=headers)
+    if granted:
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["activeRole"] == "intern"
+        assert "intern" in resp.json()["data"]["user"]["roles"]
+    else:
+        assert resp.status_code == 403
+        assert resp.json()["error"]["code"] == "ROLE_NOT_GRANTED"
