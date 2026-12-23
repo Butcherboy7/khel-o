@@ -67,7 +67,7 @@ async def submit(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: Use
     out = await _finish(db, cafe, rec, user)
     from app.services.admin_alerts import alert_admins
     if not is_admin:                    # they are looking at it already
-        await alert_admins(db, "New café to review", f"{cafe.name} was submitted by {user.full_name}.", "/admin/acquisition/review", dedupe=f"acq-submit-{rec.id}-{rec.draft_version}")
+        await alert_admins(db, "New café to review", f"{cafe.name} was submitted by {user.full_name}.", "/admin/joining", dedupe=f"acq-submit-{rec.id}-{rec.draft_version}")
     return out
 
 
@@ -80,7 +80,7 @@ async def tell_intern(db: AsyncSession, rec: AcquisitionRecord, cafe: Cafe, titl
         from app.services.push_service import PushService
         url = f"/intern/cafes/{cafe.id}"
         db.add(Notification(user_id=rec.assigned_to, title=title[:255], message=body, notification_type=NotificationType.SYSTEM,
-                            link=url, dedupe_key=f"acq-{rec.review_state}-{rec.id}-{rec.draft_version}"[:128]))
+                            link=url, dedupe_key=f"acq-{rec.review_state}-{rec.id}-{rec.draft_version}-{len(rec.review_notes or [])}"[:128]))
         await db.commit()
         await PushService().send_to_users(db, [rec.assigned_to], {"title": title, "body": body, "url": url, "type": "system",
                                                                   "dedupeKey": f"acq:{rec.id}:{rec.review_state}"[:200]})
@@ -117,9 +117,14 @@ async def withdraw(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: U
     return await _finish(db, cafe, rec, user)
 
 
+def plain_ask(message: str) -> str:
+    """'Please add: Opening hours' -> 'Opening hours', for lists that already say what they are."""
+    return message.strip().removeprefix("Please add: ").rstrip(".")
+
+
 async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
     now = svc.utcnow().isoformat()
-    asked = "; ".join(n.message.strip() for n in notes)
+    asked = "; ".join(plain_ask(n.message) for n in notes)
     existing = [n for n in (rec.review_notes or []) if not n.get("resolved")]
     rec.review_notes = existing + [{"id": uuid.uuid4().hex[:8], "field": n.field, "message": n.message.strip(), "by": admin.full_name, "at": now, "resolved": False} for n in notes]
     rec.review_state = "changes_requested"
@@ -136,7 +141,7 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     out = await _finish(db, cafe, rec, admin)
     await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap for their number and form link.")
     await _tell_owner(db, cafe, rec, f"KHEL-O needs {len(notes)} small fix{'es' if len(notes) != 1 else ''} for {svc.display(cafe, rec)[0]}",
-                      "Tap to see what to change. It takes a minute.", "chg")
+                      f"Still needed: {asked}"[:300] + ". Tap to do it.", "chg")
     return out
 
 

@@ -574,9 +574,14 @@ async def today(db: AsyncSession, user: User) -> dict:
     fixes = [(r, c) for r, c in recs if r.review_state == "changes_requested"]
     fixes.sort(key=lambda x: svc.aware(x[0].reviewed_at or x[0].updated_at), reverse=True)
 
+    from app.models.push_subscription import PushSubscription
+    from app.services.acquisition_review import plain_ask
+    claimants = [r.claimant_user_id for r, _ in fixes if r.claimant_user_id]
+    alerts = set((await db.execute(select(PushSubscription.user_id).where(PushSubscription.user_id.in_(claimants)))).scalars().all()) if claimants else set()
+
     def fix(r, c):
-        open_notes = [n.get("message", "") for n in (r.review_notes or []) if not n.get("resolved")]
-        return {**mini(r, c), "notes": open_notes[:3], "noteCount": len(open_notes), "ownerFixed": svc.owner_turn_done(r) == "fixed",
+        open_notes = [plain_ask(n.get("message", "")) for n in (r.review_notes or []) if not n.get("resolved")]
+        return {**mini(r, c), "notes": open_notes[:10], "alertsOn": r.claimant_user_id in alerts, "noteCount": len(open_notes), "ownerFixed": svc.owner_turn_done(r) == "fixed",
                 "phone": next((p for p in (((r.draft or {}).get("ownerContact") or {}).get("whatsapp"), c.lead_owner_phone, c.phone_number) if p and p != "0000000000"), None)}
     # The founder's recent decisions (published / not published), so the intern hears back without opening each café.
     def decided_at(r):

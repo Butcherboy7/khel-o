@@ -1,5 +1,9 @@
 """Everything an intern can enter reaches the admin review view; the intern hears back on the founder's decisions."""
+from datetime import datetime, timedelta, timezone
+
 from tests.test_acquisition_api import A, ADM, H, _save, _setup, _ws
+
+FUTURE = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
 
 
 async def test_every_intern_field_reaches_admin(db_session, async_client):
@@ -27,7 +31,7 @@ async def test_every_intern_field_reaches_admin(db_session, async_client):
         "research": {"onboarding": {"wantsBookings": True, "ownerEmail": "ravi@gmail.com", "opsName": "Sai", "opsPhone": "9876500010"}},
         "ownerFeedbackAdd": {"tag": "low_weekday_footfall", "text": "Weekdays are empty"}})
     assert r.status_code == 200, r.text
-    for body in [{"kind": "no_answer"}, {"kind": "call_back", "callbackAt": "2026-12-20T18:00:00+05:30", "note": "after 6"},
+    for body in [{"kind": "no_answer"}, {"kind": "call_back", "callbackAt": FUTURE, "note": "after 6"},
                  {"kind": "spoke_owner", "interest": "interested", "ownerName": "Ravi Kumar", "note": "likes the idea"}]:
         rr = await async_client.post(f"{A}/cafes/{c.id}/calls", json=body, headers=H(intern)); assert rr.status_code == 201, (body, rr.text)
     assert (await async_client.post(f"{A}/cafes/{c.id}/submit", headers=H(intern))).status_code == 200, "submit"

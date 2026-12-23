@@ -44,7 +44,8 @@ export default function AdminCafeReviewPage() {
 
   const goBackToQueue = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.admin.all });
-    router.push('/admin/verification-queue');
+    queryClient.invalidateQueries({ queryKey: ['acq'] });
+    router.push('/admin/joining');
   };
 
   const approveMutation = useMutation({
@@ -66,11 +67,11 @@ export default function AdminCafeReviewPage() {
     <div className="flex flex-col gap-6 pb-16 max-w-4xl mx-auto">
       <div className="flex items-center gap-2">
         <Link
-          href="/admin/verification-queue"
+          href="/admin/joining"
           className="flex items-center gap-1.5 text-caption text-text-secondary hover:text-text-primary transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Queue
+          Cafés joining
         </Link>
       </div>
 

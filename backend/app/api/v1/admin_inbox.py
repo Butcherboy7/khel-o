@@ -13,17 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
 from app.database import get_db
-from app.models.cafe import Cafe, VerificationStatus
+from app.models.cafe import Cafe
 from app.models.cafe_suggestion import CafeSuggestion
 from app.models.community import CommunityContribution
 from app.models.contact_message import ContactMessage
 from app.models.gta6_request import Gta6SlotRequest
 from app.models.job_application import JobApplication
 from app.models.lead_request import LeadSlotRequest
-from app.models.owner_intro import OwnerIntro
 from app.models.support_ticket import SupportTicket, SupportTicketStatus
 from app.models.user import User
-from app.services.acquisition_service import waiting_for_founder
+from app.services import cafe_joining
 
 router = APIRouter(prefix="/admin/inbox", tags=["Admin inbox"])
 SHOW = 5
@@ -61,10 +60,6 @@ async def inbox(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin
     async def ticket_row(r: SupportTicket):
         return {"title": r.subject, "subtitle": "Support ticket", "at": _iso(r.created_at), "href": "/admin/support"}
 
-    async def intro_row(r: OwnerIntro):
-        return {"title": f"{r.owner_name} · {r.cafe_name}", "subtitle": "Wants to introduce us to an owner",
-                "at": _iso(r.created_at), "href": "/admin/leads"}
-
     async def sug_row(r: CafeSuggestion):
         return {"title": r.cafe_name, "subtitle": f"Suggested by {r.suggester_name}", "at": _iso(r.created_at), "href": "/admin/cafe-suggestions"}
 
@@ -74,24 +69,17 @@ async def inbox(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin
     async def contrib_row(r: CommunityContribution):
         return {"title": r.title, "subtitle": "Community page · " + ("café" if r.kind == "cafe" else "photos"), "at": _iso(r.created_at), "href": "/admin/community#suggestions"}
 
-    async def app_row(r: Cafe):
-        return {"title": r.name, "subtitle": f"{r.city} · application waiting", "at": _iso(r.created_at), "href": "/admin/verification-queue"}
-
-    cafes = await waiting_for_founder(db)
+    joining = await cafe_joining.board(db)
+    mine = [k for k in joining["cards"] if k["group"] in cafe_joining.NEEDS_YOU]
     groups = [
-        {"key": "cafe-details", "label": "Cafés to check", "hint": "The owner or an intern sent the details. Publish, or ask for changes.", "count": len(cafes),
-         "href": "/admin/acquisition/review", "items": [{"title": c.name, "subtitle": f"{c.city} · " + ("sent by an intern" if r.review_state == "submitted" else "sent by the owner"),
-                                                         "at": at or None, "href": f"/admin/acquisition/cafes/{c.id}"} for r, c, at in cafes[:SHOW]]},
         await _group(db, "lead", "Slot requests, Booking soon cafés", "Call the café, then tap Seat free or Not free.", "/admin/lead-desk",
                      LeadSlotRequest, LeadSlotRequest.status == "requested", LeadSlotRequest.created_at, lead_row),
         await _group(db, "gta6", "GTA 6 slot requests", "Check with the café, then Allow or Decline.", "/admin/gta6-requests",
                      Gta6SlotRequest, Gta6SlotRequest.status == "requested", Gta6SlotRequest.created_at, gta_row),
+        {"key": "joining", "label": "Cafés joining", "hint": "Check it, ask for what is missing, or send the form.", "count": joining["needYou"], "href": "/admin/joining",
+         "items": [{"title": k["name"], "subtitle": k["text"], "at": k["since"], "href": k["href"]} for k in mine[:SHOW]]},
         await _group(db, "support", "Support tickets", "Players and owners who wrote in.", "/admin/support",
                      SupportTicket, SupportTicket.status == SupportTicketStatus.OPEN, SupportTicket.created_at, ticket_row),
-        await _group(db, "applications", "Café applications", "Owners waiting to be approved.", "/admin/verification-queue",
-                     Cafe, (Cafe.verification_status == VerificationStatus.PENDING) & (Cafe.is_lead_listing == False), Cafe.created_at, app_row),  # noqa: E712
-        await _group(db, "intros", "Owner introductions", "Players who know a café owner.", "/admin/leads",
-                     OwnerIntro, OwnerIntro.status == "new", OwnerIntro.created_at, intro_row),
         await _group(db, "suggestions", "Café suggestions", "Cafés players want listed.", "/admin/cafe-suggestions",
                      CafeSuggestion, CafeSuggestion.status == "new", CafeSuggestion.created_at, sug_row),
         await _group(db, "contact", "Contact form messages", "Public form on the contact page.", "/admin/support#contact",
@@ -111,11 +99,9 @@ async def badges(db: AsyncSession = Depends(get_db), _admin=Depends(require_admi
 
     out = {
         "/admin/support": await n(ContactMessage, ContactMessage.status == "new"),  # added to the open tickets count
-        "/admin/verification-queue": await n(Cafe, (Cafe.verification_status == VerificationStatus.PENDING) & (Cafe.is_lead_listing == False)),  # noqa: E712
         "/admin/cafe-suggestions": await n(CafeSuggestion, CafeSuggestion.status == "new"),
         "/admin/community": await n(CommunityContribution, CommunityContribution.status == "new"),
-        "/admin/leads": await n(OwnerIntro, OwnerIntro.status == "new"),
         "/admin/careers": await n(JobApplication, JobApplication.status == "new"),
-        "/admin/acquisition/review": len(await waiting_for_founder(db)),
+        "/admin/joining": await cafe_joining.need_you(db),
     }
     return {"success": True, "data": {"counts": {k: v for k, v in out.items() if v}}}

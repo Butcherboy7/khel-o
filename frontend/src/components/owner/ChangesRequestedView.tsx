@@ -1,5 +1,6 @@
 'use client';
 
+import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { AlertTriangle, ArrowRight, RefreshCw } from 'lucide-react';
 import { Card, CardContent, Badge, Button } from '@/components/ui';
 import Link from 'next/link';
@@ -29,6 +30,8 @@ export function ChangesRequestedView({ cafeName = 'Your Café', note, onRefreshS
         The KHEL verification team reviewed <span className="font-semibold text-text-primary">{cafeName}</span> and
         needs a small change before approving it.
       </p>
+
+      <div className="mb-6 w-full text-left"><OwnerAlertsPrompt /></div>
 
       {note && (
         <Card elevation="raised" className="w-full mb-8 text-left bg-surface border border-amber-500/30">

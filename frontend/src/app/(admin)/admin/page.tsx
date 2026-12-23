@@ -10,11 +10,11 @@ import {
   Hourglass,
   LifeBuoy,
   Landmark,
-  ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
-import { getAdminActionItems, listPendingCafes } from '@/lib/api/admin';
+import { getAdminActionItems } from '@/lib/api/admin';
 import { MoneyOverview } from '@/components/admin/MoneyOverview';
+import { CafesJoining } from '@/components/admin/CafesJoining';
 import { Priorities } from '@/components/admin/Priorities';
 import { queryKeys } from '@/hooks/queries/keys';
 import { topAdminPlaces } from '@/lib/adminUsage';
@@ -48,21 +48,9 @@ export default function AdminOverviewPage() {
   const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const hasUrgentItems = actionCards.some((c) => c.critical && c.value > 0);
 
-  // Pending café verification queue count — for the link card below, now that
-  // the full queue UI lives at /admin/verification-queue instead of here.
-  const { data: pendingData } = useQuery({
-    queryKey: queryKeys.admin.pendingCafes(),
-    queryFn: () => listPendingCafes(),
-    staleTime: 30_000,
-  });
-  const pendingCount = pendingData?.items?.length ?? 0;
-
-  // Everything waiting on an admin, applications first. Zero rows are left out
+  // Everything else waiting on an admin (cafés have their own list above). Zero rows are left out
   // so the list is short and every row is worth tapping.
-  const todo = [
-    { label: 'Café applications to review', value: pendingCount, href: '/admin/verification-queue', icon: ShieldCheck, critical: false, tooltip: 'New cafés waiting for a yes or no' },
-    ...actionCards,
-  ].filter((t) => t.value > 0);
+  const todo = actionCards.filter((t) => t.value > 0);
 
   return (
     <div className="flex flex-col gap-6 pb-12">
@@ -92,6 +80,8 @@ export default function AdminOverviewPage() {
           </Link>
         ))}
       </nav>
+
+      <CafesJoining brief />
 
       {/* Needs you: a short list of things to act on. */}
       <section className="flex flex-col gap-2" aria-labelledby="todo-title">

@@ -1,0 +1,178 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, BellOff, BellRing, Handshake, MessageCircle, Phone, Send } from 'lucide-react';
+import { askOwner, getJoining, nudgeIntern, nudgeOwner, type JoinCard, type JoinGroup } from '@/lib/api/acquisition';
+import { makeOwnerFormLink } from '@/lib/api/ownerForm';
+import { setOwnerIntroStatus } from '@/lib/api/ownerIntros';
+import type { ApiError } from '@/lib/api/errors';
+import { waNumber } from '@/components/acquisition/CallPanel';
+import { Skeleton, btnPrimary, btnSoft, useToast } from '@/components/acquisition/bits';
+import { ago } from '@/lib/acquisition/words';
+import { cn } from '@/lib/cn';
+
+const GROUPS: { key: JoinGroup; title: string; hint: string }[] = [
+  { key: 'check', title: 'Check these', hint: 'The owner did their part. Put it on KHEL-O, or ask for what is missing.' },
+  { key: 'go_live', title: 'Switch these live', hint: 'Players can see them but can’t book yet.' },
+  { key: 'send_form', title: 'Send them the form', hint: 'The owner said yes on a call. They need the link to fill in their details.' },
+  { key: 'intro', title: 'Call these owners', hint: 'A player knows the owner and gave us their number.' },
+  { key: 'waiting', title: 'Waiting for the owner', hint: 'Nothing for you to do, unless you want to remind them.' },
+];
+
+const waUrl = (phone: string | null, text: string) => `https://wa.me/${phone ? waNumber(phone) : ''}?text=${encodeURIComponent(text)}`;
+const hi = (c: JoinCard) => `Hi${c.ownerName ? ` ${c.ownerName.split(' ')[0]}` : ''}! This is KHEL-O.`;
+const list = (items: string[]) => items.map((m, i) => `${i + 1}. ${m}`).join('\n');
+/** How the owner switches notifications on: one page has both the app and the alerts switch. */
+const alertsText = (c: JoinCard) => `${hi(c)} So you never miss a booking at ${c.name}: open https://khel-o.com/profile, sign in, tap Add KHEL-O to your home screen, then switch Notifications on.`;
+
+/** WhatsApp has to open on the tap itself, or the phone blocks it: open first, fill the message in after. */
+async function openWhatsApp(phone: string | null, make: () => Promise<string>) {
+  const w = window.open('', '_blank');
+  try {
+    const url = waUrl(phone, await make());
+    if (w) w.location.href = url; else window.location.href = url;
+  } catch (e) { w?.close(); throw e; }
+}
+
+function OwnerChip({ c }: { c: JoinCard }) {
+  if (c.group === 'intro') return null;
+  const [Icon, text, tone] = c.alertsOn ? [BellRing, 'Notifications on', 'bg-emerald-100 text-emerald-900'] as const
+    : c.signedIn ? [BellOff, 'Notifications off', 'bg-amber-100 text-amber-900'] as const
+      : [BellOff, 'Owner not signed in yet', 'bg-surface text-text-secondary'] as const;
+  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold', tone)}><Icon className="h-3.5 w-3.5" aria-hidden />{text}</span>;
+}
+
+function Card({ c, onDone, toast }: { c: JoinCard; onDone: () => void; toast: (t: string, tone?: 'ok' | 'bad') => void }) {
+  const all = [...c.must, ...c.nice];
+  const canAsk = c.group === 'check' && all.length > 0;
+  const [off, setOff] = useState<string[]>([]);
+  const picked = all.filter((m) => !off.includes(m));
+  const bad = (e: unknown) => toast((e as ApiError)?.message || 'That didn’t work. Try again.', 'bad');
+
+  const send = useMutation({ mutationFn: () => openWhatsApp(c.phone, async () => (await makeOwnerFormLink(c.cafeId!)).message), onSuccess: () => { toast('WhatsApp opened with the form link. Tap send there.'); onDone(); }, onError: bad });
+  const ask = useMutation({
+    mutationFn: async () => {
+      let pushed = false;
+      await openWhatsApp(c.phone, async () => {
+        if (c.kind === 'application') return `${hi(c)} Thank you for applying with ${c.name}. To put you on KHEL-O we still need:\n${list(picked)}\n\nYou can reply here with these.`;
+        const r = await askOwner(c.cafeId!, picked);
+        pushed = r.pushed;
+        return r.message;
+      });
+      return pushed;
+    },
+    onSuccess: (pushed) => { toast(pushed ? 'Asked. They got a notification, and WhatsApp is ready to send.' : 'WhatsApp is ready. Tap send there.'); onDone(); },
+    onError: bad,
+  });
+  const nudge = useMutation({ mutationFn: () => nudgeOwner(c.cafeId!), onSuccess: (r) => toast(r.sent ? 'Notification sent to the owner.' : 'Already reminded today.'), onError: bad });
+  const intern = useMutation({ mutationFn: () => nudgeIntern(c.cafeId!), onSuccess: (r) => toast(r.sent ? `${c.intern} got: “${r.text}”` : `${c.intern} has it in their list, but their notifications are off or you already reminded them today.`), onError: bad });
+  const called = useMutation({ mutationFn: () => setOwnerIntroStatus(c.intro!.id, 'contacted'), onSuccess: () => { toast('Done. Moved off your list.'); onDone(); }, onError: bad });
+
+  return (
+    <li id={c.id} className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-border bg-card p-4" data-testid={`join-${c.group}`}>
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 text-h3 text-text-primary">{c.name}</h3>
+          {c.since && <span className="flex-none pt-1 text-caption text-text-secondary">{ago(c.since)}</span>}
+        </div>
+        <p className="text-caption text-text-secondary">{[c.area, c.city, c.ownerName && `Owner: ${c.ownerName}`, c.intern && `Intern: ${c.intern}`].filter(Boolean).join(' · ')}</p>
+      </div>
+      <p className="text-body text-text-primary">{c.text}</p>
+
+      {c.group === 'check' && all.length === 0 && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-body font-semibold text-emerald-900">Nothing is missing.</p>}
+      {c.group !== 'check' && c.must.length > 0 && (
+        <div className="rounded-xl bg-surface px-3 py-2"><p className="text-caption font-semibold text-text-primary">Still needed</p><ul className="mt-1 list-disc pl-5 text-body text-text-primary">{c.must.map((m) => <li key={m}>{m}</li>)}</ul></div>
+      )}
+      {canAsk && (
+        <fieldset className="rounded-xl bg-amber-50 px-3 py-2">
+          <legend className="sr-only">What is missing</legend>
+          <p className="text-caption font-semibold text-amber-900" aria-hidden>Missing: tick what to ask for</p>
+          {all.map((m) => (
+            <label key={m} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-body text-text-primary">
+              <input type="checkbox" className="h-5 w-5 flex-none accent-primary" checked={!off.includes(m)} onChange={(e) => setOff(e.target.checked ? off.filter((x) => x !== m) : [...off, m])} />
+              <span className="min-w-0 flex-1">{m}</span>
+              {c.must.includes(m) && !c.canPublish && <span className="flex-none rounded-full bg-error/10 px-2 py-0.5 text-[11px] font-bold text-error">Must have</span>}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerChip c={c} />
+        {c.signedIn && !c.alertsOn && <a href={waUrl(c.phone, alertsText(c))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-caption font-semibold text-primary-dark underline">Ask them to turn it on</a>}
+        {c.intro && c.group !== 'intro' && <span className="inline-flex items-center gap-1 text-caption text-text-secondary"><Handshake className="h-3.5 w-3.5" aria-hidden /> A player also shared {c.intro.ownerName}’s number</span>}
+      </div>
+
+      {canAsk && c.kind === 'form' && <p className="text-caption text-text-secondary">When you ask, only the ticked items go {c.alertsOn ? 'to the owner as a notification, ' : ''}to WhatsApp and onto their form{c.intern ? `, and ${c.intern} is told to call them for the same list` : ''}.</p>}
+      {c.intern && (c.group === 'send_form' || c.group === 'waiting') && (
+        <div className="flex flex-wrap items-center gap-x-2 rounded-xl bg-surface px-3 py-1">
+          <p className="min-w-0 flex-1 basis-48 text-caption text-text-primary">{c.group === 'send_form' ? `${c.intern} can send the form for you.` : c.must.length ? `${c.intern} has this list and the owner’s number.` : `${c.intern} can call and help them finish.`}</p>
+          <button type="button" disabled={intern.isPending} onClick={() => intern.mutate()} className="min-h-10 flex-none text-caption font-semibold text-primary-dark underline">Remind {c.intern.split(' ')[0]}</button>
+        </div>
+      )}
+
+      <div className="mt-auto flex flex-wrap gap-2">
+        {c.group === 'check' && <Link href={c.href} className={cn(btnPrimary, 'flex-1 whitespace-nowrap')}>See details and approve</Link>}
+        {c.group === 'go_live' && <Link href={c.href} className={cn(btnPrimary, 'flex-1')}>Open and go live</Link>}
+        {canAsk && <button type="button" disabled={!picked.length || ask.isPending} onClick={() => ask.mutate()} className={cn(btnSoft, 'flex-1 whitespace-nowrap')}><MessageCircle className="h-4 w-4" aria-hidden /> Ask for {picked.length === 1 ? 'this' : `these ${picked.length || ''}`}</button>}
+        {c.group === 'send_form' && <button type="button" disabled={send.isPending} onClick={() => send.mutate()} className={cn(btnPrimary, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> Send the form</button>}
+        {c.group === 'waiting' && <button type="button" disabled={send.isPending} onClick={() => send.mutate()} className={cn(btnSoft, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> Remind on WhatsApp</button>}
+        {c.group === 'waiting' && c.alertsOn && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className={cn(btnSoft, 'flex-1')}><Send className="h-4 w-4" aria-hidden /> Send notification</button>}
+        {c.group === 'intro' && <button type="button" disabled={called.isPending} onClick={() => called.mutate()} className={cn(btnSoft, 'flex-1')}>I’ve called them</button>}
+        {c.phone && <a href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} className={cn(c.group === 'intro' ? btnPrimary : btnSoft, c.group === 'intro' ? 'order-first flex-1' : 'px-3')}><Phone className="h-4 w-4" aria-hidden />{c.group === 'intro' && ' Call'}</a>}
+        {['send_form', 'waiting'].includes(c.group) && <Link href={c.href} className={cn(btnSoft, 'px-3')}>Open</Link>}
+      </div>
+    </li>
+  );
+}
+
+/** Every café on its way in. `brief`: a short list for the admin home, linking to the full page. */
+export function CafesJoining({ brief = false }: { brief?: boolean }) {
+  const qc = useQueryClient();
+  const { toast, node } = useToast();
+  const q = useQuery({ queryKey: ['acq', 'joining'], queryFn: getJoining, staleTime: 15_000, refetchInterval: 60_000 });
+  const done = () => { void qc.invalidateQueries({ queryKey: ['acq'] }); void qc.invalidateQueries({ queryKey: ['admin', 'badges'] }); void qc.invalidateQueries({ queryKey: ['admin', 'inbox'] }); };
+  if (q.isError) return <p className="rounded-2xl border border-border bg-card px-4 py-3 text-body text-text-primary">Couldn’t load the cafés. <button type="button" className="font-semibold text-primary-dark underline" onClick={() => void q.refetch()}>Try again</button></p>;
+  if (!q.data) return <Skeleton className="h-40" />;
+  const { cards, counts, needYou } = q.data;
+
+  if (brief) {
+    const mine = cards.filter((c) => c.group !== 'waiting');
+    return (
+      <section className="flex flex-col gap-2" aria-labelledby="joining-title">
+        <h2 id="joining-title" className="font-heading text-h3 text-text-primary">Cafés joining</h2>
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          {mine.length === 0 && <li className="px-4 py-3.5 text-body text-text-secondary">No café needs you right now.</li>}
+          {mine.slice(0, 4).map((c) => {
+            const missing = c.must.length + c.nice.length;
+            return (
+              <li key={c.id}>
+                <Link href={`/admin/joining#${c.id}`} className="flex min-h-[56px] items-center gap-3 px-4 py-2.5 hover:bg-surface">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold text-text-primary">{c.name}</span><span className="block text-caption text-text-secondary">{GROUPS.find((g) => g.key === c.group)!.title}{c.group === 'check' ? ` · ${missing ? `${missing} missing` : 'nothing missing'}` : ''}</span></span>
+                  <ArrowRight className="h-4 w-4 flex-none text-text-tertiary" aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
+          <li><Link href="/admin/joining" className="flex min-h-12 items-center px-4 text-body font-semibold text-primary-dark hover:bg-surface">{needYou > 4 ? `See all ${needYou}` : 'Open cafés joining'}</Link></li>
+        </ul>
+      </section>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {cards.length === 0 && <p className="rounded-2xl border border-border bg-card px-4 py-6 text-body text-text-secondary">No café is joining right now. One shows up here when an owner applies, fills the form, or says yes on a call.</p>}
+      {GROUPS.filter((g) => counts[g.key] > 0).map((g) => (
+        <section key={g.key} aria-labelledby={`g-${g.key}`}>
+          <h2 id={`g-${g.key}`} className="text-h2 text-text-primary">{g.title} <span className="text-text-secondary">({counts[g.key]})</span></h2>
+          <p className="mb-3 text-body text-text-secondary">{g.hint}</p>
+          <ul className="grid gap-3 lg:grid-cols-2">{cards.filter((c) => c.group === g.key).map((c) => <Card key={c.id} c={c} onDone={done} toast={toast} />)}</ul>
+        </section>
+      ))}
+      {node}
+    </div>
+  );
+}

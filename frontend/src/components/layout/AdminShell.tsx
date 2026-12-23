@@ -76,7 +76,6 @@ const adminNavGroups: NavGroup[] = [
     items: [
       { label: 'Overview', href: '/admin', icon: BarChart3 },
       { label: 'Inbox', href: '/admin/inbox', icon: Inbox },
-      { label: 'Applications', href: '/admin/verification-queue', icon: ShieldCheck },
       { label: 'Health', href: '/admin/marketplace-health', icon: Activity },
       { label: 'Support', href: '/admin/support', icon: LifeBuoy },
     ],
@@ -84,12 +83,12 @@ const adminNavGroups: NavGroup[] = [
   {
     label: 'Cafés',
     items: [
+      { label: 'Cafés joining', href: '/admin/joining', icon: ShieldCheck },
       { label: 'All cafés', href: '/admin/cafes', icon: Store },
       { label: 'Booking soon', href: '/admin/booking-soon', icon: Clock },
       { label: 'Outreach', href: '/admin/lead-desk', icon: Phone },
       { label: 'Acquisition', href: '/admin/acquisition', icon: UserPlus },
       { label: 'Interns', href: '/admin/acquisition/activity', icon: UserPlus },
-      { label: 'Cafés to check', href: '/admin/acquisition/review', icon: UserPlus },
       { label: 'Demand', href: '/admin/leads', icon: Megaphone },
       { label: 'Setups', href: '/admin/inventory/setups', icon: Monitor },
       { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },

@@ -34,6 +34,8 @@ import { getOwnerSettings, toggleBookingsPaused, updateBookingControls } from '@
 import { formatCurrency, getOwnerPayoutAmount, getTodayString } from '@/lib/format';
 import { Card, CardContent, Button, Badge, BookingStatusBadge, Modal, PageSpinner } from '@/components/ui';
 import { PendingApprovalView } from '@/components/owner/PendingApprovalView';
+import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
+import { OwnerFixStrip } from '@/components/owner/OwnerFixStrip';
 import { DraftApplicationView } from '@/components/owner/DraftApplicationView';
 import { ChangesRequestedView } from '@/components/owner/ChangesRequestedView';
 import { RejectedView } from '@/components/owner/RejectedView';
@@ -442,6 +444,8 @@ export default function OwnerDashboardPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      {!isStaff && <OwnerFixStrip always />}
+      {!isStaff && <OwnerAlertsPrompt />}
       {/* The café's own name leads, at h1, because it is the one thing on this
           screen that says "this is you". The operating status is a pill beside
           it — before, the status ran at heading size and outshouted the venue. */}

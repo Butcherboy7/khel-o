@@ -19,6 +19,7 @@ import { useAuthStore } from '@/store/authStore';
 import { usePageLoaded } from '@/hooks/usePageLoaded';
 import { RoleSwitcher } from '@/components/layout/RoleSwitcher';
 import { BackToOwnerForm } from '@/components/owner/BackToOwnerForm';
+import { OwnerFixStrip } from '@/components/owner/OwnerFixStrip';
 import { ResumeLastMode } from '@/components/layout/ResumeLastMode';
 import { RedBadge } from '@/components/customer/RedBadge';
 import { CampaignBadgeClaimer } from '@/components/customer/CampaignBadgeClaimer';
@@ -301,6 +302,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
           skipGlobalHeader ? 'py-3 md:py-4' : 'py-6 md:py-8'
         )}
       >
+        {pathname === '/' && <OwnerFixStrip />}
         {children}
       </main>
 

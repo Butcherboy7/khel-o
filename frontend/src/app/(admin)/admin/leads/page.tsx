@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, Copy, Check, Megaphone, ChevronDown, ChevronUp, Download, Mail, Link2, MessageCircle, Phone } from 'lucide-react';
+import Link from 'next/link';
+import { makeOwnerFormLink } from '@/lib/api/ownerForm';
 import { listCafeDemand, updateCafeWaitlistGoal, downloadWaitlistCsv, type CafeDemandLead, type WaitlistPerson } from '@/lib/api/admin';
 import { WaitlistBroadcast } from '@/components/admin/WaitlistBroadcast';
 import { OwnerIntrosPanel } from '@/components/admin/OwnerIntrosPanel';
@@ -22,6 +24,32 @@ const PLAY_TIME_LABELS: Record<string, string> = {
 function waNumber(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   return digits.length === 10 ? `91${digits}` : digits;
+}
+
+const WEEK = 7 * 86_400_000;
+const newThisWeek = (lead: CafeDemandLead) => (lead.people ?? []).filter((p) => p.joinedAt && Date.now() - Date.parse(p.joinedAt) < WEEK).length;
+
+/** The step from "players want it" to "it's on KHEL-O": send the owner the details form with the numbers in the message. */
+function WinThisCafe({ lead }: { lead: CafeDemandLead }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
+  const send = async () => {
+    const w = window.open('', '_blank');      // open on the tap, or the phone blocks it
+    setState('busy');
+    try {
+      const l = await makeOwnerFormLink(lead.cafeId);
+      const text = `${lead.count} ${lead.count === 1 ? 'player has' : 'players have'} asked to book ${lead.cafeName} on KHEL-O.\n\n${l.message}`;
+      const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      if (w) w.location.href = url; else window.location.href = url;
+      setState('sent');
+    } catch { w?.close(); setState('error'); }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface px-3 py-2">
+      <p className="min-w-0 flex-1 basis-56 text-caption text-text-primary">{state === 'sent' ? 'WhatsApp opened. This café is now on Cafés joining.' : state === 'error' ? 'That didn’t work. Try again.' : 'Next step: send the owner the form, with these numbers in the message.'}</p>
+      <button type="button" onClick={() => void send()} disabled={state === 'busy'} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-caption font-semibold text-white disabled:opacity-50"><MessageCircle className="h-3.5 w-3.5" aria-hidden /> Send the owner the form</button>
+      <Link href={`/admin/acquisition/cafes/${lead.cafeId}`} className="inline-flex min-h-10 items-center px-2 text-caption font-semibold text-primary-dark underline">Open café</Link>
+    </div>
+  );
 }
 
 function PersonRow({ person, cafeName }: { person: WaitlistPerson; cafeName: string }) {
@@ -91,7 +119,9 @@ export default function AdminLeadsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'leads-demand'] }),
   });
 
-  const leads = data?.leads ?? [];
+  // What changed comes first: cafés with new requests this week, then the most wanted.
+  const leads = [...(data?.leads ?? [])].sort((a, b) => newThisWeek(b) - newThisWeek(a) || b.count - a.count);
+  const fresh = leads.reduce((n, l) => n + newThisWeek(l), 0);
 
   const handleCopyContacts = async (lead: CafeDemandLead) => {
     const text = lead.contacts.join('\n');
@@ -140,8 +170,7 @@ export default function AdminLeadsPage() {
           Café demand
         </h1>
         <p className="text-body text-text-secondary mt-0.5">
-          Cafés ranked by how many players tapped &ldquo;Notify me&rdquo; — the pitch data and the reach-out
-          contact list for outreach, in one place.
+          Players who tapped &ldquo;Notify me&rdquo; on a café they can&rsquo;t book yet. {fresh > 0 ? `${fresh} new in the last 7 days.` : 'Nothing new in the last 7 days.'}
         </p>
       </div>
         {leads.length > 0 && (
@@ -196,6 +225,7 @@ export default function AdminLeadsPage() {
                         ) : (
                           <Badge variant="success" size="sm">Live café</Badge>
                         )}
+                        {newThisWeek(lead) > 0 && <Badge variant="primary" size="sm">{newThisWeek(lead)} new this week</Badge>}
                       </div>
                       <p className="text-caption text-text-secondary">{lead.city}</p>
                     </div>
@@ -303,6 +333,8 @@ export default function AdminLeadsPage() {
                       </button>
                     </div>
                   </div>
+
+                  {lead.isLeadListing && <WinThisCafe lead={lead} />}
 
                   {composeCafeId === lead.cafeId && (
                     <WaitlistBroadcast lead={lead} onClose={() => setComposeCafeId(null)} />
