@@ -212,7 +212,7 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
         must, nice, publishable = [], [], True
         if g in ("check", "go_live"):
             ready = await _ready(db, c, r)
-            must, nice = _missing(ready, st.get("skipped") or [])
+            must, nice = _missing(ready, of.missing(st["answers"]) if st.get("answers") else [])
             publishable = ready["basicReady"]
         elif r.review_state == "changes_requested":
             must = [plain_ask(n["message"]) for n in of.fix_list(r) if n.get("message")]
@@ -220,7 +220,11 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
         said, by = messages.get(c.id, (None, None))
         if said and since and g == "fixing" and svc.parse_due(said) < svc.parse_due(since):
             said, by = None, None                   # that message was before you asked for this
-        cards.append({"messagedAt": said, "messagedBy": by, "internId": str(r.assigned_to) if r.assigned_to else None,
+        fixed = g == "check" and svc.owner_turn_done(r) == "fixed"
+        cards.append({"asked": [plain_ask(n["message"]) for n in of.fix_list(r) if n.get("message")] if fixed else [],
+                      "changes": of.changes(st["before"], st["answers"]) if fixed and st.get("before") and st.get("answers") else None,
+                      "setups": of.setups_summary(st["answers"]) if st.get("submittedAt") and st.get("answers") else None,
+                      "messagedAt": said, "messagedBy": by, "internId": str(r.assigned_to) if r.assigned_to else None,
                       "id": str(c.id), "cafeId": str(c.id), "kind": "form", "group": g, "name": name, "area": area, "city": c.city, "text": text, "since": since,
                       "must": must, "nice": nice, "canPublish": publishable, "ownerName": st.get("ownerName") or c.lead_owner_name or (owner.full_name if owner else None),
                       "phone": _phone_of(c, r), "signedIn": bool(owner), "alertsOn": r.claimant_user_id in alerts if owner else False,
@@ -272,16 +276,17 @@ def _field(item: str) -> str:
         "profile" if any(w in s for w in ("hour", "maps", "area", "address", "about")) else "inventory"
 
 
-async def ask(db: AsyncSession, cafe_id: UUID, admin: User, items: list[str], via_intern: bool = False) -> dict:
+async def ask(db: AsyncSession, cafe_id: UUID, admin: User, items: list[str], via_intern: bool = False, note: str = "") -> dict:
     """Ask the owner for exactly these things: the form marks each one, the owner gets a push, and we get the WhatsApp text."""
     from app.services import acquisition_review as rev
     cafe, rec = await _load(db, cafe_id)
-    items = [i.strip()[:300] for i in items if i.strip()]
-    if not items:
+    items, note = [i.strip()[:300] for i in items if i.strip()], note.strip()[:400]
+    if not items and not note:
         raise ValidationException(message="Pick at least one thing to ask for.", error_code="NOTHING_PICKED")
-    if rec is None or rec.is_practice or not (rec.review_state in ("submitted", "approved") or svc.owner_turn_done(rec)):
+    if rec is None or rec.is_practice or not (rec.review_state in ("submitted", "approved", "changes_requested") or svc.owner_turn_done(rec)):
         raise ValidationException(message="This café isn't waiting for your check.", error_code="NOT_YOUR_TURN")
-    await rev.request_changes(db, cafe, rec, admin, [ChangeNote(field=_field(i), message=f"Please add: {i}"[:400]) for i in items])
+    await rev.request_changes(db, cafe, rec, admin, [ChangeNote(field=_field(i), message=f"Please add: {i}"[:400]) for i in items]
+                              + ([ChangeNote(field=_field(note), message=note)] if note else []))
     # Through the intern: it is only marked as messaged once she sends it.
     link = await (of.create_link(db, cafe, rec, admin) if via_intern else message_owner(db, cafe, rec, admin))
     on = await _alerts(db, [rec.claimant_user_id])

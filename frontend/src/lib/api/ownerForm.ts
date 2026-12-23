@@ -20,6 +20,8 @@ export interface OwnerItem {
   coopMax?: number | null; coop30?: number | null;
   /** Most people on one table or lane. */
   maxPlayers?: number | null;
+  /** Racing rigs: ['own'] = separate; otherwise the consoles or PCs they are plugged into, already counted. */
+  runsOn?: string[];
   /** Bowling: `price` is always one whole lane for an hour; gamePrice is what one person pays per game at the counter. */
   chargeBy?: 'game' | 'hour' | null; gamePrice?: number | null; shoes?: 'included' | 'extra' | null; shoePrice?: number | null;
 }

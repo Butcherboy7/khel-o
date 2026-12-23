@@ -125,6 +125,14 @@ def plain_ask(message: str) -> str:
 async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, admin: User, notes: list[ChangeNote]) -> dict:
     now = svc.utcnow().isoformat()
     asked = "; ".join(plain_ask(n.message) for n in notes)
+    from app.services import owner_form as of
+    st = of._state(rec)
+    if rec.review_state != "changes_requested" or svc.owner_turn_done(rec) == "fixed":
+        # A new round: remember their answers as they were (to show you what changed) and don't ask again for what they already did.
+        rec.review_notes = [{**n, "resolved": True} for n in (rec.review_notes or [])]
+        st = {**st, "before": None}
+    if st.get("answers") and not st.get("before"):
+        of._put_state(rec, {**st, "before": st["answers"]})
     existing = [n for n in (rec.review_notes or []) if not n.get("resolved")]
     rec.review_notes = existing + [{"id": uuid.uuid4().hex[:8], "field": n.field, "message": n.message.strip(), "by": admin.full_name, "at": now, "resolved": False} for n in notes]
     rec.review_state = "changes_requested"

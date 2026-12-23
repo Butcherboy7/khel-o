@@ -106,14 +106,20 @@ const PC_GAMES = ['Valorant', 'CS2', 'GTA V', 'Fortnite', 'PUBG PC', 'Apex Legen
 const GTA6 = 'GTA 6';
 const CONSOLE_GAMES = ['EA FC 25', 'GTA V', 'Tekken 8', 'Call of Duty', 'Fortnite', 'Mortal Kombat 1', 'WWE 2K', 'Spider-Man 2', 'NBA 2K', 'Gran Turismo 7'];
 const DAYS = ['none', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const SLOT_ICON: Record<string, ComponentType<{ className?: string }>> = { price_menu: ReceiptText, exterior: Store, interior: Armchair, pc: Monitor, playstation: Gamepad2 };
+const SLOT_ICON: Record<string, ComponentType<{ className?: string }>> = { price_menu: ReceiptText, exterior: Store, interior: Armchair, pc: Monitor, playstation: Gamepad2, xbox: Gamepad2, racing: Car, vr: Glasses };
+/** A photo box only shows for what the café has. */
+const PHOTO_FOR: Record<string, OwnerKind[]> = { pc: ['pc'], playstation: ['ps5', 'ps4'], xbox: ['xbox'], racing: ['racing'], vr: ['vr'] };
+const RUNS_ON: [OwnerKind, string][] = [['ps5', 'PS5'], ['ps4', 'PS4'], ['xbox', 'Xbox'], ['pc', 'PC']];
 const PHOTO_SLOTS = [
   { cat: 'price_menu', label: 'Price menu', tip: 'Your rate card or price board. Only our team sees it.' },
   { cat: 'exterior', label: 'Outside / name board', tip: 'So gamers can find you' },
   { cat: 'interior', label: 'Inside the café', tip: 'Seating, lights, the room' },
   { cat: 'pc', label: 'PC setups', tip: 'A row of PCs, one close-up' },
-  { cat: 'playstation', label: 'Consoles', tip: 'TV + console + controllers' },
-  { cat: 'other_activity', label: 'Anything else', tip: 'Bowling, pool, VR, food…' },
+  { cat: 'playstation', label: 'PS5 / PS4', tip: 'TV + console + seats' },
+  { cat: 'xbox', label: 'Xbox', tip: 'TV + console + seats' },
+  { cat: 'racing', label: 'Racing simulator', tip: 'The seat, wheel and screen' },
+  { cat: 'vr', label: 'VR', tip: 'The headset and the play area' },
+  { cat: 'other_activity', label: 'Anything else', tip: 'Bowling, pool, food…' },
 ];
 // From what KHEL-O cafés really do: happy hours, weekend prices, 3 hr / full-day packages, 15-30 min games, group deals, passes.
 const SPECIALS: { key: Special; label: string; eg: string }[] = [
@@ -280,6 +286,11 @@ export function OwnerForm({ token }: { token: string }) {
   // Same order everywhere: all PS5 types together, then the next kind.
   const have = ALL.flatMap((g) => items.filter((i) => i.kind === g.kind && i.qty > 0));
   const hasPc = have.some((i) => i.kind === 'pc');
+  const racing = have.find((i) => i.kind === 'racing');
+  const racingChoices = RUNS_ON.filter(([k]) => have.some((i) => i.kind === k));
+  const racingShared = !!racing?.runsOn?.length && racing.runsOn[0] !== 'own';
+  const totalSetups = have.reduce((n, i) => n + (i.kind === 'racing' && racingShared ? 0 : i.qty), 0);
+  const setRuns = (v: string) => racing && setEntry(racing.id, { runsOn: v === 'own' ? ['own'] : ((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]))((racing.runsOn ?? []).filter((x) => x !== 'own')) });
   const runsGta6 = have.some((i) => (i.kind === 'ps5' || i.kind === 'xbox') && i.model !== 'one_x' && i.model !== 'one_s');
   const hasConsole = have.some((i) => CONSOLE.has(i.kind));
   const sp = new Set(a?.specials ?? []);
@@ -366,6 +377,10 @@ export function OwnerForm({ token }: { token: string }) {
     if (!(a.open24h || (a.openingTime && a.closingTime))) m.push({ what: 'Opening hours', step: 'place' });
     if (!a.mapsUrl) m.push({ what: 'Google Maps link', step: 'place' });
     if (!a.area) m.push({ what: 'Area', step: 'place' });
+    if (racing && !racing.runsOn?.length && racingChoices.length) m.push({ what: 'Racing simulators: separate, or on your own consoles?', step: 'have' });
+    if (a.photos.some((p) => p.category !== 'price_menu')) PHOTO_SLOTS.forEach((p) => {
+      if (PHOTO_FOR[p.cat] && have.some((i) => PHOTO_FOR[p.cat].includes(i.kind)) && !a.photos.some((x) => x.category === p.cat)) m.push({ what: `${p.label} photos`, step: 'photos' });
+    });
     if (!a.photos.some((p) => p.category === 'price_menu')) m.push({ what: 'Price menu photo', step: 'photos' });
     if (!a.photos.some((p) => p.category !== 'price_menu')) m.push({ what: 'Photos of your café', step: 'photos' });
     if (!a.ownerName) m.push({ what: 'Your name', step: 'contact' });
@@ -691,6 +706,10 @@ export function OwnerForm({ token }: { token: string }) {
 
   const s = step as Step;
   const onOffers = s === 'prices' && openCard === OFFERS;
+  // Sent back for changes: only walk through the screens KHEL-O asked about, not the whole form again.
+  const fixSteps = flow.filter((f) => (data.notes ?? []).some((n) => n.step === f));
+  const fixing = fixSteps.includes(s);
+  const nextFix = fixing ? fixSteps[fixSteps.indexOf(s) + 1] : undefined;
   return (
     <Shell>
       <Progress at={idx + 1} of={flow.length} save={save}>
@@ -754,6 +773,18 @@ export function OwnerForm({ token }: { token: string }) {
               <input autoFocus aria-label="What else do you have" className={cn(input, 'min-w-0')} maxLength={40} placeholder="e.g. Dart board, PS3, arcade" value={customName} onChange={(e) => setCustomName(e.target.value)} />
               <button type="submit" className="h-12 shrink-0 rounded-xl bg-primary px-5 text-body font-semibold text-white">Add</button>
             </form>
+          )}
+          {racing && racingChoices.length > 0 && (
+            <div className="mt-3 rounded-2xl border border-border bg-card p-3">
+              <p className="text-body font-semibold text-text-primary">What {racing.qty === 1 ? 'does your racing seat' : 'do your racing seats'} run on?</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" aria-pressed={racing.runsOn?.[0] === 'own'} onClick={() => setRuns('own')} className={cn(chip(racing.runsOn?.[0] === 'own'), 'min-h-11 px-3 text-caption')}>Their own console or PC</button>
+                {racingChoices.map(([k, t]) => <button key={k} type="button" aria-pressed={!!racing.runsOn?.includes(k)} onClick={() => setRuns(k)} className={cn(chip(!!racing.runsOn?.includes(k)), 'min-h-11 px-3 text-caption')}>A {t} I counted above</button>)}
+              </div>
+            </div>
+          )}
+          {have.length > 0 && (
+            <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-body text-text-primary" aria-live="polite" data-testid="total"><b>{totalSetups} in total.</b> {racingShared ? 'Racing seats are not counted twice.' : 'Is that right? If not, change the numbers above.'}</p>
           )}
           {items.some((i) => i.qty > 9) && <p className="mt-2 text-caption text-text-secondary">Got many? Type the exact number on the next screen.</p>}
         </div>
@@ -932,7 +963,7 @@ export function OwnerForm({ token }: { token: string }) {
           <p className="text-body text-text-secondary">Tap a box, pick from your gallery. {data.photosWeHave > 0 && `We already have ${data.photosWeHave}.`}</p>
           <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {PHOTO_SLOTS.filter((p) => !have.length || a.photos.some((x) => x.category === p.cat) || (p.cat === 'pc' ? hasPc : p.cat === 'playstation' ? hasConsole : true)).map((p) => {
+            {PHOTO_SLOTS.filter((p) => !have.length || a.photos.some((x) => x.category === p.cat) || (PHOTO_FOR[p.cat] ? have.some((i) => PHOTO_FOR[p.cat].includes(i.kind)) : true)).map((p) => {
               const mine = a.photos.filter((x) => x.category === p.cat);
               const Icon = SLOT_ICON[p.cat] ?? Camera;
               return (
@@ -1065,8 +1096,10 @@ export function OwnerForm({ token }: { token: string }) {
       )}
 
       <BottomBar>
-        <button type="button" onClick={() => go(-1)} className={ghostBtn}><ChevronLeft className="h-5 w-5" /> Back</button>
-        <button type="button" disabled={busyUploads > 0} onClick={() => go(1)} className={cn(primaryBtn, 'flex-1')}><span className="min-w-0 truncate">{nextCard ? `Next: ${nameOf(nextCard)}` : step === 'prices' && openCard !== OFFERS ? 'Next: Offers' : idx === flow.length - 1 ? 'Review' : 'Next'}</span> <ChevronRight className="h-5 w-5" /></button>
+        {fixing && <button type="button" onClick={() => setStep('intro')} className={ghostBtn}><ChevronLeft className="h-5 w-5" /> List</button>}
+        {fixing && <button type="button" disabled={busyUploads > 0} onClick={() => { setStep(nextFix ?? 'review'); window.scrollTo({ top: 0 }); }} className={cn(primaryBtn, 'flex-1')}>{nextFix ? 'Next fix' : 'Done, check and send'} <ChevronRight className="h-5 w-5" /></button>}
+        {!fixing && <button type="button" onClick={() => go(-1)} className={ghostBtn}><ChevronLeft className="h-5 w-5" /> Back</button>}
+        {!fixing && <button type="button" disabled={busyUploads > 0} onClick={() => go(1)} className={cn(primaryBtn, 'flex-1')}><span className="min-w-0 truncate">{nextCard ? `Next: ${nameOf(nextCard)}` : step === 'prices' && openCard !== OFFERS ? 'Next: Offers' : idx === flow.length - 1 ? 'Review' : 'Next'}</span> <ChevronRight className="h-5 w-5" /></button>}
       </BottomBar>
       {overlays}
     </Shell>

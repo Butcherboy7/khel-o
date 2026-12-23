@@ -87,7 +87,7 @@ async def test_submit_fills_draft_not_live_and_tells_intern(db_session, async_cl
     assert r.status_code == 422                      # must tick "details are correct"
     r = await _submit(db_session, async_client, token, answers)
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["skipped"] == ["PlayStation 5: which model", "Snooker: most players on one table", "Google Maps link", "Area", "About your café", "Price menu photo"]   # the SEO questions it didn't answer
+    assert r.json()["data"]["skipped"] == ["PlayStation 5: which model", "Snooker: most players on one table", "Google Maps link", "Area", "About your café", "Price menu photo", "PS5 photos"]   # the SEO questions it didn't answer
 
     ws = await _ws(async_client, cafe, intern)
     eff = ws["effective"]
@@ -173,7 +173,7 @@ async def test_two_kinds_and_special_prices_reach_the_draft(db_session, async_cl
     assert pe["weekend"].startswith("Sat–Sun") and "₹350/hr" in pe["weekend"]
     assert "3 hr ₹800" in pe["dayPass"] and pe["memberships"].startswith("Monthly pass")
     assert "2nd player +₹70/hr" in pe["groupOffers"]
-    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["PlayStation 5 (Sofa recliner): which model", "PlayStation 5 (Bean bags): which model", "Opening hours", "Google Maps link", "Area", "About your café", "Price menu photo", "Photos"]
+    assert ws["record"]["research"]["ownerForm"]["skipped"] == ["PlayStation 5 (Sofa recliner): which model", "PlayStation 5 (Bean bags): which model", "Racing simulators: separate, or running on your own consoles?", "Opening hours", "Google Maps link", "Area", "About your café", "Price menu photo", "Photos"]
 
 
 async def test_special_ticked_but_not_filled_is_flagged(db_session, async_client):

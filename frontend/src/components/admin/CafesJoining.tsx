@@ -60,9 +60,14 @@ function OwnerChip({ c }: { c: JoinCard }) {
 
 function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson | null; onDone: () => void; toast: (t: string, tone?: 'ok' | 'bad') => void }) {
   const all = [...c.must, ...c.nice];
-  const canAsk = c.group === 'check' && all.length > 0;
+  const canAsk = c.group === 'check';
+  const canType = canAsk || (c.group === 'fixing' && c.kind === 'form');
+  const [note, setNote] = useState('');
+  const own = note.trim();
   const [off, setOff] = useState<string[]>([]);
-  const picked = all.filter((m) => !off.includes(m));
+  const picked = canAsk ? all.filter((m) => !off.includes(m)) : [];
+  const asking = own ? [...picked, own] : picked;
+  const nothing = canAsk && !asking.length;
   const bad = (e: unknown) => toast((e as ApiError)?.message || 'That didn’t work. Try again.', 'bad');
 
   const send = useMutation({ mutationFn: () => openWhatsApp(c.phone, async () => (await messageOwner(c.cafeId!)).message), onSuccess: () => { toast('WhatsApp opened with the form link. Tap send there.'); onDone(); }, onError: bad });
@@ -70,25 +75,25 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
     mutationFn: async () => {
       let pushed = false;
       await openWhatsApp(c.phone, async () => {
-        if (c.kind === 'application') return applicationText(c, picked);
-        const r = await askOwner(c.cafeId!, picked);
+        if (c.kind === 'application') return applicationText(c, asking);
+        const r = await askOwner(c.cafeId!, picked, false, own);
         pushed = r.pushed;
         return r.message;
       });
       return pushed;
     },
-    onSuccess: (pushed) => { toast(pushed ? 'Asked. They got a notification, and WhatsApp is ready to send.' : 'WhatsApp is ready. Tap send there.'); onDone(); },
+    onSuccess: (pushed) => { setNote(''); toast(pushed ? 'Asked. They got a notification, and WhatsApp is ready to send.' : 'WhatsApp is ready. Tap send there.'); onDone(); },
     onError: bad,
   });
   // The founder sends the list to the intern's WhatsApp; the link inside opens the owner's chat for them.
   const toIntern = useMutation({
     mutationFn: () => openWhatsApp(helper!.phone, async () => {
       if (c.kind === 'form' && !c.internId) await handToIntern(c.cafeId!, helper!.id);      // so it is on their Owners list too
-      if (canAsk && c.kind === 'form') await askOwner(c.cafeId!, picked, true);
+      if (asking.length && c.kind === 'form') await askOwner(c.cafeId!, picked, true, own);
       else if (c.kind === 'form') void nudgeIntern(c.cafeId!).catch(() => {});
-      return `${hey(helper!.name)} Please do this today:\n\n${internLines(c, canAsk ? picked : c.must)}`;
+      return `${hey(helper!.name)} Please do this today:\n\n${internLines(c, canAsk ? asking : [...c.must, ...asking])}`;
     }),
-    onSuccess: () => { toast('WhatsApp is ready. Tap send there.'); onDone(); }, onError: bad,
+    onSuccess: () => { setNote(''); toast('WhatsApp is ready. Tap send there.'); onDone(); }, onError: bad,
   });
   const nudge = useMutation({ mutationFn: () => nudgeOwner(c.cafeId!), onSuccess: (r) => toast(r.sent ? 'Notification sent to the owner.' : 'Already reminded today.'), onError: bad });
   const called = useMutation({ mutationFn: () => setOwnerIntroStatus(c.intro!.id, 'contacted'), onSuccess: () => { toast('Done. Moved off your list.'); onDone(); }, onError: bad });
@@ -104,11 +109,29 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
       </div>
       <p className="text-body text-text-primary">{c.text}</p>
 
+      {c.changes && (
+        <div className="rounded-xl border border-border px-3 py-2" data-testid="changes">
+          <p className="text-caption font-semibold text-text-primary">You asked for: {(c.asked ?? []).join('; ')}</p>
+          {c.changes.length === 0 ? <p className="text-body font-semibold text-error">They sent it again without changing anything.</p> : (
+            <ul className="mt-1 divide-y divide-border">{c.changes.map((x, i) => (
+              <li key={i} className="py-1.5 text-body"><span className="block text-caption font-semibold text-text-secondary">{x.what}</span>
+                {x.before && <span className="block break-words text-text-secondary line-through">{x.before}</span>}
+                <span className="block break-words font-semibold text-text-primary">{x.after ?? 'Removed'}</span></li>
+            ))}</ul>
+          )}
+        </div>
+      )}
+      {c.setups && c.setups.lines.length > 0 && (
+        <div className="rounded-xl bg-surface px-3 py-2">
+          <p className="text-caption font-semibold text-text-primary">{c.setups.total} {c.setups.total === 1 ? 'setup' : 'setups'} in total{c.setups.unsure ? ', if the racing simulators are separate' : ''}</p>
+          <ul className="text-body text-text-primary">{c.setups.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+        </div>
+      )}
       {c.group === 'check' && all.length === 0 && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-body font-semibold text-emerald-900">Nothing is missing.</p>}
       {c.group !== 'check' && c.must.length > 0 && (
         <div className="rounded-xl bg-surface px-3 py-2"><p className="text-caption font-semibold text-text-primary">Still needed</p><ul className="mt-1 list-disc pl-5 text-body text-text-primary">{c.must.map((m) => <li key={m}>{m}</li>)}</ul></div>
       )}
-      {canAsk && (
+      {canAsk && all.length > 0 && (
         <fieldset className="rounded-xl bg-amber-50 px-3 py-2">
           <legend className="sr-only">What is missing</legend>
           <p className="text-caption font-semibold text-amber-900" aria-hidden>Missing: tick what to ask for</p>
@@ -120,6 +143,13 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
             </label>
           ))}
         </fieldset>
+      )}
+
+      {canType && (
+        <label className="block text-caption font-semibold text-text-primary">Or type what you want asked
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} rows={2} className={cn(inputCls, 'mt-1 h-auto min-h-16 py-2 text-body font-normal')} placeholder="e.g. How many PCs, PS5s and PS4s in total?" />
+          {own && c.kind === 'form' && <span className="mt-1 block font-normal text-text-secondary">It shows first on the owner’s form{c.intern ? ` and on ${shared(c.intern) ? 'your intern' : c.intern.split(' ')[0]}’s Today page` : ''}, whichever WhatsApp button you tap.</span>}
+        </label>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -135,10 +165,10 @@ function Card({ c, helper, onDone, toast }: { c: JoinCard; helper: InternPerson 
       <div className="mt-auto flex flex-wrap gap-2">
         {c.group === 'check' && <Link href={c.href} className={cn(btnPrimary, 'flex-1 whitespace-nowrap')}>See details and approve</Link>}
         {c.group === 'go_live' && <Link href={c.href} className={cn(btnPrimary, 'flex-1')}>Open and go live</Link>}
-        {canAsk && <button type="button" disabled={!picked.length || ask.isPending} onClick={() => ask.mutate()} className={cn(btnSoft, 'flex-1 whitespace-nowrap')}><MessageCircle className="h-4 w-4" aria-hidden /> Ask the owner</button>}
-        {helper && (canAsk || ['fixing', 'send_form', 'waiting'].includes(c.group)) && <button type="button" disabled={toIntern.isPending || (canAsk && !picked.length)} onClick={() => toIntern.mutate()} className={cn(['fixing', 'send_form'].includes(c.group) ? btnPrimary : btnSoft, 'order-first w-full whitespace-nowrap', c.group === 'check' && 'order-none')}><Send className="h-4 w-4" aria-hidden /> {canAsk ? `Send this list to ${first(helper.name)}` : `Send to ${first(helper.name)} on WhatsApp`}</button>}
+        {canAsk && <button type="button" disabled={nothing || ask.isPending} onClick={() => ask.mutate()} className={cn(btnSoft, 'flex-1 whitespace-nowrap')}><MessageCircle className="h-4 w-4" aria-hidden /> Ask the owner</button>}
+        {helper && (canAsk || ['fixing', 'send_form', 'waiting'].includes(c.group)) && <button type="button" disabled={toIntern.isPending || nothing} onClick={() => toIntern.mutate()} className={cn(['fixing', 'send_form'].includes(c.group) ? btnPrimary : btnSoft, 'order-first w-full whitespace-nowrap', c.group === 'check' && 'order-none')}><Send className="h-4 w-4" aria-hidden /> {canAsk ? `Send this list to ${first(helper.name)}` : `Send to ${first(helper.name)} on WhatsApp`}</button>}
         {c.group === 'send_form' && <button type="button" disabled={send.isPending} onClick={() => send.mutate()} className={cn(helper ? btnSoft : btnPrimary, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> Send the form myself</button>}
-        {(c.group === 'waiting' || c.group === 'fixing') && <button type="button" disabled={send.isPending} onClick={() => send.mutate()} className={cn(btnSoft, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner</button>}
+        {(c.group === 'waiting' || c.group === 'fixing') && <button type="button" disabled={send.isPending || ask.isPending} onClick={() => (own ? ask.mutate() : send.mutate())} className={cn(btnSoft, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner</button>}
         {(c.group === 'waiting' || c.group === 'fixing') && c.alertsOn && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className={cn(btnSoft, 'flex-1')}><Send className="h-4 w-4" aria-hidden /> Send notification</button>}
         {c.group === 'intro' && <button type="button" disabled={called.isPending} onClick={() => called.mutate()} className={cn(btnSoft, 'flex-1')}>I’ve called them</button>}
         {c.phone && <a href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} className={cn(c.group === 'intro' ? btnPrimary : btnSoft, c.group === 'intro' ? 'order-first flex-1' : 'px-3')}><Phone className="h-4 w-4" aria-hidden />{c.group === 'intro' && ' Call'}</a>}

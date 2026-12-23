@@ -244,6 +244,9 @@ export type JoinGroup = 'check' | 'fixing' | 'go_live' | 'send_form' | 'intro' |
 export interface JoinCard {
   id: string; cafeId: string | null; kind: 'form' | 'application' | 'intro'; group: JoinGroup; name: string; area: string | null; city: string | null; text: string; since: string | null;
   must: string[]; nice: string[]; canPublish: boolean; ownerName: string | null; phone: string | null; signedIn: boolean; alertsOn: boolean; appAdded: boolean;
+  /** Only when the owner sent it back after you asked: what you asked for, and every line they changed. */
+  asked?: string[]; changes?: { what: string; before: string | null; after: string | null }[] | null;
+  setups?: { total: number; lines: string[]; unsure: boolean } | null;
   intern: string | null; internId: string | null; messagedAt: string | null; messagedBy: string | null; selfApplied: boolean; intro: { id: string; ownerName: string; phone: string; note: string | null } | null; href: string;
 }
 export const getJoining = () => call<{ cards: JoinCard[]; counts: Record<JoinGroup, number>; needYou: number; interns: InternPerson[] }>(() => apiClient.get(`${AA}/joining`));
@@ -255,7 +258,7 @@ export interface OwnerJob { id: string; cafeId: string; group: 'fixing' | 'send_
 export const getOwnerJobs = () => call<{ items: OwnerJob[] }>(() => apiClient.get(`${A}/owner-jobs`));
 /** The WhatsApp text for the owner; also notes that they were messaged. */
 export const messageOwner = (id: string) => call<{ message: string; url: string; phone: string | null }>(() => apiClient.post(`${A}/cafes/${id}/message-owner`));
-export const askOwner = (id: string, items: string[], viaIntern = false) => call<{ message: string; url: string; phone: string | null; pushed: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/ask`, { items, viaIntern }));
+export const askOwner = (id: string, items: string[], viaIntern = false, note = '') => call<{ message: string; url: string; phone: string | null; pushed: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/ask`, { items, viaIntern, note }));
 export const nudgeOwner = (id: string) => call<{ sent: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/nudge`));
 export const nudgeIntern = (id: string) => call<{ sent: boolean; text: string }>(() => apiClient.post(`${AA}/cafes/${id}/nudge-intern`));
 /** The intern's reminder button: a notification to the owner naming what is still needed. */

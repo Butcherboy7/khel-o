@@ -204,3 +204,42 @@ async def test_owner_who_filled_the_form_counts_as_contact():
     def spoke(research):
         return next(c for c in rd.evaluate({}, set(), {"research": research})["levels"]["basic"]["checks"] if c["key"] == "spoke")["ok"]
     assert spoke({"ownerForm": {"submittedAt": "2026-12-22T10:00:00+00:00"}}) and not spoke({"ownerForm": {"openedAt": "x"}}) and not spoke({})
+
+
+async def test_founder_types_a_request_and_sees_what_the_owner_changed(db_session, async_client):
+    admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
+    token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
+    ps5 = {"id": "p5", "kind": "ps5", "qty": 6, "price": 100, "model": "ps5_slim_digital", "name": "Sofa / recliner"}
+    rig = {"id": "rg", "kind": "racing", "qty": 2, "price": 200}
+    assert (await _submit(db_session, async_client, token, {"items": [ps5, rig]}, owner=owner)).status_code == 200
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["setups"] == {"total": 8, "lines": ["6 PS5 Slim Digital (Sofa / recliner)", "2 Racing simulator"], "unsure": True}
+    assert any("Racing simulators" in m for m in k["nice"]) and k["changes"] is None
+
+    own = "How many consoles in total, with the racing seats?"
+    ask = lambda **b: async_client.post(f"{J}/cafes/{cafe.id}/ask", json=b, headers=H(admin))
+    assert (await ask(items=[], note="  ")).status_code == 422
+    r = await ask(items=[], note=own)
+    assert r.status_code == 200 and own in r.json()["data"]["message"]
+    form = (await async_client.get(f"{F}/{token}")).json()["data"]
+    assert form["fixSteps"] == ["have"] and form["notes"][0]["message"] == own       # their words, not "Please add"
+    assert form["answers"]["items"][0]["qty"] == 6                                   # and everything they filled is still there to edit
+    assert (await ask(items=[], note="Send PS5 photos too")).status_code == 200      # one more thing while waiting
+    assert len(_of(await _board(async_client, admin), cafe)["must"]) == 2
+
+    ps5["qty"], rig["runsOn"] = 4, ["ps5", "junk"]
+    assert (await _submit(db_session, async_client, token, {"items": [ps5, rig]}, owner=owner)).status_code == 200
+    k = _of(await _board(async_client, admin), cafe)
+    assert k["group"] == "check" and k["asked"] == [own, "Send PS5 photos too"] and k["setups"]["total"] == 4 and k["setups"]["unsure"] is False
+    assert k["changes"][0]["before"].startswith("6 PS5 Slim Digital") and k["changes"][0]["after"].startswith("4 PS5 Slim Digital") and len(k["changes"]) == 2
+
+    assert (await ask(items=["Opening hours"])).status_code == 200                   # a second round never repeats what they already did
+    assert _of(await _board(async_client, admin), cafe)["must"] == ["Opening hours"]
+
+
+def test_photos_are_asked_for_each_kind_they_have():
+    from app.services.owner_form import missing
+    a = {"items": [{"kind": k, "qty": 2, "price": 1} for k in ("pc", "ps5", "ps4", "racing")], "photos": [{"category": "interior"}, {"category": "pc"}]}
+    out = missing(a)
+    assert "PS5 and PS4 photos" in out and "Racing simulator photos" in out and "PC photos" not in out and "Photos" not in out
+    assert "Photos" in missing({**a, "photos": []}) and "PS5 and PS4 photos" not in missing({**a, "photos": []})
