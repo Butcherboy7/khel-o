@@ -208,6 +208,8 @@ async def _public_drop(db: AsyncSession, slug: str, user: Optional[User]) -> tup
     cafe = await db.get(Cafe, drop.cafe_id)
     if drop.status == "draft" and not (user and await svc.can_manage(db, user, drop.cafe_id)):
         raise NotFoundException(message="We couldn't find this drop.", error_code="DROP_NOT_FOUND")
+    if cafe is None or not cafe.is_active:                      # the café was taken off KHEL-O: its old offer links go with it
+        raise NotFoundException(message="We couldn't find this drop.", error_code="DROP_NOT_FOUND")
     return drop, cafe
 
 

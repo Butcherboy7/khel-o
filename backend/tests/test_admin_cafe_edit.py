@@ -82,6 +82,7 @@ async def test_updates_list_moves_a_cafe_from_ask_to_waiting_to_done(db_session,
         return items[str(cafe.id)]
     first = await row()
     assert (first["group"], first["gta6"], first["gta6Listing"]["price"], first["gta6Listing"]["live"]) == ("ask", "ended", 250, False)
+    assert {"openingTime", "closingTime"} <= first.keys()               # the owner is asked about timings too
     assert "+919000000001" in [p["number"] for p in first["phones"]]
     url = f"/api/v1/admin/cafes/{cafe.id}/price-check"
     assert (await async_client.post(url, headers=h, json={"outcome": "asked"})).status_code == 200
