@@ -9,7 +9,6 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
-from app.config import settings
 from app.database import AsyncSessionLocal
 from app.models.acquisition import AcquisitionRecord, AcquisitionTask
 from app.models.cafe import Cafe
@@ -33,9 +32,6 @@ async def main() -> None:
             task.escalated = True
         await db.commit()
         print(f"owner nudges: {len(rows)} overdue, {sent} told")
-        if not settings.OWNER_REMINDERS_ENABLED:
-            print("owner reminders: off (OWNER_REMINDERS_ENABLED)")
-            return
         from app.services import owner_reminders
         print(f"owner reminders: {await owner_reminders.run(db)}")
 

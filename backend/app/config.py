@@ -69,10 +69,6 @@ class Settings(BaseSettings):
     # Comma-separated user ids or emails. Unset = nobody; every other admin sees masked contact only.
     BEHAVIOUR_CONTACT_ADMIN_IDS: str = ""
 
-    # Automatic reminders to café owners who have not finished their form or fixes (services/owner_reminders).
-    # Off until the founder says yes: the first run writes to owners who are already waiting.
-    OWNER_REMINDERS_ENABLED: bool = False
-
     # Dev site gate (HTTP basic auth for the whole site). Set both on dev only;
     # empty = gate off. The frontend middleware reads the same two values, so a
     # person who passes the browser prompt once gets a cookie that also opens
