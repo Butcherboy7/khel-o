@@ -140,7 +140,7 @@ export function TeamInvite({ cfg, code }: { cfg: TeamChallengeConfig; code: stri
             <h2 className="text-[22px] font-bold">Your details</h2>
             {returning && (
               <p role="status" className="-mt-2 rounded-xl border border-[#F2C94C]/40 bg-[#F2C94C]/10 px-3.5 py-3 text-[14.5px] leading-snug text-[#F6E7B4]">
-                <b className="text-[#F2C94C]">Welcome back!</b> We filled this in from your last KHEL-O tournament. Just check your <b>current rank</b> and update it if it changed.
+                <b className="text-[#F2C94C]">Welcome back!</b> We filled this in from your last KHEL-O challenge. Just check your <b>current rank</b> and update it if it changed.
               </p>
             )}
             <PlayerFields

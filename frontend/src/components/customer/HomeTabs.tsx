@@ -269,7 +269,7 @@ export function CommunityPanel() {
 
       <div className="relative flex flex-col justify-end gap-2 overflow-hidden rounded-2xl border border-[#3B6B4A] bg-[#13221A] p-4 text-[#F4F1EC]">
         <p className="font-heading text-h3 font-bold">{members}+ gamers are in</p>
-        <p className="text-caption text-[#E3E5EA]">New drops and tournaments land in the WhatsApp group first. Free, leave any time.</p>
+        <p className="text-caption text-[#E3E5EA]">New drops and challenges land in the WhatsApp group first. Free, leave any time.</p>
         <a
           href={COMMUNITY_URL}
           target="_blank"

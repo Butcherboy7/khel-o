@@ -35,7 +35,7 @@ export function TournamentPassCards({ where }: { where: 'bookings' | 'profile' }
               <QrCode className="h-7 w-7" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#E8675D]">My tournament pass</span>
+              <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-[#E8675D]">My challenge pass</span>
               <span className="block truncate font-heading text-body-emphasis font-bold">{c.title}</span>
               <span className="block truncate text-caption text-[#A3A6B1]">
                 {c.status === 'live' ? 'On now' : `${challengeDay(c.startsAt)}, ${challengeTime(c.startsAt)}`} · {c.cafeName}

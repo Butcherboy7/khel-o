@@ -90,8 +90,8 @@ const AMENITY_MAP: Record<string, AmenityDisplay> = {
   broadcast_studio: { icon: Video, label: 'Broadcast Studio' },
   streaming_setup: { icon: Video, label: 'Streaming Setup' },
 
-  tournament_stage: { icon: Trophy, label: 'Tournament Stage' },
-  tournament_area: { icon: Trophy, label: 'Tournament Area' },
+  tournament_stage: { icon: Trophy, label: 'Event Stage' },
+  tournament_area: { icon: Trophy, label: 'Event Area' },
 
   sim_racing: { icon: Car, label: 'Sim Racing' },
 

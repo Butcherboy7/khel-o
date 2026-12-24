@@ -738,7 +738,7 @@ export default function OnboardingWizardPage() {
 
                 <Textarea
                   label="About your café (optional)"
-                  placeholder="Describe your PC specs, gaming vibe, food options, or tournament setups..."
+                  placeholder="Describe your PC specs, gaming vibe, food options, or challenge setups..."
                   value={formData.description}
                   onChange={(e) => updateField('description', e.target.value)}
                 />

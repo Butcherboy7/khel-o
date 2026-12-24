@@ -470,7 +470,7 @@ function ValorantReviewsCard() {
         <Link href={`/r/${VALORANT_RESULT.slug}`} className="btn-depth flex-none rounded-xl bg-primary px-4 py-2.5 text-caption font-bold text-white" onClick={() => trackAction('community_review_tap', { from: 'week' })}>Add yours</Link>
       </div>
       {items.length === 0 ? (
-        <p className="text-body text-text-secondary">Played in it or came to watch? Tell us how the tournament and XQZ were. Your words show up right here.</p>
+        <p className="text-body text-text-secondary">Played in it or came to watch? Tell us how the challenge and XQZ were. Your words show up right here.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((r) => (

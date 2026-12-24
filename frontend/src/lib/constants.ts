@@ -65,7 +65,7 @@ export const AMENITY_OPTIONS = [
   'Xbox Series X',
   'VR Headsets',
   'Private Booths',
-  'Tournament Area',
+  'Event Area',
   'Coaching Sessions',
   'Locker Storage',
   'Restrooms',

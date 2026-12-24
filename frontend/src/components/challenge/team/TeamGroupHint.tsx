@@ -24,7 +24,7 @@ export function TeamGroupHint({ teamId, teamName, members, meId, alwaysShow = fa
   };
   const myName = members.find((m) => m.id === meId)?.fullName?.trim() ?? '';
   const intro = (m: Member) =>
-    `Hi ${m.fullName.trim().split(/\s+/)[0]}, ${myName ? `I am ${myName}` : 'I am your teammate'} from ${teamName}. You and I are on the same team for the KHEL-O Valorant 5v5 at XQZ. Let's create a WhatsApp group for our team for this tournament so we can plan together.`;
+    `Hi ${m.fullName.trim().split(/\s+/)[0]}, ${myName ? `I am ${myName}` : 'I am your teammate'} from ${teamName}. You and I are on the same team for the KHEL-O Valorant 5v5 at XQZ. Let's create a WhatsApp group for our team for this challenge so we can plan together.`;
   const others = members.filter((m) => m.role !== 'sub' && m.id !== meId && digits(m.phone));
   if (!others.length) return null;
   const copy = () => {

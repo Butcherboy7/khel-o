@@ -126,7 +126,7 @@ export async function ChampionsPage({ canonicalPath }: { canonicalPath: string }
               <Link href={`/r/${R.slug}`} className="btn-depth inline-flex min-h-[44px] items-center rounded-xl bg-primary px-4 font-bold text-white">Add yours</Link>
             </div>
             {reviews.length === 0 ? (
-              <p className="text-body text-text-secondary">Played in it or came to watch? Rate the tournament and XQZ. Your words show up right here.</p>
+              <p className="text-body text-text-secondary">Played in it or came to watch? Rate the challenge and XQZ. Your words show up right here.</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {reviews.map((r) => (

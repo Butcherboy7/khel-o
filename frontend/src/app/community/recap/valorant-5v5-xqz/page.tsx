@@ -7,7 +7,7 @@ import { ValorantEventPhotos } from '@/components/community/EventPhotos';
 import { VALORANT_PHOTOS, VALORANT_RESULT as R } from '@/challenges/valorant-5v5-xqz-result';
 
 const TITLE = 'Valorant 5v5 recap: Team NHK took the crown | KHEL-O Community';
-const DESCRIPTION = 'Photos from the Valorant 5v5 at XQZ Gaming Cafe, Gachibowli on 5 Dec 2026. Team NHK won, Code Esports were second. See the photos and join the next tournament.';
+const DESCRIPTION = 'Photos from the Valorant 5v5 at XQZ Gaming Cafe, Gachibowli on 5 Dec 2026. Team NHK won, Code Esports were second. See the photos and join the next challenge.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

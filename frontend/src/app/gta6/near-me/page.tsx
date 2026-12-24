@@ -59,7 +59,7 @@ export default async function Gta6NearMePage() {
           : []),
         {
           question: 'Can I play GTA 6 for free at a café?',
-          answer: 'You can earn free play time: join the KHEL-O WhatsApp community and play in our next tournament. Players who take part get free GTA 6 time as a reward.',
+          answer: 'You can earn free play time: join the KHEL-O WhatsApp community and play in our next challenge. Players who take part get free GTA 6 time as a reward.',
         },
       ]}
       source="gta6-near-me"

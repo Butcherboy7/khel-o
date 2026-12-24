@@ -46,7 +46,7 @@ function placeFaq(where: string, inPlace: Gta6Cafe[], min: number | null, elsewh
     { question: 'Can I play GTA 6 on PC?', answer: `Not at launch. GTA 6 came out on ${GTA6_RELEASE.label} on PS5 and Xbox Series X|S only, so a PS5 café is the way to play without a console.` },
     {
       question: 'Can I play GTA 6 free?',
-      answer: 'You can earn free play time: join the KHEL-O WhatsApp community and play in our next tournament. Players who take part get free GTA 6 time at a café.',
+      answer: 'You can earn free play time: join the KHEL-O WhatsApp community and play in our next challenge. Players who take part get free GTA 6 time at a café.',
     },
   ];
 }

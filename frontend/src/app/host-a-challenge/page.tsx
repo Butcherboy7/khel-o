@@ -6,9 +6,9 @@ import { getPublicEnv } from '@/lib/runtimeEnv';
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
-const TITLE = 'Host a gaming tournament in Hyderabad | KHEL-O Challenges';
+const TITLE = 'Host a gaming challenge in Hyderabad | KHEL-O Challenges';
 const DESC =
-  'Run a Valorant, Tekken or console tournament with KHEL-O: brackets, team sign-ups, live scores and a ready crowd at a partner gaming café in Hyderabad. Message the founder on WhatsApp.';
+  'Run a Valorant, Tekken or console challenge with KHEL-O: brackets, team sign-ups, live scores and a ready crowd at a partner gaming café in Hyderabad. Message the founder on WhatsApp.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -27,8 +27,8 @@ export default function HostAChallengePage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    name: 'Gaming tournament hosting by KHEL-O',
-    serviceType: 'Esports tournament organisation',
+    name: 'Gaming challenge hosting by KHEL-O',
+    serviceType: 'Esports challenge organisation',
     areaServed: { '@type': 'City', name: 'Hyderabad' },
     provider: { '@type': 'Organization', name: 'KHEL-O', url: SITE_URL },
     description: DESC,
@@ -38,7 +38,7 @@ export default function HostAChallengePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="flex flex-col gap-2">
         <p className="text-caption font-extrabold uppercase tracking-wider text-primary">KHEL-O Challenges</p>
-        <h1 className="font-heading text-h1 font-bold text-text-primary">Host your own gaming tournament in Hyderabad</h1>
+        <h1 className="font-heading text-h1 font-bold text-text-primary">Host your own gaming challenge in Hyderabad</h1>
         <p className="text-body text-text-secondary">
           We have run two challenges so far. A college, a club, a café or a brand can run the next one with us.
         </p>

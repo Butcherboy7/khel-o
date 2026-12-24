@@ -35,8 +35,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const lp = team.linkPreview;
     return {
       title: `Valorant 5v5 Open in Hyderabad · ${team.venue.shortName} Gachibowli, ${team.edition.dateShort}`,
-      // "tournament" lives only in these hidden keywords: people search it, the page itself says challenge.
-      keywords: ['Valorant 5v5 Hyderabad', 'Valorant Hyderabad', 'Valorant Gachibowli', 'Valorant event Hyderabad', 'Valorant LAN Hyderabad', 'Valorant tournament Hyderabad', 'Valorant competition Hyderabad', 'Valorant near me', 'gaming cafe Hyderabad', 'Valorant team challenge', 'XQZ Hyderabad', 'XQZ Gaming Cafe Gachibowli'],
+      // "challenge" lives only in these hidden keywords: people search it, the page itself says challenge.
+      keywords: ['Valorant 5v5 Hyderabad', 'Valorant Hyderabad', 'Valorant Gachibowli', 'Valorant event Hyderabad', 'Valorant LAN Hyderabad', 'Valorant challenge Hyderabad', 'Valorant competition Hyderabad', 'Valorant near me', 'gaming cafe Hyderabad', 'Valorant team challenge', 'XQZ Hyderabad', 'XQZ Gaming Cafe Gachibowli'],
       description,
       alternates: { canonical: `/challenge/${slug}` },
       // The link preview (WhatsApp, Instagram): an edition can bring its own image and words.

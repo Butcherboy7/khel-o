@@ -9,7 +9,9 @@ REGION=ap-south-1
 INSTANCE=i-0098e44a41a17ac8e
 TMP=$(mktemp)
 B64=$(base64 -w0 "$1")
-printf '{"commands":["echo %s | base64 -d > /tmp/job.sh; bash /tmp/job.sh 2>&1"]}' "$B64" > "$TMP"
+# Each run gets its own file on the server: two sessions sharing /tmp/job.sh cut a prod deploy short on 24 Dec 2026.
+JOB=/tmp/job-$(date +%s)-$$-$RANDOM.sh
+printf '{"commands":["echo %s | base64 -d > %s; bash %s 2>&1; rc=$?; rm -f %s; exit $rc"]}' "$B64" "$JOB" "$JOB" "$JOB" > "$TMP"
 CID=$(aws ssm send-command --profile $PROFILE --region $REGION --instance-ids $INSTANCE \
   --document-name AWS-RunShellScript --timeout-seconds 1800 --parameters "file://$TMP" \
   --query Command.CommandId --output text)

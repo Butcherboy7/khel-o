@@ -96,7 +96,7 @@ const POPULAR_GPUS = ['GTX 1650', 'RTX 3050', 'RTX 3060', 'RTX 4060', 'RTX 4070'
 // The common café screens first; the rest are a swipe away.
 const HZ = [144, 165, 180, 240, 60, 75, 100, 120, 280, 360, 500];
 const AMENITIES: [string, string][] = [['Air Conditioning', 'AC'], ['High-Speed Wi-Fi', 'Wi-Fi'], ['Snacks & Beverages', 'Snacks & drinks'], ['Parking', 'Parking'],
-  ['Restrooms', 'Washroom'], ['Ergonomic Chairs', 'Gaming chairs'], ['Private Booths', 'Private room'], ['Tournament Area', 'Tournaments']];
+  ['Restrooms', 'Washroom'], ['Ergonomic Chairs', 'Gaming chairs'], ['Private Booths', 'Private room'], ['Tournament Area', 'Events']];
 const AMENITY_ICON: Record<string, ComponentType<{ className?: string }>> = {
   'Air Conditioning': AirVent, 'High-Speed Wi-Fi': Wifi, 'Snacks & Beverages': CupSoda, Parking: CircleParking,
   Restrooms: Toilet, 'Ergonomic Chairs': Armchair, 'Private Booths': DoorClosed, 'Tournament Area': Trophy,

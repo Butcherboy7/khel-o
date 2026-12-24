@@ -69,11 +69,11 @@ export function NextTournamentBlock({ game = 'valorant', source, tone = 'dark', 
 
   return (
     <section
-      aria-label="Next tournament"
+      aria-label="Next challenge"
       className={cn('flex flex-col gap-3 rounded-2xl p-4', dark ? 'bg-white/[0.06] text-[#F4F1EC] ring-1 ring-white/10' : 'border border-border bg-card text-text-primary shadow-card', className)}
     >
       <div>
-        <h2 className="font-heading text-h2 font-bold leading-tight">Want in on the next tournament?</h2>
+        <h2 className="font-heading text-h2 font-bold leading-tight">Want in on the next challenge?</h2>
         <p className={cn('mt-1 text-body', dark ? 'text-white/70' : 'text-text-secondary')}>We will message you first. No spam.</p>
       </div>
 

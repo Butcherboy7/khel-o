@@ -24,7 +24,7 @@ export default async function Image({ params }: { params: { slug: string } | Pro
   const photo = isEvent ? await data('challenges/valorant-5v5-xqz/champions.jpg', 'image/jpeg') : null;
   const logo = await data('brand/khelo-logo-128.png', 'image/png');
   const title = isEvent ? 'How was the Valorant 5v5?' : 'How was your session?';
-  const sub = isEvent ? 'Rate the tournament and XQZ in 20 seconds' : 'Rate it in 20 seconds';
+  const sub = isEvent ? 'Rate the challenge and XQZ in 20 seconds' : 'Rate it in 20 seconds';
 
   return new ImageResponse(
     (

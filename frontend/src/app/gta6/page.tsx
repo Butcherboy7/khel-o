@@ -41,7 +41,7 @@ export default async function Gta6Page() {
       faq={[
         { question: 'Where can I play GTA 6 without a PS5?', answer: `At a PS5 gaming café.${min != null ? ` KHEL-O cafés with GTA 6 start from ₹${min} an hour.` : ''}` },
         { question: 'When did GTA 6 come out?', answer: 'GTA 6 released on 19 November 2026 on PS5 and Xbox Series X|S.' },
-        { question: 'Can I play GTA 6 free?', answer: 'You can earn free play time: join the KHEL-O WhatsApp community and play in our next tournament. Players who take part get free GTA 6 time.' },
+        { question: 'Can I play GTA 6 free?', answer: 'You can earn free play time: join the KHEL-O WhatsApp community and play in our next challenge. Players who take part get free GTA 6 time.' },
       ]}
       source="gta6"
     />
