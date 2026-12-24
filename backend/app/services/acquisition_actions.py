@@ -368,6 +368,19 @@ def _slugify(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", ".", s.lower()).strip(".")[:60]
 
 
+async def placeholder_owner(db: AsyncSession, name: str, city: str, phone: Optional[str]) -> User:
+    """KHEL-O's own login that holds a café until its real owner is given the dashboard."""
+    email = f"{_slugify(name)}.{_slugify(city)}@khel-o.com"
+    if (await db.execute(select(User.id).where(User.email == email))).first():
+        email = f"{_slugify(name)}.{_slugify(city)}.{secrets.token_hex(2)}@khel-o.com"
+    owner = User(id=uuid.uuid4(), email=email, phone_number=phone or PLACEHOLDER_PHONE, full_name=name, role=UserRole.CAFE_OWNER, is_active=True,
+                 password_hash=get_password_hash("Khelo@" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(14))))
+    db.add(owner)
+    db.add(UserRoleMapping(id=uuid.uuid4(), user_id=owner.id, role=UserRole.CAFE_OWNER, cafe_id=None))
+    await db.flush()
+    return owner
+
+
 async def add_new_cafe(db: AsyncSession, user: User, p: NewCafeIn, assign_to: Optional[UUID] = None) -> dict:
     phone = _phone(p.phone)
     try:
@@ -386,14 +399,8 @@ async def add_new_cafe(db: AsyncSession, user: User, p: NewCafeIn, assign_to: Op
                         "live": not d.is_lead_listing} for d in dups]
         raise err
     name, city, area = p.name.strip(), p.city.strip(), p.area.strip()
-    email = f"{_slugify(name)}.{_slugify(city)}@khel-o.com"
-    if (await db.execute(select(User.id).where(User.email == email))).first():
-        email = f"{_slugify(name)}.{_slugify(city)}.{secrets.token_hex(2)}@khel-o.com"
-    owner = User(id=uuid.uuid4(), email=email, phone_number=phone or PLACEHOLDER_PHONE, full_name=name, role=UserRole.CAFE_OWNER, is_active=True,
-                 password_hash=get_password_hash("Khelo@" + "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(14))))
-    db.add(owner)
-    db.add(UserRoleMapping(id=uuid.uuid4(), user_id=owner.id, role=UserRole.CAFE_OWNER, cafe_id=None))
-    await db.flush()
+    owner = await placeholder_owner(db, name, city, phone)
+    email = owner.email
     cafe = Cafe(id=uuid.uuid4(), owner_id=owner.id, name=name, address_line1=area[:255], address_line2=area, city=city,
                 state=(p.state or "").strip(), pincode="000000", google_maps_url=(maps or _maps_for(name, area, city))[:500],
                 phone_number=phone or PLACEHOLDER_PHONE, email=email, verification_status=VerificationStatus.VERIFIED,

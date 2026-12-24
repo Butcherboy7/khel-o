@@ -1,6 +1,7 @@
 'use client';
 
 import { PhoneFold, btnSoft } from '@/components/acquisition/bits';
+import { SendNewForm } from '@/components/admin/SendNewForm';
 import { CafeEditSheet, DeleteCafe } from '@/components/admin/CafeEditSheet';
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -109,6 +110,7 @@ export default function AdminCafeReviewPage() {
             </div>
             <Badge variant="warning">{cafe.verificationStatus.replace('_', ' ')}</Badge>
           </div>
+          {['pending', 'draft', 'changes_requested'].includes(cafe.verificationStatus) && <SendNewForm cafeId={cafe.id} name={cafe.name} className="w-full lg:w-auto lg:self-start" onDone={(id) => { void queryClient.invalidateQueries({ queryKey: ['acq'] }); router.push(`/admin/acquisition/cafes/${id}`); }} />}
           <div className="flex gap-2">
             <button type="button" onClick={() => setEditing(true)} className={`${btnSoft} flex-1 lg:flex-none`}><Pencil className="h-4 w-4" aria-hidden /> Edit</button>
             <DeleteCafe cafeId={cafe.id} name={cafe.name} onDeleted={goBackToQueue} />
