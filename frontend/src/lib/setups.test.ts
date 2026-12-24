@@ -5,7 +5,7 @@ vi.mock('@/lib/api/cafes', () => ({ getCafe: async (id: string) => getCafe(id) }
 import { loadSetups } from './setups';
 
 const setups = [{ cafeId: 'c1', cafeName: 'Café One', cafeSlug: 'cafe-one', tierId: 't1', name: 'RTX PC', platform: 'pc', price: 139, seats: 5, refreshHz: 240 }];
-beforeEach(() => getCafe.mockReset());
+beforeEach(() => { getCafe.mockReset(); });
 
 it('keeps a café in the price list when its record cannot be read', async () => {
   getCafe.mockImplementation(() => { throw new Error('network'); });
