@@ -3,29 +3,56 @@
 import { useEffect, useRef } from 'react';
 import type { FestivePhase } from '@/lib/festive';
 
-interface Bit { x: number; y: number; z: number; r: number; vy: number; sway: number; rate: number; phase: number; spin: number; color: string; gone: boolean }
+interface Bit { x: number; y: number; z: number; r: number; vy: number; sway: number; rate: number; phase: number; spin: number; color: string; gone: boolean; star: boolean }
 
 const CONFETTI = ['#d0453c', '#fabe32', '#269654', '#5b93cf'];
 const SECONDS = 7;
 
-/** One soft flake, drawn once and stamped many times: white middle, cool edge so it still shows on our cream pages. */
-function flakeSprite(soft: boolean): HTMLCanvasElement {
+/** One soft tuft, drawn once and stamped many times. Icy blue fading out evenly: a white dot vanishes on our cream pages. */
+function tuft(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
   if (!g) return c;
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(soft ? 0.25 : 0.5, 'rgba(255,255,255,0.95)');
-  grad.addColorStop(soft ? 0.6 : 0.74, 'rgba(158,186,217,0.55)');
-  grad.addColorStop(1, 'rgba(158,186,217,0)');
+  grad.addColorStop(0, 'rgba(206,223,241,1)');
+  grad.addColorStop(0.45, 'rgba(206,223,241,0.85)');
+  grad.addColorStop(1, 'rgba(206,223,241,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
   return c;
 }
 
+/** A six-armed crystal, for the few flakes close enough to see. */
+function crystal(): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.translate(48, 48);
+  g.lineCap = 'round';
+  for (const [color, width] of [['rgba(140,174,212,0.9)', 7], ['#f4f9ff', 3.4]] as const) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    for (let k = 0; k < 6; k += 1) {
+      const a = (k * Math.PI) / 3;
+      const at = (r: number, off = 0): [number, number] => [Math.cos(a + off) * r, Math.sin(a + off) * r];
+      g.moveTo(0, 0);
+      g.lineTo(...at(40));
+      for (const [from, to, off] of [[16, 25, 0.5], [27, 37, 0.32]] as const) {
+        g.moveTo(...at(to, off));
+        g.lineTo(...at(from));
+        g.lineTo(...at(to, -off));
+      }
+    }
+    g.stroke();
+  }
+  return c;
+}
+
 /**
- * Snow that behaves like snow: far flakes are small, faint and slow, near ones big, soft and quicker, and all of
+ * Snow that behaves like snow: far flakes are small, faint and slow, near ones bigger and quicker, a few of them crystals, and all of
  * them drift on the same slow wind. The air is already full when it starts, then it thins out and stops.
  * From 28 Dec it is paper confetti instead. Drawn on one canvas that never catches a tap.
  */
@@ -45,14 +72,14 @@ export function FestiveFall({ phase, heavy, onDone }: { phase: NonNullable<Festi
     canvas.height = h * dpr;
     g.scale(dpr, dpr);
     const snow = phase === 'christmas';
-    const sprites = [flakeSprite(false), flakeSprite(true)];
-    const count = Math.min(heavy ? 230 : 160, Math.round((w * h) / (heavy ? 2100 : 3000)));
+    const sprites = { tuft: tuft(), crystal: crystal() };
+    const count = Math.min(heavy ? 360 : 260, Math.round((w * h) / (snow ? (heavy ? 1300 : 1900) : 3000)));
     const bits: Bit[] = Array.from({ length: count }, (_, i) => {
       const z = Math.random() ** 1.9; // most flakes are far away
       return {
         x: Math.random() * (w + 80) - 40, y: snow ? Math.random() * h * 1.25 - h * 0.25 : -Math.random() * h * 0.9, z,
-        r: snow ? 1.6 + z * 6.2 : 3 + z * 3, vy: snow ? 38 + z * 95 : 120 + z * 130, sway: 6 + Math.random() * 18, rate: 0.5 + Math.random() * 0.9,
-        phase: Math.random() * 6.28, spin: 2 + Math.random() * 5, color: CONFETTI[i % CONFETTI.length], gone: false,
+        r: snow ? 1.8 + z * 5 : 3 + z * 3, vy: snow ? 38 + z * 95 : 120 + z * 130, sway: 6 + Math.random() * 18, rate: 0.5 + Math.random() * 0.9,
+        phase: Math.random() * 6.28, spin: 2 + Math.random() * 5, color: CONFETTI[i % CONFETTI.length], gone: false, star: z > 0.42 && i % 2 === 0,
       };
     });
     const start = performance.now();
@@ -77,9 +104,18 @@ export function FestiveFall({ phase, heavy, onDone }: { phase: NonNullable<Festi
         }
         const x = b.x + Math.sin(t * b.rate * 2 + b.phase) * b.sway;
         if (snow) {
-          g.globalAlpha = veil * (0.55 + b.z * 0.4);
-          const s = b.r * 2;
-          g.drawImage(sprites[b.z > 0.6 ? 1 : 0], x - s / 2, b.y - s / 2, s, s);
+          g.globalAlpha = veil * (b.star ? 0.95 : 0.7 + b.z * 0.25);
+          if (b.star) {
+            const s = 9 + b.z * 13;
+            g.save();
+            g.translate(x, b.y);
+            g.rotate(b.phase + t * (b.spin - 4.5) * 0.22);
+            g.drawImage(sprites.crystal, -s / 2, -s / 2, s, s);
+            g.restore();
+          } else {
+            const s = b.r * 2;
+            g.drawImage(sprites.tuft, x - s / 2, b.y - s / 2, s, s);
+          }
         } else {
           g.save();
           g.globalAlpha = veil;

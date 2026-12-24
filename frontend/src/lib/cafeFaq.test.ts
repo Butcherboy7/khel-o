@@ -21,6 +21,9 @@ describe('bookableFaq', () => {
     expect(t).toContain('in Chikkadpally, Hyderabad');
     expect(t).not.toMatch(/arena\s{2}/);
   });
+  it('does not say the area twice', () => {
+    expect(text(cafe({ addressLine1: 'Third Floor, Lumbini Avenue, Gachibowli, 500032', addressLine2: 'Gachibowli' }))).toContain('500032. Tap');
+  });
   it('leaves out what the café has not told us, and never promises GTA 6 without a console that runs it', () => {
     const t = text(cafe({ openingTime: null, closingTime: null, tiers: [{ name: 'RTX 4060', platform: 'pc', pricePerHour: 150, isActive: true, runsGta6: false }] }));
     expect(t).not.toContain('GTA 6');

@@ -66,7 +66,7 @@ export function FestiveFx() {
       } catch { return; }
       fall();
       setHello(words);
-      later(() => setHello(null), 4500);
+      later(() => setHello(null), 3500);
     }, 200);
   }, [pathname, fall, later]);
 
@@ -83,8 +83,9 @@ export function FestiveFx() {
       const mine = taps.current;
       later(() => { if (taps.current === mine) setNote(null); }, 4000);
     };
-    document.addEventListener('click', onTap);
-    return () => document.removeEventListener('click', onTap);
+    // Capture: the present redraws itself when tapped, and by the bubble phase the tapped shape is already gone.
+    document.addEventListener('click', onTap, true);
+    return () => document.removeEventListener('click', onTap, true);
   }, [pathname, fall, later]);
 
   const plain = helloPlain(pathname);

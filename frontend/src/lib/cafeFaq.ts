@@ -48,9 +48,10 @@ export function bookableFaq(cafe: CafeDetail, nearby: Nearby[]): { question: str
   }
 
   const street = [cafe.addressLine1, cafe.addressLine2].map((x) => x?.replace(/\s+/g, ' ').trim()).filter((x): x is string => !!x);
+  if (street.length === 2 && street[0].toLowerCase().includes(street[1].toLowerCase())) street.pop(); // the area is often in the first line already
   items.push({
     question: `Where is ${name}?`,
-    answer: `${name} is a ${kind.label.toLowerCase()} in ${area ? `${area}, ` : ''}${city}${street.length ? `. Address: ${Array.from(new Set(street)).join(', ')}` : ''}.${cafe.googleMapsUrl ? ' Tap Directions on this page to open it in Google Maps.' : ''}`,
+    answer: `${name} is a ${kind.label.toLowerCase()} in ${area ? `${area}, ` : ''}${city}${street.length ? `. Address: ${street.join(', ')}` : ''}.${cafe.googleMapsUrl ? ' Tap Directions on this page to open it in Google Maps.' : ''}`,
   });
 
   items.push({
