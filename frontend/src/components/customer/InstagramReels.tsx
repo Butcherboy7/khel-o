@@ -7,6 +7,7 @@ import { trackAction } from '@/lib/api/analyticsEvents';
 import { INSTAGRAM_HANDLE, INSTAGRAM_PROFILE, getInstagramReels, type InstagramReel } from '@/lib/api/instagram';
 import { optimizedImg, fallBackToOriginal } from '@/lib/imageUrl';
 import { cn } from '@/lib/cn';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 /** Instagram's own gradient, used only for the ring and the follow button so it reads as "Instagram" at a glance. */
 const IG_GRADIENT = 'bg-[linear-gradient(45deg,#FEDA75_0%,#FA7E1E_25%,#D62976_50%,#962FBF_75%,#4F5BD5_100%)]';
@@ -57,8 +58,7 @@ export function InstagramReels({ where, className }: { where: 'explore' | 'commu
           className={cn('flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center rounded-full p-[2.5px]', IG_GRADIENT)}
         >
           <span className="flex h-full w-full items-center justify-center rounded-full bg-background p-[2px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icons/icon-192x192.png" alt="" className="h-full w-full rounded-full object-cover" />
+            <BrandLogo size={48} className="h-full w-full rounded-full object-cover" />
           </span>
         </a>
         <div className="min-w-0 flex-1">

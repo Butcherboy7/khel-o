@@ -7,6 +7,7 @@ import { RoleSyncProvider } from '@/components/providers/RoleSyncProvider';
 import { PwaUpdatePrompt } from '@/components/PwaUpdatePrompt';
 import { PageViewTracker } from '@/components/layout/PageViewTracker';
 import { OpenInBrowserBar } from '@/components/layout/OpenInBrowserBar';
+import { FestiveFx } from '@/components/layout/FestiveFx';
 import { PageMemory } from '@/components/layout/PageMemory';
 import '@/lib/pwa/install'; // registers the install-prompt listener on every page
 
@@ -76,6 +77,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <PwaUpdatePrompt />
           <PageViewTracker />
           <PageMemory />
+          <FestiveFx />
         </RoleSyncProvider>
       </AuthInitializer>
     </QueryClientProvider>

@@ -32,6 +32,14 @@ export function holidayDaysAhead(now: Date = new Date()): string[] {
   return [...(day <= 25 ? ['25 December'] : []), '31 December', '1 January'];
 }
 
+/** Where the hello would be in the way: paying, scanning, showing a pass at the door, or a café's counter. */
+export const helloQuiet = (path: string) =>
+  /^\/(bookings\/new|gta6\/offer\/|details\/|debug|owner\/(counter|scanner))/.test(path) || /^\/challenge\/[^/]+\/(join|checkin|scan)/.test(path) || /^\/drops\/[^/]+\/pass/.test(path);
+
+/** Owners, staff and people signing in get the greeting without a café to play at. */
+export const helloPlain = (path: string) =>
+  /^\/(owner|owners|admin|intern|login|register|forgot-password|reset-password|accept-invitation|list-your-cafe|partner|know-the-owner|demand|host-a-challenge)(\/|$)/.test(path);
+
 /** The hello when someone opens the site during the holidays. */
 export function festiveHello(now: Date = new Date()): { title: string; line: string } | null {
   const phase = festivePhase(now);

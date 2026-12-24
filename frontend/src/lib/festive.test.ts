@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { festiveGreetings, festiveHello, holidayDaysAhead, festivePhase, festiveSearch, festiveSendOffs, newYearNumber } from './festive';
+import { helloPlain, helloQuiet, festiveGreetings, festiveHello, holidayDaysAhead, festivePhase, festiveSearch, festiveSendOffs, newYearNumber } from './festive';
 
 const at = (utc: string) => new Date(utc); // India is 5:30 ahead
 
@@ -28,6 +28,12 @@ describe('festive dates, India time', () => {
     expect(holidayDaysAhead(at('2026-12-24T06:00:00Z'))).toEqual(['25 December', '31 December', '1 January']);
     expect(holidayDaysAhead(at('2026-12-27T06:00:00Z'))).toEqual(['31 December', '1 January']);
     expect(holidayDaysAhead(at('2027-01-02T06:00:00Z'))).toEqual([]);
+  });
+  it('keeps the hello off work and payment screens, and never sends owners to another café', () => {
+    for (const p of ['/bookings/new', '/owner/counter', '/owner/scanner', '/challenge/x/checkin/t', '/challenge/x/join', '/drops/x/pass/t', '/gta6/offer/t']) expect(helloQuiet(p), p).toBe(true);
+    for (const p of ['/', '/cafe/x', '/bookings', '/challenge/x', '/owner/dashboard', '/gta6', '/about', '/admin']) expect(helloQuiet(p), p).toBe(false);
+    for (const p of ['/owner/dashboard', '/admin', '/admin/updates', '/intern', '/login', '/list-your-cafe']) expect(helloPlain(p), p).toBe(true);
+    for (const p of ['/', '/internships', '/cafe/x', '/community', '/about']) expect(helloPlain(p), p).toBe(false);
   });
   it('leaves nothing behind afterwards', () => {
     const after = at('2027-01-10T12:00:00Z');

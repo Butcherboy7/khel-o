@@ -45,7 +45,7 @@ self.addEventListener('push', (event) => {
 
       await self.registration.showNotification(title, {
         body,
-        icon: '/icons/icon-192x192.png',
+        icon: '/apple-touch-icon.png',
         badge: '/icons/icon-192x192.png',
         // tag + renotify: a retry for the same event replaces the existing
         // toast instead of stacking a second one.

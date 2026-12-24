@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: p.body || 'You have a new update.',
-      icon: '/icons/icon-192x192.png',
+      icon: '/apple-touch-icon.png',
       badge: '/icons/icon-192x192.png',
       tag: p.dedupeKey || `${title}:${p.body || ''}`,
       renotify: true,

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 // Served by the service worker (next.config.js `fallbacks.document`) when a
 // page can't load because the phone is offline. Without it the Android app
@@ -12,9 +13,7 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface px-6 text-center">
-      {/* Plain <img>: next/image would route through the optimizer, which needs the network. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192x192.png" alt="" width={96} height={96} className="rounded-3xl" />
+      <BrandLogo size={96} className="rounded-3xl" />
       <h1 className="font-heading text-h2 font-bold text-text-primary">You&apos;re offline</h1>
       <p className="max-w-xs text-body text-text-secondary">
         KHEL-O needs the internet to show live seats and take bookings. Check your connection and

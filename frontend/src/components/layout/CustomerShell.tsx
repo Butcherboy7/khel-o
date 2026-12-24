@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
-import { FestiveFx } from '@/components/layout/FestiveFx';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -307,7 +306,6 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       <OwnerFixGate />
       <ChallengePopup />
       <ActivityNoticeCard />
-      <FestiveFx />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
-import { festiveGreetings, festiveHello, festivePhase } from '@/lib/festive';
+import { festiveGreetings, festiveHello, festivePhase, helloPlain, helloQuiet } from '@/lib/festive';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { trackAction } from '@/lib/api/analyticsEvents';
 
@@ -12,6 +12,7 @@ const SEEN = 'khelo-festive-hello';
 /** Where the hello card goes when tapped (founder's pick for the holidays). */
 const HELLO_CAFE = { name: 'XQZ, Gachibowli', href: '/cafe/xqz-hyderabad-gachibowli' };
 const COLORS = { christmas: ['#ffffff', '#a9c8e8', '#c9dcf0'], newyear: ['#d0453c', '#fabe32', '#269654', '#a9c8e8'] } as const;
+const CARD = 'festive-hello flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay';
 
 interface Burst {
   id: number;
@@ -49,9 +50,18 @@ export function FestiveFx() {
     return () => held.forEach((t) => window.clearTimeout(t));
   }, []);
 
+  // Browser tab icon. Swapped here, not in the page's HTML, so Google keeps the normal one in search results.
+  useEffect(() => {
+    if (!festivePhase()) return;
+    const swap = () => document.querySelector('link[rel="icon"]')?.setAttribute('href', '/icons/xmas/icon-192x192.png');
+    swap();
+    const again = [1500, 5000].map((ms) => window.setTimeout(swap, ms)); // some pages send their icon tag late
+    return () => again.forEach((t) => window.clearTimeout(t));
+  }, [pathname]);
+
   useEffect(() => {
     const words = festiveHello();
-    if (!words || pathname.startsWith('/bookings/new')) return; // never over someone paying
+    if (!words || helloQuiet(pathname)) return;
     later(() => {
       // Marked as seen only once it is on screen: a slow first load can swap the page before that.
       try {
@@ -81,6 +91,18 @@ export function FestiveFx() {
     return () => document.removeEventListener('click', onTap);
   }, [pathname, fall, later]);
 
+  const plain = helloPlain(pathname);
+  const inside = (h: NonNullable<typeof hello>) => (
+    <>
+      <BrandLogo size={56} className="h-14 w-14 flex-none rounded-xl" />
+      <span>
+        <span className="block font-heading text-h2 font-bold text-primary">{h.title}</span>
+        <span className="block text-body text-text-primary">{h.line}</span>
+        {!plain && <span className="mt-1 flex items-center gap-0.5 text-body font-bold text-text-primary">Play at {HELLO_CAFE.name}<ChevronRight className="h-4 w-4" aria-hidden /></span>}
+      </span>
+    </>
+  );
+
   return (
     <>
       {burst && (
@@ -96,18 +118,17 @@ export function FestiveFx() {
       )}
       <div role="status" className="pointer-events-none fixed inset-x-0 top-20 z-toast flex justify-center px-4">
         {hello && !note && (
-          <Link
-            href={HELLO_CAFE.href}
-            onClick={() => { trackAction('festive_hello_tapped', { phase: festivePhase() ?? '' }); setHello(null); }}
-            className="festive-hello pointer-events-auto flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay"
-          >
-            <BrandLogo size={56} className="h-14 w-14 flex-none rounded-xl" />
-            <span>
-              <span className="block font-heading text-h2 font-bold text-primary">{hello.title}</span>
-              <span className="block text-body text-text-primary">{hello.line}</span>
-              <span className="mt-1 flex items-center gap-0.5 text-body font-bold text-text-primary">Play at {HELLO_CAFE.name}<ChevronRight className="h-4 w-4" aria-hidden /></span>
-            </span>
-          </Link>
+          plain ? (
+            <div className={CARD}>{inside(hello)}</div>
+          ) : (
+            <Link
+              href={HELLO_CAFE.href}
+              onClick={() => { trackAction('festive_hello_tapped', { phase: festivePhase() ?? '' }); setHello(null); }}
+              className={`${CARD} pointer-events-auto`}
+            >
+              {inside(hello)}
+            </Link>
+          )
         )}
         {note && <p className="rounded-xl bg-text-primary px-4 py-3 text-center text-body font-semibold text-white shadow-float">{note}</p>}
       </div>
