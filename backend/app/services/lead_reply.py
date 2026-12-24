@@ -88,7 +88,7 @@ def _clock(t: time) -> str:
 def message(first_name: str, cafe: Cafe, pref: str, day: date, start: time, picks: list[dict], opens_soon: bool = False) -> str:
     what = WHAT.get(pref, "a slot")
     why = "Booking isn't open there yet" if opens_soon else "That café hasn't joined KHEL-O yet"
-    lines = [f"Hi{f' {first_name}' if first_name else ''}, this is Uzair from KHEL-O. You asked for {what} at {cafe.name} "
+    lines = [f"Hi{f' {first_name}' if first_name else ''}, this is Abdullah from KHEL-O. You asked for {what} at {cafe.name} "
              f"for {day:%a} {day.day} {day:%b}, {_clock(start)}.", "", f"{why}, so I can't book it for you."]
     if picks:
         base = settings.FRONTEND_URL.rstrip("/")

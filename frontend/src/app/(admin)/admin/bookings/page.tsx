@@ -13,7 +13,8 @@ import {
   Ban,
   IndianRupee,
 } from 'lucide-react';
-import { listAdminBookings, forceCancelBooking, refundBooking } from '@/lib/api/admin';
+import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { listAdminBookings, forceCancelBooking, markBookingWhatsapp, refundBooking } from '@/lib/api/admin';
 import { queryKeys } from '@/hooks/queries/keys';
 import {
   Badge,
@@ -94,6 +95,29 @@ function timeLabel(hhmm?: string | null): string {
 }
 
 const hoursLabel = (h: number) => `${Number(h)} ${Number(h) === 1 ? 'hr' : 'hrs'}`;
+
+const WA_LABEL = { before: 'Say thank you', during: 'Check on them', after: 'Ask how it was' } as const;
+
+/** One tap opens WhatsApp with the note written: thank you before the session, how was it after. */
+function WhatsAppButton({ b, onSent, compact = false }: { b: BookingDetail; onSent: () => void; compact?: boolean }) {
+  const w = b.whatsapp;
+  if (!w) return null;
+  const label = w.sentAt ? 'Sent ✓ Message again' : WA_LABEL[w.kind];
+  const skin = w.sentAt ? 'border border-border bg-card text-text-secondary hover:bg-surface' : 'btn-depth bg-[#0b7a57] text-white [--edge:#075a40]';
+  return (
+    <a
+      href={w.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="booking-whatsapp"
+      aria-label={`${label}: WhatsApp ${b.gamerName ?? 'customer'}, ${b.bookingReference}`}
+      onClick={() => { markBookingWhatsapp(b.id, w.kind).then(onSent, () => {}); }}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl font-bold ${compact ? 'h-9 px-3 text-[12px]' : 'min-h-[48px] w-full px-4 text-body'} ${skin}`}
+    >
+      <WhatsAppIcon className={compact ? 'h-4 w-4 flex-none' : 'h-5 w-5 flex-none'} /> {label}
+    </a>
+  );
+}
 
 /** Cancel + refund, always in the same two slots so the column lines up
  *  even when an action doesn't apply to a booking. */
@@ -218,6 +242,7 @@ export default function AdminBookingsPage() {
     },
   });
 
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [...queryKeys.admin.all, 'bookings'] });
   const actionMut = actionTarget?.kind === 'refund' ? refundMut : forceCancelMut;
 
   return (
@@ -368,13 +393,16 @@ export default function AdminBookingsPage() {
                       )}
                     </td>
                     <td className="py-3 pl-3 pr-5">
-                      <RowActions
-                        b={b}
-                        onAction={(kind) => {
-                          setActionTarget({ booking: b, kind });
-                          setReason('');
-                        }}
-                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <WhatsAppButton b={b} onSent={refresh} compact />
+                        <RowActions
+                          b={b}
+                          onAction={(kind) => {
+                            setActionTarget({ booking: b, kind });
+                            setReason('');
+                          }}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -415,6 +443,7 @@ export default function AdminBookingsPage() {
                     }}
                   />
                 </div>
+                <WhatsAppButton b={b} onSent={refresh} />
               </li>
             ))}
           </ul>

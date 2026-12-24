@@ -54,6 +54,8 @@ export interface BookingDetail extends Booking {
   platformFeeAmount?: number | null;
   offerTitle?: string | null;
   campaignName?: string | null;
+  /** Paid bookings with a usable number: WhatsApp with the note ready for before, during or after the session. */
+  whatsapp?: { kind: 'before' | 'during' | 'after'; url: string; sentAt: string | null } | null;
 }
 
 export interface OwnerBookingItem extends Booking {
