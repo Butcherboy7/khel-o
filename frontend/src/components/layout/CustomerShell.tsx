@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import Image from 'next/image';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -130,14 +130,7 @@ function CustomerHeader() {
       <div className="mx-auto flex h-16 max-w-wide items-center justify-between px-4 md:px-6">
         {/* Brand Logo */}
         <Link prefetch={prefetch} href="/" className="flex items-center gap-2">
-          <Image
-            src="/brand/khelo-logo-64.png"
-            alt=""
-            width={36}
-            height={36}
-            className="h-9 w-9 rounded-xl shadow-card"
-            priority
-          />
+          <BrandLogo size={36} className="h-9 w-9 rounded-xl shadow-card" />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
             {/* Says what the site is on every visit, beside the Log in button.

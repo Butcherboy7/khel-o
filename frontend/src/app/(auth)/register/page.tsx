@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Mail, Lock, User, Phone, Loader2 } from 'lucide-react';
 import { z } from 'zod';
 import { Button, Input, Card, CardContent } from '@/components/ui';
@@ -273,14 +273,7 @@ export default function RegisterPage() {
     <div className="w-full max-w-md">
       {/* Brand Header */}
       <div className="flex flex-col items-center text-center mb-8">
-        <Image
-          src="/brand/khelo-logo-64.png"
-          alt=""
-          width={48}
-          height={48}
-          className="h-12 w-12 rounded-2xl shadow-float mb-3"
-          priority
-        />
+        <BrandLogo size={48} className="h-12 w-12 rounded-2xl shadow-float mb-3" />
         <h1 className="font-heading text-display text-text-primary">KHEL-O</h1>
         <p className="text-body text-text-secondary mt-1">
           Book gaming cafés &amp; game zones near you
