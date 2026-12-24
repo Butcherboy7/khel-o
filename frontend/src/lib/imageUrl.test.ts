@@ -23,3 +23,11 @@ describe('optimizedImg', () => {
     expect(optimizedImg('https://images.unsplash.com/photo-1?w=800', '100vw').srcSet).toBeDefined();
   });
 });
+
+it('never asks for an undefined width, however small the picture', () => {
+  for (const maxWidth of [240, 256, 384]) {
+    const img = optimizedImg('https://khelo-cafe-photos-prod.s3.ap-south-1.amazonaws.com/a.jpg', '84px', { maxWidth });
+    expect(`${img.src} ${img.srcSet}`).not.toContain('undefined');
+    expect(img.srcSet).toContain('256w');
+  }
+});

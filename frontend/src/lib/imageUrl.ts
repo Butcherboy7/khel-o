@@ -18,7 +18,7 @@ const OPTIMIZABLE = [
 // Must be in Next's default deviceSizes/imageSizes, or /_next/image rejects the width.
 // 750 fits a full-width card on most phones (~400px at 1.75–2x); without it
 // they got the 828 file, which PageSpeed flagged as heavier than needed.
-const WIDTHS = [384, 640, 750, 828, 1080, 1920] as const;
+const WIDTHS = [256, 384, 640, 750, 828, 1080, 1920] as const;
 
 export function canOptimize(url: string | null | undefined): url is string {
   return !!url && OPTIMIZABLE.some((re) => re.test(url));
@@ -39,7 +39,8 @@ export function optimizedImg(
   { maxWidth = 1080, quality = 70 }: { maxWidth?: number; quality?: number } = {},
 ): { src: string; srcSet?: string; sizes?: string } {
   if (!canOptimize(url)) return { src: url };
-  const widths = WIDTHS.filter((w) => w <= maxWidth);
+  const fit = WIDTHS.filter((w) => w <= maxWidth);
+  const widths = fit.length ? fit : [WIDTHS[0]]; // asked for less than our smallest: send the smallest
   return {
     src: at(url, widths[widths.length - 1], quality),
     srcSet: widths.map((w) => `${at(url, w, quality)} ${w}w`).join(', '),
