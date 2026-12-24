@@ -56,6 +56,9 @@ function saveRecent(q: string) {
   }
 }
 
+const TILES_FIRST = 12;
+const TILES_MORE = 24;
+
 /** Instagram-style Explore: one search on top, what is happening as big
  *  picture tiles, browse by game, then every café as a photo grid. */
 export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: string[] }) {
@@ -66,6 +69,9 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
   const isAuthenticated = mounted && storeAuth;
   const [q, setQ] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
+  // The whole list stays in the page for search engines; people open it a screen or two at a time.
+  const [visible, setVisible] = useState(TILES_FIRST);
+  useEffect(() => setVisible(TILES_FIRST), [q]);
   useEffect(() => {
     setMounted(true);
     setRecent(readRecent());
@@ -246,9 +252,18 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5 2xl:grid-cols-6" onClick={() => q && saveRecent(q)}>
             {shown.map((c, i) => (
-              <CafeTile key={c.id} c={c} tall={i % 5 === 0} />
+              <CafeTile key={c.id} c={c} tall={i % 5 === 0} className={i >= visible ? 'hidden' : ''} />
             ))}
           </div>
+        )}
+        {shown.length > visible && (
+          <button
+            type="button"
+            onClick={() => { trackAction('explore_show_more', { visible }); setVisible((v) => v + TILES_MORE); }}
+            className="min-h-[48px] w-full rounded-2xl border border-border bg-card text-body font-bold text-text-primary shadow-card transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Show {Math.min(TILES_MORE, shown.length - visible)} more <span className="font-normal text-text-secondary">({visible} of {shown.length})</span>
+          </button>
         )}
       </section>
     </div>

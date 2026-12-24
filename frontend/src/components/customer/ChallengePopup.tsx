@@ -9,11 +9,10 @@ import { teamChallengeConfig } from '@/challenges';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { recordJoin } from '@/lib/communityJoin';
 import { COMMUNITY_URL, challengeDay, challengeTimeRange, openToAll, startsInWords, teamFull, teamPrices } from '@/lib/challenge';
+import { challengeQuiet } from '@/lib/challengeQuiet';
 import { markChallengeSeen, useChallengeNudge, writeNudge } from '@/lib/challengeNudge';
 
 const SHOW_AFTER_MS = 2500;
-// Never over a booking: the café page has its own Book bar, checkout its pay bar. Never over café owners signing up.
-const quietPath = (p: string) => p.startsWith('/cafe/') || p.startsWith('/bookings/') || p.startsWith('/list-your-cafe') || p.startsWith('/details/') || p.startsWith('/partner');
 
 /**
  * Someone who came from a search engine came to find a café, so the challenge sheet would only
@@ -53,7 +52,7 @@ export function ChallengePopup() {
   const closing = useRef(false);
 
   useEffect(() => {
-    if (!mayPopUp || open || quietPath(pathname) || cameFromSearch()) return;
+    if (!mayPopUp || open || challengeQuiet(pathname) || cameFromSearch()) return;
     let timer = 0;
     const tryShow = () => {
       // Another sheet or dialog is up (phone number ask, sign-in): wait it out.

@@ -3,6 +3,7 @@
 import { venueArea } from '@/lib/venueKind';
 import { WhatsAppHelp } from '@/components/support/WhatsAppHelp';
 import { PayLinkPhone } from '@/components/booking/PayLinkPhone';
+import { CheckoutPhoneSheet } from '@/components/booking/CheckoutPhoneSheet';
 import { InfoTip } from '@/components/shared/InfoTip';
 import { CUSTOMER_INFO } from '@/lib/customerGuideCopy';
 
@@ -28,7 +29,8 @@ import { cn } from '@/lib/cn';
 import { getCafe, getCafeAvailability } from '@/lib/api/cafes';
 import { fireAnalyticsEvent, trackAction } from '@/lib/api/analyticsEvents';
 import { BookingStateBeacon } from '@/components/customer/BookingStateBeacon';
-import { BookingNudge } from '@/components/customer/BookingNudge';
+import { BookingNudge, holdMessage } from '@/components/customer/BookingNudge';
+import { HELP_WHATSAPP } from '@/components/support/WhatsAppHelp';
 import { listBookings, createBooking, getBookingQuote, getPlatformFeePercentage } from '@/lib/api/bookings';
 import { createPaymentOrder, verifyPayment } from '@/lib/api/payments';
 import { queryKeys } from '@/hooks/queries/keys';
@@ -84,6 +86,11 @@ function cancelByLabel(sessionDate: string, startTime: string): string | null {
   return `Free cancel till ${day}${time}`;
 }
 
+const notPast = (d: string | null): string => {
+  const today = getTodayString();
+  return d && d >= today ? d : today;
+};
+
 function BookingWizardContent() {
   const router = useRouter();
   const pathname = usePathname();
@@ -96,7 +103,13 @@ function BookingWizardContent() {
   const { displayRazorpay, mockModalState } = useRazorpay();
 
   const availableDates = getNext14Days();
-  const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || availableDates[0] || getTodayString());
+  // A saved link or a reopened tab can carry a day that has passed: open on today instead of a day nobody can book.
+  const [selectedDate, setSelectedDate] = useState(() => notPast(searchParams.get('date')));
+  useEffect(() => {
+    const onShow = () => { if (document.visibilityState === 'visible') setSelectedDate((d) => notPast(d)); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, []);
 
   // Dynamically compute a valid initial start time (at least current time +
   // 30 mins). When "now + 35 mins, rounded up to the next 30-min mark"
@@ -720,6 +733,14 @@ function BookingWizardContent() {
   const totalRef = useRef<number>(0);
   const checkoutRef = useRef<() => void>(() => {});
   const [signedInNote, setSignedInNote] = useState<string | null>(null);
+  // Number saved in the sheet: carry on to payment as soon as the account has it.
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const payAfterPhone = useRef(false);
+  useEffect(() => {
+    if (!payAfterPhone.current || !user?.phoneNumber) return;
+    payAfterPhone.current = false;
+    checkoutRef.current();
+  }, [user?.phoneNumber]);
   useEffect(() => {
     if (payAfterSignIn.current == null || !isAuthenticated || quoteSettling || !quote) return;
     const before = payAfterSignIn.current;
@@ -900,11 +921,12 @@ function BookingWizardContent() {
       return;
     }
 
-    // A pay link needs a number on file (Google sign-in gives none): the PayLinkPhone card above asks for it.
+    // Google sign-in gives no number: CheckoutPhoneSheet asks for it and then carries on to payment.
     // Everyone who pays leaves a number: the café and KHEL-O reach them about the booking, and follow up if payment stalls.
     if (!user?.phoneNumber) {
-      setError('Add your phone number below first, so the café and KHEL-O can reach you about this booking.');
-      document.querySelector('[data-testid="paylink-phone"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setError(null);
+      setPhoneOpen(true);
+      trackAction('bk_phone_shown', {}, cafeId);
       return;
     }
 
@@ -1014,6 +1036,7 @@ function BookingWizardContent() {
     }
   };
   checkoutRef.current = handleCheckout;
+  const nudgeSlot = { tier: activeTier?.name ?? null, date: effectiveSessionDate, time: selectedTime, hours: durationHours, players: seatsCount, total: Math.round(finalTotal || 0) };
 
   return (
     <>
@@ -1498,7 +1521,7 @@ function BookingWizardContent() {
       </div>
 
       {/* A café's pay link: the café is holding this slot, so it needs a number to reach the customer. */}
-      {isAuthenticated && <PayLinkPhone hold={Boolean(searchParams.get('hold'))} />}
+      {isAuthenticated && searchParams.get('hold') && <PayLinkPhone hold />}
 
       {/* The two optional extras, one quiet row: name your game, and the
           payment / cancellation promise (tap for the details). */}
@@ -1583,7 +1606,7 @@ function BookingWizardContent() {
         cafeName={cafe.name}
         paying={isProcessing || (askFirst && !offerActive)}
         onShowOffers={() => setOffersOpen(true)}
-        slot={{ tier: activeTier?.name ?? null, date: selectedDate, time: selectedTime, hours: durationHours, players: seatsCount, total: Math.round(finalTotal || 0) }}
+        slot={nudgeSlot}
       />
 
       {/* Stuck or confused: a real person on WhatsApp, message already typed. */}
@@ -1706,7 +1729,20 @@ function BookingWizardContent() {
           setShowLoginPrompt(false);
         }}
         onUseEmail={handleLoginFromPrompt}
+        holdHref={askFirst ? undefined : `https://wa.me/${HELP_WHATSAPP}?text=${encodeURIComponent(holdMessage(cafe.name, nudgeSlot))}`}
+        onHold={() => trackAction('wa_hold', { ...nudgeSlot, reason: 'signin' }, cafeId)}
         onCreateAccount={handleRegisterFromPrompt}
+      />
+
+      <CheckoutPhoneSheet
+        isOpen={phoneOpen}
+        onClose={() => setPhoneOpen(false)}
+        hold={Boolean(searchParams.get('hold'))}
+        action={askFirst && !offerActive ? 'Save and continue' : `Save and pay ₹${money(finalTotal)}`}
+        onSaved={() => {
+          payAfterPhone.current = true;
+          setPhoneOpen(false);
+        }}
       />
 
       {/* The founder's confirmed-slot link: say plainly that this slot is confirmed free and will not wait. */}
