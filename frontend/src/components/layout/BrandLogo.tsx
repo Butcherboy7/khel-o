@@ -13,5 +13,5 @@ export function BrandLogo({ size = 36, className }: { size?: number; className?:
   useEffect(() => {
     if (ref.current && !decodeURIComponent(ref.current.currentSrc || ref.current.src).includes(src)) setRedraw(1);
   }, [src]);
-  return <Image key={redraw} ref={ref} src={src} alt="" width={size} height={size} className={className} priority suppressHydrationWarning />;
+  return <Image key={redraw} ref={ref} src={src} alt="" width={size} height={size} className={className} priority unoptimized={src.includes('xmas')} suppressHydrationWarning />;
 }
