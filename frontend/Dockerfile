@@ -41,6 +41,10 @@ ARG NEXT_PUBLIC_APP_URL=
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_TELEMETRY_DISABLED 1
 
+# Google sometimes answers with font links that have no file ending, and next/font crashes on them
+# ("Cannot read properties of null (reading '1')", 24 Dec 2026). They are woff2, so say so.
+RUN sed -i "s/\.exec(googleFontFileUrl)\[1\]/.exec(googleFontFileUrl)?.[1] ?? 'woff2'/" node_modules/next/dist/compiled/@next/font/dist/google/loader.js
+
 # Next's compiler cache persists too, so a rebuild only recompiles what changed.
 RUN --mount=type=cache,target=/app/.next/cache npm run build
 
