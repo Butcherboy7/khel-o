@@ -325,6 +325,16 @@ async def waiting_for_founder(db: AsyncSession) -> list[tuple[AcquisitionRecord,
     return sorted(out, key=lambda x: x[2], reverse=True)
 
 
+async def opening_soon(db: AsyncSession, cafe_ids: list) -> set:
+    """Of these cafés, the ones we approved whose owner is on board: bookings open as soon as the founder taps Go live."""
+    if not cafe_ids:
+        return set()
+    rows = (await db.execute(select(AcquisitionRecord).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id).where(
+        AcquisitionRecord.cafe_id.in_(cafe_ids), AcquisitionRecord.review_state == "published", Cafe.is_lead_listing.is_(True)))).scalars().all()
+    return {r.cafe_id for r in rows if r.interest != "not_interested"
+            and (r.handed_over_at or ((r.research or {}).get("ownerForm") or {}).get("submittedAt"))}
+
+
 async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> dict:
     from app.services.owner_form import link_opens
     """Who applied and how to reach them. The claimant's login email is for the founder only."""

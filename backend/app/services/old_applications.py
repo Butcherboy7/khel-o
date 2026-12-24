@@ -67,7 +67,7 @@ def _known(cafe: Cafe, rec: AcquisitionRecord, eff: dict, owner: User) -> dict:
 async def _twin(db: AsyncSession, cafe: Cafe) -> Optional[str]:
     """The Booking soon page KHEL-O made for the same café, if there is one: two pages for one café confuse players."""
     from app.services.cafe_joining import _key
-    rows = (await db.execute(select(Cafe).where(Cafe.is_lead_listing.is_(True), Cafe.id != cafe.id, Cafe.city.ilike((cafe.city or "").strip())))).scalars().all()
+    rows = (await db.execute(select(Cafe).where(Cafe.is_lead_listing.is_(True), Cafe.is_active.is_(True), Cafe.id != cafe.id, Cafe.city.ilike((cafe.city or "").strip())))).scalars().all()
     return next((c.name for c in rows if _key(c.name) and _key(c.name) == _key(cafe.name)), None)
 
 

@@ -143,7 +143,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const nearbyLine = cafe.isLeadListing && nearbyCount > 0 ? ` ${nearbyCount} more places to play nearby.` : '';
   const fullDescription = `${kind.label} at ${name}, ${where}.${factLine}${listedLine}${offerLine}${nearbyLine} ${
     cafe.isLeadListing
-      ? (waitlist?.count ?? 0) >= WAITLIST_SHOW_MIN
+      ? cafe.bookingOpensSoon ? 'Booking opens soon on KHEL-O: see prices, location and photos, and get notified the day you can book.'
+        : (waitlist?.count ?? 0) >= WAITLIST_SHOW_MIN
         ? `${waitlist!.count} players want to book it online — add your vote and get notified when it opens on KHEL-O.`
         : 'Online booking on KHEL-O is coming soon: ask us to check a slot, see the location and photos, and get notified.'
       : `${plays6 ? 'Plays GTA 6 on PS5. ' : ''}Pre-book your slot: see live availability and pay online on KHEL-O.`
