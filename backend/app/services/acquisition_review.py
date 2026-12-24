@@ -150,6 +150,7 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     existing = [n for n in (rec.review_notes or []) if not n.get("resolved")]
     rec.review_notes = existing + [{"id": uuid.uuid4().hex[:8], "field": n.field, "message": n.message.strip(), "by": admin.full_name, "at": now, "resolved": False} for n in notes]
     rec.review_state = "changes_requested"
+    of._put_state(rec, {**of._state(rec), "askSeen": {"for": now, "at": None}})       # not seen yet: filled in when the owner opens it
     rec.reviewed_at, rec.reviewed_by = svc.utcnow(), admin.id
     await _close_review_tasks(db, cafe)
     svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Call the owner and ask them to change: {asked}"[:500], admin.id)

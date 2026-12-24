@@ -59,6 +59,8 @@ export interface CafeListItem {
   /** Listed by KHEL-O from research; the venue has not agreed to take
    *  bookings yet. Drives the "Booking soon" badge and blocks booking. */
   isLeadListing: boolean;
+  /** Approved and its owner is on KHEL-O; only going live is left. */
+  bookingOpensSoon?: boolean;
   /** True count from the API. The ">= 5" hide-below rule is applied at
    *  render, not here — the owner-facing demand figure needs the real one. */
   waitlistCount?: number;
@@ -109,6 +111,8 @@ export interface Cafe {
   longitude?: number | null;
   /** Listed by KHEL-O from research; not bookable until the venue claims it. */
   isLeadListing?: boolean;
+  /** Approved and its owner is on KHEL-O; only going live is left. */
+  bookingOpensSoon?: boolean;
   /** Booking soon only: when KHEL-O phoned the café and confirmed its setups. */
   leadRigsConfirmedAt?: string | null;
   /** Booking soon only: what the café told us about games, e.g. {gta6: 'yes'}. Shown only once rigs are confirmed. */

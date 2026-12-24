@@ -108,7 +108,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
   // businesses already trading, and we only know our own onboarding state.
   // What is coming soon is booking on KHEL-O, not the café.
   const statusLabel = isLead
-    ? 'Booking soon'
+    ? (cafe.bookingOpensSoon ? 'Booking opens soon' : 'Booking soon')
     : !hoursKnown
       ? null
       : isOpenNow
@@ -348,7 +348,9 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
               {/* The vote is this card's one action. Below 5 votes a tiny count
                   works against the café, so it asks for early votes instead. */}
               <div className="mt-auto flex items-center gap-3 border-t border-border pt-2.5">
-                {showWaiting ? (
+                {cafe.bookingOpensSoon ? (
+                  <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-text-secondary">This café has joined KHEL-O. We&rsquo;ll tell you when you can book.</p>
+                ) : showWaiting ? (
                   <div className="min-w-0 flex-1">
                     <div
                       className="h-1.5 overflow-hidden rounded-full bg-border"
@@ -374,8 +376,8 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
                   </p>
                 )}
                 <span className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-primary/35 bg-card px-3.5 text-caption font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-white">
-                  <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
-                  Vote
+                  {!cafe.bookingOpensSoon && <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {cafe.bookingOpensSoon ? 'Notify me' : 'Vote'}
                 </span>
               </div>
             </>

@@ -5,14 +5,16 @@ import { OwnerStrip } from '@/components/acquisition/OwnerStrip';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DeleteCafe } from '@/components/admin/CafeEditSheet';
-import { use, useState } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { use, useRef, useState } from 'react';
+import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDiff, getHistory, getJoining, getWorkspace, giveDashboard, publishCafe, rejectCafe, requestChanges } from '@/lib/api/acquisition';
 import type { LogEntry } from '@/lib/api/acquisition';
 import { setCafeLive } from '@/lib/api/admin';
 import { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
+import { around, inOrder } from '@/lib/acquisition/joinOrder';
+import { StepBar } from '@/components/admin/StepBar';
 import { PhoneFold, Skeleton, StageBadge, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { cn } from '@/lib/cn';
 
@@ -59,6 +61,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const ws = useQuery({ queryKey: ['acq', 'ws', cafeId], queryFn: () => getWorkspace(cafeId), staleTime: 0 });
   const diff = useQuery({ queryKey: ['acq', 'diff', cafeId], queryFn: () => getDiff(cafeId), staleTime: 0 });
   const join = useQuery({ queryKey: ['acq', 'joining'], queryFn: getJoining, staleTime: 15_000 });
+  // Where they were in the list when they opened this café, so Next still means the next one after they approve it.
+  const route = useRef<string[]>([]);
+  if (join.data && !route.current.length) route.current = inOrder(join.data.cards).map((c) => c.id);
   const hist = useQuery({ queryKey: ['acq', 'hist', cafeId], queryFn: () => getHistory(cafeId), staleTime: 0 });
   const [excluded, setExcluded] = useState<string[]>([]);
   const [notes, setNotes] = useState<{ field: string; message: string }[]>([]);
@@ -92,6 +97,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const owner = w.internal;
   const isLive = !w.cafe.isLeadListing;
   const card = join.data?.cards.find((c) => c.cafeId === cafeId);
+  const step = join.data ? around(join.data.cards, route.current, card?.id ?? cafeId) : null;
   const mustHave = card && (canAct || waiting) && !card.canPublish ? card.must : [];
   const missing = card ? [...card.must, ...card.nice] : [];
   const area = prof.area || w.cafe.area || w.cafe.city;
@@ -107,9 +113,12 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
     : `Hi ${ownerFirst}, this is Abdullah from KHEL-O. Thank you for sharing the details of ${w.cafe.name}, your café is now listed on KHEL-O as "Booking soon". ${honest} If you would like to start taking bookings, reply here and we will set it up together. Any question, ask me anything.`;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/joining" className="text-body text-primary underline">Cafés joining</Link>
-        <h1 className="flex-1 text-h1">{w.cafe.name}</h1>
+      <div className="flex items-center gap-2">
+        <Link href={`/admin/joining${card ? `#${card.id}` : ''}`} aria-label="Back to Cafés joining" className={cn(btnSoft, 'flex-none px-3')}><ArrowLeft className="h-5 w-5" aria-hidden /><span className="hidden sm:inline">Cafés joining</span></Link>
+        {step && (card || step.next) && <StepBar className="flex-1" title={step.title} place={step.place} prev={step.prev} next={step.next} onGo={(id) => { const to = join.data!.cards.find((c) => c.id === id)!; router.push(to.kind === 'form' ? to.href : `/admin/joining#${id}`); }} />}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="w-full text-h2 sm:w-auto sm:flex-1 sm:text-h1">{w.cafe.name}</h1>
         <StageBadge stage={w.record.stage} label={w.record.stageLabel} />
         <Link className={btnSoft} href={`/intern/cafes/${cafeId}`}>Edit details</Link>
         <DeleteCafe cafeId={cafeId} name={w.cafe.name} onDeleted={() => { done(); router.push('/admin/joining'); }} />

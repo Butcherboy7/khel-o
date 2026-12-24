@@ -160,6 +160,8 @@ class CafeListItem(BaseModel):
     closing_time: Optional[time] = None
     # Listed from research; not bookable until the venue claims it.
     is_lead_listing: bool = False
+    # Approved, and its owner is on KHEL-O; only the Go live switch is left. Never ask players to vote for it.
+    booking_opens_soon: bool = False
     # True count. The '>= 5' hide-below rule is applied by the card, not here.
     waitlist_count: int = 0
     # The café's own vote target, so the card's progress bar matches its page.
@@ -189,6 +191,7 @@ class CafeResponse(CafeBase):
     # response did not, so a lead listing opened as an ordinary café with a
     # booking bar that could never produce a slot.
     is_lead_listing: bool = False
+    booking_opens_soon: bool = False
     # Set when KHEL-O phoned the café and confirmed its setups; the page then says "Confirmed by phone".
     lead_rigs_confirmed_at: Optional[datetime] = None
     # {"gta6": "yes|no|unknown", ...}. Only meaningful (and only shown) once rigs are confirmed.
