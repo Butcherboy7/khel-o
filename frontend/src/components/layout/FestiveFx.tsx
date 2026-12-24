@@ -4,24 +4,26 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
-import { festiveGreetings, festiveHello, festivePhase, helloPlain, helloQuiet } from '@/lib/festive';
+import { type FestivePhase, festiveGreetings, festiveHello, festivePhase, helloPlain, helloQuiet } from '@/lib/festive';
+import { FestiveFall } from '@/components/layout/FestiveFall';
+import { SnowCap } from '@/components/layout/FestiveDecor';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { trackAction } from '@/lib/api/analyticsEvents';
 
 const SEEN = 'khelo-festive-hello';
 /** Where the hello card goes when tapped (founder's pick for the holidays). */
 const HELLO_CAFE = { name: 'XQZ, Gachibowli', href: '/cafe/xqz-hyderabad-gachibowli' };
-const COLORS = { christmas: ['#ffffff', '#a9c8e8', '#c9dcf0'], newyear: ['#d0453c', '#fabe32', '#269654', '#a9c8e8'] } as const;
-const CARD = 'festive-hello flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay';
+const CARD = 'festive-hello relative flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay';
 
 interface Burst {
   id: number;
-  bits: { left: number; size: number; delay: number; time: number; drift: number; color: string }[];
+  phase: NonNullable<FestivePhase>;
+  heavy: boolean;
 }
 
 /**
- * 24 Dec to 3 Jan. Opening the site shows a hello with a quick fall of pixel snow (confetti from 28 Dec), once
- * per visit; the card opens a café when tapped, and the challenge sheet waits for it to leave. Tapping the logo on Home drops more with a greeting. Never blocks a tap, never moves anything on the page,
+ * 24 Dec to 3 Jan. Opening the site shows a hello with a few seconds of snow (confetti from 28 Dec), once
+ * per visit; the card opens a café when tapped, and the challenge sheet waits for it to leave. Tapping the logo or the present on Home drops more with a greeting. Never blocks a tap, never moves anything on the page,
  * and stays off for people who ask their phone for less motion (they still get the greeting).
  */
 export function FestiveFx() {
@@ -33,17 +35,11 @@ export function FestiveFx() {
   const timers = useRef<number[]>([]);
   const later = useCallback((fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); }, []);
 
-  const fall = useCallback((count: number, quick = false) => {
+  const fall = useCallback((heavy = false) => {
     const phase = festivePhase();
     if (!phase || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const colors = COLORS[phase];
-    const id = Date.now();
-    setBurst({ id, bits: Array.from({ length: count }, (_, i) => ({
-      left: Math.random() * 100, size: 5 + Math.round(Math.random() * 2) * 3, delay: Math.random() * (quick ? 0.7 : 1.6),
-      time: quick ? 1.5 + Math.random() * 0.7 : 3 + Math.random() * 2, drift: Math.random() * 80 - 40, color: colors[i % colors.length],
-    })) });
-    later(() => setBurst((b) => (b?.id === id ? null : b)), quick ? 3200 : 7000);
-  }, [later]);
+    setBurst({ id: Date.now(), phase, heavy });
+  }, []);
 
   useEffect(() => {
     const held = timers.current;
@@ -68,7 +64,7 @@ export function FestiveFx() {
         if (sessionStorage.getItem(SEEN)) return;
         sessionStorage.setItem(SEEN, '1');
       } catch { return; }
-      fall(70, true);
+      fall();
       setHello(words);
       later(() => setHello(null), 4500);
     }, 200);
@@ -77,10 +73,10 @@ export function FestiveFx() {
   useEffect(() => {
     if (pathname !== '/' || !festivePhase()) return;
     const onTap = (e: MouseEvent) => {
-      if (!(e.target as Element | null)?.closest?.('[data-brand-home]')) return;
+      if (!(e.target as Element | null)?.closest?.('[data-brand-home],[data-festive-egg]')) return;
       const lines = festiveGreetings();
       if (!lines.length) return;
-      fall(40);
+      fall(true);
       setNote(lines[Math.min(taps.current, lines.length - 1)]);
       if (taps.current === 0) trackAction('festive_logo_tapped', { phase: festivePhase() ?? '' });
       taps.current += 1;
@@ -94,6 +90,7 @@ export function FestiveFx() {
   const plain = helloPlain(pathname);
   const inside = (h: NonNullable<typeof hello>) => (
     <>
+      <SnowCap className="-top-[7px] left-4 w-[70%]" />
       <BrandLogo size={56} className="h-14 w-14 flex-none rounded-xl" />
       <span>
         <span className="block font-heading text-h2 font-bold text-primary">{h.title}</span>
@@ -105,17 +102,7 @@ export function FestiveFx() {
 
   return (
     <>
-      {burst && (
-        <div key={burst.id} aria-hidden className="pointer-events-none fixed inset-0 z-toast overflow-hidden">
-          {burst.bits.map((b, i) => (
-            <span
-              key={i}
-              className="festive-bit"
-              style={{ left: `${b.left}%`, width: b.size, height: b.size, background: b.color, animationDelay: `${b.delay}s`, animationDuration: `${b.time}s`, ['--drift' as string]: `${b.drift}px` }}
-            />
-          ))}
-        </div>
-      )}
+      {burst && <FestiveFall key={burst.id} phase={burst.phase} heavy={burst.heavy} onDone={() => setBurst(null)} />}
       <div role="status" className="pointer-events-none fixed inset-x-0 top-20 z-toast flex justify-center px-4">
         {hello && !note && (
           plain ? (

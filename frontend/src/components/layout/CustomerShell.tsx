@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { FairyLights, SantaHat } from '@/components/layout/FestiveDecor';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -189,7 +190,8 @@ function CustomerHeader() {
                 <RedBadge count={unreadCount} className="absolute -right-1 -top-1" />
               </Link>
 
-              <Link prefetch={prefetch} href="/profile">
+              <Link prefetch={prefetch} href="/profile" className="relative">
+                <SantaHat className="-right-1.5 -top-2.5 z-10 h-[18px] w-6 rotate-12" />
                 <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-secondary font-heading text-caption font-semibold text-white shadow-card transition-transform hover:scale-105">
                   {initial}
                   {user?.avatarUrl && (
@@ -292,10 +294,11 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       <main
         className={cn(
           // Mobile: clear the fixed bottom bar (64px + the phone's home-indicator space) and leave breathing room.
-          'mx-auto w-full max-w-wide px-4 md:px-6 pb-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)] md:pb-12',
+          'relative mx-auto w-full max-w-wide px-4 md:px-6 pb-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px)+2.5rem)] md:pb-12',
           skipGlobalHeader ? 'py-3 md:py-4' : 'py-6 md:py-8'
         )}
       >
+        {!skipGlobalHeader && <FairyLights />}
         <OwnerFixStrip />
         {children}
       </main>

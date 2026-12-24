@@ -4,7 +4,7 @@ import { listCafes, listActivities, cafePath } from '@/lib/api/cafes';
 import { ExploreClient } from '@/components/customer/ExploreClient';
 import { CampaignWelcome } from '@/components/customer/CampaignWelcome';
 import { MyChallengeCard } from '@/components/customer/MyChallengeCard';
-import { ChallengeTeaser } from '@/components/customer/ChallengeTeaser';
+import { HomeChallengeBanner } from '@/components/customer/HomeChallengeBanner';
 import { HomeSections } from '@/components/customer/HomeSections';
 import { PopularPages } from '@/components/customer/PopularPages';
 import { getSeoPages } from '@/lib/api/seo';
@@ -106,7 +106,7 @@ export default async function ExplorePage() {
       {/* Signed-in players in an upcoming challenge: their day, place and QR. */}
       <MyChallengeCard />
       {/* Everyone else: the upcoming tournament, with Team and Solo one tap away. */}
-      <ChallengeTeaser where="home" className="mx-auto mb-3 w-full max-w-6xl pt-1" />
+      <HomeChallengeBanner />
       <Suspense fallback={<HomeLoading />}>
         <ExploreClient initialCafes={initialCafes} initialActivities={initialActivities}>
           <HomeSections />

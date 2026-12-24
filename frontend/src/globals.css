@@ -988,15 +988,10 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .festive-hello { animation: none; } }
-.festive-bit {
-  position: absolute;
-  top: -12px;
-  opacity: 0;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
-  animation: festive-fall 4s steps(28) forwards;
-}
-@keyframes festive-fall {
-  0% { opacity: 1; transform: translate3d(0, 0, 0); }
-  85% { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(var(--drift), 100vh, 0); }
-}
+.festive-bulb { animation: festive-bulb 1.8s ease-in-out 9; }
+@keyframes festive-bulb { 50% { opacity: 0.45; } }
+.festive-lid { animation: festive-lid 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 28px 14px; }
+@keyframes festive-lid { 35%, 60% { transform: translateY(-7px) rotate(24deg); } }
+.dock-land { animation: dock-land 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes dock-land { from { transform: scale(0.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .festive-bulb, .festive-lid, .dock-land { animation: none; } }

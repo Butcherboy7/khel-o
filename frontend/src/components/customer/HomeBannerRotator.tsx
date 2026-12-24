@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { GTA6_ART } from '@/lib/gta6Art';
+import { SnowCap } from '@/components/layout/FestiveDecor';
 import { LatestResultCard } from '@/components/valorant/LatestResultCard';
 
 const N = 2;
@@ -46,6 +47,7 @@ export function HomeBannerRotator() {
       onTouchEnd={() => { window.setTimeout(() => { paused.current = false; }, 4000); }}
       className="relative"
     >
+      <SnowCap className="-top-[7px] left-3 w-[58%] md:w-[34%]" />
       <div className="relative">
         <div
           ref={strip}

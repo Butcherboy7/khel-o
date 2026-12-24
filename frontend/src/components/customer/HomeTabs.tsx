@@ -2,10 +2,15 @@
 
 import { Gta6ArtRotator } from '@/components/gta6/Gta6ArtRotator';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { DOCK_EVENT, isBannerDocked } from '@/lib/bannerDock';
+import { rewardsLine } from '@/lib/challengeRewards';
+import { useChallengeToNudge } from '@/lib/challengeNudge';
+import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
+import { FestiveGift } from '@/components/layout/FestiveDecor';
 import { customerPrice } from '@/lib/format';
 import { listDrops, type DropListItem } from '@/lib/api/drops';
 import { dropDestination, gameKey } from '@/lib/drops';
@@ -35,6 +40,17 @@ const TABS: { key: HomeTab; label: string; badge?: BadgeTab }[] = [
  *  are on never shows its own number: opening a tab clears it. */
 export function HomeTabRow({ tab, onTab, joinPill }: { tab: HomeTab; onTab: (t: HomeTab) => void; joinPill?: React.ReactNode }) {
   const { counts, markSeen } = useHomeBadges();
+  // The Home banner closes into the Challenges tab: the tab then says which challenge is in it.
+  const next = useChallengeToNudge();
+  const [docked, setDocked] = useState<'no' | 'yes' | 'just now'>('no');
+  const nextSlug = next?.slug;
+  useEffect(() => {
+    if (!nextSlug) return;
+    if (isBannerDocked(nextSlug)) setDocked('yes');
+    const land = () => setDocked('just now');
+    window.addEventListener(DOCK_EVENT, land);
+    return () => window.removeEventListener(DOCK_EVENT, land);
+  }, [nextSlug]);
 
   // Being on a tab is what clears its number.
   useEffect(() => {
@@ -48,6 +64,7 @@ export function HomeTabRow({ tab, onTab, joinPill }: { tab: HomeTab; onTab: (t: 
         {TABS.map((t) => {
           const on = t.key === tab;
           const n = t.badge && !on ? counts[t.badge] : 0;
+          const tag = t.key === 'challenges' && !on && next && docked !== 'no';
           return (
             <button
               key={t.key}
@@ -63,12 +80,17 @@ export function HomeTabRow({ tab, onTab, joinPill }: { tab: HomeTab; onTab: (t: 
               )}
             >
               {t.label}
-              {n > 0 && <RedBadge dot />}
+              {tag ? (
+                <span className={cn('inline-flex items-center gap-1 rounded-full bg-[#0A0809] px-1.5 py-0.5 text-[11px] font-bold text-[#FF6B77]', docked === 'just now' && 'dock-land')}>
+                  <ChallengeGlyph game={next.game} className="h-3 w-3" /> {/valorant/i.test(next.game) ? 'Valorant' : 'New'}
+                </span>
+              ) : n > 0 && <RedBadge dot />}
               {on && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-primary" />}
             </button>
           );
         })}
       </div>
+      <FestiveGift />
       {joinPill}
     </div>
   );
@@ -172,7 +194,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
         <span className="absolute inset-x-3 bottom-3 text-white">
           <span className="block font-heading text-h3 font-bold leading-tight">{c.title}</span>
           <span className="block text-caption text-white/80">
-            {c.cafe.name} · {challengeDay(c.startsAt)} · {upcoming ? (stageLine(c) ? stageLine(c) : teamSpots(c) ? `${teamSpots(c)!.left} of ${teamSpots(c)!.max} team spots left` : teamPrices(c) ? '₹5,000 in rewards' : openToAll(c.capacity) ? 'Free to play' : `${c.spotsLeft} of ${c.capacity} spots left`) : `${c.confirmed} players`}
+            {c.cafe.name} · {challengeDay(c.startsAt)} · {upcoming ? (stageLine(c) ? stageLine(c) : teamSpots(c) ? `${teamSpots(c)!.left} of ${teamSpots(c)!.max} team spots left` : teamPrices(c) ? rewardsLine(c) : openToAll(c.capacity) ? 'Free to play' : `${c.spotsLeft} of ${c.capacity} spots left`) : `${c.confirmed} players`}
           </span>
         </span>
       </Link>
@@ -194,9 +216,15 @@ function ChallengeCard({ c }: { c: Challenge }) {
             {c.slug === 'valorant-5v5-xqz' ? 'See the champions' : 'See the photos and results'} <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         )}
-        <Link href="/community" className="inline-flex min-h-[44px] items-center rounded-full border border-border px-4 text-caption font-bold text-text-primary">
-          Community
-        </Link>
+        {upcoming && challengeStage(c) === 'open' && teamPrices(c) ? (
+          <Link href={`/challenge/${c.slug}/join?kind=solo`} onClick={() => trackAction('challenge_teaser_click', { challenge: c.slug, where: 'home_tab', kind: 'solo' })} className="inline-flex min-h-[44px] items-center rounded-full border border-border px-4 text-caption font-bold text-text-primary">
+            Join solo · ₹{teamPrices(c)!.solo}
+          </Link>
+        ) : (
+          <Link href="/community" className="inline-flex min-h-[44px] items-center rounded-full border border-border px-4 text-caption font-bold text-text-primary">
+            Community
+          </Link>
+        )}
       </div>
     </div>
   );

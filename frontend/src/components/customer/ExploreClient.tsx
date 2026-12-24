@@ -27,6 +27,7 @@ import { cafePath } from '@/lib/api/cafes';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
 import { KonamiEgg } from '@/components/customer/KonamiEgg';
 import { HomeBannerRotator } from '@/components/customer/HomeBannerRotator';
+import { SnowCap } from '@/components/layout/FestiveDecor';
 import { HomeTabRow, ChallengesPanel, CommunityPanel, type HomeTab } from '@/components/customer/HomeTabs';
 import { getThisWeek } from '@/lib/api/community';
 import { MessageCircle } from 'lucide-react';
@@ -644,6 +645,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
 
       {/* One bar: where (city), what (search), and how (filters). */}
       <div className="relative flex h-[52px] items-center gap-2.5 rounded-full border border-border bg-card pl-3.5 pr-1.5 shadow-card focus-within:border-primary">
+        <SnowCap className="-top-[7px] right-[26px] w-[42%] md:w-[24%]" />
         <div className="relative flex-shrink-0" ref={dropdownRef}>
           <button
             type="button"
