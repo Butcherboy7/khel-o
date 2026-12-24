@@ -17,6 +17,7 @@ import { customerPrice } from '@/lib/format';
 import { firstBookingOfferLive } from '@/lib/pricing';
 import { Gta6Scene } from './Gta6Scene';
 import { PREORDERED_CAFE_IDS, GTA6_PINNED_ORDER, GTA6_CARD_PHOTOS } from '@/constants/gta6';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 const LAUNCH_KEY = 'gta6';
 // 19 Nov 2026, midnight in Hyderabad.
@@ -318,8 +319,7 @@ export function Gta6Client() {
 
       <header className="relative mx-auto flex max-w-5xl items-center justify-between px-5 pt-4 md:px-8 md:pt-6">
         <Link href="/" className="flex items-center gap-2 font-heading text-base font-bold tracking-wide md:text-lg">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/khelo-logo-64.png" alt="" width={28} height={28} className="h-7 w-7 rounded-lg md:h-8 md:w-8" />
+          <BrandLogo size={28} className="h-7 w-7 rounded-lg md:h-8 md:w-8" />
           KHEL-O
         </Link>
         <span className="text-[13px] font-medium text-[#A3A6B1]">Hyderabad</span>
