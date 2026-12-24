@@ -69,7 +69,9 @@ export interface HomeBadges {
 }
 
 export function useHomeBadges(): HomeBadges {
-  const [seen, setSeen] = useState<Seen>(EMPTY);
+  // Null until mounted: the challenge data can land before the page hydrates, and a dot the server never
+  // drew makes React throw the whole Home page away and build it again.
+  const [seen, setSeen] = useState<Seen | null>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -104,7 +106,7 @@ export function useHomeBadges(): HomeBadges {
 
   // One signal at a time. Several red marks at once read as noise, so only the
   // first tab (in priority order) with something unseen shows a dot.
-  const first = (['drops', 'challenges', 'community'] as BadgeTab[]).find((t) => tokens[t].some((x) => !seen[t].includes(x)));
+  const first = seen && (['drops', 'challenges', 'community'] as BadgeTab[]).find((t) => tokens[t].some((x) => !seen[t].includes(x)));
   const counts: Record<BadgeTab, number> = { drops: 0, challenges: 0, community: 0 };
   if (first) counts[first] = 1;
 

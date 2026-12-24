@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
  *  looping pulse; no motion at all if the phone asks for reduced motion. */
 export function RedBadge({ count, dot = false, className }: { count?: number; dot?: boolean; className?: string }) {
   if (!dot && !count) return null;
-  const label = dot ? 'Finish setting up' : `${count} new`;
+  const label = dot ? 'New' : `${count} new`;
   return (
     <span
       role="img"
