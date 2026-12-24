@@ -62,3 +62,10 @@ async def test_the_note_fits_the_booking_and_is_remembered(db_session, async_cli
     n = await notes()
     assert n[str(done.id)]["sentAt"] and not n[str(soon.id)]["sentAt"]
     assert len((await db_session.execute(select(ReviewAsk).where(ReviewAsk.cafe_id == cafe.id))).scalars().all()) == 1
+
+    # The test database is shared: other tests count bookings and review asks.
+    for row in (await db_session.execute(select(ReviewAsk).where(ReviewAsk.cafe_id == cafe.id))).scalars().all():
+        await db_session.delete(row)
+    for b in (soon, done, missed, unpaid, silent, playing):
+        await db_session.delete(b)
+    await db_session.commit()
