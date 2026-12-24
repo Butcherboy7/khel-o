@@ -123,11 +123,13 @@ export interface Research {
   [k: string]: unknown;
 }
 
+/** Did the owner open their form link, and see your latest request? Our own visits aren't counted. `askKnown` is false for a request made before we kept count. */
+export interface LinkOpens { sentAt: string | null; firstAt: string | null; lastAt: string | null; count: number; askedAt: string | null; askSeenAt: string | null; askKnown: boolean }
 export interface OwnerBlock {
   source: 'intern' | 'self'; claimed: boolean; claimantEmail: string | null; claimantName: string | null; claimedAt: string | null; handedOverAt: string | null;
   contact: { name?: string | null; role?: string | null; whatsapp?: string | null; phone?: string | null }; claimantOwns: string | null;
   otherSubmitters: string[]; installedAt: string | null; alertsOnAt: string | null; fixedAt: string | null;
-  installSaidAt?: string | null; mapsWebsiteAt?: string | null; submittedAt?: string | null; skipped?: string[];
+  installSaidAt?: string | null; mapsWebsiteAt?: string | null; submittedAt?: string | null; skipped?: string[]; opens?: LinkOpens;
 }
 export interface Workspace {
   cafe: { id: string; name: string; slug: string | null; city: string; area: string | null; isLeadListing: boolean; isActive: boolean; leadStatus: string };
@@ -248,14 +250,17 @@ export interface JoinCard {
   /** Only when the owner sent it back after you asked: what you asked for, and every line they changed. */
   asked?: string[]; replies?: { ask: string; reply: string }[]; changes?: { what: string; before: string | null; after: string | null }[] | null;
   setups?: { total: number; lines: string[]; unsure: boolean } | null;
+  opens?: LinkOpens | null;
   intern: string | null; internId: string | null; messagedAt: string | null; messagedBy: string | null; selfApplied: boolean; intro: { id: string; ownerName: string; phone: string; note: string | null } | null; href: string;
 }
 export const getJoining = () => call<{ cards: JoinCard[]; counts: Record<JoinGroup, number>; needYou: number; interns: InternPerson[] }>(() => apiClient.get(`${AA}/joining`));
+/** Old sign-up page: moves the owner to the new form (their answers come along) and returns the WhatsApp text. */
+export const sendNewForm = (cafeId: string) => call<{ message: string; url: string; phone: string | null; twin: string | null }>(() => apiClient.post(`${AA}/cafes/${cafeId}/new-form`));
 export interface InternPerson { id: string; name: string; phone: string | null; alertsOn: boolean }
 export const handToIntern = (cafeId: string, userId: string) => call<{ internId: string }>(() => apiClient.post(`${AA}/cafes/${cafeId}/hand-to/${userId}`));
 export const saveInternPhone = (id: string, phone: string) => call<{ phone: string }>(() => apiClient.put(`${AA}/interns/${id}/phone`, { phone }));
 /** An owner the intern should message, with exactly what to ask for. */
-export interface OwnerJob { id: string; cafeId: string; group: 'fixing' | 'send_form' | 'waiting'; name: string; area: string | null; since: string | null; must: string[]; ownerName: string | null; phone: string | null; alertsOn: boolean; messagedAt: string | null; messagedBy: string | null }
+export interface OwnerJob { id: string; cafeId: string; group: 'fixing' | 'send_form' | 'waiting'; name: string; area: string | null; since: string | null; must: string[]; ownerName: string | null; phone: string | null; alertsOn: boolean; opens?: LinkOpens | null; messagedAt: string | null; messagedBy: string | null }
 export const getOwnerJobs = () => call<{ items: OwnerJob[] }>(() => apiClient.get(`${A}/owner-jobs`));
 /** The WhatsApp text for the owner; also notes that they were messaged. */
 export const messageOwner = (id: string) => call<{ message: string; url: string; phone: string | null }>(() => apiClient.post(`${A}/cafes/${id}/message-owner`));

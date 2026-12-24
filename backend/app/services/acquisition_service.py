@@ -125,6 +125,7 @@ def live_profile(cafe: Cafe) -> dict:
         "state": cafe.state, "pincode": cafe.pincode, "googleMapsUrl": cafe.google_maps_url, "phone": phone,
         "instagram": cafe.lead_instagram, "website": cafe.lead_website, "openingTime": _hhmm(cafe.opening_time),
         "closingTime": _hhmm(cafe.closing_time), "description": cafe.description, "amenities": list(cafe.amenities or []),
+        "open24h": bool(cafe.opening_time is not None and cafe.opening_time == cafe.closing_time),      # all day is saved as 12 AM to 12 AM
     }
 
 
@@ -325,6 +326,7 @@ async def waiting_for_founder(db: AsyncSession) -> list[tuple[AcquisitionRecord,
 
 
 async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_admin: bool) -> dict:
+    from app.services.owner_form import link_opens
     """Who applied and how to reach them. The claimant's login email is for the founder only."""
     claimant = await db.get(User, rec.claimant_user_id) if rec.claimant_user_id else None
     st = (rec.research or {}).get("ownerForm") or {}
@@ -336,7 +338,7 @@ async def owner_block(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, is_a
             "handedOverAt": aware(rec.handed_over_at).isoformat() if rec.handed_over_at else None, "contact": (rec.draft or {}).get("ownerContact") or {},
             "claimantOwns": other, "otherSubmitters": st.get("otherSubmitters") or [] if is_admin else [],
             "installedAt": st.get("installedAt"), "alertsOnAt": st.get("alertsOnAt"), "fixedAt": st.get("fixedAt"),
-            "installSaidAt": st.get("installSaidAt"), "mapsWebsiteAt": st.get("mapsWebsiteAt"), "submittedAt": st.get("submittedAt"), "skipped": st.get("skipped") or []}
+            "installSaidAt": st.get("installSaidAt"), "opens": link_opens(rec), "mapsWebsiteAt": st.get("mapsWebsiteAt"), "submittedAt": st.get("submittedAt"), "skipped": st.get("skipped") or []}
 
 
 async def workspace(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, is_admin: bool) -> dict:

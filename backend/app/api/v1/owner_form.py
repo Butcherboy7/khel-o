@@ -49,8 +49,8 @@ async def make_link(cafe_id: UUID, user: User = Depends(require_intern_or_admin)
 
 
 @public_router.get("/{token}")
-async def open_form(token: str, db: AsyncSession = Depends(get_db)):
-    return _ok(await of.open_form(db, token))
+async def open_form(token: str, user: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+    return _ok(await of.open_form(db, token, user))
 
 
 @public_router.put("/{token}")

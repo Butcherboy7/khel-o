@@ -63,6 +63,12 @@ async def my_application(db: AsyncSession, user: User) -> Optional[dict]:
     label = PHASE_LABEL[phase]
     link = of.owner_link(cafe, rec)
     fixes = of.fix_list(rec)
+    if fixes and not of.link_opens(rec)["askSeenAt"]:          # the full-screen request is on their phone now, with or without the link
+        await svc.lock_record(db, rec)
+        st = of._state(rec)
+        if of._saw_request(st, rec):
+            of._put_state(rec, st)
+        await db.commit()
     return {"cafeName": svc.display(cafe, rec)[0], "state": rec.review_state, "label": label, "url": link,
             "approved": rec.review_state == "published", "handedOver": bool(rec.handed_over_at),
             "fixCount": len(fixes), "fixes": [f["message"] for f in fixes], "phase": phase,

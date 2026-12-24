@@ -32,6 +32,11 @@ def _due(since: Optional[str], now: datetime) -> tuple[int, bool]:
     return sum(1 for d in OWNER_AFTER if age >= d), age >= FOUNDER_AFTER
 
 
+def _opened(rec: AcquisitionRecord) -> str:
+    o = of.link_opens(rec)
+    return "" if not o["askKnown"] else "They opened it but didn't send it. " if o["askSeenAt"] else "They never opened it. "
+
+
 async def run(db: AsyncSession, now: Optional[datetime] = None) -> dict:
     from app.services.acquisition_review import plain_ask
     from app.services.admin_alerts import alert_admins
@@ -68,7 +73,7 @@ async def run(db: AsyncSession, now: Optional[datetime] = None) -> dict:
                 await tell_owner(db, who, f"{name} is almost on KHEL-O", f"Still needed: {need}"[:300] + ". Tap to do it.", link, f"own-rem{due}-{rid}-{asked[:19]}")
                 out["owner"] += 1
             if to_founder:
-                await alert_admins(db, f"Call the owner: {name}", f"No reply for 4 days. You asked for: {need}"[:400] + ("" if who else ". They never signed in, so only a call or WhatsApp reaches them."),
+                await alert_admins(db, f"Call the owner: {name}", f"No reply for 4 days. {_opened(rec)}You asked for: {need}"[:400] + ("" if who else ". They never signed in, so only a call or WhatsApp reaches them."),
                                    f"/admin/acquisition/cafes/{cid}", dedupe=f"own-late-{rid}-{asked[:19]}")
                 out["founder"] += 1
         elif rec.review_state == "none" and who and link and not st.get("submittedAt") and not st.get("reminded"):

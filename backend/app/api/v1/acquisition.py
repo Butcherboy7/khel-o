@@ -212,6 +212,12 @@ async def ask_owner(cafe_id: UUID, payload: AskIn, admin: User = Depends(require
     return _ok(await joining.ask(db, cafe_id, admin, payload.items, payload.via_intern, payload.note))
 
 
+@admin_router.post("/cafes/{cafe_id}/new-form")
+async def send_new_form(cafe_id: UUID, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
+    """An owner from the old sign-up page: move them to the details form, with what they already told us filled in."""
+    return _ok(await joining.send_new_form(db, cafe_id, admin))
+
+
 @admin_router.post("/cafes/{cafe_id}/nudge")
 async def nudge_owner(cafe_id: UUID, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
     return _ok(await joining.nudge(db, cafe_id))

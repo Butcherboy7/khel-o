@@ -26,6 +26,7 @@ from app.schemas.acquisition import ChangeNote
 from app.services import acquisition_readiness as rd
 from app.services import acquisition_service as svc
 from app.services.acquisition_review import plain_ask
+from app.services import old_applications as old
 from app.services import owner_form as of
 
 # Where a café stands. The first four need the founder; "waiting" is the owner's turn.
@@ -120,7 +121,9 @@ def _steps(rec: AcquisitionRecord, group: str) -> tuple[str, Optional[str]]:
         return "The owner said yes, but nobody has sent them the details form.", _iso(rec.updated_at)
     if rec.review_state == "changes_requested":
         asked = max((n.get("at") or "" for n in rec.review_notes or [] if not n.get("resolved")), default="")
-        return "You asked for changes. The owner hasn't sent them yet.", asked or _iso(rec.reviewed_at)
+        o = of.link_opens(rec)
+        how = "The owner hasn't sent them yet." if not o["askKnown"] else "The owner opened it but hasn't sent them yet." if o["askSeenAt"] else "The owner hasn't opened it yet."
+        return f"You asked for changes. {how}", asked or _iso(rec.reviewed_at)
     if st.get("savedAt"):
         return "The owner started the form but hasn't sent it.", st["savedAt"]
     if st.get("openedAt"):
@@ -180,7 +183,7 @@ async def hand_to_intern(db: AsyncSession, cafe_id: UUID, user_id: UUID) -> dict
 async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
     """An intern's owners to message: exactly what to ask each one, not-yet-messaged first."""
     cards = (await board(db, only_intern=user.id))["cards"]
-    jobs = [{k: c[k] for k in ("id", "cafeId", "group", "name", "area", "since", "must", "ownerName", "phone", "alertsOn", "messagedAt", "messagedBy")} for c in cards if c["group"] in OWNER_JOBS]
+    jobs = [{k: c[k] for k in ("id", "cafeId", "group", "name", "area", "since", "must", "ownerName", "phone", "alertsOn", "opens", "messagedAt", "messagedBy")} for c in cards if c["group"] in OWNER_JOBS]
     jobs.sort(key=lambda j: (OWNER_JOBS.index(j["group"]), j["messagedAt"] or ""))
     return sorted(jobs, key=lambda j: j["messagedAt"] is not None)
 
@@ -200,8 +203,7 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
         q = q.where(AcquisitionRecord.assigned_to == only_intern)
     picked = [(r, c, g) for r, c in (await db.execute(q)).all() if (g := _record_group(r, c)) and (not only_intern or g in OWNER_JOBS)]
     seen = {c.id for _, c, _ in picked}
-    apps = [] if only_intern else [c for c in (await db.execute(select(Cafe).where(Cafe.verification_status == VerificationStatus.PENDING, Cafe.is_lead_listing == False))  # noqa: E712
-                        ).scalars().all() if c.id not in seen]
+    apps = [] if only_intern else [c for c in await old.waiting(db) if c.id not in seen]
     # The same café can be on the intern's list and have applied by itself: the application is further along, so it wins.
     applied = {(_key(c.name), (c.city or '').lower()) for c in apps}
     picked = [(r, c, g) for r, c, g in picked if g != "send_form" or (_key(c.name), (c.city or '').lower()) not in applied]
@@ -234,7 +236,7 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
                       "replies": [{"ask": plain_ask(n["message"]), "reply": n["reply"]} for n in of.asked_list(r) if n.get("reply")] if fixed else [],
                       "changes": of.changes(st["before"], st["answers"]) if fixed and st.get("before") and st.get("answers") else None,
                       "setups": of.setups_summary(st["answers"]) if st.get("submittedAt") and st.get("answers") else None,
-                      "messagedAt": said, "messagedBy": by, "internId": str(r.assigned_to) if r.assigned_to else None,
+                      "opens": of.link_opens(r), "messagedAt": said, "messagedBy": by, "internId": str(r.assigned_to) if r.assigned_to else None,
                       "id": str(c.id), "cafeId": str(c.id), "kind": "form", "group": g, "name": name, "area": area, "city": c.city, "text": text, "since": since,
                       "must": must, "nice": nice, "canPublish": publishable, "ownerName": st.get("ownerName") or c.lead_owner_name or (owner.full_name if owner else None),
                       "phone": _phone_of(c, r), "signedIn": bool(owner), "alertsOn": r.claimant_user_id in alerts if owner else False,
@@ -244,8 +246,9 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
         owner = users.get(c.owner_id)
         ready = await _ready(db, c, None)
         must, nice = _missing(ready, [])
-        cards.append({"id": str(c.id), "cafeId": str(c.id), "kind": "application", "group": "check", "name": c.name, "area": c.address_line2, "city": c.city,
-                      "text": "The owner applied from the old sign-up page.", "since": _iso(c.created_at), "must": must, "nice": nice, "canPublish": True,
+        group, text = old.where_it_stands(c)
+        cards.append({"id": str(c.id), "cafeId": str(c.id), "kind": "application", "group": group, "opens": None, "name": c.name, "area": c.address_line2, "city": c.city,
+                      "text": text, "since": _iso(c.created_at), "must": must, "nice": nice, "canPublish": True,
                       "ownerName": owner.full_name if owner else None, "phone": next((g for g in map(of._good_phone, (c.phone_number, owner.phone_number if owner else None)) if g), None),
                       "signedIn": bool(owner), "alertsOn": c.owner_id in alerts, "appAdded": False, "intern": None, "internId": None, "messagedAt": None, "messagedBy": None, "selfApplied": True, "intro": None,
                       "href": f"/admin/cafes/{c.id}/review"})
@@ -258,7 +261,7 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
             twin["intro"] = twin["intro"] or intro
             continue
         cards.append({"id": str(i.id), "cafeId": str(i.cafe_id) if i.cafe_id else None, "kind": "intro", "group": "intro", "name": i.cafe_name, "area": i.area, "city": None,
-                      "text": f"A player knows the owner, {i.owner_name}, and shared their number.", "since": _iso(i.created_at), "must": [], "nice": [], "canPublish": False,
+                      "opens": None, "text": f"A player knows the owner, {i.owner_name}, and shared their number.", "since": _iso(i.created_at), "must": [], "nice": [], "canPublish": False,
                       "ownerName": i.owner_name, "phone": of._good_phone(i.owner_phone) or i.owner_phone, "signedIn": False, "alertsOn": False, "appAdded": False, "intern": None,
                       "internId": None, "messagedAt": None, "messagedBy": None, "selfApplied": False, "intro": intro, "href": f"/admin/acquisition/cafes/{i.cafe_id}" if i.cafe_id else "/admin/leads#owner-intros"})
     cards.sort(key=lambda k: k["since"] or "", reverse=True)
@@ -346,3 +349,13 @@ async def nudge_intern(db: AsyncSession, cafe_id: UUID) -> dict:
     day = svc.utcnow().astimezone(IST).date().isoformat()
     told = await tell(db, [rec.assigned_to], title, body, f"/intern/owners#{cafe.id}", f"join-intern-{cafe.id}-{group}-{day}")
     return {"sent": told > 0, "text": f"{title}. {body}"}
+
+
+async def send_new_form(db: AsyncSession, cafe_id: UUID, admin: User) -> dict:
+    """Move an old application to the details form, tell the owner (phone alert, or email), and return the WhatsApp text."""
+    from app.services.onboarding_notify import tell_owner
+    cafe, rec, twin = await old.move(db, cafe_id, admin)
+    link = await message_owner(db, cafe, rec, admin)
+    await tell_owner(db, rec.claimant_user_id, f"Finish {cafe.name} on KHEL-O", "We have a new, shorter form. What you told us before is already in it. Tap to check it and send it.",
+                     of.owner_link(cafe, rec), f"own-newform-{rec.id}")
+    return {**link, "twin": twin}
