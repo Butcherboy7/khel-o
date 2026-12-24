@@ -1,0 +1,73 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T00:00:00Z"
+ },
+ "title": "KHEL-O live PC availability screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1. Logged in: live count"
+  },
+  "Map.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2. Which PCs are free"
+  },
+  "Loading.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3. While checking"
+  },
+  "LoggedOut.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "4. Logged out"
+  },
+  "Full.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "5. All in use"
+  },
+  "Error.dc.html": {
+   "x": 940,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "6. CafeSynk unreachable"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Map.dc.html",
+  "Loading.dc.html",
+  "LoggedOut.dc.html",
+  "Full.dc.html",
+  "Error.dc.html"
+ ],
+ "notes": {
+  "sample": {
+   "x": 1410,
+   "y": 0,
+   "w": 260,
+   "text": "Counts, times and which PCs are busy are sample data. PC numbers are the real 42 from CafeSynk. CafeSynk returns no PS5s, so PS5 cards show no live status."
+  }
+ },
+ "designSystems": []
+}
