@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { FestiveFx } from '@/components/layout/FestiveFx';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -129,7 +130,7 @@ function CustomerHeader() {
     <header className="sticky top-[var(--back-bar,0px)] z-nav w-full border-b border-border bg-card">
       <div className="mx-auto flex h-16 max-w-wide items-center justify-between px-4 md:px-6">
         {/* Brand Logo */}
-        <Link prefetch={prefetch} href="/" className="flex items-center gap-2">
+        <Link prefetch={prefetch} href="/" data-brand-home className="flex items-center gap-2">
           <BrandLogo size={36} className="h-9 w-9 rounded-xl shadow-card" />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
@@ -306,6 +307,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       <OwnerFixGate />
       <ChallengePopup />
       <ActivityNoticeCard />
+      <FestiveFx />
     </div>
   );
 }

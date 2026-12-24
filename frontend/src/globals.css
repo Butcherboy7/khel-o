@@ -979,3 +979,17 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 @keyframes kj-twinkle { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes kj-letter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes kj-shine { from { transform: translateX(0); } to { transform: translateX(46px); } }
+
+/* Christmas and New Year pixels (components/layout/FestiveFx.tsx) */
+.festive-bit {
+  position: absolute;
+  top: -12px;
+  opacity: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  animation: festive-fall 4s steps(28) forwards;
+}
+@keyframes festive-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 100vh, 0); }
+}

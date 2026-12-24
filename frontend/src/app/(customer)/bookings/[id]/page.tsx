@@ -51,6 +51,7 @@ import { formatSessionDate, formatSessionDateShort, formatTime } from '@/lib/for
 import { MockPaymentModal } from '@/components/MockPaymentModal';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 import { cn } from '@/lib/cn';
+import { festiveSendOffs } from '@/lib/festive';
 import { GOOGLE_MAPS_URL_PATTERN } from '@/lib/googleMapsUrl';
 
 // Little send-off under a confirmed booking. Picked from the reference so it
@@ -59,7 +60,8 @@ const SEND_OFFS = ['Player one, ready.', 'GG in advance.', 'Save point created.'
 function sendOffLine(ref: string) {
   let h = 0;
   for (let i = 0; i < ref.length; i++) h = (h * 31 + ref.charCodeAt(i)) >>> 0;
-  return SEND_OFFS[h % SEND_OFFS.length];
+  const lines = festiveSendOffs() ?? SEND_OFFS;
+  return lines[h % lines.length];
 }
 
 export default function BookingDetailPage() {

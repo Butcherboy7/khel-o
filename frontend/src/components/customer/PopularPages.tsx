@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { festivePhase, newYearNumber } from '@/lib/festive';
 import type { SeoIndexEntry } from '@/lib/api/seo';
 import { citySlugToName } from '@/constants/cities';
 import { UPCOMING_GAMES } from '@/constants/upcomingGames';
@@ -21,6 +22,7 @@ export function PopularPages({ pages }: { pages: SeoIndexEntry[] }) {
   const event = teamChallengeConfig(FEATURED_CHALLENGE_SLUG);
   const now = [
     ...(event && Date.now() < Date.parse(event.dates.registrationCloses) ? [{ href: `/challenge/${event.slug}`, label: `Valorant 5v5 Open, ${event.edition.whenValue}` }] : []),
+    ...(festivePhase() ? [{ href: '/guides/new-year-in-hyderabad', label: `New Year ${newYearNumber()} in Hyderabad` }] : []),
     { href: '/gaming-cafe-near-me', label: 'Gaming cafe near me' },
     { href: '/guides/gaming-cafe-price-per-hour', label: 'Gaming cafe price per hour' },
     { href: '/guides/indoor-games-in-hyderabad', label: 'Indoor games with friends' },

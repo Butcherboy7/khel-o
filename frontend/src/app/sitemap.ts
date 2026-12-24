@@ -25,6 +25,8 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/gaming-cafe-near-me`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${SITE_URL}/guides/gaming-cafe-price-per-hour`, changeFrequency: 'daily', priority: 0.8 },
   { url: `${SITE_URL}/guides/indoor-games-in-hyderabad`, changeFrequency: 'weekly', priority: 0.8 },
+  { url: `${SITE_URL}/guides/new-year-in-hyderabad`, changeFrequency: 'daily', priority: 0.8 },
+  { url: `${SITE_URL}/guides/christmas-in-hyderabad`, changeFrequency: 'daily', priority: 0.7 },
   { url: `${SITE_URL}/gta6`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${SITE_URL}/gta6/near-me`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${SITE_URL}/gta6/cities`, changeFrequency: 'weekly', priority: 0.8 },

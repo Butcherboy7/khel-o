@@ -11,6 +11,7 @@ import { GameResults } from '@/components/customer/GameResults';
 import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 import { queryKeys } from '@/hooks/queries/keys';
 import { useDebounce } from '@/hooks/useDebounce';
+import { festiveSearch } from '@/lib/festive';
 import type { CafeListItem } from '@/types';
 
 interface SearchSuggestion {
@@ -136,7 +137,7 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
     }
 
     // Pages: GTA 6, the challenge, the community
-    PAGE_RESULTS.filter((pg) => startsWords(`${pg.title} ${pg.keywords}`, value)).forEach((pg) => {
+    [...festiveSearch(), ...PAGE_RESULTS].filter((pg) => startsWords(`${pg.title} ${pg.keywords}`, value)).forEach((pg) => {
       suggestions.push({ id: `page-${pg.id}`, group: pg.group, title: pg.title, subtitle: pg.subtitle, type: 'page', href: pg.href });
     });
 

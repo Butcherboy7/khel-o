@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { festivePhase, newYearNumber } from '@/lib/festive';
 import { Search, SlidersHorizontal, CreditCard, QrCode, Radio, RotateCcw, ShieldCheck, Zap } from 'lucide-react';
 
 // Server-rendered, so the copy is in the raw HTML. Plain, verifiable claims
@@ -17,6 +18,14 @@ const REASONS = [
   { icon: RotateCcw, title: 'Easy cancellation', body: 'Cancel 2+ hours before your session for a full refund.' },
   { icon: ShieldCheck, title: 'Secure payments', body: 'Payments are processed by Razorpay. Cards, UPI and wallets.' },
 ];
+
+/** Christmas first until it is over, then New Year; gone after 3 January. */
+function festiveLinks(): [string, string][] {
+  const phase = festivePhase();
+  if (!phase) return [];
+  const ny: [string, string] = ['/guides/new-year-in-hyderabad', `New Year ${newYearNumber()} in Hyderabad with friends`];
+  return phase === 'christmas' ? [['/guides/christmas-in-hyderabad', 'Christmas in Hyderabad with friends'], ny] : [ny];
+}
 
 function Grid({ items }: { items: typeof STEPS }) {
   return (
@@ -63,6 +72,7 @@ export function HomeSections() {
       {/* Homepage to the other hubs. Each link goes to a page that exists to answer that question. */}
       <nav aria-label="Explore KHEL-O" className="flex flex-wrap gap-2">
         {[
+          ...festiveLinks(),
           ['/gaming-cafe-near-me', 'Gaming cafe near me: open now'],
           ['/guides/gaming-cafe-price-per-hour', 'What an hour costs at every café'],
           ['/guides/indoor-games-in-hyderabad', 'Indoor games in Hyderabad with friends'],
