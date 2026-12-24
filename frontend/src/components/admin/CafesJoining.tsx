@@ -202,7 +202,7 @@ function DeskList({ cards, openId, onOpen }: { cards: JoinCard[]; openId: string
           <ul>{g.items.map((c) => (
             <li key={c.id}>
               <button type="button" aria-current={c.id === openId ? 'true' : undefined} onClick={() => onOpen(c.id)} data-testid="desk-row"
-                className={cn('flex min-h-14 w-full flex-col justify-center border-b border-l-4 border-b-border px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary', c.id === openId ? 'border-l-primary bg-primary/5' : 'border-l-transparent hover:bg-surface')}>
+                className={cn('flex min-h-14 w-full flex-col justify-center border-b border-border px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary', c.id === openId ? 'bg-primary/10' : 'hover:bg-surface')}>
                 <span className="w-full truncate text-body font-semibold text-text-primary">{c.name}</span>
                 <span className="w-full truncate text-caption text-text-secondary">{rowLine(c)}</span>
               </button>
