@@ -37,6 +37,8 @@ interface NotifyMeSheetProps {
   /** Live vote count and goal, refetched after a vote lands. */
   votes: number;
   goal: number;
+  /** Approved café: ask to be told, not to vote. */
+  opensSoon?: boolean;
   /** The badge this vote just earned, if it was the first. */
   unlocked: UnlockedBadge | null;
   /** Casts the vote for whoever is signed in now. */
@@ -70,6 +72,7 @@ export function NotifyMeSheet({
   isAuthenticated,
   votes,
   goal,
+  opensSoon = false,
   unlocked,
   onJoin,
   onShare,
@@ -94,11 +97,11 @@ export function NotifyMeSheet({
       await onJoin();
       onStepChange('done');
     } catch {
-      setError("Oops, that vote didn't go through. Try once more?");
+      setError(opensSoon ? "That didn't save. Try once more?" : "Oops, that vote didn't go through. Try once more?");
     } finally {
       setIsJoining(false);
     }
-  }, [onJoin, onStepChange]);
+  }, [onJoin, onStepChange, opensSoon]);
 
   const choosePlayTime = (key: PlayTime) => {
     setPlayTime(key);
@@ -128,10 +131,10 @@ export function NotifyMeSheet({
   const signInOptions = (
     <>
       {googleEnabled && <GoogleSignInButton onSuccess={() => void join()} onError={setError} />}
-      {isJoining && <p className="text-center text-caption text-text-secondary">Locking in your vote…</p>}
+      {isJoining && <p className="text-center text-caption text-text-secondary">{opensSoon ? 'Saving…' : 'Locking in your vote…'}</p>}
       {error && <p className="text-center text-caption text-error">{error}</p>}
       <Link href={loginHref} className={quietLink}>
-        {googleEnabled ? 'Sign in with email instead' : 'Sign in to vote'}
+        {googleEnabled ? 'Sign in with email instead' : opensSoon ? 'Sign in' : 'Sign in to vote'}
       </Link>
     </>
   );
@@ -152,16 +155,16 @@ export function NotifyMeSheet({
         <div className="flex flex-col gap-4 pb-2">
           <div className="flex flex-col items-center gap-2 text-center">
             <span className="text-[44px] leading-none" aria-hidden>👀</span>
-            <h2 className="font-heading text-h2 text-text-primary">Your friend wants {cafeName} on KHEL-O</h2>
+            <h2 className="font-heading text-h2 text-text-primary">{opensSoon ? `Your friend wants to play at ${cafeName}` : `Your friend wants ${cafeName} on KHEL-O`}</h2>
             <p className="text-body text-text-secondary">
-              Add your vote? It takes one tap and it genuinely helps.
-              {votes > 0 && ` ${votes} gamer${votes === 1 ? ' has' : 's have'} already voted.`}
+              {opensSoon ? 'Booking opens soon. Want us to tell you the day it does?' : 'Add your vote? It takes one tap and it genuinely helps.'}
+              {!opensSoon && votes > 0 && ` ${votes} gamer${votes === 1 ? ' has' : 's have'} already voted.`}
             </p>
           </div>
-          {reward}
+          {!opensSoon && reward}
           {isAuthenticated ? (
             <Button variant="primary" size="lg" fullWidth isLoading={isJoining} onClick={() => void join()}>
-              Vote
+              {opensSoon ? 'Notify me' : 'Vote'}
             </Button>
           ) : (
             signInOptions
@@ -176,13 +179,13 @@ export function NotifyMeSheet({
       {step === 'signin' && (
         <div className="flex flex-col gap-4 pb-2">
           <div className="flex flex-col gap-1">
-            <h2 className="font-heading text-h2 text-text-primary">Vote for {cafeName}</h2>
+            <h2 className="font-heading text-h2 text-text-primary">{opensSoon ? `Booking opens soon at ${cafeName}` : `Vote for ${cafeName}`}</h2>
             <p className="text-body text-text-secondary">
-              Every vote is one more reason for the owner to say yes, and your aura goes up. We&apos;ll ping you once,
+              {opensSoon ? '' : 'Every vote is one more reason for the owner to say yes, and your aura goes up. '}We&apos;ll ping you once,
               the day it goes live. No spam, pinky promise.
             </p>
           </div>
-          {reward}
+          {!opensSoon && reward}
           {signInOptions}
         </div>
       )}
@@ -193,13 +196,15 @@ export function NotifyMeSheet({
             <span className="khelo-heart-pop text-[48px] leading-none" aria-hidden>
               🫶
             </span>
-            <h2 className="font-heading text-h2 text-text-primary">You&apos;re a legend</h2>
+            <h2 className="font-heading text-h2 text-text-primary">{opensSoon ? 'Done, we’ll tell you' : 'You’re a legend'}</h2>
             <p className="max-w-sm text-body text-text-secondary">
-              {votes > 0 ? `Vote #${votes} locked in. ` : 'Vote locked in. '}
-              {left > 0
-                ? `${left} more and we go knock on their door 🚪`
-                : `${overGoalLine(votes, goal) ?? 'Goal smashed.'} We're talking to ${cafeName} now.`}{' '}
-              We&apos;ll email you the day it&apos;s live. Your aura just went up 🫶
+              {opensSoon ? `Booking opens soon at ${cafeName}.` : <>
+                {votes > 0 ? `Vote #${votes} locked in. ` : 'Vote locked in. '}
+                {left > 0
+                  ? `${left} more and we go knock on their door 🚪`
+                  : `${overGoalLine(votes, goal) ?? 'Goal smashed.'} We're talking to ${cafeName} now.`}
+              </>}{' '}
+              We&apos;ll email you the day it&apos;s live.{opensSoon ? '' : ' Your aura just went up 🫶'}
             </p>
           </div>
 
@@ -296,13 +301,13 @@ export function NotifyMeSheet({
             <Button variant="primary" size="lg" fullWidth onClick={onShare}>
               {shareCopied ? 'Link copied ✓' : 'Rally the squad'}
             </Button>
-            <p className="-mt-0.5 text-center text-caption text-text-secondary">
+            {!opensSoon && <><p className="-mt-0.5 text-center text-caption text-text-secondary">
               Every friend who votes gets {cafeName} closer, and once it hits the goal we&apos;ll push for an
               exclusive launch deal for everyone who voted. Thank you, seriously.
             </p>
             <button type="button" onClick={onKnowOwner} className={quietLink}>
               Know the owner? Introduce us 👀
-            </button>
+            </button></>}
           </div>
         </div>
       )}

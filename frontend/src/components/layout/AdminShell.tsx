@@ -49,6 +49,7 @@ import { enablePush, resolvePushState, resyncPushSubscription, type PushState } 
 import { apiClient } from '@/lib/api/client';
 import { AdminFindProvider, useAdminFind } from '@/components/admin/AdminFind';
 import { AdminAlertsBell, AdminAlertsStrip } from '@/components/admin/AdminAlerts';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/store/authStore';
 import { rememberMode } from '@/components/layout/ResumeLastMode';
@@ -160,7 +161,11 @@ const isOn = (href: string, pathname: string) =>
 /** The page you are on and the area it belongs to. Longest matching href wins
  *  (/admin/analytics/ads beats /admin/analytics). Unlisted pages (old links like
  *  /admin/analytics or /admin/analytics/funnels) fall back by prefix. */
-function locate(pathname: string): { group: NavGroup | null; item: NavItem | null } {
+/** One café's page is reached from Cafés joining, so that is the tab that stays lit. */
+const HOME_OF: [RegExp, string][] = [[/^\/admin\/acquisition\/cafes\//, '/admin/joining'], [/^\/admin\/cafes\/[^/]+\/review/, '/admin/joining']];
+
+function locate(path: string): { group: NavGroup | null; item: NavItem | null } {
+  const pathname = HOME_OF.find(([re]) => re.test(path))?.[1] ?? path;
   let best: { group: NavGroup; item: NavItem } | null = null;
   for (const group of adminNavGroups) {
     for (const item of group.items) {
@@ -368,14 +373,19 @@ function AdminAreaTabs() {
   const badges = useAdminBadges();
   const { group, item } = locate(pathname);
   const activeRef = useRef<HTMLAnchorElement>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [pathname]);
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [pathname]);
   if (!group || group.items.length < 2) return null;
+  // On a PC the sidebar already lists these pages, so the row is for phones and tablets.
   return (
+    <>
+    <div className="area-tabs sticky top-12 z-20 -mx-4 mb-5 flex items-center border-b border-border bg-surface/95 backdrop-blur lg:hidden">
     <nav
       aria-label={`${group.label} pages`}
-      className="sticky top-12 z-20 -mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-border bg-surface/95 px-4 py-2 backdrop-blur [scrollbar-width:none] lg:top-0 lg:-mx-8 lg:mb-6 lg:px-8"
+      className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-2 pl-4 [scrollbar-width:none]"
     >
       {group.items.map((it) => {
         const on = it === item;
@@ -400,6 +410,28 @@ function AdminAreaTabs() {
         );
       })}
     </nav>
+    {group.items.length > 4 && (
+      <button type="button" onClick={() => setAll(true)} aria-haspopup="dialog" aria-expanded={all} data-testid="all-pages"
+        className="mx-2 flex min-h-[44px] flex-none items-center gap-1.5 rounded-xl bg-card px-3 text-body font-semibold text-text-primary shadow-sm ring-1 ring-border">
+        <LayoutGrid className="h-4 w-4 text-primary" aria-hidden /> All
+      </button>
+    )}
+    </div>
+    <BottomSheet isOpen={all} onClose={() => setAll(false)} title={`${group.label} pages`}>
+      <ul className="grid grid-cols-2 gap-2">
+        {group.items.map((it) => (
+          <li key={it.href}>
+            <Link href={it.href} onClick={() => setAll(false)} aria-current={it === item ? 'page' : undefined}
+              className={cn('flex min-h-14 items-center gap-2 rounded-xl px-3 text-body font-semibold', it === item ? 'bg-secondary text-white' : 'bg-surface text-text-primary')}>
+              <it.icon className={cn('h-4 w-4 flex-none', it !== item && 'text-primary')} aria-hidden />
+              <span className="min-w-0 flex-1 leading-tight">{it.label}</span>
+              <Count n={badges[it.href] ?? 0} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </BottomSheet>
+    </>
   );
 }
 
@@ -647,7 +679,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <AdminAlertsStrip />
           <AdminAreaTabs />
           {/* Pages without area tabs still need their top gap. */}
-          <div className="pt-4 [nav+&]:pt-0 lg:pt-8 lg:[nav+&]:pt-0">{children}</div>
+          <div className="pt-4 [.area-tabs+&]:pt-0 lg:pt-8 lg:[.area-tabs+&]:pt-8">{children}</div>
         </div>
       </main>
     </div>

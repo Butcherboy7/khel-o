@@ -170,6 +170,8 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
   });
 
   const isLead = data?.isLeadListing === true;
+  // Approved, owner on board, bookings not switched on yet: nothing to vote for, only a day to wait for.
+  const opensSoon = isLead && data?.bookingOpensSoon === true;
   // What a customer pays: KHEL-O's ₹1 off a round price (₹150 -> ₹149). A lead
   // café isn't bookable on KHEL-O yet, so it shows its own price.
   const shownPrice = (n: number) => (isLead ? n : customerPrice(n));
@@ -586,7 +588,13 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
       {/* Lead café: say plainly why there's no booking, and give the two
           ways a player can help — vote (the sticky bar) or, better, a warm
           intro to the owner. */}
-      {isLead && (
+      {opensSoon && (
+        <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4" data-testid="opens-soon">
+          <h2 className="font-heading text-h3 text-text-primary">Booking opens soon</h2>
+          <p className="text-caption text-text-secondary">{cafe.name} has joined KHEL-O. Tap Notify me and we&rsquo;ll tell you the day you can book.</p>
+        </section>
+      )}
+      {isLead && !opensSoon && (
         <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-col gap-1">
             <h2 className="font-heading text-h3 text-text-primary">Help get {cafe.name} on KHEL-O</h2>
@@ -1274,6 +1282,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           unlocked={unlockedBadge}
           votes={waitingCount}
           goal={waitlistGoal}
+          opensSoon={opensSoon}
           onJoin={joinFromSheet}
           onShare={handleShareWaitlist}
           shareCopied={shareCopied}
@@ -1322,9 +1331,9 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
           <div className="max-w-6xl mx-auto flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <span className="text-overline text-text-secondary">{joined ? 'You voted 🫶' : 'Not on KHEL-O yet'}</span>
+                <span className="text-overline text-text-secondary">{opensSoon ? 'Booking opens soon' : joined ? 'You voted 🫶' : 'Not on KHEL-O yet'}</span>
                 <p className="text-caption text-text-secondary">
-                  {joined ? 'Now get the squad to vote too' : 'We call the café and tell you if there’s a seat'}
+                  {joined && !opensSoon ? 'Now get the squad to vote too' : 'We call the café and tell you if there’s a seat'}
                 </p>
               </div>
               <button
@@ -1336,18 +1345,18 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               </button>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <span className="text-caption font-semibold text-text-primary">{joined ? 'Voted for ' + cafe.name : 'Or just vote to get it listed'}</span>
+              <span className="text-caption font-semibold text-text-primary">{opensSoon ? (joined ? 'We’ll tell you the day it opens' : 'Know the day booking opens') : joined ? 'Voted for ' + cafe.name : 'Or just vote to get it listed'}</span>
               <button
                 onClick={handleNotifyMe}
                 disabled={isJoining}
-                aria-label={joined ? 'Voted. Tap to remove your vote' : `Vote for ${cafe.name}`}
+                aria-label={opensSoon ? (joined ? 'Notify me is on. Tap to turn it off' : `Notify me when ${cafe.name} opens for booking`) : joined ? 'Voted. Tap to remove your vote' : `Vote for ${cafe.name}`}
                 className="btn-depth-soft inline-flex min-h-[44px] flex-shrink-0 items-center justify-center rounded-2xl border border-border bg-surface px-5 py-2.5 font-heading text-btn font-semibold text-text-primary transition-colors disabled:opacity-60"
               >
-                {joined ? 'Voted ✓' : 'Vote'}
+                {opensSoon ? (joined ? 'On ✓' : 'Notify me') : joined ? 'Voted ✓' : 'Vote'}
               </button>
             </div>
 
-            {!joined && (
+            {!joined && !opensSoon && (
               <div className="flex items-center gap-2.5 rounded-xl bg-surface px-2.5 py-1.5">
                 <HelperEmblem badge="day_one" size={26} />
                 <span className="text-caption font-semibold text-text-primary">Vote and unlock Early Voter</span>
@@ -1355,7 +1364,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               </div>
             )}
 
-            <div className="flex flex-col gap-1.5 pt-0.5">
+            {!opensSoon && <div className="flex flex-col gap-1.5 pt-0.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-caption font-semibold text-text-primary">
                   {waitingCount > 0 ? (
@@ -1387,7 +1396,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                   style={{ width: `${Math.min(100, Math.round((waitingCount / waitlistGoal) * 100))}%` }}
                 />
               </div>
-            </div>
+            </div>}
           </div>
         ) : (
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">

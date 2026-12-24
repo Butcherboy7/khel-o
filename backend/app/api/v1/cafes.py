@@ -76,6 +76,10 @@ async def list_cafes(
             free = sum(t["freeNow"] for t in info["tiers"])
             cap = by_id[item.id].bookable_stations
             item.free_now = min(free, cap) if cap is not None and cap >= 0 else free
+    from app.services.acquisition_service import opening_soon
+    soon = await opening_soon(db, [i.id for i in result["items"] if i.is_lead_listing])
+    for item in result["items"]:
+        item.booking_opens_soon = item.id in soon
     await _with_photo_colors(db, background, [item.photos for item in result["items"]])
     return {
         "success": True,
@@ -151,6 +155,9 @@ async def get_cafe(
     review_repo = ReviewRepository(db)
     service = CafeService(cafe_repo, tier_repo, promo_repo, review_repo)
     result = await service.get_cafe(cafe_id, current_user=current_user)
+    if result.is_lead_listing:
+        from app.services.acquisition_service import opening_soon
+        result.booking_opens_soon = bool(await opening_soon(db, [result.id]))
     await _with_photo_colors(db, background, [getattr(result, "photos", None)])
     return {
         "success": True,

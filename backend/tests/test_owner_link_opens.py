@@ -152,3 +152,20 @@ async def test_open_24_hours_survives_until_the_cafe_is_published(db_session, as
     assert r.status_code == 200, r.text
     c = await _fresh(db_session, cafe.id)
     assert c.opening_time == c.closing_time == time(0)
+
+
+async def test_players_see_booking_opens_soon_only_once_the_owner_is_approved(db_session, async_client):
+    admin, intern, owner, cafe, token = await _applied_and_sent(db_session, async_client)
+    ws = await _ws(async_client, cafe, admin)
+    r = await async_client.post(f"{ADM}/cafes/{cafe.id}/publish", json={"draftVersion": ws["record"]["draftVersion"], "ownerEmail": owner.email}, headers=H(admin, True))
+    assert r.status_code == 200, r.text
+    research = await _lead(db_session, "Just Researched Arena")
+    await db_session.commit()
+
+    async def seen(c):
+        one = (await async_client.get(f"/api/v1/cafes/{c.id}")).json()["data"]["cafe"]["bookingOpensSoon"]
+        rows = (await async_client.get("/api/v1/cafes", params={"limit": 50, "q": c.name})).json()["data"]["items"]
+        many = [i["bookingOpensSoon"] for i in rows if i["id"] == str(c.id)]
+        assert many in ([], [one])
+        return one
+    assert await seen(cafe) is True and await seen(research) is False
