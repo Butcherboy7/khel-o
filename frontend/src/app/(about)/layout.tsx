@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { SocialLinks } from '@/components/layout/SocialLinks';
 import { CommunityButton } from '@/components/customer/CommunityInvite';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 const FOOTER_LINKS = [
   { href: '/about', label: 'About Us' },
@@ -25,7 +25,7 @@ export default function AboutLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-nav w-full border-b border-border bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-content items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center gap-2">
-            <Image src="/brand/khelo-logo-64.png" alt="" width={36} height={36} className="h-9 w-9 rounded-xl shadow-card" priority />
+            <BrandLogo size={36} className="h-9 w-9 rounded-xl shadow-card" />
             <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
           </Link>
           <nav className="flex items-center gap-1 text-caption font-semibold" aria-label="Page navigation">

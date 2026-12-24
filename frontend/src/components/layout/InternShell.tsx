@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -13,6 +12,7 @@ import { getToday } from '@/lib/api/acquisition';
 import { GuideHost, guideForPath, startGuide } from '@/components/acquisition/Guide';
 import { needsHer, useOwnerJobs } from '@/components/acquisition/OwnerJobs';
 import { QuickFind, openQuickFind } from '@/components/acquisition/QuickFind';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 const NAV: { label: string; href: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
   { label: 'Today', href: '/intern', icon: Home, match: (p) => p === '/intern' },
@@ -34,7 +34,7 @@ export function InternShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-surface text-text-primary lg:flex">
       <aside className="hidden w-60 flex-shrink-0 flex-col border-r border-border bg-card lg:flex">
         <div className="px-5 py-5">
-          <div className="flex items-center gap-2.5"><Image src="/brand/khelo-logo-64.png" alt="" width={36} height={36} className="h-9 w-9 rounded-xl shadow-card" /><div className="leading-tight"><p className="font-heading text-h2 font-bold">KHEL-O</p><p className="text-caption text-text-secondary">Intern desk</p></div></div>
+          <div className="flex items-center gap-2.5"><BrandLogo size={36} className="h-9 w-9 rounded-xl shadow-card" /><div className="leading-tight"><p className="font-heading text-h2 font-bold">KHEL-O</p><p className="text-caption text-text-secondary">Intern desk</p></div></div>
         </div>
         <div className="px-3 pb-3">
           <button type="button" onClick={openQuickFind} data-tour="find" className="flex h-11 w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 text-body text-text-secondary hover:border-primary">
@@ -63,7 +63,7 @@ export function InternShell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1 pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur lg:hidden">
-          <Image src="/brand/khelo-logo-64.png" alt="" width={32} height={32} className="-mr-1 h-8 w-8 flex-none rounded-lg" />
+          <BrandLogo size={32} className="-mr-1 h-8 w-8 flex-none rounded-lg" />
           <p className="flex-1 whitespace-nowrap font-heading text-h3">KHEL-O<span className="hidden text-text-secondary sm:inline"> · Intern</span></p>
           <button type="button" onClick={openQuickFind} aria-label="Find a café" data-tour="find-m" className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-surface"><Search className="h-5 w-5" /></button>
           <button type="button" onClick={() => startGuide(guideForPath(pathname))} className="flex h-10 items-center gap-1 rounded-xl bg-primary/10 px-3 text-caption font-semibold text-primary"><CirclePlay className="h-4 w-4" aria-hidden />Tutorial</button>

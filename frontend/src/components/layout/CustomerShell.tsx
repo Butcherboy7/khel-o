@@ -131,13 +131,13 @@ function CustomerHeader() {
       <div className="mx-auto flex h-16 max-w-wide items-center justify-between px-4 md:px-6">
         {/* Brand Logo */}
         <Link prefetch={prefetch} href="/" data-brand-home className="flex items-center gap-2">
-          <BrandLogo size={36} className="h-9 w-9 rounded-xl shadow-card" />
+          <BrandLogo size={44} className="h-11 w-11 rounded-xl shadow-card" />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
             {/* Says what the site is on every visit, beside the Log in button.
                 Signed in, it greets by name instead. */}
             {pathname === '/' && (
-              <span className="max-w-[calc(100vw-150px)] truncate text-[11px] font-semibold text-text-secondary sm:max-w-none md:text-caption">
+              <span className="max-w-[calc(100vw-158px)] truncate text-[11px] font-semibold text-text-secondary sm:max-w-none md:text-caption">
                 {isAuthenticated && user?.fullName ? `Hey ${user.fullName.split(' ')[0]}` : 'Book gaming cafés & game zones near you'}
               </span>
             )}

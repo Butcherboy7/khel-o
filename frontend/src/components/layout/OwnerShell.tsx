@@ -42,6 +42,7 @@ import { getHostingChallenges } from '@/lib/api/challenges';
 import type { User } from '@/types';
 import { QuickFindProvider, useQuickFind, useShortcutLabel, SearchHint } from '@/components/owner/quickfind/QuickFind';
 import { QuickFindSpotlight } from '@/components/owner/quickfind/QuickFindSpotlight';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 
 /* ── Navigation Items ────────────────────────────────────────────── */
 
@@ -212,8 +213,7 @@ function OwnerSidebar({ isStaff }: { isStaff: boolean }) {
       {/* Brand + Venue */}
       <div className="border-b border-white/10 px-5 py-4">
         <div className="flex items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/khelo-logo-64.png" width={32} height={32} alt="" className="h-8 w-8 rounded-xl" />
+          <BrandLogo size={32} className="h-8 w-8 rounded-xl" />
           <span className="font-heading text-h3 text-white">KHEL-O</span>
         </div>
         <div className="mt-2">
