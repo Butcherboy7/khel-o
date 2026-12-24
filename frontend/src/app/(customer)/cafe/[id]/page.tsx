@@ -10,6 +10,7 @@ import { listCafeReviews } from '@/lib/api/reviews';
 import { customerPrice, formatTime, isOpen24h, titleCaseCity } from '@/lib/format';
 import { hourlyOffer, lowestOfferPrice } from '@/lib/offers';
 import { bookableCafeTitle, leadCafeTitle } from '@/lib/seoTitles';
+import { bookableFaq } from '@/lib/cafeFaq';
 import { CAFE_PINS } from '@/constants/hyderabadLocalities';
 import { cleanName, venueArea, venueKind } from '@/lib/venueKind';
 import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
@@ -273,7 +274,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
         }
       : null;
 
-  const faq = cafe && cafe.isLeadListing ? leadFaq(cafe, links?.nearby ?? []) : null;
+  const faq = cafe ? (cafe.isLeadListing ? leadFaq : bookableFaq)(cafe, links?.nearby ?? []) : null;
   const faqJsonLd = faq
     ? {
         '@context': 'https://schema.org',
@@ -289,7 +290,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
   return (
     <>
       {faqJsonLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }} />
       )}
       {breadcrumbJsonLd && (
         <script

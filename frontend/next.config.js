@@ -138,6 +138,8 @@ const nextConfig = {
       ...mergedRedirects,
       { source: '/cafes/:city/gta-6', destination: '/gta6/:city', permanent: true },
       { source: '/cafes/:city/near-:area', destination: '/cafes/:city/:area', permanent: true },
+      // Listed as Booking soon first, then went live as its own listing.
+      { source: '/cafe/sage-mode-the-gaming-arena-hyderabad', destination: '/cafe/sage-mode-the-gaming-arena-hyderabad-2', permanent: true },
       { source: '/rewards', destination: '/achievements', permanent: true },
       // The challenge link used to say 3v3; it is a 5v5 now. Old shared links keep working.
       { source: '/challenge/valorant-3v3-xqz/:path*', destination: '/challenge/valorant-5v5-xqz/:path*', permanent: true },

@@ -65,16 +65,16 @@ export function leadFaq(cafe: CafeDetail, nearby: Nearby[]): { question: string;
   return items;
 }
 
-/** The visible block under a Booking soon café: the same questions the structured data carries. */
+/** The visible block under a café: the same questions the structured data carries. */
 export function LeadCafeFacts({ cafe, faq }: { cafe: CafeDetail; faq: { question: string; answer: string }[] }) {
   const name = cleanName(cafe.name);
   const city = titleCaseCity(cafe.city);
   const area = venueArea(cafe.addressLine2);
-  const reported = (cafe.tiers?.length ?? 0) === 0 ? reportedSetups(cafe) : [];
+  const reported = cafe.isLeadListing && (cafe.tiers?.length ?? 0) === 0 ? reportedSetups(cafe) : [];
   return (
     <section aria-labelledby="lead-facts" className="flex flex-col gap-3">
       <h2 id="lead-facts" className="font-heading text-h2 text-text-primary">
-        {name}{area ? `, ${area}` : ''}: what we know
+        {name}{area ? `, ${area}` : ''}: {cafe.isLeadListing ? 'what we know' : 'prices, timings and how to book'}
       </h2>
       {reported.length > 0 && (
         <p className="rounded-xl bg-surface px-3 py-2 text-caption text-text-secondary">
