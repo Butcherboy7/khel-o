@@ -321,7 +321,7 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
       <p className={cn('khelo-rise relative mt-5 font-heading text-body font-bold', season ? 'text-white' : 'text-[#18191E]')} style={{ animationDelay: `${afterLetters + 0.05}s` }}>
         You&apos;re in{firstName ? `, ${firstName}` : ''}.
       </p>
-      <p className={cn('khelo-rise relative mt-1 max-w-xs text-body', season ? 'text-white/90' : 'text-[#4A4A52]')} style={{ animationDelay: `${afterLetters + 0.12}s` }}>
+      <p className={cn('khelo-rise relative mt-1 max-w-xs text-balance text-body', season ? 'text-white/90' : 'text-[#4A4A52]')} style={{ animationDelay: `${afterLetters + 0.12}s` }}>
         {cafeName} · {whenLabel}
       </p>
       {sendOff && (
