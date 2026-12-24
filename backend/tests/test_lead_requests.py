@@ -271,7 +271,7 @@ async def test_player_gets_a_ready_reply_with_cafes_they_can_book(db_session, as
 
 async def test_reply_without_a_cafe_to_offer_still_asks_the_area(db_session, async_client):
     from urllib.parse import unquote
-    lead = await _lead(db_session)
+    lead = await _lead(db_session, city="Nowhere Town")   # a city with no bookable café
     gamer, admin = await create_test_user(db_session, role=UserRole.GAMER), await create_test_user(db_session, role=UserRole.ADMIN)
     await db_session.commit()
     await async_client.post("/api/v1/lead-requests", json=_body(lead, platformPref="any"), headers=auth_headers(gamer))
