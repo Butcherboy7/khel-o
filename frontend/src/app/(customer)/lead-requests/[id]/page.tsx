@@ -51,6 +51,7 @@ export default function LeadRequestPage() {
           {r.status === 'available' && 'Seat held for you 🎮'}
           {r.status === 'alternative' && 'Another time works'}
           {r.status === 'unavailable' && 'That slot isn’t free'}
+          {r.status === 'not_joined' && `You can’t book ${r.cafe?.name ?? 'this café'} yet`}
           {r.status === 'expired' && 'This request ran out of time'}
           {r.status === 'cancelled' && 'Request withdrawn'}
         </h1>
@@ -161,6 +162,23 @@ export default function LeadRequestPage() {
         </>
       )}
 
+      {r.status === 'not_joined' && (
+        <div className={`${card} flex flex-col gap-2`}>
+          <p className="text-body text-text-secondary">Booking isn’t open there yet.{r.alternatives?.length ? ' You can book these now:' : ''}</p>
+          {r.alternatives?.map((a) => (
+            <Link key={a.id} href={a.path} className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-border px-3 hover:bg-surface">
+              <span className="min-w-0">
+                <span className="block truncate text-body font-semibold text-text-primary">{a.name}</span>
+                {a.area && <span className="block truncate text-caption text-text-secondary">{a.area}</span>}
+              </span>
+              <span className="flex-none text-caption font-bold text-primary-dark">Book</span>
+            </Link>
+          ))}
+          <Link href="/browse" className="btn-depth mt-1 flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-body font-bold text-white">
+            See all cafés
+          </Link>
+        </div>
+      )}
       {(r.status === 'alternative' || r.status === 'unavailable' || r.status === 'expired' || r.status === 'cancelled') && (
         <div className={card}>
           <p className="flex items-center gap-2 font-heading text-body-emphasis font-bold text-text-primary">

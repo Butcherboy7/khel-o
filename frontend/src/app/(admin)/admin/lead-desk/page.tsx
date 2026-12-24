@@ -9,6 +9,7 @@ import {
   decideLeadRequest,
   getLeadDesk,
   getLeadLog,
+  markPlayerTold,
   leadDeskCsvUrl,
   patchLeadCafe,
   type LeadCafeRow,
@@ -59,6 +60,8 @@ function WaitingLine({ w, onDone }: { w: WaitingRequest; onDone: () => void }) {
     },
     onError: (e) => setError((e as Error).message),
   });
+  const told = useMutation({ mutationFn: () => markPlayerTold(w.id), onSettled: onDone });
+  const first = w.player.trim().split(/\s+/)[0] || 'the player';
   const what = w.platformPref !== 'any' ? w.platformPref.toUpperCase() : 'any setup';
   return (
     <li className="flex flex-col gap-2 rounded-xl bg-surface px-3 py-2.5">
@@ -71,16 +74,34 @@ function WaitingLine({ w, onDone }: { w: WaitingRequest; onDone: () => void }) {
       <p className="text-caption text-text-secondary">
         {w.player} · {w.phone ?? 'no phone'} · {w.reference}
       </p>
+      {w.replyUrl && (
+        <a
+          href={w.replyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => told.mutate()}
+          data-testid="tell-player"
+          className={`${btn} min-h-[48px] w-full justify-center text-body ${w.toldAt ? '' : 'btn-depth border-transparent bg-[#0b7a57] text-white [--edge:#075a40] hover:bg-[#0b7a57]'}`}
+        >
+          <MessageCircle className="h-5 w-5 flex-none" aria-hidden /> {w.toldAt ? `WhatsApp ${first} again` : `WhatsApp ${first}: not on KHEL-O yet`}
+        </a>
+      )}
+      {w.toldAt && (
+        <button type="button" disabled={run.isPending} onClick={() => run.mutate({ outcome: 'not_joined' })} data-testid="told-done" className="btn-depth inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#0b7a57] px-4 text-body font-bold text-white [--edge:#075a40] disabled:opacity-60">
+          <Check className="h-5 w-5" aria-hidden /> I sent it, close this request
+        </button>
+      )}
+      {w.replyUrl && mode === 'none' && <p className="text-caption text-text-secondary">Or, if you called the café:</p>}
       {mode === 'none' ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={run.isPending} onClick={() => run.mutate({ outcome: 'available' })} className="btn-depth inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-success px-4 text-caption font-bold text-white disabled:opacity-60">
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={run.isPending} onClick={() => run.mutate({ outcome: 'available' })} className={`${btn} justify-center text-[#0b7a57] disabled:opacity-60`}>
             <Check className="h-4 w-4" aria-hidden /> Seat free
           </button>
-          <button type="button" onClick={() => setMode('unavailable')} className={`${btn} text-error`}>
+          <button type="button" onClick={() => setMode('unavailable')} className={`${btn} justify-center text-error`}>
             <X className="h-4 w-4" aria-hidden /> Not free
           </button>
-          <button type="button" onClick={() => setMode('alternative')} className={btn}>Other time</button>
-          <button type="button" disabled={run.isPending} onClick={() => run.mutate({ outcome: 'no_answer' })} className={btn}>Didn’t pick up</button>
+          <button type="button" onClick={() => setMode('alternative')} className={`${btn} justify-center`}>Other time</button>
+          <button type="button" disabled={run.isPending} onClick={() => run.mutate({ outcome: 'no_answer' })} className={`${btn} justify-center`}>Didn’t pick up</button>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -312,7 +333,7 @@ function CafeCard({ row, onChanged, onEdit }: { row: LeadCafeRow; onChanged: () 
       {row.waitingCount > 0 && (
         <section aria-label={`${row.waitingCount} waiting requests`}>
           <p className="mb-1.5 text-caption font-bold text-primary-dark">
-            {row.waitingCount} {row.waitingCount === 1 ? 'player is' : 'players are'} waiting. One call answers all.
+            {row.waitingCount} {row.waitingCount === 1 ? 'player is' : 'players are'} waiting for an answer.
           </p>
           <ul className="flex flex-col gap-2">
             {row.waiting.map((w) => <WaitingLine key={w.id} w={w} onDone={onChanged} />)}

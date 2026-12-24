@@ -4,7 +4,7 @@ import { apiClient, call } from './client';
  *  No payment goes through KHEL-O: a yes gives a hold code and the player pays the café directly.
  *  See backend app/api/v1/lead_requests.py. */
 
-export type LeadRequestState = 'requested' | 'available' | 'unavailable' | 'alternative' | 'expired' | 'cancelled';
+export type LeadRequestState = 'requested' | 'available' | 'unavailable' | 'alternative' | 'not_joined' | 'expired' | 'cancelled';
 export type PlatformPref = 'pc' | 'ps5' | 'xbox' | 'vr' | 'any';
 
 export interface LeadRequest {
@@ -24,6 +24,8 @@ export interface LeadRequest {
   holdCode: string | null;
   holdUntil: string | null;
   attended: boolean | null;
+  /** Cafés they can book now, once we've said this one isn't on KHEL-O. */
+  alternatives?: { id: string; name: string; area: string | null; path: string }[];
   createdAt: string;
   player?: { name: string; phone: string | null; email: string };
 }
@@ -50,6 +52,8 @@ export const listMyLeadRequests = (): Promise<LeadRequest[]> => call<LeadRequest
 
 export const cancelLeadRequest = (id: string): Promise<LeadRequest> =>
   call<{ request: LeadRequest }>(() => apiClient.post(`/api/v1/lead-requests/${id}/cancel`)).then((d) => d.request);
+
+export const markPlayerTold = (id: string) => call<{ ok: boolean }>(() => apiClient.post(`/api/v1/admin/lead-desk/requests/${id}/told`));
 
 export const markLeadAttended = (id: string, attended: boolean): Promise<LeadRequest> =>
   call<{ request: LeadRequest }>(() => apiClient.post(`/api/v1/lead-requests/${id}/attended`, { attended })).then((d) => d.request);
@@ -78,6 +82,10 @@ export interface WaitingRequest {
   tierId: string | null;
   player: string;
   phone: string | null;
+  /** WhatsApp to the player, message ready: not on KHEL-O yet, here is what you can book, which area are you in? */
+  replyUrl: string | null;
+  /** When that WhatsApp was last opened. */
+  toldAt: string | null;
   createdAt: string;
 }
 
@@ -138,7 +146,7 @@ export interface LeadProfilePatch {
   rigsConfirmed?: boolean;
 }
 
-export type LeadOutcome = 'available' | 'unavailable' | 'alternative' | 'no_answer';
+export type LeadOutcome = 'available' | 'unavailable' | 'alternative' | 'no_answer' | 'not_joined';
 export type CallKind = 'call_connected' | 'no_answer' | 'whatsapp_sent' | 'wrong_number' | 'note';
 
 export const getLeadDesk = (p: { city?: string; leadStatus?: string; q?: string } = {}): Promise<LeadDesk> =>
