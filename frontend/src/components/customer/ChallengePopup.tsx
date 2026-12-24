@@ -13,7 +13,7 @@ import { markChallengeSeen, useChallengeNudge, writeNudge } from '@/lib/challeng
 
 const SHOW_AFTER_MS = 2500;
 // Never over a booking: the café page has its own Book bar, checkout its pay bar. Never over café owners signing up.
-const quietPath = (p: string) => p.startsWith('/cafe/') || p.startsWith('/bookings/new') || p.startsWith('/list-your-cafe') || p.startsWith('/details/') || p.startsWith('/partner');
+const quietPath = (p: string) => p.startsWith('/cafe/') || p.startsWith('/bookings/') || p.startsWith('/list-your-cafe') || p.startsWith('/details/') || p.startsWith('/partner');
 
 /**
  * Someone who came from a search engine came to find a café, so the challenge sheet would only

@@ -7,7 +7,7 @@ import { ChevronRight } from 'lucide-react';
 import { plainAsk, useMyApplication } from '@/hooks/useMyApplication';
 
 const LATER = 'khelo.fix-later';
-// Never over a booking or payment, and never over the form that does the fixing.
+// Never over a booking, a payment or the "booking confirmed" moment, and never over the form that does the fixing.
 const quiet = (p: string) => /^\/(bookings\/new|drops\/|details\/|list-your-cafe|login|register)/.test(p);
 const things = (n: number) => (n === 1 ? 'one thing' : `${n} things`);
 
