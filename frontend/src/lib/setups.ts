@@ -25,19 +25,25 @@ export interface SetupRow {
 
 /**
  * The page's devices joined with each café's live offers and hours. Offers come from the café record checkout
- * uses, so an offer that ended yesterday is gone from here today.
+ * uses, so an offer that ended yesterday is gone from here today. If a café's record cannot be read, its devices
+ * stay, at the price the page already has: dropping them would quote the wrong "from" price for the whole city.
  */
 export const loadSetups = cache(async (page: Pick<SeoPage, 'setups'>): Promise<SetupRow[]> => {
   const setups = page.setups ?? [];
   const ids = Array.from(new Set(setups.map((s) => s.cafeId))).slice(0, 40);
   const cafes = new Map(
-    (await Promise.all(ids.map((id) => getCafe(id).then((r) => r.cafe).catch(() => null))))
+    (await Promise.all(ids.map((id) => getCafe(id).catch(() => getCafe(id)).then((r) => r.cafe).catch(() => null))))
       .filter((c): c is NonNullable<typeof c> => !!c)
       .map((c) => [c.id, c]),
   );
   return setups.flatMap((s) => {
     const cafe = cafes.get(s.cafeId);
-    if (!cafe) return [];
+    if (!cafe) {
+      return [{
+        key: s.tierId, cafeId: s.cafeId, cafeName: cleanName(s.cafeName), area: null, setup: s.name, seats: s.seats, refreshHz: s.refreshHz,
+        price: customerPrice(s.price), deal: null, hours: null, cafeHref: `/cafe/${s.cafeSlug || s.cafeId}`, bookHref: `/bookings/new?cafeId=${s.cafeId}&tierId=${s.tierId}`,
+      }];
+    }
     const tier = cafe.tiers.find((t) => t.id === s.tierId);
     const slug = cafe.slug || cafe.id;
     return [{

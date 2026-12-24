@@ -68,25 +68,26 @@ export async function FestiveGuide({ kind }: { kind: FestiveKind }) {
 
   // Only things a café has right now.
   const games = [
-    low.PS5 && { h: 'Pass the controller', p: 'One PS5, one rule: lose and you hand it over. GTA 6 works well for this.', href: '/gta6/hyderabad', cta: 'GTA 6 cafés', price: hr(low.PS5) },
-    low.PC && { h: 'Friends against friends, 5v5', p: 'Valorant on café PCs, all in one room. Losing team buys the biryani.', href: '/cafes/hyderabad/valorant', cta: 'Valorant cafés', price: hr(low.PC) },
-    low['Racing simulator'] && { h: 'One lap each', p: 'Same car, same track. Write the times down. Slowest driver pays for chai.', href: '/cafes/hyderabad/racing-simulator', cta: 'Racing rigs', price: hr(low['Racing simulator']) },
-    low['Snooker & pool'] && { h: 'Pool while you talk', p: 'For the group that wants to catch up as much as play.', href: '/cafes/hyderabad/snooker', cta: 'Pool tables', price: hr(low['Snooker & pool']) },
-    low.VR && { h: 'VR dare', p: 'One plays, everyone else watches and laughs. Keep your phones ready.', href: '/cafes/hyderabad/vr', cta: 'VR cafés', price: hr(low.VR) },
+    low.PS5 && { name: 'GTA 6 and two-player games on a PS5', h: 'Pass the controller', p: 'One PS5, one rule: lose and you hand it over. GTA 6 works well for this.', href: '/gta6/hyderabad', cta: 'GTA 6 cafés', price: hr(low.PS5) },
+    low.PC && { name: 'Valorant 5v5 on café PCs', h: 'Friends against friends, 5v5', p: 'Valorant on café PCs, all in one room. Losing team buys the biryani.', href: '/cafes/hyderabad/valorant', cta: 'Valorant cafés', price: hr(low.PC) },
+    low['Racing simulator'] && { name: 'racing simulators', h: 'One lap each', p: 'Same car, same track. Write the times down. Slowest driver pays for chai.', href: '/cafes/hyderabad/racing-simulator', cta: 'Racing rigs', price: hr(low['Racing simulator']) },
+    low['Snooker & pool'] && { name: 'snooker and 8 ball pool', h: 'Pool while you talk', p: 'For the group that wants to catch up as much as play.', href: '/cafes/hyderabad/snooker', cta: 'Pool tables', price: hr(low['Snooker & pool']) },
+    low.VR && { name: 'VR games', h: 'VR dare', p: 'One plays, everyone else watches and laughs. Keep your phones ready.', href: '/cafes/hyderabad/vr', cta: 'VR cafés', price: hr(low.VR) },
   ].filter((x): x is NonNullable<typeof x> & object => Boolean(x));
 
+  const gameList = list(games.map((g) => `${g.name}${g.price ? ` (${g.price})` : ''}`));
   const lateNames = late.map((c) => `${c.name}${c.area ? ` (${c.area})` : ''}`);
   const check = 'Holiday hours can change, so book your slot before you travel.';
   const faq: Faq[] = ny
     ? [
         ...(lateNames.length ? [{ question: `Which gaming cafés are open on 31st night in Hyderabad?`, answer: `${list(lateNames)} ${lateNames.length === 1 ? 'is' : 'are'} usually open past midnight. ${check}` }] : []),
-        ...(from != null ? [{ question: 'What is a cheap New Year plan in Hyderabad?', answer: `A gaming café. On KHEL-O a PC or PS5 starts at ₹${from} an hour, before a small platform fee, and there is no entry ticket on top.` }] : []),
-        { question: 'What games can we play with friends on New Year’s Eve?', answer: `${games.map((g) => `${g.h}${g.price ? ` (${g.price})` : ''}`).join('; ')}.` },
+        ...(from != null ? [{ question: 'What is a cheap New Year plan in Hyderabad?', answer: `A gaming café. On KHEL-O a PC or PS5 starts at ₹${from} an hour, before a small platform fee. You pay by the hour, not for a party ticket.` }] : []),
+        { question: 'What games can we play with friends on New Year’s Eve?', answer: `${gameList}.` },
         { question: 'Is this a New Year party?', answer: 'No. KHEL-O does not run a party. You book a PC, console or table at a café by the hour and make your own night of it.' },
       ]
     : [
-        { question: 'What are fun Christmas things to do in Hyderabad with friends?', answer: `Indoors, by the hour: ${games.map((g) => `${g.h.toLowerCase()}${g.price ? ` (${g.price})` : ''}`).join('; ')}.` },
-        { question: 'Are gaming cafés open on Christmas Day?', answer: `Many keep their usual hours, but we have not confirmed each one. ${check}` },
+        { question: 'What are fun Christmas things to do in Hyderabad with friends?', answer: `Indoors, by the hour: ${gameList}.` },
+        { question: 'Are gaming cafés open on Christmas Day?', answer: `We have not confirmed Christmas Day hours with every café. If a slot shows on the café’s page, book it before you travel.` },
         ...(from != null ? [{ question: 'How much does it cost?', answer: `A PC or PS5 starts at ₹${from} an hour, before a small platform fee. You see the total before you pay.` }] : []),
       ];
 
