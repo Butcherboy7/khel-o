@@ -46,7 +46,9 @@ ENV NEXT_TELEMETRY_DISABLED 1
 RUN sed -i "s/\.exec(googleFontFileUrl)\[1\]/.exec(googleFontFileUrl)?.[1] ?? 'woff2'/" node_modules/next/dist/compiled/@next/font/dist/google/loader.js
 
 # Next's compiler cache persists too, so a rebuild only recompiles what changed.
-RUN --mount=type=cache,target=/app/.next/cache npm run build
+# Node gives each connection only 250 ms. While webpack keeps the CPU busy that runs out, and downloading the fonts
+# from Google fails the whole build (prod363 and qa512, 24 Dec 2026). Ten seconds, for the build only.
+RUN --mount=type=cache,target=/app/.next/cache NODE_OPTIONS="--network-family-autoselection-attempt-timeout=10000" npm run build
 
 # Production image — standalone output means only the traced dependency
 # subset is copied in, not the full node_modules (was ~1.9GB, this is a
