@@ -8,7 +8,7 @@ import { plainAsk, useMyApplication } from '@/hooks/useMyApplication';
 
 const LATER = 'khelo.fix-later';
 // Never over a booking, a payment or the "booking confirmed" moment, and never over the form that does the fixing.
-const quiet = (p: string) => /^\/(bookings\/new|drops\/|details\/|list-your-cafe|login|register)/.test(p);
+const quiet = (p: string) => /^\/(bookings\/.|drops\/|details\/|list-your-cafe|login|register)/.test(p);
 const things = (n: number) => (n === 1 ? 'one thing' : `${n} things`);
 
 /** One line on every page while KHEL-O waits for something from this café's owner. Gone once they send it. */
