@@ -75,6 +75,11 @@ export async function listAdminBookings(params: AdminBookingListParams = {}): Pr
   return call(() => apiClient.get('/api/v1/admin/bookings', { params }));
 }
 
+/** Remember that WhatsApp was opened with this booking's note. */
+export async function markBookingWhatsapp(bookingId: string, kind: 'before' | 'during' | 'after'): Promise<{ ok: boolean }> {
+  return call(() => apiClient.post(`/api/v1/admin/bookings/${bookingId}/whatsapp-sent`, { kind }));
+}
+
 export async function deactivatePromotion(promotionId: string): Promise<{ promotion: Promotion }> {
   return call(() => apiClient.patch(`/api/v1/admin/promotions/${promotionId}/deactivate`));
 }

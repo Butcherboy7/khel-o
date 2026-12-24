@@ -280,6 +280,8 @@ class AdminService:
             PlatformFee.gateway_fee.label("pf_gateway_fee"),
             Promotion.title.label("offer_title"),
             OfferCampaign.name.label("campaign_name"),
+            User.phone_number.label("gamer_phone"),
+            Cafe.slug.label("cafe_slug"),
         ).join(
             User, Booking.gamer_id == User.id
         ).join(
@@ -335,6 +337,8 @@ class AdminService:
         paginated_stmt = stmt.offset(offset).limit(limit)
         res = await self.db.execute(paginated_stmt)
         rows = res.all()
+        from app.services.booking_whatsapp import for_bookings
+        notes = await for_bookings(self.db, [(r[0], r[2], r.gamer_phone, r[3], r.cafe_slug, r[4]) for r in rows])
 
         item_responses: List[AdminBookingListItem] = []
         for row in rows:
@@ -347,6 +351,7 @@ class AdminService:
             )
             bd["offer_title"] = offer_title
             bd["campaign_name"] = campaign_name
+            bd["whatsapp"] = notes.get(booking_obj.id)
             bd["gamer_email"] = gamer_email or ""
             bd["gamer_name"] = (full_name or "Gamer").split()[0]
             bd["cafe_name"] = cafe_name or "Café"

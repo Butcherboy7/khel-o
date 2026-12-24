@@ -571,6 +571,27 @@ async def get_booking_admin_detail(
         "data": result
     }
 
+class BookingWhatsappSent(BaseModel):
+    kind: str = Field(..., pattern="^(before|during|after)$")
+
+
+@router.post("/bookings/{booking_id}/whatsapp-sent", status_code=status.HTTP_200_OK)
+async def booking_whatsapp_sent(
+    booking_id: UUID,
+    payload: BookingWhatsappSent,
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """The admin opened WhatsApp with this booking's note, so it shows as sent and nobody is messaged twice."""
+    from app.services.booking_whatsapp import mark_sent
+    booking = await db.get(Booking, booking_id)
+    if booking is None:
+        raise NotFoundException(message="Booking not found", error_code="BOOKING_NOT_FOUND")
+    gamer = await db.get(User, booking.gamer_id)
+    await mark_sent(db, booking, gamer.phone_number if gamer else None, payload.kind, current_admin.id)
+    return {"success": True, "data": {"ok": True}}
+
+
 class BookingForceCancelRequest(BaseModel):
     reason: str = Field(..., min_length=3, max_length=200)
 

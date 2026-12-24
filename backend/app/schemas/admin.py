@@ -103,6 +103,8 @@ class AdminBookingListItem(BaseModel):
     # = total_amount (what the customer paid). None on rows with no fee record.
     owner_settlement_amount: Optional[float] = None
     platform_fee_amount: Optional[float] = None
+    # Paid bookings with a usable number: {kind: before|during|after, url, sentAt}. See services/booking_whatsapp.py.
+    whatsapp: Optional[dict] = None
     khelo_discount: float = 0.0
     first_booking_offer: bool = False
     offer_title: Optional[str] = None
