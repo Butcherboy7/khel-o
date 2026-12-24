@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { playConfirmSound } from '@/lib/confirmSound';
+import { festivePhase } from '@/lib/festive';
+import { BaseTrim, KnobHat, Moon, SeasonSky } from '@/components/customer/BookingWelcomeFestive';
 
 interface BookingWelcomeProps {
   /** First name of the player, when known ("You're in, Rahul."). */
@@ -189,12 +191,14 @@ const LETTER_STEP = 0.035;
  * wiggles, the knob glints, a green tick pops onto the base with a soft
  * confirmation bell, and BOOKING CONFIRMED!! types in pixel letters. Then it lifts away
  * to the QR pass. Tap anywhere, Escape, or wait ~4.6 s. Motion: globals.css kj-*.
+ * From 24 Dec to 3 Jan it plays in a festive night sky (BookingWelcomeFestive.tsx), then goes back by itself.
  */
 export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone }: BookingWelcomeProps) {
   const [leaving, setLeaving] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const [season] = useState(() => festivePhase());
   const clipId = useId().replace(/:/g, '');
   useEffect(() => {
     buttonRef.current?.focus({ preventScroll: true });
@@ -238,12 +242,14 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
       aria-labelledby="booking-welcome-title"
       onClick={() => setLeaving(true)}
       className={cn(
+        season && `kj-night kj-night-${season}`,
         'kj-screen fixed inset-0 z-[80] flex flex-col items-center justify-center px-6 pb-[env(safe-area-inset-bottom)] text-center',
         leaving ? 'khelo-welcome-leaving' : 'khelo-welcome',
       )}
     >
+      {season && <SeasonSky season={season} />}
       <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-        {DUST.map(([x, y, d]) => (
+        {!season && DUST.map(([x, y, d]) => (
           <g key={`${x}${y}`} className="kj-dust" style={{ animationDelay: `${d}s` }}>
             <svg x={x} y={y} width="10" height="10" viewBox="0 0 5 5" overflow="visible" shapeRendering="crispEdges">
               <rect x="2" y="0" width="1" height="5" fill="#D9D1BE" />
@@ -253,7 +259,7 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
         ))}
       </svg>
 
-      <svg className="kj-joystick relative" width="210" height="260" viewBox="-3 -4 42 52" shapeRendering="crispEdges" aria-hidden>
+      <svg className={cn('kj-joystick relative', season && 'mt-6')} width="210" height="260" viewBox="-3 -4 42 52" shapeRendering="crispEdges" aria-hidden>
         <defs>
           <clipPath id={clipId}>
             {BANDS.map(([y0, y1, x0, x1]) => (
@@ -264,8 +270,10 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
           </clipPath>
         </defs>
 
+        {season && <Moon />}
         <rect x={4} y={38} width={28} height={1} fill={INK} opacity={0.12} />
         <Rects rects={BASE} />
+        {season && <BaseTrim season={season} />}
         <Rects rects={PLATE} />
 
         <g clipPath={`url(#${clipId})`}>
@@ -277,12 +285,15 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
 
         <g className="kj-knob">
           <Rects rects={STICK} />
+          {season && <KnobHat season={season} />}
         </g>
         <Rects rects={COLLAR} />
 
-        <g className="kj-glint">
-          <Rects rects={KNOB_GLINT} />
-        </g>
+        {!season && (
+          <g className="kj-glint">
+            <Rects rects={KNOB_GLINT} />
+          </g>
+        )}
 
         <g className="kj-tick">
           <Rects rects={TICK_RECTS} />
@@ -297,7 +308,7 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
       <h2
         id="booking-welcome-title"
         aria-label="Booking confirmed"
-        className="kj-title mt-4 font-heading text-[30px] font-extrabold uppercase leading-[1.1] tracking-[0.04em] text-[#18191E]"
+        className={cn('kj-title relative font-heading text-[30px] font-extrabold uppercase leading-[1.1] tracking-[0.04em]', season ? 'mt-9 text-white' : 'mt-4 text-[#18191E]')}
       >
         <span aria-hidden className="block">
           {letters(LINE_ONE, 0)}
@@ -307,14 +318,14 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
         </span>
       </h2>
 
-      <p className="khelo-rise mt-5 font-heading text-body font-bold text-[#18191E]" style={{ animationDelay: `${afterLetters + 0.05}s` }}>
+      <p className={cn('khelo-rise relative mt-5 font-heading text-body font-bold', season ? 'text-white' : 'text-[#18191E]')} style={{ animationDelay: `${afterLetters + 0.05}s` }}>
         You&apos;re in{firstName ? `, ${firstName}` : ''}.
       </p>
-      <p className="khelo-rise mt-1 max-w-xs text-body text-[#4A4A52]" style={{ animationDelay: `${afterLetters + 0.12}s` }}>
+      <p className={cn('khelo-rise relative mt-1 max-w-xs text-body', season ? 'text-white/90' : 'text-[#4A4A52]')} style={{ animationDelay: `${afterLetters + 0.12}s` }}>
         {cafeName} · {whenLabel}
       </p>
       {sendOff && (
-        <p className="khelo-rise mt-1 text-caption italic text-[#5E5D63]" style={{ animationDelay: `${afterLetters + 0.18}s` }}>
+        <p className={cn('khelo-rise relative', season ? 'mt-3 text-body font-semibold text-[#FFD873]' : 'mt-1 text-caption italic text-[#5E5D63]')} style={{ animationDelay: `${afterLetters + 0.18}s` }}>
           {sendOff}
         </p>
       )}
@@ -326,7 +337,12 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
           e.stopPropagation();
           setLeaving(true);
         }}
-        className="khelo-rise mt-8 min-h-[48px] rounded-2xl bg-secondary px-6 font-heading text-btn font-bold text-white shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F4F0E6]"
+        className={cn(
+          'khelo-rise relative mt-8 min-h-[48px] rounded-2xl px-6 font-heading text-btn font-bold shadow-float focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+          season
+            ? 'bg-[#F4F0E6] text-[#18191E] focus-visible:ring-white focus-visible:ring-offset-transparent'
+            : 'bg-secondary text-white focus-visible:ring-secondary/60 focus-visible:ring-offset-[#F4F0E6]',
+        )}
         style={{ animationDelay: `${afterLetters + 0.3}s` }}
       >
         Show my pass

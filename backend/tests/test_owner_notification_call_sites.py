@@ -25,8 +25,9 @@ def test_every_confirm_path_passes_a_dedupe_key():
     # the shared helper carries the dedupe key, and BOTH confirm paths go through it
     helper = inspect.getsource(payment_service.PaymentService._alert_owner_confirmed)
     assert "notify_cafe(" in helper and 'dedupe_key=f"booking_confirmed:{booking.id}"' in helper
-    assert "_alert_owner_confirmed" in inspect.getsource(payment_service.PaymentService.verify_payment)
-    assert "_alert_owner_confirmed" in inspect.getsource(payment_service.PaymentService.handle_webhook)
+    assert "_alert_owner_confirmed" in inspect.getsource(payment_service.PaymentService._send_confirmed_messages)
+    assert "_announce_confirmed(booking)" in inspect.getsource(payment_service.PaymentService.verify_payment)
+    assert "_announce_confirmed(booking)" in inspect.getsource(payment_service.PaymentService.handle_webhook)
 
     booking_source = inspect.getsource(booking_service)
     assert "notify_cafe(" in booking_source

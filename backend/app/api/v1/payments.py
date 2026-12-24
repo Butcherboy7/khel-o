@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, Request, Header
+from fastapi import APIRouter, BackgroundTasks, Depends, status, Request, Header
 from typing import Optional, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,12 +30,13 @@ async def create_payment_order(
 @router.post("/verify", status_code=status.HTTP_200_OK)
 async def verify_payment(
     payload: PaymentVerifyRequest,
+    background: BackgroundTasks,
     current_gamer: User = Depends(require_gamer),
     db: AsyncSession = Depends(get_db)
 ):
     payment_repo = PaymentRepository(db)
     booking_repo = BookingRepository(db)
-    service = PaymentService(payment_repo, booking_repo)
+    service = PaymentService(payment_repo, booking_repo, background=background)
     result = await service.verify_payment(payload, gamer_id=current_gamer.id)
     return {
         "success": True,
@@ -47,6 +48,7 @@ async def verify_payment(
 @router.post("/webhook", status_code=status.HTTP_200_OK)
 async def payment_webhook(
     request: Request,
+    background: BackgroundTasks,
     x_razorpay_signature: Optional[str] = Header(None, alias="X-Razorpay-Signature"),
     db: AsyncSession = Depends(get_db)
 ):
@@ -54,6 +56,6 @@ async def payment_webhook(
     signature = x_razorpay_signature or ""
     payment_repo = PaymentRepository(db)
     booking_repo = BookingRepository(db)
-    service = PaymentService(payment_repo, booking_repo)
+    service = PaymentService(payment_repo, booking_repo, background=background)
     result = await service.handle_webhook(raw_body_bytes=body_bytes, signature=signature)
     return result

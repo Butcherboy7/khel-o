@@ -946,6 +946,9 @@ function BookingWizardContent() {
       // Step 2: Create Razorpay Order
       const order = await createPaymentOrder(booking.id);
 
+      // Load the pass page while they pay, so it opens at once afterwards.
+      router.prefetch(`/bookings/${booking.id}`);
+
       // Step 3: Trigger Razorpay Checkout Modal
       const payMeta = { bookingId: booking.id, amount: order.amount };
       fireAnalyticsEvent('payment_opened', { cafeId, metadata: payMeta });

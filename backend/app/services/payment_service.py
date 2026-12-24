@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -28,16 +29,65 @@ from app.services.cafe_notifier import CafeNotifier
 
 logger = logging.getLogger(__name__)
 
+
+async def announce_confirmed_booking(booking_id: UUID) -> None:
+    """Runs after the response, when the request's own database session is gone, so it opens one of its own."""
+    from app import database
+    try:
+        async with database.AsyncSessionLocal() as db:
+            booking_repo = BookingRepository(db)
+            booking = await booking_repo.get_by_id(booking_id)
+            if booking is None:
+                logger.error(f"Cannot send messages for confirmed booking {booking_id}: not found")
+                return
+            await PaymentService(PaymentRepository(db), booking_repo, db)._send_confirmed_messages(booking)
+    except Exception as exc:  # noqa: BLE001
+        logger.error(f"Messages for confirmed booking {booking_id} failed: {exc}")
+
+
 class PaymentService:
     def __init__(
         self,
         payment_repo: PaymentRepository,
         booking_repo: BookingRepository,
-        db_session: Optional[Any] = None
+        db_session: Optional[Any] = None,
+        background: Optional[BackgroundTasks] = None,
     ):
         self.payment_repo = payment_repo
         self.booking_repo = booking_repo
         self.db = db_session
+        # When set, the "booking confirmed" messages go out after the response, so a slow email or push
+        # provider never keeps a customer who has already paid waiting. Without it they are sent inline.
+        self.background = background
+
+    async def _announce_confirmed(self, booking) -> None:
+        """The booking is paid and saved: tell the customer, the café and the admins."""
+        if self.background is not None:
+            self.background.add_task(announce_confirmed_booking, booking.id)
+        else:
+            await self._send_confirmed_messages(booking)
+
+    async def _send_confirmed_messages(self, booking) -> None:
+        """Each message stands alone: one that fails is logged and the rest still go out."""
+        async def customer():
+            await self._notify_customer(
+                booking,
+                title="Booking confirmed",
+                message=await self._booking_message(booking),
+                notification_type="booking_confirmed",
+            )
+
+        for name, send in (
+            # The customer's own bell and phone alert first, then the café, the admins and the email.
+            ("customer alert", customer),
+            ("owner alert", lambda: self._alert_owner_confirmed(booking)),
+            ("admin alert", lambda: self._alert_admins_paid(booking)),
+            ("confirmation email", lambda: NotificationService().send_booking_confirmation(self.payment_repo.db, booking.id)),
+        ):
+            try:
+                await send()
+            except Exception as exc:  # noqa: BLE001
+                logger.error(f"{name} failed for booking {booking.id}: {exc}")
 
     async def _booking_message(self, booking) -> str:
         """"You're all set at AdamsDen on Mon 9 Nov, 11 AM." in words, not database values."""
@@ -87,7 +137,7 @@ class PaymentService:
                     await NotificationService().send_owner_pay_link_paid(
                         owner.email, cafe.name, who, getattr(gamer, "phone_number", None), when, amount, booking.booking_reference)
         except Exception as e:
-            logger.error("owner_confirmed_alert_failed", error=str(e), booking_id=str(getattr(booking, "id", "")))
+            logger.error(f"Failed to alert the café owner about booking {getattr(booking, 'id', '')}: {e}")
 
     async def _owner_booking_message(self, booking) -> str:
         """The alert the café owner gets: who is coming and what to get ready, in
@@ -593,23 +643,7 @@ class PaymentService:
             "qr_code_url": qr_url
         })
 
-        # Trigger confirmation email
-        notifier = NotificationService()
-        await notifier.send_booking_confirmation(self.payment_repo.db, booking.id)
-        await self._alert_admins_paid(booking)
-
-        # Bell + push (+ email for a café's pay link) for the café owner
-        await self._alert_owner_confirmed(booking)
-
-        # ...and for the customer. send_booking_confirmation above is an email,
-        # which no-ops entirely when SES credentials are absent, so this is
-        # currently the only confirmation a gamer can actually receive.
-        await self._notify_customer(
-            booking,
-            title="Booking confirmed",
-            message=await self._booking_message(booking),
-            notification_type="booking_confirmed"
-        )
+        await self._announce_confirmed(booking)
 
         await self._create_route_transfer(booking, payload.razorpay_payment_id)
 
@@ -752,19 +786,9 @@ class PaymentService:
                             "status": BookingStatus.CONFIRMED,
                             "qr_code_url": qr_url
                         })
-                        await notifier.send_booking_confirmation(self.payment_repo.db, booking.id)
-                        await self._alert_admins_paid(booking)
-                        # This path confirmed the booking but notified nobody —
-                        # verify_payment did. A customer who closes the tab
-                        # before verify returns (or any Razorpay retry) is
-                        # confirmed here, so both parties were silently skipped.
-                        await self._alert_owner_confirmed(booking)
-                        await self._notify_customer(
-                            booking,
-                            title="Booking confirmed",
-                            message=await self._booking_message(booking),
-                            notification_type="booking_confirmed"
-                        )
+                        # A customer who closes the tab before verify returns is confirmed here,
+                        # so this path sends the same messages verify_payment does.
+                        await self._announce_confirmed(booking)
                         await self._create_route_transfer(booking, payment_id)
                         await self._backfill_phone_from_payment(booking.gamer_id, entity.get("contact"))
 

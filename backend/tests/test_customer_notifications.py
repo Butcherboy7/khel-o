@@ -159,10 +159,8 @@ async def test_both_confirmation_paths_notify_both_parties(db_session):
     import inspect
     from app.services import payment_service as ps
 
-    src = inspect.getsource(ps.PaymentService.handle_webhook)
-    assert "_notify_customer" in src, "webhook confirmation does not notify the customer"
-    assert "_alert_owner_confirmed" in src or "CafeNotifier" in src, "webhook confirmation does not notify the owner"
-
-    verify_src = inspect.getsource(ps.PaymentService.verify_payment)
-    assert "_notify_customer" in verify_src, "verify_payment does not notify the customer"
-    assert "_alert_owner_confirmed" in verify_src or "CafeNotifier" in verify_src, "verify_payment does not notify the owner"
+    # Both go through one shared announcement (behaviour covered in test_confirmed_after_response.py).
+    assert "_announce_confirmed(booking)" in inspect.getsource(ps.PaymentService.handle_webhook)
+    assert "_announce_confirmed(booking)" in inspect.getsource(ps.PaymentService.verify_payment)
+    shared = inspect.getsource(ps.PaymentService._send_confirmed_messages)
+    assert "_notify_customer" in shared and "_alert_owner_confirmed" in shared

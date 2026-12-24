@@ -57,7 +57,8 @@ export function FestiveFx() {
 
   useEffect(() => {
     const words = festiveHello();
-    if (!words || helloQuiet(pathname)) return;
+    // A booking page may be playing the booking-confirmed moment, which has its own festive look.
+    if (!words || helloQuiet(pathname) || /^\/bookings\/./.test(pathname)) return;
     later(() => {
       // Marked as seen only once it is on screen: a slow first load can swap the page before that.
       try {
