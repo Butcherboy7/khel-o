@@ -6,6 +6,7 @@ import { takeBackCafe, type OwnerBlock } from '@/lib/api/acquisition';
 import type { ApiError } from '@/lib/api/errors';
 import { ago } from '@/lib/acquisition/words';
 import { btnSmall } from './bits';
+import { LinkOpened } from './LinkOpened';
 
 const chip = (on: boolean) => `inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-semibold ${on ? 'bg-emerald-100 text-emerald-900' : 'bg-surface text-text-secondary'}`;
 
@@ -15,7 +16,7 @@ export function OwnerStrip({ cafeId, owner, isAdmin, noIntern, onChanged }: { ca
   const [msg, setMsg] = useState('');
   if (!owner) return null;
   const c = owner.contact ?? {};
-  const has = owner.source === 'self' || owner.claimed || c.whatsapp || c.phone || owner.installedAt || owner.alertsOnAt || owner.submittedAt;
+  const has = owner.source === 'self' || owner.claimed || c.whatsapp || c.phone || owner.installedAt || owner.alertsOnAt || owner.submittedAt || owner.opens?.sentAt;
   if (!has) return null;
   const takeBack = async () => {
     if (!window.confirm('Take the café login back from this owner? The café stays published.')) return;
@@ -41,6 +42,7 @@ export function OwnerStrip({ cafeId, owner, isAdmin, noIntern, onChanged }: { ca
       )}
       {owner.submittedAt && <p className="text-caption text-text-secondary">Form sent {ago(owner.submittedAt)}{owner.fixedAt ? ` · fixed your notes ${ago(owner.fixedAt)}` : ''}{owner.skipped?.length ? `. Skipped: ${owner.skipped.join(', ')}` : '. Nothing skipped'}</p>}
       <div className="flex flex-wrap gap-2">
+        {!owner.handedOverAt && <LinkOpened opens={owner.opens} />}
         <span className={chip(!!(owner.installedAt || owner.installSaidAt))}><Smartphone className="h-4 w-4" aria-hidden /> {owner.installedAt ? 'App installed' : owner.installSaidAt ? 'Says app is added' : 'App not installed'}</span>
         <span className={chip(!!owner.alertsOnAt)}><BellRing className="h-4 w-4" aria-hidden /> {owner.alertsOnAt ? 'Alerts on' : 'Alerts off'}</span>
         {owner.mapsWebsiteAt && <span className={chip(true)}><MapPin className="h-4 w-4" aria-hidden /> Link on Google Maps</span>}

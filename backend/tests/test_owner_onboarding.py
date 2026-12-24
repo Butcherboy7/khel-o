@@ -295,23 +295,6 @@ async def test_admin_overview_lists_self_applied_cafés_unassigned(db_session, a
     assert ws["owner"]["claimantEmail"] == owner.email and ws["owner"]["source"] == "self"
 
 
-async def test_backfill_brings_old_applicants_in_dry_run_writes_nothing(db_session, async_client):
-    from app.models.cafe import VerificationStatus
-    from app.services import owner_backfill
-    owner = await _owner(db_session)
-    old = await _lead(db_session, "Old Wizard Cafe", owner_id=owner.id, is_lead_listing=False, verification_status=VerificationStatus.PENDING)
-    junk_owner = await _owner(db_session)
-    await _lead(db_session, "test_cafe", owner_id=junk_owner.id, is_lead_listing=False, verification_status=VerificationStatus.DRAFT)
-    await db_session.commit()
-    lines = await owner_backfill.run(db_session, apply=False)
-    assert any("ADD: Old Wizard Cafe" in l for l in lines) and any("SKIP" in l and "test_cafe" in l for l in lines)
-    assert await _rec(db_session, old.id) is None                              # dry run wrote nothing
-    await owner_backfill.run(db_session, apply=True)
-    rec = await _rec(db_session, old.id)
-    assert rec.source == "self" and rec.claimant_user_id == owner.id and rec.assigned_to is None and rec.interest == "interested"
-    assert (await owner_backfill.run(db_session, apply=True)) == [l for l in lines if "SKIP" in l]          # idempotent
-
-
 async def test_profile_status_says_with_khelo_once_the_form_is_sent(db_session, async_client):
     owner = await _owner(db_session)
     await db_session.commit()

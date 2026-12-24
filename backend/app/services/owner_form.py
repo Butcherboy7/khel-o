@@ -15,7 +15,7 @@ import hmac
 import secrets
 import re
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy import or_, select
@@ -99,6 +99,7 @@ def _model_from(k: str, row: dict) -> Optional[str]:
 POOL_TYPES = {"american pool": "pool.american", "english pool": "pool.english", "french (carom)": "carom", "billiards": "billiards"}
 POOL_NAMES = {"pool.american": "American pool", "pool.english": "English pool", "carom": "French (carom)", "billiards": "Billiards"}
 AMENITIES = ("Air Conditioning", "High-Speed Wi-Fi", "Snacks & Beverages", "Parking", "Restrooms", "Private Booths", "Ergonomic Chairs", "Tournament Area")
+OLD_AMENITY = {"High-speed Wi-Fi": "High-Speed Wi-Fi", "Air Conditioned": "Air Conditioning", "Snacks & Drinks": "Snacks & Beverages"}     # the old sign-up page's words
 PROFILE_KEYS = ("mapsUrl", "address", "area", "pincode", "description", "amenities")
 
 
@@ -186,6 +187,8 @@ def link_url(token: str) -> str:
 
 async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> dict:
     """Same link every time for a café (so a resend never breaks the first one)."""
+    if not cafe.is_lead_listing and rec.review_state != "published":     # they could fill it in, but nobody could publish it
+        raise ValidationException(message="This owner applied on the old sign-up page. Open Cafés joining and tap Send the new form.", error_code="OLD_APPLICATION")
     await svc.lock_record(db, rec)
     st = _state(rec)
     if not st.get("nonce"):
@@ -199,6 +202,10 @@ async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user
     first = (user.full_name or "").split(" ")[0] or "KHEL-O"
     msg = (f"Hi! This is {first} from KHEL-O. Please fill {name}'s details here (takes 3-4 minutes). You only sign in with Google at the very end, to send it: {link_url(token)}\n\n"
            f"Just tap what you have, add prices and a few photos. Skip anything you don't know. We'll check everything before it goes live.")
+    if (rec.research or {}).get("legacyApplication") and not st.get("submittedAt"):
+        msg = (f"Hi! This is {first} from KHEL-O. Thank you for applying with {name}. We have a new, shorter form, and what you told us before is already in it. "
+               f"Please check it, add what is missing and send it: {link_url(token)}\n\n"
+               f"It takes 3-4 minutes. Sign in with the same Google account you applied with.")
     fixes = fix_list(rec)
     if fixes:       # the founder asked for changes: the WhatsApp text lists them
         lines = "\n".join(f"{n}. {f['message']}" for n, f in enumerate(fixes, 1))
@@ -208,8 +215,35 @@ async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user
     return {"url": link_url(token), "message": msg, "state": public_state(st), "fixCount": len(fixes)}
 
 
+OPEN_GAP = timedelta(minutes=30)             # a refresh is not a second visit
+
+
+def asked_at(rec: AcquisitionRecord) -> Optional[str]:
+    """When the founder last asked for something the owner still has to do."""
+    return max((f.get("at") or "" for f in fix_list(rec)), default="") or None
+
+
+def _saw_request(st: dict, rec: AcquisitionRecord) -> bool:
+    """Note the first time the owner sees the current request. True if that was now."""
+    asked = asked_at(rec)
+    if not asked or ((st.get("askSeen") or {}).get("for") == asked and st["askSeen"].get("at")):
+        return False
+    st["askSeen"] = {"for": asked, "at": svc.utcnow().isoformat()}
+    return True
+
+
+def link_opens(rec: AcquisitionRecord) -> dict:
+    """Did the owner open their link, and did they see the current request? `askKnown` is False for a request made before we kept count."""
+    st, asked = _state(rec), asked_at(rec)
+    seen = st.get("askSeen") or {}
+    mine = bool(asked) and seen.get("for") == asked
+    return {"sentAt": st.get("sentAt"), "firstAt": st.get("openedAt"), "lastAt": st.get("lastOpenedAt") or st.get("openedAt"),
+            "count": st.get("opens") or (1 if st.get("openedAt") else 0),
+            "askedAt": asked, "askSeenAt": seen.get("at") if mine else None, "askKnown": mine}
+
+
 def public_state(st: dict) -> dict:
-    return {k: st.get(k) for k in ("sentAt", "openedAt", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped", "fixedAt", "installedAt", "alertsOnAt")}
+    return {k: st.get(k) for k in ("sentAt", "openedAt", "lastOpenedAt", "opens", "savedAt", "submittedAt", "submitCount", "ownerName", "skipped", "fixedAt", "installedAt", "alertsOnAt")}
 
 
 def closed_reason(cafe: Cafe, rec: AcquisitionRecord) -> Optional[tuple[str, str]]:
@@ -338,7 +372,7 @@ def _place_prefill(prof: dict) -> dict:
         addr = None
     return {"mapsUrl": prof.get("googleMapsUrl"), "address": addr, "area": prof.get("area"),
             "pincode": pin, "description": prof.get("description"),
-            "amenities": [x for x in prof.get("amenities") or [] if x in AMENITIES]}
+            "amenities": [x for x in dict.fromkeys(OLD_AMENITY.get(x, x) for x in prof.get("amenities") or []) if x in AMENITIES]}
 
 
 FIELD_STEP = {"profile": "place", "inventory": "prices", "pricing": "prices", "photos": "photos", "contact": "contact", "general": "review"}
@@ -419,13 +453,20 @@ def not_fixed(rec: AcquisitionRecord, before: Optional[dict], after: dict, was_m
     return left
 
 
-async def open_form(db: AsyncSession, token: str) -> dict:
-    cafe, rec, st = await _load(db, token)
+async def open_form(db: AsyncSession, token: str, user: Optional[User] = None) -> dict:
+    ours = user is not None and await _is_staff(db, user)        # the founder or an intern having a look is not the owner opening it
+    cafe, rec, st = await _load(db, token, lock=not ours)
     eff = svc.effective_listing(cafe, await svc.live_tiers(db, cafe.id), rec.draft or {})
-    if not st.get("openedAt"):
-        st["openedAt"] = svc.utcnow().isoformat()
+    first = not st.get("openedAt")
+    if not ours:
+        now, last = svc.utcnow(), st.get("lastOpenedAt") or st.get("openedAt")
+        if not last or now - svc.aware(datetime.fromisoformat(last)) > OPEN_GAP:
+            st["opens"] = (st.get("opens") or (0 if first else 1)) + 1
+        st["openedAt"], st["lastOpenedAt"] = st.get("openedAt") or now.isoformat(), now.isoformat()
+        _saw_request(st, rec)
         _put_state(rec, st)
         await db.commit()
+    if first and not ours:
         await _tell_intern(db, cafe, rec, f"{svc.display(cafe, rec)[0]} opened the details form", "They're filling it now.", f"form-open-{rec.id}")
     name, area = svc.display(cafe, rec)
     answers = st.get("answers") or _prefill(cafe, rec, eff)
@@ -1050,6 +1091,8 @@ def to_draft_patch(a: dict, current: dict, eff: dict, owner: Optional[str]) -> d
             prof[dst] = a[src]
     if a.get("open24h"):
         prof["open24h"] = True
+    elif a.get("openingTime") and a.get("closingTime"):
+        prof["open24h"] = False
     calling = a.get("whatsapp") if a.get("phoneSame") else a.get("phone")
     if calling:
         prof["phone"] = calling

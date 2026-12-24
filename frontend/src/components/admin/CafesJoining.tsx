@@ -8,6 +8,8 @@ import { askOwner, getJoining, handToIntern, messageOwner, nudgeIntern, nudgeOwn
 import { setOwnerIntroStatus } from '@/lib/api/ownerIntros';
 import type { ApiError } from '@/lib/api/errors';
 import { waNumber } from '@/components/acquisition/CallPanel';
+import { LinkOpened, openedText } from '@/components/acquisition/LinkOpened';
+import { SendNewForm } from '@/components/admin/SendNewForm';
 import { Skeleton, btnPrimary, btnSoft, inputCls, useToast } from '@/components/acquisition/bits';
 import { ago } from '@/lib/acquisition/words';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -62,7 +64,7 @@ function OwnerChip({ c }: { c: JoinCard }) {
 /** `sheet`: inside the phone's pop-up, which already shows the name; shorter, with the buttons always in reach. */
 function Card({ c, helper, onDone, toast, sheet = false }: { sheet?: boolean; c: JoinCard; helper: InternPerson | null; onDone: () => void; toast: (t: string, tone?: 'ok' | 'bad') => void }) {
   const all = [...c.must, ...c.nice];
-  const canAsk = c.group === 'check';
+  const canAsk = c.group === 'check' && c.kind === 'form';
   const canType = canAsk || (c.group === 'fixing' && c.kind === 'form');
   const [note, setNote] = useState('');
   const [typing, setTyping] = useState(!sheet);
@@ -133,8 +135,9 @@ function Card({ c, helper, onDone, toast, sheet = false }: { sheet?: boolean; c:
           {sheet ? <p className="text-body text-text-primary">{c.setups.lines.join(', ')}</p> : <ul className="text-body text-text-primary">{c.setups.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
         </div>
       )}
+      {c.group === 'check' && c.kind === 'application' && all.length > 0 && <div className="rounded-xl bg-amber-50 px-3 py-2"><p className="text-caption font-semibold text-amber-900">Missing. The new form asks for these:</p><ul className="mt-1 list-disc pl-5 text-body text-text-primary">{all.map((m) => <li key={m}>{m}</li>)}</ul></div>}
       {c.group === 'check' && all.length === 0 && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-body font-semibold text-emerald-900">Nothing is missing.</p>}
-      {c.group !== 'check' && c.must.length > 0 && (
+      {c.group !== 'check' && c.kind !== 'application' && c.must.length > 0 && (
         <div className="rounded-xl bg-surface px-3 py-2"><p className="text-caption font-semibold text-text-primary">Still needed</p><ul className="mt-1 list-disc pl-5 text-body text-text-primary">{c.must.map((m) => <li key={m}>{m}</li>)}</ul></div>
       )}
       {canAsk && all.length > 0 && (
@@ -160,23 +163,25 @@ function Card({ c, helper, onDone, toast, sheet = false }: { sheet?: boolean; c:
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        <LinkOpened opens={c.opens} />
         <OwnerChip c={c} />
         {c.signedIn && !c.alertsOn && <a href={waUrl(c.phone, alertsText(c))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center text-caption font-semibold text-primary-dark underline">Ask them to turn it on</a>}
         {sheet && canNudge && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className="inline-flex min-h-10 items-center text-caption font-semibold text-primary-dark underline">Send a notification</button>}
         {c.intro && c.group !== 'intro' && <span className="inline-flex items-center gap-1 text-caption text-text-secondary"><Handshake className="h-3.5 w-3.5" aria-hidden /> A player also shared {c.intro.ownerName}’s number</span>}
       </div>
 
-      {(c.group === 'fixing' || c.group === 'waiting') && (
+      {(c.group === 'fixing' || c.group === 'waiting') && c.kind === 'form' && (
         <p className={cn('text-caption font-semibold', c.messagedAt ? 'text-success' : 'text-error')}>{c.messagedAt ? `${c.messagedBy ?? 'Someone'} messaged the owner ${ago(c.messagedAt)}.` : 'Nobody has messaged the owner about this yet.'}</p>
       )}
 
       <div className={cn('mt-auto flex flex-wrap gap-2', sheet && 'sticky -bottom-5 -mx-6 -mb-5 border-t border-border bg-card px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3')}>
         {c.group === 'check' && <Link href={c.href} className={cn(btnPrimary, 'flex-1 whitespace-nowrap')}>See details and approve</Link>}
         {c.group === 'go_live' && <Link href={c.href} className={cn(btnPrimary, 'flex-1')}>Open and go live</Link>}
+        {c.kind === 'application' && <SendNewForm cafeId={c.cafeId!} name={c.name} main={c.group !== 'check'} className="flex-1" toast={toast} onDone={onDone} />}
         {canAsk && <button type="button" disabled={nothing || ask.isPending} onClick={() => ask.mutate()} className={cn(btnSoft, 'flex-1 whitespace-nowrap', sheet && 'order-2')}><MessageCircle className="h-4 w-4" aria-hidden /> Ask the owner</button>}
         {helper && (canAsk || ['fixing', 'send_form', 'waiting'].includes(c.group)) && <button type="button" disabled={toIntern.isPending || nothing} onClick={() => toIntern.mutate()} className={cn(['fixing', 'send_form'].includes(c.group) ? btnPrimary : btnSoft, 'order-first w-full whitespace-nowrap', c.group === 'check' && (sheet ? 'order-3 w-auto flex-1' : 'order-none'))}><Send className="h-4 w-4" aria-hidden /> {canAsk ? (sheet ? `Ask ${first(helper.name)}` : `Send this list to ${first(helper.name)}`) : `Send to ${first(helper.name)} on WhatsApp`}</button>}
         {c.group === 'send_form' && <button type="button" disabled={send.isPending} onClick={() => send.mutate()} className={cn(helper ? btnSoft : btnPrimary, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> Send the form myself</button>}
-        {(c.group === 'waiting' || c.group === 'fixing') && <button type="button" disabled={send.isPending || ask.isPending} onClick={() => (own ? ask.mutate() : send.mutate())} className={cn(btnSoft, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner</button>}
+        {(c.group === 'waiting' || c.group === 'fixing') && c.kind === 'form' && <button type="button" disabled={send.isPending || ask.isPending} onClick={() => (own ? ask.mutate() : send.mutate())} className={cn(btnSoft, 'flex-1')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp the owner</button>}
         {!sheet && canNudge && <button type="button" disabled={nudge.isPending} onClick={() => nudge.mutate()} className={cn(btnSoft, 'flex-1')}><Send className="h-4 w-4" aria-hidden /> Send notification</button>}
         {c.group === 'intro' && <button type="button" disabled={called.isPending} onClick={() => called.mutate()} className={cn(btnSoft, 'flex-1')}>I’ve called them</button>}
         {c.phone && <a href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} className={cn(c.group === 'intro' ? btnPrimary : btnSoft, c.group === 'intro' ? 'order-first flex-1' : 'px-3')}><Phone className="h-4 w-4" aria-hidden />{c.group === 'intro' && ' Call'}</a>}
@@ -192,6 +197,9 @@ function rowLine(c: JoinCard): string {
   const n = c.must.length + c.nice.length;
   if (c.changes) return 'Sent back. See what changed.';
   if (c.group === 'check') return n ? `${n} missing` : 'Nothing missing';
+  if (c.kind === 'application') return 'Old sign-up. Send the new form.';
+  const o = openedText(c.opens);
+  if (o && (c.group === 'fixing' || c.group === 'waiting')) return [c.group === 'fixing' && `${c.must.length} left`, o.text].filter(Boolean).join(' · ');
   if (c.group === 'fixing') return `${c.must.length} left · ${c.messagedAt ? `messaged ${ago(c.messagedAt)}` : 'not messaged yet'}`;
   if (c.group === 'waiting') return c.messagedAt ? `Messaged ${ago(c.messagedAt)}` : 'Not messaged yet';
   return [c.area, c.city].filter(Boolean).join(', ');
@@ -278,7 +286,7 @@ export function CafesJoining({ brief = false }: { brief?: boolean }) {
   const { cards, counts, needYou, interns } = q.data;
   const working = interns.filter((p) => cards.some((c) => c.internId === p.id));
   // A café nobody looks after (an old application) goes to the one intern we have, if there is just one.
-  const helperOf = (c: JoinCard) => interns.find((p) => p.id === c.internId) ?? (!c.internId && working.length === 1 ? working[0] : null);
+  const helperOf = (c: JoinCard) => c.kind === 'application' ? null : interns.find((p) => p.id === c.internId) ?? (!c.internId && working.length === 1 ? working[0] : null);
 
   if (brief) {
     const mine = cards.filter((c) => !['waiting', 'fixing'].includes(c.group));

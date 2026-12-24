@@ -10,6 +10,7 @@ import { ago } from '@/lib/acquisition/words';
 import { cn } from '@/lib/cn';
 import { waNumber } from './CallPanel';
 import { btnPrimary, btnSoft } from './bits';
+import { LinkOpened } from './LinkOpened';
 import { btnWhatsApp, useOwnerWhatsApp } from './ContactButtons';
 
 const DAY = 86_400_000;
@@ -33,6 +34,7 @@ function Job({ j }: { j: OwnerJob }) {
         ? <div className="mt-2 rounded-xl bg-amber-50 px-3 py-2"><p className="text-caption font-semibold text-amber-900">Ask the owner for</p><ol className="list-decimal pl-5 text-body text-text-primary">{j.must.map((m) => <li key={m}>{m}</li>)}</ol></div>
         : <p className="mt-2 text-body text-text-primary">{j.group === 'send_form' ? 'They said yes. Send them the form.' : 'They haven’t finished the form. Remind them.'}</p>}
       <p className={cn('mt-2 text-caption font-semibold', needsHer(j) ? 'text-error' : 'text-success')} role="status">{status}</p>
+      <div className="mt-1 empty:hidden"><LinkOpened opens={j.opens} /></div>
       <div className="mt-3 flex flex-wrap gap-2">
         {call}
         <button type="button" disabled={wa.isPending} onClick={() => wa.mutate()} className={cn(callFirst ? btnSoft : btnWhatsApp, 'min-h-12 flex-1 whitespace-nowrap')}><MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp</button>

@@ -10,7 +10,7 @@ import { waNumber } from './CallPanel';
 import { btnSoft } from './bits';
 import { btnWhatsApp, isMobile } from './ContactButtons';
 
-interface FormState { sentAt?: string | null; openedAt?: string | null; submittedAt?: string | null; skipped?: string[] | null; ownerName?: string | null }
+interface FormState { sentAt?: string | null; openedAt?: string | null; lastOpenedAt?: string | null; submittedAt?: string | null; skipped?: string[] | null; ownerName?: string | null }
 
 /** The private details form for this café: send it on WhatsApp, see if the owner opened / filled it. */
 export function OwnerFormCard({ cafeId, phone, whatsapp, state, onSent }: { cafeId: string; phone?: string | null; whatsapp?: string | null; state?: FormState | null; onSent?: () => void }) {
@@ -41,7 +41,7 @@ export function OwnerFormCard({ cafeId, phone, whatsapp, state, onSent }: { cafe
 
   const status = st.submittedAt
     ? { tone: 'bg-emerald-50 text-emerald-900 border-emerald-200', text: `Owner filled it ${ago(st.submittedAt)}${st.ownerName ? ` (${st.ownerName})` : ''}. Their answers are in the boxes below: check them and tap Send to founder.` }
-    : st.openedAt ? { tone: 'bg-amber-50 text-amber-900 border-amber-200', text: `Owner opened it ${ago(st.openedAt)} but hasn’t sent it yet. A gentle reminder on WhatsApp helps.` }
+    : st.openedAt ? { tone: 'bg-amber-50 text-amber-900 border-amber-200', text: `Owner opened it ${ago(st.lastOpenedAt ?? st.openedAt)} but hasn’t sent it yet. A gentle reminder on WhatsApp helps.` }
     : st.sentAt ? { tone: 'bg-surface text-text-secondary border-border', text: `Sent ${ago(st.sentAt)}. Not opened yet.` }
     : null;
 

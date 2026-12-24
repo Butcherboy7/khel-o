@@ -174,7 +174,7 @@ class ProfileDraft(Camel):
     instagram: Optional[str] = Field(None, max_length=80)
     opening_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
     closing_time: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
-    open24h: Optional[bool] = None
+    open24h: Optional[bool] = Field(None, alias="open24h")          # the automatic name is "open24H", which nothing reads
     weekly_off: Optional[str] = Field(None, max_length=60)
     description: Optional[str] = Field(None, max_length=600)
     amenities: Optional[list[str]] = Field(None, max_length=20)
