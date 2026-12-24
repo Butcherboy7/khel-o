@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, MessageCircle, Pencil, Phone } from 'lucide-react';
 import { GTA6_WORDS, getPriceUpdates, logPriceCheck, type PriceUpdateItem } from '@/lib/api/cafeEdit';
 import type { ApiError } from '@/lib/api/errors';
+import { hoursText } from '@/lib/format';
+import { holidayDaysAhead } from '@/lib/festive';
 import { ago } from '@/lib/acquisition/words';
 import { waNumber } from '@/components/acquisition/CallPanel';
 import { Skeleton, btnPrimary, btnSoft, useToast } from '@/components/acquisition/bits';
@@ -19,19 +21,24 @@ const hi = (c: PriceUpdateItem) => `Hi${c.ownerName ? ` ${c.ownerName.split(' ')
 const wa = (n: string, text: string) => `https://wa.me/${waNumber(n)}?text=${encodeURIComponent(text)}`;
 const prices = (c: PriceUpdateItem) => c.setups.map((s) => `• ${s.name}: ${s.prices}`).join('\n');
 
+const timings = (c: PriceUpdateItem) => (c.openingTime && c.closingTime ? hoursText(c.openingTime, c.closingTime, ' to ') : null);
+
 function askText(c: PriceUpdateItem): string {
+  const days = holidayDaysAhead();
+  const hours = timings(c);
+  const holiday = days.length ? `\n\nWhat time will you open and close on ${days.length > 1 ? `${days.slice(0, -1).join(', ')} and ${days[days.length - 1]}` : days[0]}?` : '';
   const gta = c.gta6 === 'na' ? '' : c.gta6 === 'set' || c.gta6 === 'live' ? '\n\nIs the GTA 6 price still the same?'
     : `\n\nDo you charge a different price for GTA 6? ${c.gta6Listing ? `Before, it was ₹${c.gta6Listing.price}/hr.` : 'If yes, how much for 1 hour?'}`;
-  return `${hi(c)} Quick check on ${c.name} so players pay the right price.\n\nOn KHEL-O now:\n${prices(c)}${gta}\n\nIf anything changed, send me a photo of your price menu. If not, just reply "same".`;
+  return `${hi(c)} Quick check on ${c.name} so players see the right timings and prices.\n\nTimings on KHEL-O: ${hours ?? 'not added yet. What time do you open and close?'}${holiday}\n\nPrices on KHEL-O:\n${prices(c)}${gta}\n\nIf anything changed, send me the new timings or a photo of your price menu. If not, just reply "same".`;
 }
-const doneText = (c: PriceUpdateItem) => `${hi(c)} Your prices on KHEL-O now:\n${prices(c)}${c.slug ? `\n\nSee your page: https://khel-o.com/cafe/${c.slug}` : ''}\n\nTell me if anything is wrong.`;
+const doneText = (c: PriceUpdateItem) => `${hi(c)} On KHEL-O now:\n${timings(c) ? `• Timings: ${timings(c)}\n` : ''}${prices(c)}${c.slug ? `\n\nSee your page: https://khel-o.com/cafe/${c.slug}` : ''}\n\nTell me if anything is wrong.`;
 
 /** The one line under a café's name. */
 function line(c: PriceUpdateItem): string {
   if (c.group === 'waiting') return `Asked ${ago(c.askedAt!)}`;
   if (c.group === 'done') return `Checked ${ago(c.checkedAt!)}`;
   if (c.gta6 === 'ended' && c.gta6Listing?.endsOn) return `GTA 6 ₹${c.gta6Listing.price} ended ${day(c.gta6Listing.endsOn)}`;
-  return GTA6_WORDS[c.gta6];
+  return `${timings(c) ?? 'No timings added'} · ${GTA6_WORDS[c.gta6]}`;
 }
 
 function gta6Sentence(c: PriceUpdateItem): string {
@@ -43,13 +50,15 @@ function gta6Sentence(c: PriceUpdateItem): string {
   return 'No GTA 6 price. GTA 6 is charged at the normal price.';
 }
 
-/** Ask owners whether their prices changed, and update them on the spot. */
+/** Ask owners whether their timings or prices changed, and update them on the spot. */
 export function PriceUpdates() {
   const qc = useQueryClient();
   const { toast, node } = useToast();
   const q = useQuery({ queryKey: ['admin', 'price-updates'], queryFn: getPriceUpdates, staleTime: 15_000 });
   const [openId, setOpenId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
+  const [editTab, setEditTab] = useState<'prices' | 'details'>('prices');
+  const edit = (id: string, tab: 'prices' | 'details') => { setEditTab(tab); setEditId(id); };
   const [shown, setShown] = useState<Group | null | undefined>(undefined);
   const refresh = () => void qc.invalidateQueries({ queryKey: ['admin', 'price-updates'] });
   const note = useMutation({
@@ -102,8 +111,12 @@ export function PriceUpdates() {
       <BottomSheet isOpen={!!c && !editId} onClose={() => setOpenId(null)} title={c?.name} description={c ? [c.area, c.city, c.ownerName && `Owner: ${c.ownerName}`].filter(Boolean).join(' · ') : undefined}>
         {c && (
           <div className="flex flex-col gap-3" data-testid="price-sheet">
+            <div className="flex items-center gap-3 rounded-xl bg-surface py-1 pl-3 pr-1" data-testid="timings">
+              <p className="min-w-0 flex-1 text-body text-text-primary"><b className="font-semibold">Timings:</b> {timings(c) ?? <span className="font-semibold text-error">not added</span>}</p>
+              <button type="button" onClick={() => edit(c.cafeId, 'details')} className="min-h-11 flex-none rounded-xl px-3 text-body font-semibold text-primary-dark underline">Change</button>
+            </div>
             <div className="rounded-xl bg-surface px-3 py-2">
-              <p className="text-caption font-semibold text-text-primary">On KHEL-O now</p>
+              <p className="text-caption font-semibold text-text-primary">Prices on KHEL-O now</p>
               <ul className="text-body text-text-primary">{c.setups.map((s) => <li key={s.id}><b className="font-semibold">{s.name}:</b> {s.prices}</li>)}</ul>
             </div>
             {c.gta6 !== 'na' && <p className={cn('text-body', c.gta6 === 'set' || c.gta6 === 'live' ? 'text-text-primary' : 'font-semibold text-error')}>{gta6Sentence(c)}</p>}
@@ -116,15 +129,15 @@ export function PriceUpdates() {
                 <a href={`tel:${p.number}`} onClick={() => note.mutate({ id: c.cafeId, outcome: 'asked' })} aria-label={`Call ${p.number}`} className={cn(btnSoft, 'px-3')}><Phone className="h-4 w-4" aria-hidden /></a>
               </div>
             ))}
-            {c.group === 'done' && c.phones[0] && <a href={wa(c.phones[0].number, doneText(c))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-body font-semibold text-primary-dark underline">Send the owner their prices</a>}
+            {c.group === 'done' && c.phones[0] && <a href={wa(c.phones[0].number, doneText(c))} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-body font-semibold text-primary-dark underline">Send the owner their timings and prices</a>}
             <div className="sticky -bottom-5 -mx-6 -mb-5 flex gap-2 border-t border-border bg-card px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
               <button type="button" disabled={note.isPending} onClick={() => note.mutate({ id: c.cafeId, outcome: 'same' })} className={cn(btnSoft, 'flex-1')}>No change</button>
-              <button type="button" onClick={() => setEditId(c.cafeId)} className={cn(btnPrimary, 'flex-1 whitespace-nowrap')}><Pencil className="h-4 w-4" aria-hidden /> Update prices</button>
+              <button type="button" onClick={() => edit(c.cafeId, 'prices')} className={cn(btnPrimary, 'flex-1 whitespace-nowrap')}><Pencil className="h-4 w-4" aria-hidden /> Update prices</button>
             </div>
           </div>
         )}
       </BottomSheet>
-      <CafeEditSheet cafeId={editId} start="prices" old={items.find((x) => x.cafeId === editId)?.gta6Listing ?? null} onClose={() => { setEditId(null); refresh(); }} onSaved={refresh} />
+      <CafeEditSheet cafeId={editId} start={editTab} old={items.find((x) => x.cafeId === editId)?.gta6Listing ?? null} onClose={() => { setEditId(null); refresh(); }} onSaved={refresh} />
       {node}
     </>
   );

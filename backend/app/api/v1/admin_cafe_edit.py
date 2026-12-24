@@ -44,6 +44,7 @@ router = APIRouter(prefix="/admin", tags=["Admin café edit"])
 
 ASKED, SAME, UPDATED = "price_ask", "price_same", "price_updated"
 FRESH_DAYS = 30                                     # after this long we ask again
+TIMINGS_ASKED_SINCE = datetime(2026, 12, 24, 11, tzinfo=IST)   # checks before this were about prices only, so those owners are asked again
 
 
 async def _cafe(db: AsyncSession, cafe_id: UUID) -> Cafe:
@@ -187,7 +188,7 @@ async def price_check(cafe_id: UUID, payload: CheckIn, admin: User = Depends(req
     """Note that the owner was asked, or that they said nothing changed."""
     cafe = await _cafe(db, cafe_id)
     db.add(LeadCallLog(cafe_id=cafe.id, admin_id=admin.id, kind=ASKED if payload.outcome == "asked" else SAME,
-                       note="Asked the owner if any price changed" if payload.outcome == "asked" else "Owner says the prices are still right"))
+                       note="Asked the owner if timings or prices changed" if payload.outcome == "asked" else "Owner says the timings and prices are still right"))
     await db.commit()
     return {"success": True, "data": {"ok": True}}
 
@@ -230,6 +231,7 @@ async def price_updates(_a: User = Depends(require_admin), db: AsyncSession = De
         logs.setdefault(x.cafe_id, {})[x.kind] = x
 
     now, today = datetime.now(IST), datetime.now(IST).date()
+    since = max(now - timedelta(days=FRESH_DAYS), TIMINGS_ASKED_SINCE)
     items = []
     for c in cafes:
         mine, log, owner = tiers.get(c.id, []), logs.get(c.id, {}), owners.get(c.owner_id)
@@ -243,8 +245,8 @@ async def price_updates(_a: User = Depends(require_admin), db: AsyncSession = De
         gta = "na" if not runs else "set" if len(priced) == len(runs) else "live" if listing and listing["live"] else "ended" if listing and not priced else "part" if priced else "none"
         asked = _aware(log[ASKED].created_at) if ASKED in log else None
         checked = max((_aware(log[k].created_at) for k in (SAME, UPDATED) if k in log), default=None)
-        fresh = checked is not None and checked > now - timedelta(days=FRESH_DAYS)
-        waiting = asked is not None and asked > now - timedelta(days=FRESH_DAYS) and (checked is None or asked > checked)
+        fresh = checked is not None and checked > since
+        waiting = asked is not None and asked > since and (checked is None or asked > checked)
         rec = recs.get(c.id)
         contact = ((rec.draft if rec else None) or {}).get("ownerContact") or {}
         items.append({
@@ -252,6 +254,7 @@ async def price_updates(_a: User = Depends(require_admin), db: AsyncSession = De
             "ownerName": contact.get("name") or c.lead_owner_name or (owner.full_name if owner else None), "phones": _phones(c, owner, rec),
             "group": "waiting" if waiting else "done" if fresh else "ask", "gta6": gta, "gta6Listing": listing,
             "setups": [{"id": str(t.id), "name": t.name, "prices": price_words(t), "runsGta6": t in runs} for t in mine],
+            "openingTime": c.opening_time.isoformat() if c.opening_time else None, "closingTime": c.closing_time.isoformat() if c.closing_time else None,
             "askedAt": asked.isoformat() if asked else None, "checkedAt": checked.isoformat() if checked else None,
             "lastChange": log[UPDATED].note if UPDATED in log else None,
         })

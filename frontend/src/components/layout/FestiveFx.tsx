@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { festiveGreetings, festivePhase } from '@/lib/festive';
+import { festiveGreetings, festiveHello, festivePhase } from '@/lib/festive';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import { trackAction } from '@/lib/api/analyticsEvents';
 
-const SEEN = 'khelo-festive-snow';
+const SEEN = 'khelo-festive-hello';
 const COLORS = { christmas: ['#ffffff', '#a9c8e8', '#c9dcf0'], newyear: ['#d0453c', '#fabe32', '#269654', '#a9c8e8'] } as const;
 
 interface Burst {
@@ -14,28 +15,29 @@ interface Burst {
 }
 
 /**
- * Easter egg, 24 Dec to 3 Jan. Home gets one short fall of pixel snow (confetti from 28 Dec) per visit, and
- * tapping the logo on Home drops more with a greeting. Never blocks a tap, never moves anything on the page,
+ * 24 Dec to 3 Jan. Opening the site shows a hello with a quick fall of pixel snow (confetti from 28 Dec), once
+ * per visit and gone before the challenge sheet comes up. Tapping the logo on Home drops more with a greeting. Never blocks a tap, never moves anything on the page,
  * and stays off for people who ask their phone for less motion (they still get the greeting).
  */
 export function FestiveFx() {
   const pathname = usePathname();
   const [burst, setBurst] = useState<Burst | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [hello, setHello] = useState<ReturnType<typeof festiveHello>>(null);
   const taps = useRef(0);
   const timers = useRef<number[]>([]);
   const later = useCallback((fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); }, []);
 
-  const fall = useCallback((count: number) => {
+  const fall = useCallback((count: number, quick = false) => {
     const phase = festivePhase();
     if (!phase || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const colors = COLORS[phase];
     const id = Date.now();
     setBurst({ id, bits: Array.from({ length: count }, (_, i) => ({
-      left: Math.random() * 100, size: 5 + Math.round(Math.random() * 2) * 3, delay: Math.random() * 1.6,
-      time: 3 + Math.random() * 2, drift: Math.random() * 80 - 40, color: colors[i % colors.length],
+      left: Math.random() * 100, size: 5 + Math.round(Math.random() * 2) * 3, delay: Math.random() * (quick ? 0.7 : 1.6),
+      time: quick ? 1.5 + Math.random() * 0.7 : 3 + Math.random() * 2, drift: Math.random() * 80 - 40, color: colors[i % colors.length],
     })) });
-    later(() => setBurst((b) => (b?.id === id ? null : b)), 7000);
+    later(() => setBurst((b) => (b?.id === id ? null : b)), quick ? 3200 : 7000);
   }, [later]);
 
   useEffect(() => {
@@ -44,13 +46,22 @@ export function FestiveFx() {
   }, []);
 
   useEffect(() => {
-    if (pathname !== '/' || !festivePhase()) return;
-    try {
-      if (!sessionStorage.getItem(SEEN)) {
+    const words = festiveHello();
+    if (!words || pathname.startsWith('/bookings/new')) return; // never over someone paying
+    later(() => {
+      // Marked as seen only once it is on screen: a slow first load can swap the page before that.
+      try {
+        if (sessionStorage.getItem(SEEN)) return;
         sessionStorage.setItem(SEEN, '1');
-        later(() => fall(26), 1200);
-      }
-    } catch { /* private window: no snow, nothing else changes */ }
+      } catch { return; }
+      fall(70, true);
+      setHello(words);
+      later(() => setHello(null), 2400);
+    }, 200);
+  }, [pathname, fall, later]);
+
+  useEffect(() => {
+    if (pathname !== '/' || !festivePhase()) return;
     const onTap = (e: MouseEvent) => {
       if (!(e.target as Element | null)?.closest?.('[data-brand-home]')) return;
       const lines = festiveGreetings();
@@ -69,7 +80,7 @@ export function FestiveFx() {
   return (
     <>
       {burst && (
-        <div key={burst.id} aria-hidden className="pointer-events-none fixed inset-0 z-nav overflow-hidden">
+        <div key={burst.id} aria-hidden className="pointer-events-none fixed inset-0 z-toast overflow-hidden">
           {burst.bits.map((b, i) => (
             <span
               key={i}
@@ -79,7 +90,13 @@ export function FestiveFx() {
           ))}
         </div>
       )}
-      <div role="status" className="pointer-events-none fixed inset-x-0 top-20 z-nav flex justify-center px-4">
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-20 z-toast flex justify-center px-4">
+        {hello && !note && (
+          <div className="festive-hello flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay">
+            <BrandLogo size={56} className="h-14 w-14 flex-none rounded-xl" />
+            <p><span className="block font-heading text-h2 font-bold text-primary">{hello.title}</span><span className="block text-body text-text-primary">{hello.line}</span></p>
+          </div>
+        )}
         {note && <p className="rounded-xl bg-text-primary px-4 py-3 text-center text-body font-semibold text-white shadow-float">{note}</p>}
       </div>
     </>

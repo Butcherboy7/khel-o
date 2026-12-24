@@ -31,9 +31,11 @@ export function formatTime(timeStr: string): string {
   return `${h}:${minutes} ${period}`;
 }
 
-/** Open all day and night: opening and closing at the same time (00:00 to 00:00). */
+/** Open all day and night: opening and closing at the same time (00:00 to 00:00), or the 00:00 to 23:59 some owners type. */
 export function isOpen24h(openingTime?: string | null, closingTime?: string | null): boolean {
-  return Boolean(openingTime && closingTime && openingTime.slice(0, 5) === closingTime.slice(0, 5));
+  if (!openingTime || !closingTime) return false;
+  const [open, close] = [openingTime.slice(0, 5), closingTime.slice(0, 5)];
+  return open === close || (open === '00:00' && close === '23:59');
 }
 
 /** "10:00 AM–11:00 PM", or "Open 24 hours" for a 24/7 café. */

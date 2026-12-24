@@ -20,6 +20,7 @@ export interface PriceUpdateItem {
   phones: { label: string; number: string }[]; group: 'ask' | 'waiting' | 'done'; gta6: Gta6Price;
   gta6Listing: { price: number; endsOn: string | null; live: boolean; packages: { hours: number; price: number }[] } | null;
   setups: { id: string; name: string; prices: string; runsGta6: boolean }[];
+  openingTime: string | null; closingTime: string | null;
   askedAt: string | null; checkedAt: string | null; lastChange: string | null;
 }
 export const getPriceUpdates = () => call<{ items: PriceUpdateItem[]; freshDays: number }>(() => apiClient.get('/api/v1/admin/price-updates'));

@@ -24,6 +24,22 @@ export function newYearNumber(now: Date = new Date()): number {
 
 const isNewYearNow = (now: Date) => indiaDay(now).month === 1;
 
+/** Holidays still to come, whose timings we ask cafés about. Empty after 1 January. */
+export function holidayDaysAhead(now: Date = new Date()): string[] {
+  const { month, day } = indiaDay(now);
+  if (month === 1) return day === 1 ? ['1 January'] : [];
+  if (month !== 12 || day < 20) return [];
+  return [...(day <= 25 ? ['25 December'] : []), '31 December', '1 January'];
+}
+
+/** The hello when someone opens the site during the holidays. */
+export function festiveHello(now: Date = new Date()): { title: string; line: string } | null {
+  const phase = festivePhase(now);
+  if (!phase) return null;
+  if (phase === 'christmas') return { title: 'Merry Christmas!', line: 'It’s the holiday season.' };
+  return isNewYearNow(now) ? { title: `Happy New Year ${newYearNumber(now)}!`, line: 'New year, new high score.' } : { title: 'Happy holidays!', line: `${newYearNumber(now)} is loading. Bring your squad.` };
+}
+
 /** What you find when you tap the logo on Home. */
 export function festiveGreetings(now: Date = new Date()): string[] {
   const phase = festivePhase(now);
