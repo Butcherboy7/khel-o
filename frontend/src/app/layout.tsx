@@ -91,7 +91,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: '/icons/icon-192x192.png',
-    apple: '/icons/icon-192x192.png',
+    apple: '/apple-touch-icon.png',
   },
   // No site-wide canonical: a child page without its own would inherit '/' and
   // tell Google it is a copy of the homepage. Each public page sets its own.
