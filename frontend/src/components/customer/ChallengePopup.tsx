@@ -61,6 +61,10 @@ export function ChallengePopup() {
         timer = window.setTimeout(tryShow, 3000);
         return;
       }
+      if (document.querySelector('.festive-hello')) { // the holiday card leaves first
+        timer = window.setTimeout(tryShow, 500);
+        return;
+      }
       setOpen(true);
     };
     timer = window.setTimeout(tryShow, SHOW_AFTER_MS);
