@@ -81,7 +81,7 @@ function WaitingLine({ w, onDone }: { w: WaitingRequest; onDone: () => void }) {
           rel="noopener noreferrer"
           onClick={() => told.mutate()}
           data-testid="tell-player"
-          className={`${btn} min-h-[48px] w-full justify-center text-body ${w.toldAt ? '' : 'btn-depth border-transparent bg-[#0b7a57] text-white [--edge:#075a40] hover:bg-[#0b7a57]'}`}
+          className={`inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-body font-bold ${w.toldAt ? 'border border-border bg-card text-text-primary hover:bg-surface' : 'btn-depth bg-[#0b7a57] text-white [--edge:#075a40]'}`}
         >
           <MessageCircle className="h-5 w-5 flex-none" aria-hidden /> {w.toldAt ? `WhatsApp ${first} again` : `WhatsApp ${first}: not on KHEL-O yet`}
         </a>

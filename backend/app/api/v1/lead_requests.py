@@ -326,7 +326,7 @@ async def _cafe_rows(db: AsyncSession, cafes: list[Cafe]) -> list[dict]:
 
     def reply_url(c: Cafe, r: LeadSlotRequest) -> Optional[str]:
         name = ((users[r.user_id].full_name if r.user_id in users else "") or "").split()
-        text = lead_reply.message(name[0].title() if name else "", c, r.platform_pref, r.session_date, r.start_time,
+        text = lead_reply.message(name[0][:1].upper() + name[0][1:] if name else "", c, r.platform_pref, r.session_date, r.start_time,
                                   lead_reply.options(c, r.platform_pref, r.start_time, live), c.id in soon)
         return lead_reply.whatsapp_url(r.phone, text)
 
