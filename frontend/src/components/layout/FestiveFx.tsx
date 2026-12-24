@@ -1,12 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ChevronRight } from 'lucide-react';
 import { festiveGreetings, festiveHello, festivePhase } from '@/lib/festive';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { trackAction } from '@/lib/api/analyticsEvents';
 
 const SEEN = 'khelo-festive-hello';
+/** Where the hello card goes when tapped (founder's pick for the holidays). */
+const HELLO_CAFE = { name: 'XQZ, Gachibowli', href: '/cafe/xqz-hyderabad-gachibowli' };
 const COLORS = { christmas: ['#ffffff', '#a9c8e8', '#c9dcf0'], newyear: ['#d0453c', '#fabe32', '#269654', '#a9c8e8'] } as const;
 
 interface Burst {
@@ -16,7 +20,7 @@ interface Burst {
 
 /**
  * 24 Dec to 3 Jan. Opening the site shows a hello with a quick fall of pixel snow (confetti from 28 Dec), once
- * per visit and gone before the challenge sheet comes up. Tapping the logo on Home drops more with a greeting. Never blocks a tap, never moves anything on the page,
+ * per visit; the card opens a café when tapped, and the challenge sheet waits for it to leave. Tapping the logo on Home drops more with a greeting. Never blocks a tap, never moves anything on the page,
  * and stays off for people who ask their phone for less motion (they still get the greeting).
  */
 export function FestiveFx() {
@@ -56,7 +60,7 @@ export function FestiveFx() {
       } catch { return; }
       fall(70, true);
       setHello(words);
-      later(() => setHello(null), 2400);
+      later(() => setHello(null), 4500);
     }, 200);
   }, [pathname, fall, later]);
 
@@ -92,10 +96,18 @@ export function FestiveFx() {
       )}
       <div role="status" className="pointer-events-none fixed inset-x-0 top-20 z-toast flex justify-center px-4">
         {hello && !note && (
-          <div className="festive-hello flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay">
+          <Link
+            href={HELLO_CAFE.href}
+            onClick={() => { trackAction('festive_hello_tapped', { phase: festivePhase() ?? '' }); setHello(null); }}
+            className="festive-hello pointer-events-auto flex items-center gap-3 rounded-2xl border border-border bg-card py-3 pl-3 pr-5 shadow-overlay"
+          >
             <BrandLogo size={56} className="h-14 w-14 flex-none rounded-xl" />
-            <p><span className="block font-heading text-h2 font-bold text-primary">{hello.title}</span><span className="block text-body text-text-primary">{hello.line}</span></p>
-          </div>
+            <span>
+              <span className="block font-heading text-h2 font-bold text-primary">{hello.title}</span>
+              <span className="block text-body text-text-primary">{hello.line}</span>
+              <span className="mt-1 flex items-center gap-0.5 text-body font-bold text-text-primary">Play at {HELLO_CAFE.name}<ChevronRight className="h-4 w-4" aria-hidden /></span>
+            </span>
+          </Link>
         )}
         {note && <p className="rounded-xl bg-text-primary px-4 py-3 text-center text-body font-semibold text-white shadow-float">{note}</p>}
       </div>
