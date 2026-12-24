@@ -3,7 +3,7 @@
 A lead café hasn't joined KHEL-O, so there is no inventory to allow against and no payment through us.
 The player asks; the founder phones the café; the answer goes back to the player. On a yes the player gets a
 hold code to show at the counter and pays the café directly.
-status: requested | available | unavailable | alternative | expired | cancelled
+status: requested | available | unavailable | alternative | not_joined | expired | cancelled
 """
 import uuid
 from datetime import date, datetime, time, timezone
@@ -50,7 +50,7 @@ class LeadCallLog(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     cafe_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cafes.id", ondelete="CASCADE"), nullable=False, index=True)
     admin_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
-    # call_connected | no_answer | whatsapp_sent | wrong_number | note | slot_checked
+    # call_connected | no_answer | whatsapp_sent | wrong_number | note | slot_checked | player_told
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Structured extras for the acquisition workspace: {callbackAt, preferredTime, from, to, diff}

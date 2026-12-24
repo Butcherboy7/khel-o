@@ -35,6 +35,7 @@ from app.models.hardware_tier import HardwareTier
 from app.models.lead_request import LeadCallLog, LeadSlotRequest
 from app.models.notification import Notification, NotificationType
 from app.models.user import User
+from app.services import lead_reply
 from app.services.admin_alerts import alert_admins
 from app.services.push_service import PushService
 
@@ -68,7 +69,7 @@ class RequestIn(_Camel):
 
 
 class DecideIn(_Camel):
-    outcome: Literal["available", "unavailable", "alternative", "no_answer"]
+    outcome: Literal["available", "unavailable", "alternative", "no_answer", "not_joined"]
     note: Optional[str] = Field(None, max_length=300)
     suggestion: Optional[str] = Field(None, max_length=300)
 
@@ -169,6 +170,8 @@ async def _out(db: AsyncSession, req: LeadSlotRequest, *, admin: bool = False) -
         "holdUntil": req.hold_until.isoformat() if req.hold_until and req.status == "available" else None,
         "attended": req.attended,
         "createdAt": req.created_at.isoformat(),
+        "alternatives": lead_reply.options(cafe, req.platform_pref, req.start_time, await lead_reply.bookable(db, {cafe.city}))
+        if cafe and req.status == "not_joined" else [],
     }
     if admin:
         user = await db.get(User, req.user_id)
@@ -310,6 +313,23 @@ async def _cafe_rows(db: AsyncSession, cafes: list[Cafe]) -> list[dict]:
     for r in reqs:
         by_cafe.setdefault(r.cafe_id, []).append(r)
     users = {u.id: u for u in (await db.execute(select(User).where(User.id.in_({r.user_id for r in reqs})))).scalars().all()} if reqs else {}
+    # The ready reply to each waiting player, and when it was last opened in WhatsApp.
+    asked = [r for r in reqs if r.status == "requested"]
+    from app.services.acquisition_service import opening_soon
+    soon = await opening_soon(db, list({r.cafe_id for r in asked}))
+    live = await lead_reply.bookable(db, {c.city for c in cafes if c.id in {r.cafe_id for r in asked}})
+    told: dict = {}
+    if asked:
+        for lg in (await db.execute(select(LeadCallLog).where(LeadCallLog.kind == "player_told", LeadCallLog.cafe_id.in_({r.cafe_id for r in asked}))
+                                    .order_by(LeadCallLog.created_at))).scalars().all():
+            told[(lg.meta or {}).get("requestId")] = _aware(lg.created_at).isoformat()
+
+    def reply_url(c: Cafe, r: LeadSlotRequest) -> Optional[str]:
+        name = ((users[r.user_id].full_name if r.user_id in users else "") or "").split()
+        text = lead_reply.message(name[0].title() if name else "", c, r.platform_pref, r.session_date, r.start_time,
+                                  lead_reply.options(c, r.platform_pref, r.start_time, live), c.id in soon)
+        return lead_reply.whatsapp_url(r.phone, text)
+
     out = []
     for c in cafes:
         rs = by_cafe.get(c.id, [])
@@ -335,6 +355,7 @@ async def _cafe_rows(db: AsyncSession, cafes: list[Cafe]) -> list[dict]:
                          "startTime": _hhmm(r.start_time), "hours": r.hours, "seats": r.seats,
                          "platformPref": r.platform_pref, "game": r.game, "tierId": str(r.tier_id) if r.tier_id else None,
                          "player": users[r.user_id].full_name if r.user_id in users else "", "phone": r.phone,
+                         "replyUrl": reply_url(c, r), "toldAt": told.get(str(r.id)),
                          "createdAt": r.created_at.isoformat()} for r in sorted(waiting, key=lambda x: (x.session_date, x.start_time))],
             "whatsappUrl": f"https://wa.me/{wa}?text={quote(pitch)}" if wa else None,
             "callUrl": f"tel:+91{_real_phone(c.lead_owner_phone) or _real_phone(c.phone_number)}" if wa else None,
@@ -408,7 +429,7 @@ async def admin_requests(state: str = Query("waiting", pattern="^(waiting|answer
                          db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)):
     await _expire_stale(db)
     rows = (await db.execute(select(LeadSlotRequest).order_by(LeadSlotRequest.created_at.desc()).limit(300))).scalars().all()
-    keep = {"waiting": ("requested",), "answered": ("available", "unavailable", "alternative")}
+    keep = {"waiting": ("requested",), "answered": ("available", "unavailable", "alternative", "not_joined")}
     if state != "all":
         rows = [r for r in rows if r.status in keep[state]]
     return {"success": True, "data": {"items": [await _out(db, r, admin=True) for r in rows]}}
@@ -446,13 +467,30 @@ async def decide(request_id: UUID, payload: DecideIn, db: AsyncSession = Depends
             raise ValidationException(message="Say which other time works.", error_code="SUGGESTION_REQUIRED")
         req.status, req.suggestion = "alternative", sug
         title, msg = "Another time works", f"{cafe.name} can't do {when}, but: {sug}"
+    elif payload.outcome == "not_joined":
+        req.status = "not_joined"
+        title, msg = f"You can't book {cafe.name} yet", "Booking isn't open there yet. Tap to see cafés you can book now."
     else:
         req.status = "unavailable"
         title, msg = "That slot isn't free", f"{cafe.name} can't take {when}. {note or 'Pick another time and ask again.'}"
-    await _log(db, cafe, admin, "slot_checked", f"{req.reference}: {payload.outcome}" + (f" ({note})" if note else ""))
+    # Telling a player the café isn't on board is not a contact with the café.
+    await _log(db, cafe, admin, "note" if payload.outcome == "not_joined" else "slot_checked",
+               f"{req.reference}: {payload.outcome}" + (f" ({note})" if note else ""))
     await db.commit()
     await _tell_player(db, req, title, msg)
     return {"success": True, "data": {"request": await _out(db, req, admin=True)}}
+
+
+@admin_router.post("/requests/{request_id}/told")
+async def player_told(request_id: UUID, db: AsyncSession = Depends(get_db), admin=Depends(require_admin)):
+    """The reply was opened in WhatsApp. We can't see whether it was sent, so the request stays open until they say so."""
+    req = await db.get(LeadSlotRequest, request_id)
+    if req is None:
+        raise NotFoundException(message="We couldn't find that request.", error_code="REQUEST_NOT_FOUND")
+    db.add(LeadCallLog(cafe_id=req.cafe_id, admin_id=admin.id, kind="player_told", note=f"Opened WhatsApp to the player ({req.reference})",
+                       meta={"requestId": str(req.id)}))
+    await db.commit()
+    return {"success": True, "data": {"ok": True}}
 
 
 @admin_router.post("/requests/{request_id}/attended")

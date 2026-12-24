@@ -218,3 +218,63 @@ async def test_setups_refuse_a_live_cafe_and_a_player(db_session, async_client):
     one = {"setups": [{"name": "PC", "kind": "pc", "pricePerHour": 100, "seats": 1}]}
     assert (await async_client.put(f"/api/v1/admin/lead-desk/cafes/{live.id}/setups", json=one, headers=auth_headers(admin))).status_code == 404
     assert (await async_client.put(f"/api/v1/admin/lead-desk/cafes/{lead.id}/setups", json=one, headers=auth_headers(gamer))).status_code == 403
+
+
+async def test_player_gets_a_ready_reply_with_cafes_they_can_book(db_session, async_client):
+    from datetime import time
+    from urllib.parse import unquote
+
+    from app.models.hardware_tier import HardwareTier, PlatformType
+
+    async def live(name, area, tier, platform=PlatformType.PLAYSTATION, **kw):
+        c = await _lead(db_session, name, lead=False, city="Hyderabad", address_line2=area, slug=name.lower().replace(" ", "-"), **kw)
+        db_session.add(HardwareTier(cafe_id=c.id, name=tier, platform=platform, price_per_hour=150, total_seats=2, app_bookable_seats=2,
+                                    active_seats_count=2, tier_type="gaming", specs={}, is_active=True))
+        await db_session.commit()
+
+    await live("Far PS5", "Gachibowli", "PS5 Slim")
+    await live("Near PS5", "Bowenpally", "PlayStation 5 Pro")
+    await live("Middle PS5", "Begumpet", "PlayStation 5")
+    await live("Old Console", "AS Rao Nagar", "PlayStation 4 Pro")
+    await live("Only PC", "AS Rao Nagar", "RTX PC", PlatformType.PC)
+    await live("Paused PS5", "AS Rao Nagar", "PS5", bookings_paused=True)
+    await live("Shut PS5", "AS Rao Nagar", "PS5", opening_time=time(8), closing_time=time(17))
+    lead = await _lead(db_session, "Checkpoint", city="Hyderabad", latitude=17.4756, longitude=78.5524)
+    gamer, admin = await create_test_user(db_session, role=UserRole.GAMER), await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    rid = (await async_client.post("/api/v1/lead-requests", json=_body(lead, platformPref="ps5"), headers=auth_headers(gamer))).json()["data"]["request"]["id"]
+
+    async def line():
+        items = (await async_client.get("/api/v1/admin/lead-desk", headers=auth_headers(admin))).json()["data"]["items"]
+        return next(iter(next(r for r in items if r["id"] == str(lead.id))["waiting"]), None)
+
+    w = await line()
+    text = unquote(w["replyUrl"])
+    assert text.startswith("https://wa.me/919876500001?text=Hi ") and "a PS5 at Checkpoint" in text and "6 PM" in text
+    assert "hasn't joined KHEL-O yet" in text and "Which area are you in?" in text
+    assert 0 < text.index("Near PS5, Bowenpally") < text.index("Middle PS5")
+    assert not any(n in text for n in ("Far PS5", "Old Console", "Only PC", "Paused PS5", "Shut PS5"))
+    assert w["toldAt"] is None
+
+    # Opening WhatsApp doesn't answer it: only "I sent it" does. Neither counts as a contact with the café.
+    assert (await async_client.post(f"/api/v1/admin/lead-desk/requests/{rid}/told", headers=auth_headers(gamer))).status_code == 403
+    assert (await async_client.post(f"/api/v1/admin/lead-desk/requests/{rid}/told", headers=auth_headers(admin))).status_code == 200
+    assert (await line())["toldAt"]
+    r = await async_client.post(f"/api/v1/admin/lead-desk/requests/{rid}/decide", json={"outcome": "not_joined"}, headers=auth_headers(admin))
+    assert r.status_code == 200, r.text
+    assert await line() is None
+    mine = (await async_client.get(f"/api/v1/lead-requests/{rid}", headers=auth_headers(gamer))).json()["data"]["request"]
+    assert mine["status"] == "not_joined" and [a["name"] for a in mine["alternatives"]] == ["Near PS5", "Middle PS5"]
+    await db_session.refresh(lead)
+    assert lead.lead_last_contacted_at is None
+
+
+async def test_reply_without_a_cafe_to_offer_still_asks_the_area(db_session, async_client):
+    from urllib.parse import unquote
+    lead = await _lead(db_session)
+    gamer, admin = await create_test_user(db_session, role=UserRole.GAMER), await create_test_user(db_session, role=UserRole.ADMIN)
+    await db_session.commit()
+    await async_client.post("/api/v1/lead-requests", json=_body(lead, platformPref="any"), headers=auth_headers(gamer))
+    items = (await async_client.get("/api/v1/admin/lead-desk", headers=auth_headers(admin))).json()["data"]["items"]
+    text = unquote(next(r for r in items if r["id"] == str(lead.id))["waiting"][0]["replyUrl"])
+    assert "a slot at ABC Gaming Cafe" in text and "here instead" not in text and "Which area are you in?" in text
