@@ -125,6 +125,8 @@ export interface Cafe {
 }
 
 export interface CafeDetail extends Cafe {
+  /** Setup that shows a live free-PC count (café linked to CafeSynk). */
+  livePcTierId?: string | null;
   averageRating: number;
   totalReviews: number;
   tiers: HardwareTier[];

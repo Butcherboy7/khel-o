@@ -192,6 +192,8 @@ class CafeResponse(CafeBase):
     # booking bar that could never produce a slot.
     is_lead_listing: bool = False
     booking_opens_soon: bool = False
+    # The setup that shows a live free-PC count (café linked to CafeSynk); None for everyone else.
+    live_pc_tier_id: Optional[UUID] = None
     # Set when KHEL-O phoned the café and confirmed its setups; the page then says "Confirmed by phone".
     lead_rigs_confirmed_at: Optional[datetime] = None
     # {"gta6": "yes|no|unknown", ...}. Only meaningful (and only shown) once rigs are confirmed.
