@@ -46,7 +46,7 @@ export function QuickAsk({ where }: { where: string }) {
   };
 
   if (thanks) {
-    return <p role="status" className="px-1 py-2 text-center text-caption font-semibold text-success">Thanks, that helps.</p>;
+    return <p role="status" className="px-1 py-2 text-center text-caption font-semibold text-success-dark">Thanks, that helps.</p>;
   }
 
   return (

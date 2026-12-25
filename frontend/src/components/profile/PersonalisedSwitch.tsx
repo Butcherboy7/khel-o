@@ -50,10 +50,10 @@ export function PersonalisedSwitch() {
       <div className="min-w-0">
         <p className="text-body font-semibold text-text-primary">Personalised recommendations</p>
         <p className="text-caption text-text-secondary">
-          Use your activity on KHEL-O to suggest cafes. Bookings and payments are kept either way.
+          Use your activity on KHEL-O to suggest cafés. Bookings and payments are kept either way.
         </p>
         {note && <p className="mt-1 text-caption text-text-tertiary">{note}</p>}
-        <button type="button" onClick={download} className="mt-1 text-caption font-semibold text-primary underline underline-offset-2">Download my data</button>
+        <button type="button" onClick={download} className="-mb-2 flex min-h-[44px] items-center text-caption font-semibold text-primary-dark underline underline-offset-2">Download my data</button>
       </div>
       <button
         type="button"

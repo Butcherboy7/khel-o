@@ -9,6 +9,7 @@ import { PageViewTracker } from '@/components/layout/PageViewTracker';
 import { OpenInBrowserBar } from '@/components/layout/OpenInBrowserBar';
 import { FestiveFx } from '@/components/layout/FestiveFx';
 import { PageMemory } from '@/components/layout/PageMemory';
+import { Habits } from '@/components/layout/Habits';
 import '@/lib/pwa/install'; // registers the install-prompt listener on every page
 
 /* ── QueryClient Factory ─────────────────────────────────────────── */
@@ -78,6 +79,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <PageViewTracker />
           <PageMemory />
           <FestiveFx />
+          <Habits />
         </RoleSyncProvider>
       </AuthInitializer>
     </QueryClientProvider>

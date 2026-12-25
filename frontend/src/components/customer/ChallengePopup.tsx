@@ -11,6 +11,7 @@ import { recordJoin } from '@/lib/communityJoin';
 import { COMMUNITY_URL, challengeDay, challengeTimeRange, openToAll, startsInWords, teamFull, teamPrices } from '@/lib/challenge';
 import { challengeQuiet } from '@/lib/challengeQuiet';
 import { markChallengeSeen, useChallengeNudge, writeNudge } from '@/lib/challengeNudge';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 const SHOW_AFTER_MS = 2500;
 
@@ -136,6 +137,8 @@ export function ChallengePopup() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, dock]);
+
+  useSheetHabits(sheetRef, open, () => dock('swipe_or_back'), { ownExit: true });
 
   if (!open || !ch) return null;
   const prices = teamPrices(ch);

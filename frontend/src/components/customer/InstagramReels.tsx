@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { INSTAGRAM_PATH } from '@/components/layout/SocialLinks';
@@ -40,8 +41,10 @@ const isNew = (r: InstagramReel) => Boolean(r.createdAt) && Date.now() - new Dat
  */
 export function InstagramReels({ where, className }: { where: 'explore' | 'community'; className?: string }) {
   const { data } = useQuery({ queryKey: ['instagram-reels'], queryFn: getInstagramReels, staleTime: 300_000, retry: false });
-  const reels = data?.reels ?? [];
-  const handle = data?.handle ?? INSTAGRAM_HANDLE;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const reels = (mounted ? data?.reels : null) ?? [];
+  const handle = (mounted ? data?.handle : null) ?? INSTAGRAM_HANDLE;
   const profile = handle === INSTAGRAM_HANDLE ? INSTAGRAM_PROFILE : `https://www.instagram.com/${handle}/`;
   const follow = () => trackAction('instagram_follow_tap', { where });
 

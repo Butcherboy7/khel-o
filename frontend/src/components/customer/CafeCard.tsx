@@ -157,7 +157,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
         </div>
       )}
 
-      <Link href={cafePath(cafe)} prefetch={pageLoaded ? undefined : false} className="relative block h-full group">
+      <Link href={cafePath(cafe)} prefetch={pageLoaded ? undefined : false} className="press relative block h-full group">
       <Card
         interactive
         elevation="resting"

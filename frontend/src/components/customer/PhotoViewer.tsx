@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { optimizedImg, fallBackToOriginal } from '@/lib/imageUrl';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 interface PhotoViewerProps {
   images: string[];
@@ -20,6 +21,7 @@ interface PhotoViewerProps {
 export function PhotoViewer({ images, index, onIndex, onClose, label }: PhotoViewerProps) {
   const strip = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
+  const frame = useRef<HTMLDivElement>(null);
   const total = images.length;
 
   const goTo = useCallback((i: number, smooth = true) => {
@@ -33,6 +35,21 @@ export function PhotoViewer({ images, index, onIndex, onClose, label }: PhotoVie
     goTo(index, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on open
   }, []);
+
+  useSheetHabits(frame, true, onClose, { anywhere: true });
+
+  // A tap on the black around the photo closes it, like every other photo app.
+  const onTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const img = e.target instanceof HTMLImageElement ? e.target : null;
+    if (img?.naturalWidth) {
+      const box = img.getBoundingClientRect();
+      const k = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+      const w = (img.naturalWidth * k) / 2;
+      const h = (img.naturalHeight * k) / 2;
+      if (Math.abs(e.clientX - box.left - box.width / 2) <= w && Math.abs(e.clientY - box.top - box.height / 2) <= h) return;
+    }
+    onClose();
+  };
 
   // The page behind must not scroll while the viewer is open.
   useEffect(() => {
@@ -64,7 +81,7 @@ export function PhotoViewer({ images, index, onIndex, onClose, label }: PhotoVie
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex h-dvh w-screen flex-col bg-black" role="dialog" aria-modal="true" aria-label={`${label} photos`}>
+    <div ref={frame} className="fixed inset-0 z-[100] flex h-dvh w-screen flex-col bg-black" role="dialog" aria-modal="true" aria-label={`${label} photos`}>
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-gradient-to-b from-black/80 to-transparent px-4 pb-6 pt-[max(12px,env(safe-area-inset-top))] text-white">
         <span className="rounded-full bg-black/50 px-3.5 py-1.5 font-data text-body font-bold tabular-nums backdrop-blur-sm" aria-live="polite">
           {index + 1} / {total}
@@ -83,6 +100,7 @@ export function PhotoViewer({ images, index, onIndex, onClose, label }: PhotoVie
       <div
         ref={strip}
         onScroll={onScroll}
+        onClick={onTap}
         className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {images.map((url, i) => (

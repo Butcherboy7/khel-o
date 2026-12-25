@@ -47,24 +47,24 @@ export function ActivityNoticeCard() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 z-toast mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-card bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem)]"
+      className="fixed inset-x-3 z-nav mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-card bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem)]"
     >
       <p className="flex-1 text-caption text-text-primary">
-        <span className="font-bold">We now personalise your cafe picks 🎮</span>
+        <span className="font-bold">We now personalise your café picks</span>
         <br />
         <span className="text-text-secondary">Based on your activity on KHEL-O.</span>
       </p>
       <Link
         href="/profile#privacy"
         onClick={done}
-        className="min-h-[40px] rounded-xl px-2 py-2 text-caption font-semibold text-text-secondary"
+        className="flex min-h-[44px] items-center rounded-xl px-2 text-caption font-semibold text-text-secondary"
       >
         Settings
       </Link>
       <button
         type="button"
         onClick={done}
-        className="min-h-[40px] rounded-xl bg-primary px-3 text-caption font-bold text-white"
+        className="min-h-[44px] rounded-xl bg-primary px-3 text-caption font-bold text-white"
       >
         Got it
       </button>

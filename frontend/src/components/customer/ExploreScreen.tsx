@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
-import { listCafes } from '@/lib/api/cafes';
+import { listActivities, listCafes } from '@/lib/api/cafes';
+import { getChallenge } from '@/lib/api/challenges';
+import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 import { getSeoPages, type SeoIndexEntry } from '@/lib/api/seo';
 import type { CafeListItem } from '@/types';
+import { PageEnd } from '@/components/eggs/PageEnd';
 import { ExploreHub } from '@/components/customer/ExploreHub';
 
 /** Every café (paged) and every landing page, for the Explore tab. */
@@ -33,7 +36,7 @@ export async function loadExplore(): Promise<{ pages: SeoIndexEntry[]; cafes: Ca
  * The Explore tab: an optional block on top (the GTA 6 cafés), then the hub
  * (happening now, browse by game, cafés), then anything the page adds.
  */
-export function ExploreScreen({
+export async function ExploreScreen({
   top,
   cafes,
   cities,
@@ -44,11 +47,17 @@ export function ExploreScreen({
   cities: string[];
   children?: ReactNode;
 }) {
+  // Sent with the page, so the browser starts from exactly what the server drew.
+  const [challenge, activities] = await Promise.all([
+    getChallenge(FEATURED_CHALLENGE_SLUG).catch(() => null),
+    listActivities().catch(() => []),
+  ]);
   return (
     <div className="flex w-full flex-col gap-8 py-6">
       {top}
-      <ExploreHub cafes={cafes} cities={cities} />
+      <ExploreHub cafes={cafes} cities={cities} first={{ challenge, activities }} />
       {children}
+      <PageEnd />
     </div>
   );
 }

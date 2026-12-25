@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { KeepItUp } from '@/components/eggs/KeepItUp';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 
 // Served by the service worker (next.config.js `fallbacks.document`) when a
@@ -26,6 +27,9 @@ export default function OfflinePage() {
       >
         Try again
       </a>
+      <div className="mt-4 w-full max-w-sm">
+        <KeepItUp line="While you wait: keep the ball up. Tap it." />
+      </div>
     </main>
   );
 }

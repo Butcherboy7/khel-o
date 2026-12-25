@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { plainAsk, useMyApplication } from '@/hooks/useMyApplication';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 const LATER = 'khelo.fix-later';
 // Never over a booking, a payment or the "booking confirmed" moment, and never over the form that does the fixing.
@@ -55,8 +56,10 @@ export function OwnerFixGate() {
     return () => { document.body.style.overflow = overflow; was?.focus?.({ preventScroll: true }); };
   }, [open]);
 
-  if (!open || !due || !mine) return null;
   const later = () => { try { sessionStorage.setItem(LATER, round); } catch { /* it will ask again */ } setOpen(false); };
+  useBackCloses(open, later);
+
+  if (!open || !due || !mine) return null;
   const trap = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') return later();
     if (e.key !== 'Tab') return;

@@ -8,6 +8,8 @@ import { HomeChallengeBanner } from '@/components/customer/HomeChallengeBanner';
 import { HomeSections } from '@/components/customer/HomeSections';
 import { PopularPages } from '@/components/customer/PopularPages';
 import { getSeoPages } from '@/lib/api/seo';
+import { getChallenge } from '@/lib/api/challenges';
+import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 import HomeLoading from './loading';
 
 import { getPublicEnv } from '@/lib/runtimeEnv';
@@ -69,10 +71,11 @@ async function getInitialActivities() {
 }
 
 export default async function ExplorePage() {
-  const [initialCafes, initialActivities, landingPages] = await Promise.all([
+  const [initialCafes, initialActivities, landingPages, challenge] = await Promise.all([
     getInitialCafes(),
     getInitialActivities(),
     getSeoPages().catch(() => []),
+    getChallenge(FEATURED_CHALLENGE_SLUG).catch(() => null),
   ]);
 
   const itemListJsonLd = initialCafes && initialCafes.items.length > 0
@@ -106,7 +109,7 @@ export default async function ExplorePage() {
       {/* Signed-in players in an upcoming challenge: their day, place and QR. */}
       <MyChallengeCard />
       {/* Everyone else: the upcoming tournament, with Team and Solo one tap away. */}
-      <HomeChallengeBanner />
+      <HomeChallengeBanner first={challenge} />
       <Suspense fallback={<HomeLoading />}>
         <ExploreClient initialCafes={initialCafes} initialActivities={initialActivities}>
           <HomeSections />

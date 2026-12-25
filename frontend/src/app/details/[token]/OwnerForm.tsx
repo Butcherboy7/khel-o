@@ -27,6 +27,7 @@ import {
   claimCafe, getOwnerForm, locateForForm, saveOwnerForm, setOwnerDevice, submitOwnerForm, uploadOwnerPhoto,
   type FixNote, type OwnerAnswers, type OwnerGamePrice, type TimePrices, type OwnerFormData, type OwnerItem, type OwnerKind, type PlayerMode, type Special,
 } from '@/lib/api/ownerForm';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 // ------------------------------------------------------------------ words
 const GAMING: { kind: OwnerKind; label: string; hint: string }[] = [
@@ -1380,6 +1381,8 @@ function ClockTime({ label, value, fallback, onChange, disabled }: { label: stri
 
 /** A bottom sheet: how phone apps show help. */
 function Sheet({ title, onClose, children, cta = 'Got it' }: { title: string; onClose: () => void; children: React.ReactNode; cta?: string }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useSheetHabits(panel, true, onClose);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
@@ -1387,7 +1390,7 @@ function Sheet({ title, onClose, children, cta = 'Got it' }: { title: string; on
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={onClose} role="presentation">
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
         className="mx-auto w-full max-w-lg animate-fade-in-up rounded-t-3xl bg-card px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3 shadow-overlay">
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden />
         <div className="flex items-start justify-between gap-3">

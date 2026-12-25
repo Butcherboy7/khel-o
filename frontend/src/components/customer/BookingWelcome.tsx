@@ -6,6 +6,7 @@ import { playConfirmSound } from '@/lib/confirmSound';
 import { festivePhase } from '@/lib/festive';
 import { BookingJoystick } from '@/components/customer/BookingJoystick';
 import { BookingWelcomeSky } from '@/components/customer/BookingWelcomeSky';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 interface BookingWelcomeProps {
   /** First name of the player, when known ("You're in, Rahul."). */
@@ -60,6 +61,7 @@ export function BookingWelcome({ firstName, cafeName, whenLabel, sendOff, onDone
     };
   }, []);
 
+  useBackCloses(!leaving, () => setLeaving(true));
   useEffect(() => {
     if (!leaving) return;
     const t = window.setTimeout(() => doneRef.current(), 240);

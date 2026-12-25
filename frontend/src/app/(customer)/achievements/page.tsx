@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Award, Zap, Lock, Tag, Trophy } from 'lucide-react';
@@ -10,6 +10,7 @@ import { SpecialAccessBadge, OG_BADGE_NAME } from '@/components/customer/Special
 import { OgBadgeSheet } from '@/components/customer/OgBadgeSheet';
 import { useAuthStore } from '@/store/authStore';
 import { HelperEmblem, isHelperBadgeKey } from '@/components/customer/HelperEmblem';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 interface Achievement {
   id: string;
@@ -55,6 +56,13 @@ function progressPercent(progress: string): number {
 export default function AchievementsPage() {
   const router = useRouter();
   const [activeAchievement, setActiveAchievement] = useState<Achievement | null>(null);
+  useBackCloses(!!activeAchievement, () => setActiveAchievement(null));
+  useEffect(() => {
+    if (!activeAchievement) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setActiveAchievement(null); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [activeAchievement]);
   const [ogOpen, setOgOpen] = useState(false);
   const fullName = useAuthStore((s) => s.user?.fullName);
 
@@ -289,6 +297,9 @@ export default function AchievementsPage() {
           className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in"
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeAchievement.title}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-sm rounded-3xl bg-card border border-border p-6 shadow-overlay flex flex-col items-center text-center gap-3"
           >

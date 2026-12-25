@@ -6,6 +6,7 @@ import type { SlotChip } from '@/lib/api/counter';
 import { PlayStationIcon, XboxIcon } from '@/components/icons/PlatformIcons';
 import { ActivityIcon } from '@/components/icons/ActivityIcons';
 import { Hint } from './Hint';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 export const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
@@ -85,6 +86,8 @@ export function Opt({ on, children, onClick, disabled, label, className = '', to
 export function Sheet({ title, sub, onClose, children, footer, help }: {
   title: string; sub?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; help?: string;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useSheetHabits(panel, true, onClose);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', k);
@@ -93,7 +96,7 @@ export function Sheet({ title, sub, onClose, children, footer, help }: {
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col rounded-t-3xl bg-card shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-3xl" data-tour="sheet">
+      <div ref={panel} className="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col rounded-t-3xl bg-card shadow-2xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:rounded-l-3xl" data-tour="sheet">
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border md:hidden" />
         <div className="flex items-start justify-between gap-3 px-5 pb-1 pt-3">
           <div className="min-w-0">

@@ -12,6 +12,7 @@ import { LazyMotion, m, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { loadMotionFeatures, motionFeaturesAfterLoad, useMotionReady } from './lazyMotion';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 /* ── Modal ───────────────────────────────────────────────────────── */
 
@@ -53,6 +54,8 @@ export function Modal({
   useEffect(() => {
     if (isOpen) void loadMotionFeatures();
   }, [isOpen]);
+
+  useBackCloses(isOpen && !preventBackdropClose, onClose);
 
   // Trap focus within modal
   const handleKeyDown = useCallback(

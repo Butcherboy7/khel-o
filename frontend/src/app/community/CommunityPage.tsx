@@ -17,11 +17,11 @@ import { InstagramReels } from '@/components/customer/InstagramReels';
 import { dropArt } from '@/components/customer/HomeTabs';
 import { cn } from '@/lib/cn';
 import { trackAction } from '@/lib/api/analyticsEvents';
-import { listDrops } from '@/lib/api/drops';
-import { getBracket, getChallenge } from '@/lib/api/challenges';
+import { listDrops, type DropListItem } from '@/lib/api/drops';
+import { getBracket, getChallenge, type Challenge } from '@/lib/api/challenges';
 import { QuickSignIn } from '@/components/auth/QuickSignIn';
 import { useAuthStore } from '@/store/authStore';
-import { DEFAULT_SETTINGS, getThisWeek, leaveContact, markSeen, removeVote, sendContribution, voteInPoll, type CommunityPost } from '@/lib/api/community';
+import { DEFAULT_SETTINGS, getThisWeek, leaveContact, markSeen, removeVote, sendContribution, voteInPoll, type CommunityPost, type ThisWeek } from '@/lib/api/community';
 import { TeamBracket } from '@/components/challenge/team/TeamBracket';
 import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, challengeStage, isUpcoming, openToAll, stageLine, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
 import {
@@ -35,6 +35,7 @@ import {
   recordJoin,
 } from '@/lib/communityJoin';
 import { isInAppBrowser } from '@/lib/campaign';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 type Tab = 'week' | 'vote' | 'next' | 'photos';
 
@@ -76,7 +77,9 @@ const card = 'rounded-2xl border border-border bg-card p-4 shadow-card';
 const label = 'text-[11px] font-extrabold uppercase tracking-wider text-primary-dark';
 const input = 'min-h-[46px] w-full rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none';
 
-export function CommunityPage() {
+interface FirstLook { week: ThisWeek | null; challenge: Challenge | null; drops: DropListItem[] | null }
+
+export function CommunityPage({ first }: { first: FirstLook }) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('week');
   // What is known only in this browser (joined here, left a contact) waits for mount so the server and first paint agree.
@@ -85,14 +88,16 @@ export function CommunityPage() {
   const [leadDone, setLeadDone] = useState(false);
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { data } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 30_000, retry: false });
+  // `first` came with the page: the same picture is on screen before and after the live numbers land.
+  const { data } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 30_000, retry: false, placeholderData: first.week ?? undefined });
   const { data: recap } = useQuery({ queryKey: ['challenges', RECAP_SLUG, 'bracket'], queryFn: () => getBracket(RECAP_SLUG), staleTime: 300_000, retry: false });
-  const { data: drops } = useQuery({ queryKey: ['home-drops'], queryFn: listDrops, staleTime: 60_000, retry: false });
+  const { data: drops } = useQuery({ queryKey: ['home-drops'], queryFn: listDrops, staleTime: 60_000, retry: false, placeholderData: first.drops ?? undefined });
   const { data: challenge } = useQuery({
     queryKey: ['challenges', FEATURED_CHALLENGE_SLUG],
     queryFn: () => getChallenge(FEATURED_CHALLENGE_SLUG),
     staleTime: 60_000,
     retry: false,
+    placeholderData: first.challenge ?? undefined,
   });
 
   const member = joinedLocal || Boolean(data?.isMember);
@@ -496,11 +501,11 @@ function ValorantResultCard() {
       <div className="grid h-40 grid-cols-[1.6fr_1fr] gap-0.5">
         <div className="relative overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element -- static photos from /public */}
-          <img src={R.champions.photo} alt={R.champions.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={R.champions.small} alt={R.champions.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         </div>
         <div className="relative overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element -- static photos from /public */}
-          <img src={R.runnersUp.photo} alt={R.runnersUp.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={R.runnersUp.small} alt={R.runnersUp.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         </div>
       </div>
       <div className="flex flex-col gap-1 p-4">
@@ -831,6 +836,8 @@ function ContributeSheet({ kind, draft, onClose, onDone }: { kind: 'cafe' | 'pho
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const panel = useRef<HTMLDivElement>(null);
+  useSheetHabits(panel, true, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -865,7 +872,7 @@ function ContributeSheet({ kind, draft, onClose, onDone }: { kind: 'cafe' | 'pho
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 md:items-center" role="dialog" aria-modal="true" aria-label={cafe ? 'Suggest a café' : 'Share your photos'} onClick={onClose}>
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-5 pb-7 md:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-5 pb-7 md:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-heading text-h3 font-bold text-text-primary">{cafe ? 'Suggest a café' : 'Share your photos'}</h3>
           <button type="button" onClick={onClose} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full bg-surface"><X className="h-4 w-4" aria-hidden /></button>

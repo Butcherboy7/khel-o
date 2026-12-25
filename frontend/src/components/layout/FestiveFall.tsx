@@ -134,5 +134,5 @@ export function FestiveFall({ phase, heavy, onDone }: { phase: NonNullable<Festi
     return () => cancelAnimationFrame(frame);
   }, [phase, heavy]);
 
-  return <canvas ref={ref} aria-hidden data-festive-fall className="pointer-events-none fixed inset-0 z-toast h-full w-full" />;
+  return <canvas ref={ref} aria-hidden data-festive-fall className="pointer-events-none fixed inset-0 z-[45] h-full w-full" />;
 }

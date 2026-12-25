@@ -274,7 +274,7 @@ export function NotifyMeSheet({
             </div>
             {(reachOn === 'whatsapp' || reachOn === 'call') &&
               (phoneSaved || (savedPhone && !phone) ? (
-                <p className="text-caption text-success">
+                <p className="text-caption text-success-dark">
                   Got it, we&apos;ll {reachOn === 'call' ? 'call' : 'WhatsApp'} you{savedPhone && !phone ? ` on the number ending ${savedPhone.slice(-4)}` : ''}.
                 </p>
               ) : (

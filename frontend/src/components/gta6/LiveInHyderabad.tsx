@@ -58,14 +58,16 @@ export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveI
                     {c.price === cheapest && cafes.length > 1 ? <span className="flex-none rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-success-dark">Lowest</span> : null}
                   </span>
                   <span className="truncate text-[12px] text-text-secondary">{[venueArea(c.area), c.city].filter(Boolean).join(', ')}</span>
-                  <span className="flex items-center gap-2 whitespace-nowrap text-[12px] text-text-secondary">
-                    <span className="font-data text-[1.2rem] font-extrabold leading-none text-primary">₹{c.price}<span className="text-[11px] font-semibold text-text-secondary">/hr</span></span>
+                  <span className="truncate text-[12px] text-text-secondary">
                     {hours ? <OpenNow opens={c.opens} closes={c.closes} hours={hours} /> : null}
                   </span>
                 </span>
-                <span className="btn-depth inline-flex min-h-[44px] shrink-0 items-center gap-0.5 rounded-xl bg-primary pl-4 pr-3 text-caption font-bold text-white">
+                <span className="flex shrink-0 flex-col items-end gap-1.5">
+                <span className="font-data text-[1.1rem] font-extrabold leading-none text-text-primary">₹{c.price}<span className="text-[11px] font-semibold text-text-secondary">/hr</span></span>
+                <span className="btn-depth inline-flex min-h-[40px] shrink-0 items-center gap-0.5 rounded-xl bg-primary pl-4 pr-3 text-caption font-bold text-white">
                   Book
                   <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </span>
                 </span>
               </Link>
             </li>

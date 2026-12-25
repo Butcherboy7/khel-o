@@ -90,7 +90,7 @@ export function LastChallengeLink({ where }: { where: string }) {
       className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-text-primary transition-colors hover:border-primary/50"
     >
       <span className="flex flex-shrink-0 -space-x-3" aria-hidden>
-        {['/challenges/valorant-5v5-xqz/champions.jpg', '/challenges/valorant-5v5-xqz/runners-up.jpg', '/community/prize.webp'].map((src) => (
+        {['/challenges/valorant-5v5-xqz/champions-900.webp', '/challenges/valorant-5v5-xqz/runners-up-900.webp', '/community/prize.webp'].map((src) => (
           // eslint-disable-next-line @next/next/no-img-element -- small static photos from /public
           <img key={src} src={src} alt="" loading="lazy" className="h-11 w-11 rounded-full border-2 border-card object-cover" />
         ))}

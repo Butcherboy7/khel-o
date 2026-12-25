@@ -13,6 +13,7 @@ import { headlineDeals, markBadgeClaimed, normaliseCode, readStoredCampaign, sto
 import { lengthLabel } from '@/lib/offers';
 import { titleCaseCity } from '@/lib/format';
 import { useAuthStore } from '@/store/authStore';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 const SEEN_KEY = 'khelo_welcome_seen_v1';
 // Visitors who stay this long are interested enough for the offer; anyone
@@ -182,6 +183,8 @@ export function CampaignWelcome() {
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  useSheetHabits(dialogRef, open, () => close());
 
   if (!code || !page.data || page.data.cafes.length === 0) return null;
   const { campaign, cafes } = page.data;

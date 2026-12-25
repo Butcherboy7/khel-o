@@ -1,7 +1,7 @@
 'use client';
 
 
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -25,7 +25,8 @@ import { useLocationStore } from '@/store/locationStore';
 import { CafeCard } from '@/components/customer/CafeCard';
 import { cafePath } from '@/lib/api/cafes';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
-import { KonamiEgg } from '@/components/customer/KonamiEgg';
+import { PageEnd } from '@/components/eggs/PageEnd';
+import { useBackCloses } from '@/hooks/useDismiss';
 import { HomeBannerRotator } from '@/components/customer/HomeBannerRotator';
 import { SnowCap } from '@/components/layout/FestiveDecor';
 import { HomeTabRow, ChallengesPanel, CommunityPanel, type HomeTab } from '@/components/customer/HomeTabs';
@@ -50,6 +51,8 @@ import type { ActivityFacet, CafeListItem, PaginatedResponse } from '@/types';
 const KNOWN_CITIES = ['All Cities', ...SUPPORTED_CITIES];
 /** Cards a phone shows before the "Show more" button. */
 const PHONE_CARD_LIMIT = 8;
+/** "Show more" stays open when they come back from a café. */
+let openedAll = false;
 
 // Coordinates mapping for accurate Indian city detection
 const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
@@ -128,6 +131,12 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
     const qs = params.toString();
     window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
   };
+  // Tapping Home while already here (and at the top) returns to the café list.
+  useEffect(() => {
+    const home = () => setTabState('cafes');
+    window.addEventListener('khelo:home', home);
+    return () => window.removeEventListener('khelo:home', home);
+  }, []);
   const { data: weekData } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 60_000, retry: false });
   const [selectedCity, setSelectedCity] = useState(persistedCity || 'All Cities');
   // "Did you mean Hyderabad?" after a spelling slip in the address or search.
@@ -148,7 +157,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
   const [isLocating, setIsLocating] = useState(false);
   const [showCityDropdown, setShowCityDropdown] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
-  const [showAllOnPhone, setShowAllOnPhone] = useState(false);
+  const [showAllOnPhone, setShowAllOnPhone] = useState(openedAll);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [distance, setDistance] = useState<DistanceFilter>('any');
   const [priceRange, setPriceRange] = useState<[number, number]>([PRICE_MIN, PRICE_MAX]);
@@ -245,7 +254,16 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
     };
   }, []);
 
-  // Click-outside listeners for the two floating panels
+  // Back, Esc or a tap anywhere else closes the two floating panels.
+  const closePanels = useCallback(() => { setShowCityDropdown(false); setShowSortDropdown(false); }, []);
+  const panelOpen = showCityDropdown || showSortDropdown;
+  useBackCloses(panelOpen, closePanels);
+  useEffect(() => {
+    if (!panelOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') closePanels(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [panelOpen, closePanels]);
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -635,7 +653,6 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
 
   return (
     <div className="flex flex-col gap-3.5 max-w-wide mx-auto">
-      <KonamiEgg />
       {/* The one visible h1: names KHEL-O and says what it is in a single short line, so people and
           search engines read the same brand. The longer "What is KHEL-O?" explanation sits under the
           café list (HomeSections). Kept small so search and the café grid stay on the first screen. */}
@@ -846,7 +863,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
         {!isLoading && !isError && !showAllOnPhone && gridCafes.length > PHONE_CARD_LIMIT && (
           <button
             type="button"
-            onClick={() => setShowAllOnPhone(true)}
+            onClick={() => { openedAll = true; setShowAllOnPhone(true); }}
             className="mt-3 min-h-[44px] w-full rounded-xl border border-border bg-card text-caption font-semibold text-text-primary sm:hidden"
           >
             Show {gridCafes.length - PHONE_CARD_LIMIT} more
@@ -925,8 +942,9 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
           </div>
         </nav>
         <p className="text-center text-overline text-text-tertiary">
-          © {new Date().getFullYear()} KHEL-O · Made with ❤️ in Hyderabad
+          © {new Date().getFullYear()} KHEL-O · Made with love in Hyderabad
         </p>
+        <PageEnd />
       </footer>
     </div>
   );

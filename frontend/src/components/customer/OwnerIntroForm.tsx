@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui';
@@ -46,7 +46,10 @@ interface OwnerIntroFormProps {
 export function OwnerIntroForm({ cafeId, cafeName, onDone }: OwnerIntroFormProps) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const pathname = usePathname();
-  const googleEnabled = Boolean(getPublicEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID'));
+  // This page is built ahead of time, when the Google key is not known yet. The button checks for itself once awake.
+  const [awake, setAwake] = useState(false);
+  useEffect(() => setAwake(true), []);
+  const googleEnabled = !awake || Boolean(getPublicEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID'));
 
   const [cafe, setCafe] = useState('');
   const [area, setArea] = useState('');
@@ -86,7 +89,7 @@ export function OwnerIntroForm({ cafeId, cafeName, onDone }: OwnerIntroFormProps
     return (
       <div className="flex flex-col gap-4 pb-2">
         <div className="flex flex-col gap-1">
-          <h2 className="font-heading text-h2 text-text-primary">Know the owner? Introduce us 👀</h2>
+          <h2 className="font-heading text-h2 text-text-primary">Know the owner? Introduce us 👀</h2>
           <p className="text-body text-text-secondary">
             Quick sign-in first, so we know who to thank (and who to ask if the number&apos;s off).
           </p>

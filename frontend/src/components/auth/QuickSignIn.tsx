@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { hereForLogin } from '@/lib/returnTo';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 /**
  * One-tap sign-in in a sheet, on top of the page. Google opens in a pop-up, so
@@ -24,6 +25,8 @@ export function QuickSignIn({
 }) {
   const [error, setError] = useState('');
   const [back, setBack] = useState('/');
+  const panel = useRef<HTMLDivElement>(null);
+  useSheetHabits(panel, true, onClose);
   useEffect(() => {
     setBack(hereForLogin());
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -32,7 +35,7 @@ export function QuickSignIn({
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 md:items-center" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="w-full max-w-md rounded-t-3xl bg-card p-5 pb-7 md:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <div ref={panel} className="w-full max-w-md rounded-t-3xl bg-card p-5 pb-7 md:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-heading text-h3 font-bold text-text-primary">{title}</h3>

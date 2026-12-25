@@ -4,6 +4,7 @@ import { openNotificationLink } from '@/lib/openNotificationLink';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, Trash2, X, Ticket, Sparkles, AlertCircle } from 'lucide-react';
 import { Button, Badge } from '@/components/ui';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 export interface NotificationItem {
   id: string;
@@ -33,6 +34,7 @@ export function NotificationCenter({
   onClearAll,
 }: NotificationCenterProps) {
   const router = useRouter();
+  useBackCloses(isOpen, onClose);
 
   if (!isOpen) return null;
 
