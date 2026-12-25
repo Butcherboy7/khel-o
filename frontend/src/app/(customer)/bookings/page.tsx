@@ -76,7 +76,7 @@ export default function BookingsListPage() {
           filter chip row). */}
       <div className="relative border-b border-border/60 pb-4">
         <div
-          className="flex items-center gap-2 overflow-x-auto scrollbar-hide"
+          className="flex items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-hide"
           style={{ maskImage: 'linear-gradient(to right, black 92%, transparent)', WebkitMaskImage: 'linear-gradient(to right, black 92%, transparent)' }}
         >
           {[
@@ -89,7 +89,7 @@ export default function BookingsListPage() {
             <button
               key={tab.id}
               onClick={() => setSelectedStatus(tab.id)}
-              className={`px-4 py-2 rounded-full text-caption font-bold flex-shrink-0 transition-all active:scale-95 ${
+              className={`min-h-[44px] px-4 rounded-full text-caption font-bold flex-shrink-0 transition active:scale-95 ${
                 selectedStatus === tab.id
                   ? 'bg-primary text-white shadow-float'
                   : 'bg-surface text-text-secondary border border-border/80 hover:border-primary/30 hover:text-primary'

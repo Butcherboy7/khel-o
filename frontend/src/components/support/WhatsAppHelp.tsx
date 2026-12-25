@@ -58,7 +58,7 @@ export function WhatsAppHelp({
         <span className="block text-body font-bold text-text-primary">Stuck or confused? Chat with us</span>
         <span className="block text-caption text-text-secondary">A real person on WhatsApp helps you book.</span>
       </span>
-      <span className="flex-none rounded-full bg-[#25D366] px-3 py-1.5 text-caption font-bold text-[#06301f]">WhatsApp</span>
+      <span className="flex-none rounded-full bg-[#25D366] px-3 py-1.5 text-caption font-bold text-[#06301f] max-[359px]:hidden">WhatsApp</span>
     </a>
   );
 }

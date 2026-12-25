@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CustomerShell } from '@/components/layout/CustomerShell';
 import { HostChallengeCard } from '@/components/challenge/HostChallengeCard';
 import { PastChallenges } from '@/components/challenge/PastChallenges';
 import { getPublicEnv } from '@/lib/runtimeEnv';
@@ -34,7 +35,8 @@ export default function HostAChallengePage() {
     description: DESC,
   };
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8">
+    <CustomerShell>
+    <div className="mx-auto flex max-w-3xl flex-col gap-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="flex flex-col gap-2">
         <p className="text-caption font-extrabold uppercase tracking-wider text-primary">KHEL-O Challenges</p>
@@ -62,6 +64,7 @@ export default function HostAChallengePage() {
       <p className="text-body text-text-secondary">
         Just want to play? <Link href="/community" className="font-bold text-primary">Join the community</Link> and hear about the next one first.
       </p>
-    </main>
+    </div>
+    </CustomerShell>
   );
 }

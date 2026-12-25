@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { QrCode, Swords } from 'lucide-react';
 import { ChallengeGlyph } from '@/components/icons/ValorantIcon';
-import { getMyChallenges, type MyChallengeSummary } from '@/lib/api/challenges';
+import { getChallenge, getMyActiveChallenges, getMyChallenges, type MyChallengeSummary } from '@/lib/api/challenges';
 import { challengeDay, challengeTime } from '@/lib/challenge';
 import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 import { markChallengeSeen, useChallengeToNudge } from '@/lib/challengeNudge';
@@ -69,16 +69,30 @@ export default function MyChallengesPage() {
     enabled: isAuthenticated,
   });
   const openToJoin = useChallengeToNudge();
+  // Everything arrives together. Each part landing on its own used to push the page around four times.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const open = useQuery({ queryKey: ['challenges', FEATURED_CHALLENGE_SLUG], queryFn: () => getChallenge(FEATURED_CHALLENGE_SLUG), staleTime: 60_000, retry: false });
+  const active = useQuery({ queryKey: ['challenges', 'mine', 'active'], queryFn: getMyActiveChallenges, enabled: isAuthenticated, staleTime: 60_000 });
+  const ready = mounted && !open.isPending && (!isAuthenticated || (!isLoading && !active.isPending));
   useEffect(() => markChallengeSeen(FEATURED_CHALLENGE_SLUG), []);
 
   const coming = (data ?? []).filter((c) => c.upcoming);
   const past = (data ?? []).filter((c) => !c.upcoming);
 
+  if (!ready) {
+    return (
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4" aria-busy>
+        <h1 className="font-heading text-h1 font-bold text-text-primary">My challenges</h1>
+        <SkeletonCard key="s1" /><SkeletonCard key="s2" /><SkeletonCard key="s3" />
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <h1 className="font-heading text-h1 font-bold text-text-primary">My challenges</h1>
 
-      {isAuthenticated && isLoading && <SkeletonCard />}
       {isError && <ErrorState title="Couldn’t load your challenges" message={(error as Error)?.message ?? 'Try again.'} onRetry={() => refetch()} />}
 
       {(!isAuthenticated || (data && data.length === 0)) && (

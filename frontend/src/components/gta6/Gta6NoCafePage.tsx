@@ -105,13 +105,13 @@ export function Gta6NoCafePage({ slug, where, placeCities, liveCitySlugs, liveCa
         </section>
 
         <nav aria-label="More GTA 6 pages" className="flex flex-wrap gap-2">
-          <Link href="/gta6" className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary">
+          <Link href="/gta6" className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary">
             GTA 6 across India
           </Link>
-          <Link href="/gta6/cities" className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary">
+          <Link href="/gta6/cities" className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary">
             All GTA 6 cities
           </Link>
-          <Link href="/guides" className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary">
+          <Link href="/guides" className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary">
             GTA 6 guides
           </Link>
         </nav>

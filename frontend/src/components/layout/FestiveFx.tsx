@@ -8,6 +8,7 @@ import { type FestivePhase, festiveGreetings, festiveHello, festivePhase, helloP
 import { FestiveFall } from '@/components/layout/FestiveFall';
 import { SnowCap } from '@/components/layout/FestiveDecor';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { afterPageLoad } from '@/lib/afterPageLoad';
 import { trackAction } from '@/lib/api/analyticsEvents';
 
 const SEEN = 'khelo-festive-hello';
@@ -59,7 +60,10 @@ export function FestiveFx() {
     const words = festiveHello();
     // A booking page may be playing the booking-confirmed moment, which has its own festive look.
     if (!words || helloQuiet(pathname) || /^\/bookings\/./.test(pathname)) return;
-    later(() => {
+    let gone = false;
+    // The snow waits until the page itself is ready, so it never slows down the first screen.
+    afterPageLoad().then(() => gone || later(() => {
+      if (gone) return;
       // Marked as seen only once it is on screen: a slow first load can swap the page before that.
       try {
         if (sessionStorage.getItem(SEEN)) return;
@@ -68,7 +72,8 @@ export function FestiveFx() {
       fall();
       setHello(words);
       later(() => setHello(null), 3500);
-    }, 200);
+    }, 200));
+    return () => { gone = true; };
   }, [pathname, fall, later]);
 
   useEffect(() => {

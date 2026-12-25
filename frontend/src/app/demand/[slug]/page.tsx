@@ -51,7 +51,7 @@ export default async function CafeDemandPage({ params }: PageProps) {
     <div className="min-h-screen bg-surface">
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex h-14 max-w-content items-center px-4">
-          <Link href="/" className="font-heading text-h3 font-bold lowercase tracking-tight text-text-primary">
+          <Link href="/" className="inline-flex min-h-[44px] items-center font-heading text-h3 font-bold lowercase tracking-tight text-text-primary">
             khel-o
           </Link>
         </div>

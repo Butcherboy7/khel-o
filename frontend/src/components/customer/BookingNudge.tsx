@@ -113,7 +113,7 @@ export function BookingNudge({ cafeId, cafeName, slot, paying, onShowOffers }: {
       <p className="text-center text-caption text-text-secondary">
         Not ready to pay online?{' '}
         <a href={waLink('pay_later')} target="_blank" rel="noopener noreferrer" onClick={() => hold('pay_later')}
-          className="inline-flex min-h-[32px] items-center gap-1 font-semibold text-[#075E54] underline-offset-2 hover:underline">
+          className="relative inline-flex min-h-[36px] items-center gap-1 font-semibold text-[#075E54] before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] underline-offset-2 hover:underline">
           <WhatsAppIcon className="h-3.5 w-3.5" /> Hold this slot on WhatsApp
         </a>
       </p>

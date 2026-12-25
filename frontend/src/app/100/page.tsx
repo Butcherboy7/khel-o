@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Instagram } from 'lucide-react';
+import { PageTop } from '@/components/layout/PageTop';
 import { Button } from '@/components/ui';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 import { fireAnalyticsEvent } from '@/lib/api/analyticsEvents';
@@ -27,7 +28,9 @@ export default function Rs100DropPage() {
   };
 
   return (
-    <main className="min-h-[100dvh] flex flex-col items-center justify-center px-6 py-12 bg-background text-center gap-8">
+    <>
+    <PageTop />
+    <main className="min-h-[calc(100dvh-4rem)] flex flex-col items-center justify-center px-6 py-12 bg-background text-center gap-8">
       <div className="flex flex-col items-center gap-4 max-w-sm">
         <span className="text-6xl" aria-hidden>💸</span>
         <h1 className="font-heading text-h1 text-text-primary leading-tight">
@@ -52,5 +55,6 @@ export default function Rs100DropPage() {
         </Link>
       </div>
     </main>
+    </>
   );
 }

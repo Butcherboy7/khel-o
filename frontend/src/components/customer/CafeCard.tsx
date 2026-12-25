@@ -1,5 +1,6 @@
 'use client';
 
+import { restOffScreen } from '@/lib/offScreen';
 import { venueArea } from '@/lib/venueKind';
 import { Gta6Sticker } from '@/components/gta6/Gta6Sticker';
 import Link from 'next/link';
@@ -132,7 +133,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
   };
 
   return (
-    <div className="relative h-full">
+    <div ref={restOffScreen} className="relative h-full">
       {/* Live sweep — a slow conic-gradient rotation peeking out from behind
           the card's rounded edge, not a glow layered on top of the content.
           Kept off the box-shadow/ring entirely so it never dims text
@@ -419,7 +420,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
           <div className="flex items-center justify-between gap-2 mt-0.5">
             <button
               onClick={handleOpenMap}
-              className="-my-1 inline-flex min-w-0 items-center gap-1 py-1 text-caption text-text-secondary hover:text-primary transition-colors text-left"
+              className="relative -my-1 inline-flex min-w-0 items-center gap-1 py-1 before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] text-caption text-text-secondary hover:text-primary transition-colors text-left"
               title="Get directions on Google Maps"
             >
               <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-primary" />

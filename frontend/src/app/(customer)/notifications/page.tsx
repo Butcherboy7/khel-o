@@ -101,16 +101,9 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-4xl mx-auto pb-24">
       {/* Header */}
-      <div className="sticky top-[var(--back-bar,0px)] z-10 bg-card/95 backdrop-blur-md border-b border-border/60 px-4 py-4">
+      <div className="sticky top-[calc(4rem+var(--back-bar,0px))] z-10 bg-card border-b border-border/60 px-4 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              aria-label="Go back"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-text-secondary hover:bg-surface hover:text-text-primary transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
             <div className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-primary" />
               <h1 className="font-heading text-h2 font-bold text-text-primary">Notifications</h1>
@@ -122,7 +115,7 @@ export default function NotificationsPage() {
               <button
                 onClick={() => refetch()}
                 aria-label="Refresh notifications"
-                className="flex items-center gap-1 text-caption text-text-secondary hover:text-text-primary transition-colors p-2 rounded-full hover:bg-surface"
+                className="flex items-center gap-1 text-caption text-text-secondary hover:text-text-primary transition-colors min-h-[44px] min-w-[44px] justify-center rounded-full hover:bg-surface"
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
@@ -130,7 +123,7 @@ export default function NotificationsPage() {
               <button
                 onClick={handleMarkAllAsRead}
                 disabled={markAllReadMutation.isPending || unreadCount === 0}
-                className="flex items-center gap-1 text-caption font-medium text-primary hover:text-primary/80 transition-colors px-3 py-2 rounded-full hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 text-caption font-medium text-primary hover:text-primary/80 transition-colors min-h-[44px] px-3 rounded-full hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCheck className="h-4 w-4" />
                 <span className="whitespace-nowrap">Mark all read</span>
@@ -139,7 +132,7 @@ export default function NotificationsPage() {
               <button
                 onClick={() => clearAllMutation.mutate()}
                 disabled={clearAllMutation.isPending}
-                className="flex items-center gap-1 text-caption font-medium text-red-600 hover:text-red-500 transition-colors px-3 py-2 rounded-full hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 text-caption font-medium text-red-600 hover:text-red-500 transition-colors min-h-[44px] px-3 rounded-full hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Trash2 className="h-4 w-4" />
                 <span className="whitespace-nowrap">Clear all</span>
@@ -198,7 +191,7 @@ export default function NotificationsPage() {
               <div
                 key={n.id}
                 onClick={() => handleNotificationClick(n)}
-                className={`p-4 rounded-2xl transition-all cursor-pointer ${
+                className={`press p-4 rounded-2xl transition-colors cursor-pointer ${
                   n.isRead 
                     ? 'bg-card border border-border/60 hover:border-border' 
                     : 'bg-surface border-l-4 border-l-primary border border-border/80'
@@ -253,7 +246,7 @@ export default function NotificationsPage() {
                     }}
                     title="Dismiss"
                     aria-label="Dismiss notification"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-text-secondary hover:bg-surface hover:text-red-600 transition-colors flex-shrink-0"
+                    className="relative flex h-8 w-8 items-center justify-center before:absolute before:-inset-2 before:content-[''] rounded-full text-text-secondary hover:bg-surface hover:text-red-600 transition-colors flex-shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </button>

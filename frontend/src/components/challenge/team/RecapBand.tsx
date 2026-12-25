@@ -167,7 +167,7 @@ export function LastTime({ cfg, st, onPhotosDone }: { cfg: TeamChallengeConfig; 
 
         <p className="mt-3 max-w-[60ch] text-[15.5px] leading-snug text-[#DCD7E0]">{L.recap.caption} {L.lastTime}</p>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-8">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start md:gap-8">
           <div className="grid grid-cols-2 gap-2.5">
             <Podium label="Champions" name={VALORANT_RESULT.champions.label} photo={VALORANT_RESULT.champions.photo} alt={VALORANT_RESULT.champions.alt} gold tilt={-2.5} onOpen={() => setPodiumOpen(0)} />
             <Podium label="Runners-up" name={VALORANT_RESULT.runnersUp.label} photo={VALORANT_RESULT.runnersUp.photo} alt={VALORANT_RESULT.runnersUp.alt} tilt={2.5} onOpen={() => setPodiumOpen(1)} />
@@ -198,7 +198,7 @@ function Podium({ label, name, photo, alt, gold = false, onOpen, tilt = 0 }: { l
       onClick={onOpen}
       aria-label={`Open the photo of ${name}`}
       style={{ transform: `rotate(${tilt}deg)` }}
-      className="group bg-[#ECE8E1] p-2 pb-0 text-left shadow-[0_14px_26px_-10px_rgba(0,0,0,0.85)] transition-transform duration-200 hover:!rotate-0 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655]"
+      className="group min-w-0 bg-[#ECE8E1] p-2 pb-0 text-left shadow-[0_14px_26px_-10px_rgba(0,0,0,0.85)] transition-transform duration-200 hover:!rotate-0 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4655]"
     >
       <span className="relative block aspect-[4/3] overflow-hidden bg-[#0F1923]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -524,11 +524,11 @@ export function RegisterBlock({ cfg, st, where }: { cfg: TeamChallengeConfig; st
         onClick={() => track('team')}
         className="vx-corner group flex min-h-[60px] items-stretch bg-[#D0463C] text-white shadow-[0_14px_34px_-14px_rgba(208,70,60,0.9)] transition-colors hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       >
-        <span className="flex flex-1 flex-col justify-center px-4 py-2">
-          <span className={`${fightFont.className} whitespace-nowrap text-[clamp(21px,6vw,28px)] font-bold uppercase leading-[0.9] tracking-[0.03em]`}>Register your team</span>
+        <span className="flex min-w-0 flex-1 flex-col justify-center px-4 py-2 max-[359px]:px-3">
+          <span className={`${fightFont.className} whitespace-nowrap max-[359px]:text-[18px] text-[clamp(21px,6vw,28px)] font-bold uppercase leading-[0.9] tracking-[0.03em]`}>Register your team</span>
           <span className="text-[13px] font-semibold text-white/85">{rupees(st.perPlayer)} per player · friends join free</span>
         </span>
-        <span className={`${fightFont.className} flex items-center gap-0.5 bg-black/20 pl-3 pr-4 text-[30px] font-bold leading-none`}>
+        <span className={`${fightFont.className} flex items-center gap-0.5 bg-black/20 pl-3 pr-4 text-[30px] font-bold leading-none max-[359px]:px-2 max-[359px]:text-[23px]`}>
           {rupees(st.teamPrice)}
           <ChevronRight className="h-6 w-6 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </span>

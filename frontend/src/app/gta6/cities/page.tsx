@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CustomerShell } from '@/components/layout/CustomerShell';
 import type { Metadata } from 'next';
 import { GTA6_CITY_SLUGS, GTA6_PLACES, GTA6_RELEASE } from '@/constants/gta6';
 import { SuggestCafeForm } from '@/components/gta6/SuggestCafeForm';
@@ -29,7 +30,8 @@ export default function Gta6CitiesPage() {
     })),
   };
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 text-text-primary">
+    <CustomerShell>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 text-text-primary">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <header className="flex flex-col gap-3">
         <h1 className="font-heading text-h1 font-bold text-balance">GTA 6 in your city</h1>
@@ -41,7 +43,7 @@ export default function Gta6CitiesPage() {
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {GTA6_CITY_SLUGS.map((slug) => (
           <li key={slug}>
-            <Link href={`/gta6/${slug}`} className="flex min-h-12 items-center rounded-xl border border-border bg-card px-4 py-2 font-semibold">
+            <Link href={`/gta6/${slug}`} className="flex min-h-12 items-center rounded-xl border border-border bg-card px-3 py-2 font-semibold max-[359px]:text-[14px]">
               {GTA6_PLACES[slug].name}
             </Link>
           </li>
@@ -54,6 +56,7 @@ export default function Gta6CitiesPage() {
         <h2 id="suggest-h" className="font-heading text-h2 font-bold">City or café not here?</h2>
         <SuggestCafeForm source="gta6-cities" />
       </section>
-    </main>
+    </div>
+    </CustomerShell>
   );
 }

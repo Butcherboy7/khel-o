@@ -149,7 +149,7 @@ export function BracketClient({ slug, projector }: { slug: string; projector: bo
   return (
     <div className="min-h-screen bg-[#0E0F13] text-[#F4F1EC]">
       <header className={`mx-auto flex items-center gap-2 px-4 pt-4 ${isTeam ? 'max-w-7xl' : 'max-w-5xl'}`}>
-        <Link href={`/challenge/${slug}`} className="flex items-center gap-1 text-sm font-semibold text-[#A3A6B1] hover:text-[#F4F1EC]">
+        <Link href={`/challenge/${slug}`} className="-ml-2 flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-semibold text-[#A3A6B1] hover:text-[#F4F1EC]">
           <ChevronLeft className="h-4 w-4" /> Challenge
         </Link>
       </header>

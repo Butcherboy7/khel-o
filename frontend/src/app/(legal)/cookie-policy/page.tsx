@@ -26,7 +26,8 @@ export default function CookiePolicyPage() {
       </p>
 
       <h2>2. What We Do Store, and Why</h2>
-      <table>
+      <div className="overflow-x-auto overscroll-x-contain">
+      <table className="min-w-[560px]">
         <thead>
           <tr>
             <th>Storage</th>
@@ -96,6 +97,7 @@ export default function CookiePolicyPage() {
           </tr>
         </tbody>
       </table>
+      </div>
 
       <h2>3. Error Monitoring</h2>
       <p>

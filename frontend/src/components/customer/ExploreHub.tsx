@@ -124,7 +124,7 @@ export function ExploreHub({ cafes, cities, first }: { cafes: CafeListItem[]; ci
   return (
     <div className="flex flex-col gap-6">
       {/* Search: the one thing at the top. */}
-      <div className="sticky top-[var(--back-bar,0px)] z-30 -mx-4 -mt-3 bg-background/95 px-4 pb-2 pt-2 backdrop-blur">
+      <div className="sticky top-[var(--back-bar,0px)] z-30 -mx-4 -mt-3 bg-background px-4 pb-2 pt-2">
         <div className="relative flex h-[52px] items-center rounded-full border border-border bg-card px-4 shadow-card focus-within:border-primary">
           <SearchBarWithSuggestions
             value={q}

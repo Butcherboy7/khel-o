@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { BackArrow } from '@/components/layout/PageTop';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { FairyLights, SantaHat } from '@/components/layout/FestiveDecor';
 import Link from 'next/link';
@@ -57,6 +58,9 @@ const customerNavItems: NavItem[] = [
 /** Profile is where the challenge pop-up tucks itself away. While its "New"
  *  tag is on, signed-out visitors go straight to My challenges (Profile would
  *  only ask them to log in). */
+/** The five tabs, and the GTA 6 page Explore opens on. Every other page gets a back arrow on phones. */
+const TOP_PAGES = new Set([...customerNavItems.map((x) => x.href), '/gta6']);
+
 function useProfileNav() {
   // The upcoming-challenge nudge now lives on Community (red dot), not Profile.
   return { showNew: false, href: (item: NavItem) => item.href };
@@ -150,11 +154,13 @@ function CustomerHeader() {
       className="sticky top-[var(--back-bar,0px)] z-nav w-full border-b border-border bg-card"
     >
       <div className="mx-auto flex h-16 max-w-wide items-center justify-between px-4 md:px-6">
+        <div className="flex min-w-0 items-center gap-0.5">
+        {!TOP_PAGES.has(pathname) && <BackArrow className="md:hidden" />}
         {/* Brand Logo */}
-        <Link prefetch={prefetch} href="/" data-brand-home onClick={(e) => tabTapped(e, '/', pathname)} className="flex items-center gap-2">
-          <BrandLogo size={44} className="h-11 w-11 rounded-xl shadow-card" />
+        <Link prefetch={prefetch} href="/" data-brand-home onClick={(e) => tabTapped(e, '/', pathname)} className="flex min-w-0 items-center gap-2">
+          <BrandLogo size={44} className="h-11 w-11 flex-none rounded-xl shadow-card" />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
+            <span className="whitespace-nowrap font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
             {/* Says what the site is on every visit, beside the Log in button.
                 Signed in, it greets by name instead. */}
             {pathname === '/' && (
@@ -164,6 +170,7 @@ function CustomerHeader() {
             )}
           </span>
         </Link>
+        </div>
 
         {/* Center Navigation Links with Active State Highlighting */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Desktop navigation">
@@ -197,7 +204,7 @@ function CustomerHeader() {
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-none items-center gap-3 max-[359px]:gap-2">
           {isAuthenticated ? (
             <>
               <RoleSwitcher compact />
@@ -270,7 +277,7 @@ function CustomerBottomNav() {
                 onClick={(e) => tabTapped(e, item.href, pathname)}
             className={cn(
               // Equal 1fr column per tab; min-w-0 so a long label can never widen its column.
-              'flex min-w-0 select-none flex-col items-center gap-0.5 px-1 py-1.5 transition duration-fast',
+              'flex min-w-0 select-none flex-col items-center gap-0.5 px-0.5 py-1.5 transition duration-fast',
               isActive ? 'text-primary-dark font-bold' : 'text-text-secondary hover:text-text-primary',
             )}
             aria-current={isActive ? 'page' : undefined}
@@ -286,7 +293,7 @@ function CustomerBottomNav() {
               {item.href === '/profile' && profileNav.showNew && <NewTag className="absolute -right-1 -top-1" />}
               {item.href === '/community' && communityDot && <Dot className="absolute right-1.5 top-0.5" />}
             </span>
-            <span className="max-w-full truncate text-badge">{item.label}</span>
+            <span className="whitespace-nowrap text-badge max-[359px]:text-[10.5px] max-[359px]:tracking-tight">{item.label}</span>
           </Link>
         );
       })}

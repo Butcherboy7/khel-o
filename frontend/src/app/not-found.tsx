@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PlayGta6Cta } from '@/components/customer/PlayGta6Cta';
 import { KeepItUp } from '@/components/eggs/KeepItUp';
+import { PageTop } from '@/components/layout/PageTop';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 
@@ -20,6 +21,8 @@ const LINKS = [
 
 export default function NotFound() {
   return (
+    <>
+    <PageTop />
     <main className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col items-center justify-center gap-6 px-4 py-16 text-center">
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-h1 text-text-primary">This page isn&apos;t here</h1>
@@ -44,5 +47,6 @@ export default function NotFound() {
         Back to KHEL-O home
       </Link>
     </main>
+    </>
   );
 }

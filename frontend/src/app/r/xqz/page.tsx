@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageTop } from '@/components/layout/PageTop';
 
 // Short link khel-o.com/r/xqz for the thank-you ask after the Valorant 5v5 day.
 // A real page (not a redirect) so WhatsApp's link preview shows its own banner.
@@ -27,6 +28,8 @@ function Star({ size = 44 }: { size?: number }) {
 
 export default function RateXqzPage() {
   return (
+    <>
+    <PageTop />
     <main className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center gap-5 px-4 py-10 text-center">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D0463C]">Valorant 5v5 · XQZ Gaming Cafe</p>
       <h1 className="text-4xl font-extrabold leading-tight">How was XQZ?</h1>
@@ -36,11 +39,12 @@ export default function RateXqzPage() {
       </p>
       <a
         href={TARGET}
-        className="w-full rounded-2xl bg-[#D0463C] px-6 py-4 text-lg font-bold text-white shadow-lg active:scale-[0.98]"
+        className="press w-full rounded-2xl bg-[#D0463C] px-6 py-4 text-lg font-bold text-white shadow-lg"
       >
         Leave a 5-star review ★
       </a>
       <p className="text-xs text-muted-foreground">You will need a KHEL-O account. Signing up is free.</p>
     </main>
+    </>
   );
 }
