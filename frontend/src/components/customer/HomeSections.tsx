@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
+import { MISSION } from '@/lib/mission';
 import { festivePhase, newYearNumber } from '@/lib/festive';
 import { Search, SlidersHorizontal, CreditCard, QrCode, Radio, RotateCcw, ShieldCheck, Zap } from 'lucide-react';
 
@@ -57,6 +59,10 @@ export function HomeSections() {
         <p className="text-body text-text-secondary">
           KHEL-O is a gaming café discovery and booking platform. It lists independent gaming cafés, snooker clubs and bowling
           alleys in Hyderabad, shows their prices and live free slots, and lets you book and pay online.
+        </p>
+        <p className="text-body text-text-secondary">
+          <Link href="/community" className="font-semibold text-primary-dark hover:underline">{MISSION}</Link>{' '}
+          {COMMUNITY_MEMBERS_FLOOR}+ Hyderabad gamers are already in.
         </p>
         <p className="text-body text-text-secondary">
           <b className="font-semibold text-text-primary">It is not a café.</b> KHEL-O does not own or run the venues. Each one is an

@@ -3,17 +3,17 @@ import { CommunityPage } from './CommunityPage';
 import { getThisWeek } from '@/lib/api/community';
 import { getChallenge } from '@/lib/api/challenges';
 import { listDrops } from '@/lib/api/drops';
-import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
+import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
+import { MISSION } from '@/lib/mission';
 import { CustomerShell } from '@/components/layout/CustomerShell';
 
 export const metadata: Metadata = {
-  title: 'KHEL-O Community on WhatsApp',
-  description:
-    'Hyderabad gamers on one WhatsApp Community: challenge news, café updates and people to play with. Free to join, leave any time.',
+  title: `Hyderabad Gaming Community: ${COMMUNITY_MEMBERS_FLOOR}+ Gamers on WhatsApp`,
+  description: `${MISSION} ${COMMUNITY_MEMBERS_FLOOR}+ Hyderabad gamers are in: find teammates, play café challenges, hear about drops first. Free to join.`,
   alternates: { canonical: '/community' },
   openGraph: {
-    title: 'You had to be there. Don’t miss #02.',
-    description: 'A full house at Tekken #01. The next one drops in the KHEL-O WhatsApp group first. Free to join.',
+    title: MISSION,
+    description: `${COMMUNITY_MEMBERS_FLOOR}+ Hyderabad gamers are already in. Teammates, café challenges and drops. Free to join.`,
     url: '/community',
     images: [{ url: '/community/og.jpg', width: 1200, height: 630, alt: 'The full house at KHELO Tekken Challenge #01' }],
   },

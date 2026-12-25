@@ -23,6 +23,7 @@ import { QuickSignIn } from '@/components/auth/QuickSignIn';
 import { useAuthStore } from '@/store/authStore';
 import { DEFAULT_SETTINGS, getThisWeek, leaveContact, markSeen, removeVote, sendContribution, voteInPoll, type CommunityPost, type ThisWeek } from '@/lib/api/community';
 import { TeamBracket } from '@/components/challenge/team/TeamBracket';
+import { MISSION, milestone } from '@/lib/mission';
 import { COMMUNITY_URL, FEATURED_CHALLENGE_SLUG, challengePoster, challengeDay, challengeStage, isUpcoming, openToAll, stageLine, teamPrices, COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
 import {
   SEEN_POST_KEY,
@@ -179,6 +180,7 @@ export function CommunityPage({ first }: { first: FirstLook }) {
   // Same number everywhere: the real WhatsApp group size, or our join count once it is bigger.
   const members = Math.max(data?.members ?? 0, COMMUNITY_MEMBERS_FLOOR);
   const showMembers = st.showMemberCount && members >= 10;
+  const goal = milestone(members);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-36 md:pb-8">
@@ -194,6 +196,15 @@ export function CommunityPage({ first }: { first: FirstLook }) {
           {st.line}{' '}
           {showMembers ? <b className="text-white">{members}+ gamers are already in.</b> : 'Free to join, leave any time.'}
         </p>
+        {showMembers && (
+          <div className="mt-3 max-w-sm">
+            <p className="text-caption font-bold text-white">{MISSION}</p>
+            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-label="Gamers in the community" aria-valuemin={0} aria-valuemax={goal.next} aria-valuenow={members}>
+              <div className="h-full rounded-full bg-[#F2C94C]" style={{ width: `${goal.percent}%` }} />
+            </div>
+            <p className="mt-1 text-caption text-white/85">Next stop: {goal.next.toLocaleString('en-IN')} gamers</p>
+          </div>
+        )}
         <div className="mt-4 hidden self-start md:block">{mounted && !member && <JoinButton where="community_page_top" onJoin={onJoin} label={st.joinLabel} />}</div>
       </section>
 

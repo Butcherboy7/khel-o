@@ -50,6 +50,7 @@
 - [PC gaming cafés in Hyderabad](https://khel-o.com/cafes/hyderabad/pc-gaming): graphics card, number of PCs and price at each
 - [Gaming cafés open after midnight in Hyderabad](https://khel-o.com/cafes/hyderabad/open-late)
 - [PlayStation cafés in Hyderabad](https://khel-o.com/cafes/hyderabad/playstation): consoles and games on offer, with prices
+- [KHEL-O community](https://khel-o.com/community): 200+ Hyderabad gamers on WhatsApp, free to join, with in-person café challenges (Tekken in November 2026, Valorant 5v5 in December 2026)
 - [Browse every city and landing page](https://khel-o.com/browse)
 - Venue pages live at https://khel-o.com/cafe/{venue} and show prices, hours, setups, games, photos and reviews
 - [List your venue on KHEL-O](https://khel-o.com/partner): for café, snooker and bowling owners
