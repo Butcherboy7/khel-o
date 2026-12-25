@@ -19,14 +19,21 @@ export type FromPrices = Partial<Record<string, number>>;
 export const rupees = (stored: number) => `₹${customerPrice(stored)}`;
 const places = (n: number) => `${n} ${n === 1 ? 'Place' : 'Places'}`;
 
-/** "PC from ₹149, PS5 from ₹199/hr": up to two devices, the ones people search for first. */
+/** "PS5 ₹89, PC ₹139/hr": the two devices people search for, lowest price first because that is what gets the tap. */
 export function priceBits(from: FromPrices): string | null {
-  const bits: string[] = [];
-  const ps = from.ps5 != null ? `PS5 ${rupees(from.ps5)}` : from.playstation != null ? `PlayStation ${rupees(from.playstation)}` : null;
-  if (from.pc != null) bits.push(`PC ${rupees(from.pc)}`);
-  if (ps) bits.push(ps);
-  if (!bits.length && from.xbox != null) bits.push(`Xbox ${rupees(from.xbox)}`);
-  return bits.length ? `${bits.join(', ')}/hr` : null;
+  const bits: { label: string; price: number }[] = [];
+  if (from.ps5 != null) bits.push({ label: 'PS5', price: from.ps5 });
+  else if (from.playstation != null) bits.push({ label: 'PlayStation', price: from.playstation });
+  if (from.pc != null) bits.push({ label: 'PC', price: from.pc });
+  if (!bits.length && from.xbox != null) bits.push({ label: 'Xbox', price: from.xbox });
+  bits.sort((x, y) => x.price - y.price);
+  return bits.length ? `${bits.map((x) => `${x.label} ${rupees(x.price)}`).join(', ')}/hr` : null;
+}
+
+/** "75+": rounded down to a five, so the claim stays true when one listing closes and the title does not change daily. */
+export function countPlus(n: number): string | null {
+  const floor = Math.floor((n - 1) / 5) * 5;
+  return floor >= 10 ? `${floor}+` : null;
 }
 
 export interface LandingCopy {
@@ -34,7 +41,7 @@ export interface LandingCopy {
   h1: string;
 }
 
-export function landingCopy(page: Pick<SeoPage, 'facet' | 'city' | 'stats'> & { fromPrices?: FromPrices }, liveCount: number): LandingCopy {
+export function landingCopy(page: Pick<SeoPage, 'facet' | 'city' | 'stats'> & { fromPrices?: FromPrices }, liveCount: number, open24 = 0): LandingCopy {
   const { facet, city, stats } = page;
   const c = city.name;
   const from = page.fromPrices ?? {};
@@ -50,6 +57,7 @@ export function landingCopy(page: Pick<SeoPage, 'facet' | 'city' | 'stats'> & { 
     };
   }
   if (facet.type === 'hours') {
+    if (open24 > 0) return { title: `Gaming Cafés Open 24 Hours & Late Night in ${c}`, h1: `Gaming cafés open 24 hours and late night in ${c}` };
     return { title: `Late Night Gaming Cafés in ${c}: ${places(stats.cafeCount)} Open After 12`, h1: `Gaming cafés open after midnight in ${c}` };
   }
   if (facet.type === 'price') {
@@ -82,10 +90,11 @@ export function landingCopy(page: Pick<SeoPage, 'facet' | 'city' | 'stats'> & { 
   }
 }
 
-/** The city page: "Gaming Cafés in Hyderabad: PC ₹139, PS5 ₹89/hr". */
-export function cityTitle(city: string, headline: string, from: FromPrices | undefined, count: number): string {
+/** The city page: "75+ Gaming Cafés in Hyderabad: PS5 ₹89, PC ₹139/hr". `gaming` counts gaming cafés only, not bowling. */
+export function cityTitle(city: string, headline: string, from: FromPrices | undefined, count: number, gaming = 0): string {
   const bits = priceBits(from ?? {});
-  return bits ? `Gaming Cafés in ${city}: ${bits}` : `${headline} in ${city}: ${places(count)}, Timings & Photos`;
+  const n = countPlus(gaming);
+  return bits ? `${n ? `${n} ` : ''}Gaming Cafés in ${city}: ${bits}` : `${headline} in ${city}: ${places(count)}, Timings & Photos`;
 }
 
 interface CafeTierLike {

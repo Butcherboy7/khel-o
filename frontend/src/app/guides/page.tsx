@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 const LIVE_GUIDES = [
   { href: '/guides/gaming-cafe-price-per-hour', title: 'Gaming Cafe Price Per Hour in Hyderabad', description: 'What a PC, PS5, racing rig, VR set or pool table costs per hour today, café by café.' },
   { href: '/guides/indoor-games-in-hyderabad', title: 'Indoor Games to Play in Hyderabad With Friends', description: 'Things to do with friends, day or late night, with prices you can book.' },
+  { href: '/guides/birthday-party-gaming-hyderabad', title: 'Gaming Birthday Party in Hyderabad', description: 'What to book for your group, what it costs per hour and what to ask the café.' },
   { href: '/guides/new-year-in-hyderabad', title: 'New Year in Hyderabad With Friends', description: '31st night without a party ticket: cafés listed as open past midnight, games to play and prices.' },
   { href: '/guides/christmas-in-hyderabad', title: 'Christmas in Hyderabad With Friends', description: 'A warm indoor plan for the holidays, by the hour.' },
 ];

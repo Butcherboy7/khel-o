@@ -26,6 +26,7 @@ export function PopularPages({ pages }: { pages: SeoIndexEntry[] }) {
     { href: '/gaming-cafe-near-me', label: 'Gaming cafe near me' },
     { href: '/guides/gaming-cafe-price-per-hour', label: 'Gaming cafe price per hour' },
     { href: '/guides/indoor-games-in-hyderabad', label: 'Indoor games with friends' },
+    { href: '/guides/birthday-party-gaming-hyderabad', label: 'Gaming birthday party' },
     { href: '/cafes/hyderabad/valorant', label: 'Play Valorant in Hyderabad' },
     { href: '/gta6/hyderabad', label: 'Play GTA 6 in Hyderabad' },
     ...UPCOMING_GAMES.map((g) => ({ href: `/play/${g.slug}`, label: `${g.short} at a café` })),

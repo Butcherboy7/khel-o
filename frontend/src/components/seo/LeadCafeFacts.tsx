@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { hoursText, titleCaseCity } from '@/lib/format';
-import { cleanName, venueArea, venueKind } from '@/lib/venueKind';
+import { cleanName, kindNoun, venueArea, venueKind } from '@/lib/venueKind';
 import { LEAD_REPORTED, reportedKey, type ReportedSetups } from '@/constants/leadReported';
 import type { CafeDetail } from '@/types';
 
@@ -37,7 +37,7 @@ export function leadFaq(cafe: CafeDetail, nearby: Nearby[]): { question: string;
 
   items.push({
     question: `Where is ${name}?`,
-    answer: `${name} is a ${kind.label.toLowerCase()} in ${where}${street ? `, at ${street}` : ''}. Open its page to get directions in Google Maps.`,
+    answer: `${name} is a ${kindNoun(kind.key, kind.label)} in ${where}${street ? `, at ${street}` : ''}. Open its page to get directions in Google Maps.`,
   });
   if (hasHours) {
     items.push({

@@ -99,3 +99,10 @@ export function listVenueKind(item: { name: string; activities?: string[] | null
   if (hasCue) return KINDS['gaming-cue'];
   return KINDS.gaming;
 }
+
+/** "Snooker Syndicate is a snooker and pool club in Alwal": the label is a heading, not a noun. */
+export function kindNoun(key: string, label: string): string {
+  if (key === 'cue') return 'snooker and pool club';
+  if (key === 'gaming-cue') return 'gaming café with snooker';
+  return label.toLowerCase();
+}

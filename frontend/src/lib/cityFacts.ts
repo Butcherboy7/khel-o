@@ -42,6 +42,12 @@ export function lowestPcOrPs5(low: LowPrices): number | null {
   return p.length ? Math.min(...p) : null;
 }
 
+/** Listed as open round the clock: midnight to midnight (or 23:59). */
+export function isOpen24(opening: string | null | undefined, closing: string | null | undefined): boolean {
+  if (!opening || !closing) return false;
+  return opening.slice(0, 5) === '00:00' && ['00:00', '23:59'].includes(closing.slice(0, 5));
+}
+
 /** Is the café open right now in India, from its listed hours? Null when hours are missing. Past-midnight closing works. */
 export function isOpenAt(opening: string | null | undefined, closing: string | null | undefined, now = new Date()): boolean | null {
   if (!opening || !closing) return null;

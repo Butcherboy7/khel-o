@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookableCafeTitle, cityTitle, emptyAreaTitle, landingCopy, leadCafeTitle } from './seoTitles';
+import { bookableCafeTitle, cityTitle, countPlus, emptyAreaTitle, landingCopy, leadCafeTitle } from './seoTitles';
 
 const page = (facet: any, minPrice: number | null, fromPrices = {}) => ({
   facet, fromPrices,
@@ -23,10 +23,15 @@ describe('search titles', () => {
   });
   it('names areas and empty areas honestly', () => {
     const f = { type: 'area', slug: 'gachibowli', label: 'Gachibowli', heading: 'Gaming Cafés in Gachibowli' };
-    expect(landingCopy(page(f, 200, { pc: 200, ps5: 200 }), 1).title).toBe('Gaming Café in Gachibowli, Hyderabad: PC ₹199, PS5 ₹199/hr');
+    expect(landingCopy(page(f, 200, { pc: 200, ps5: 200 }), 1).title).toBe('Gaming Café in Gachibowli, Hyderabad: PS5 ₹199, PC ₹199/hr');
     expect(emptyAreaTitle('Uppal', { price: 89, km: 5.6 })).toBe('Gaming Café Near Uppal: Play from ₹89/hr, 6 km Away');
     expect(emptyAreaTitle('Uppal', undefined)).toBe('Gaming Café in Uppal? Help Us Bring One');
-    expect(cityTitle('Hyderabad', 'Gaming Cafés', { pc: 140, ps5: 90, playstation: 80 }, 90)).toBe('Gaming Cafés in Hyderabad: PC ₹139, PS5 ₹89/hr');
+    expect(cityTitle('Hyderabad', 'Gaming Cafés', { pc: 140, ps5: 90, playstation: 80 }, 90)).toBe('Gaming Cafés in Hyderabad: PS5 ₹89, PC ₹139/hr');
+    expect(cityTitle('Hyderabad', 'Gaming Cafés', { pc: 140, ps5: 90 }, 99, 80)).toBe('75+ Gaming Cafés in Hyderabad: PS5 ₹89, PC ₹139/hr');
+    expect(countPlus(8)).toBeNull();
+    const h = { type: 'hours', slug: 'open-late', label: 'Open after midnight', heading: 'x' };
+    expect(landingCopy(page(h, 100), 3, 2).title).toBe('Gaming Cafés Open 24 Hours & Late Night in Hyderabad');
+    expect(landingCopy(page(h, 100), 3).title).toBe('Late Night Gaming Cafés in Hyderabad: 3 Places Open After 12');
   });
   it('leads with the name and city people type for a Booking Soon café', () => {
     const has = { photos: true, timings: true, price: null };

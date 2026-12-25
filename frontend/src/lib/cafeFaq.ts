@@ -1,6 +1,6 @@
 import { customerPrice, hoursText, titleCaseCity } from '@/lib/format';
 import { hourlyOffer } from '@/lib/offers';
-import { cleanName, venueArea, venueKind } from '@/lib/venueKind';
+import { cleanName, kindNoun, venueArea, venueKind } from '@/lib/venueKind';
 import type { CafeDetail } from '@/types';
 
 type Nearby = { name: string; km: number };
@@ -51,7 +51,7 @@ export function bookableFaq(cafe: CafeDetail, nearby: Nearby[]): { question: str
   if (street.length === 2 && street[0].toLowerCase().includes(street[1].toLowerCase())) street.pop(); // the area is often in the first line already
   items.push({
     question: `Where is ${name}?`,
-    answer: `${name} is a ${kind.label.toLowerCase()} in ${area ? `${area}, ` : ''}${city}${street.length ? `. Address: ${street.join(', ')}` : ''}.${cafe.googleMapsUrl ? ' Tap Directions on this page to open it in Google Maps.' : ''}`,
+    answer: `${name} is a ${kindNoun(kind.key, kind.label)} in ${area ? `${area}, ` : ''}${city}${street.length ? `. Address: ${street.join(', ')}` : ''}.${cafe.googleMapsUrl ? ' Tap Directions on this page to open it in Google Maps.' : ''}`,
   });
 
   items.push({

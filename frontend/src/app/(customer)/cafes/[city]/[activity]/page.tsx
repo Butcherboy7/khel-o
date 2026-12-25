@@ -10,6 +10,7 @@ import { formatTime, hoursText, customerPrice, shownPriceRange } from '@/lib/for
 import { cleanName } from '@/lib/venueKind';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 import { landingCopy } from '@/lib/seoTitles';
+import { isOpen24 } from '@/lib/cityFacts';
 import { cheapest, loadSetups } from '@/lib/setups';
 import { SetupList } from '@/components/seo/SetupList';
 import { LOCALITY_BY_SLUG } from '@/constants/hyderabadLocalities';
@@ -33,6 +34,10 @@ function withShownPrices<T extends { minPrice: number | null; maxPrice: number |
   const range = shownPriceRange(cafes);
   return { ...stats, minPrice: range.min, maxPrice: range.max };
 }
+
+/** Bookable cafés whose listed hours are round the clock. Booking soon hours are not confirmed, so they never count. */
+const open24Count = (cafes: { isLeadListing?: boolean | null; openingTime?: string | null; closingTime?: string | null }[]) =>
+  cafes.filter((c) => !c.isLeadListing && isOpen24(c.openingTime, c.closingTime)).length;
 
 const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 
@@ -78,7 +83,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { page, facet, cafes } = data;
   const stats = withShownPrices(page.stats, cafes, facet.type);
   const bookable = cafes.filter((c) => !c.isLeadListing).length;
-  const { title } = landingCopy(page, bookable);
+  const { title } = landingCopy(page, bookable, open24Count(cafes));
   const names = cafes.slice(0, 3).map((c) => cleanName(c.name)).join(', ');
   // When it is cheapest is the reason to tap: "₹149/hr Weekdays 11 AM–4 PM at XQZ Hyderabad". Live offers only.
   const deal = ['area', 'activity', 'game', 'gpu'].includes(facet.type) ? cheapest(await loadSetups(page)) : null;
@@ -122,7 +127,7 @@ export default async function FacetPage({ params }: PageProps) {
   const stats = withShownPrices(page.stats, cafes, facet.type);
   const city = page.city.name;
   const live = cafes.filter((c) => !c.isLeadListing).map((c) => cleanName(c.name));
-  const { h1: heading } = landingCopy(page, live.length);
+  const { h1: heading } = landingCopy(page, live.length, open24Count(cafes));
   // The exact devices behind this page, with live prices and offers. A price-cap page is about cafés, not a device.
   const setups = facet.type === 'price' ? [] : await loadSetups(page);
   const best = cheapest(setups);

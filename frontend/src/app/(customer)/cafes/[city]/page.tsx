@@ -101,7 +101,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const [res, seo] = await Promise.all([getCityCafes(city), getSeoPage(slug).catch(() => null)]);
   const cafes = res?.items ?? [];
   const s = summarize(cafes);
-  const title = cityTitle(city, headline(s), seo?.fromPrices, cafes.length);
+  const title = cityTitle(city, headline(s), seo?.fromPrices, cafes.length, s.gaming.length);
   const description = cafes.length > 0
     ? `${plural(cafes.length, 'place', 'places')} to play in ${city}: ${mix(s)}.${
         s.minPrice != null ? ` Prices from ₹${s.minPrice}/hr.` : ''
@@ -264,6 +264,10 @@ export default async function CityCafesPage({ params }: PageProps) {
               : 'Online booking is coming soon.'}
             {s.minPrice != null ? ` Prices start from ₹${s.minPrice}/hr.` : ''}
           </p>
+          {/* A line only Hyderabad gets. Search words stay in the title; the city's own voice lives on the page. */}
+          {slug === 'hyderabad' && s.bookable.length > 0 && (
+            <p className="text-body-emphasis font-bold text-text-primary">Tension nakko, slot pakko. See the price, pick a free slot, walk in and play.</p>
+          )}
         </header>
 
         <ShowMoreGrid first={6} more={9} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

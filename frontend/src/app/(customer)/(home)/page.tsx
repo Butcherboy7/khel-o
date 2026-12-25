@@ -21,9 +21,9 @@ export const dynamic = 'force-dynamic';
 
 // Brand first. The same words are the Open Graph and Twitter title and the site-wide default in
 // app/layout.tsx, so the title, the share card and the structured-data names all agree.
-const HOME_TITLE = 'KHEL-O: Gaming Café Discovery & Booking in Hyderabad';
+const HOME_TITLE = 'KHEL-O: Book Gaming Cafés in Hyderabad, PS5 & PC';
 const HOME_DESCRIPTION =
-  'KHEL-O is a gaming café discovery and booking platform. Compare PS5, PC and VR cafés in Hyderabad, see live free slots, and book and pay online.';
+  'Book a gaming café in Hyderabad on KHEL-O. Compare PS5, PC, VR and snooker prices, see free slots, pay online and walk in with a QR pass.';
 
 export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },
