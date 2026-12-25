@@ -18,7 +18,9 @@ const ist = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IN', 
 
 export async function generateMetadata(): Promise<Metadata> {
   const { low } = await hyderabadPrices();
-  const title = low.PC && low.PS5 ? `Gaming Cafe Price Per Hour: PC ₹${low.PC.price}, PS5 ₹${low.PS5.price}` : 'Gaming Cafe Price Per Hour in Hyderabad';
+  // Lowest price first: it is the number people compare.
+  const bits = [['PC', low.PC?.price], ['PS5', low.PS5?.price]].filter((b): b is [string, number] => typeof b[1] === 'number').sort((a, b) => a[1] - b[1]);
+  const title = bits.length === 2 ? `Gaming Cafe Price Per Hour: ${bits.map(([k, p]) => `${k} ₹${p}`).join(', ')}` : 'Gaming Cafe Price Per Hour in Hyderabad';
   const description = `What an hour costs at Hyderabad gaming cafés in ${ist({ month: 'long', year: 'numeric' })}: PC, PS5, racing simulator, VR and snooker, café by café, with the cheapest hours.`;
   return {
     title: { absolute: `${title} | KHEL-O` },

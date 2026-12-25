@@ -208,6 +208,12 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
   useEffect(() => {
     if (!isLead || !waitlistLoaded || joined) return;
     const params = new URLSearchParams(window.location.search);
+    // The Vote button on /vote: the person already chose, so open the vote straight away, every time.
+    if (params.get('vote') === '1') {
+      setNotifyStep('signin');
+      setNotifyOpen(true);
+      return;
+    }
     if (params.get('utm_source') !== 'share') return;
     const key = `khelo-vote-invite-${cafeId}`;
     try {

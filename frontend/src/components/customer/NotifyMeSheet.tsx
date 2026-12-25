@@ -192,7 +192,16 @@ export function NotifyMeSheet({
             </p>
           </div>
           {!opensSoon && reward}
-          {signInOptions}
+          {isAuthenticated ? (
+            <>
+              <Button variant="primary" size="lg" fullWidth isLoading={isJoining} onClick={() => void join()}>
+                {opensSoon ? 'Notify me' : 'Vote'}
+              </Button>
+              {error && <p className="text-center text-caption text-error">{error}</p>}
+            </>
+          ) : (
+            signInOptions
+          )}
         </div>
       )}
 

@@ -43,7 +43,7 @@ const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 // The name is always "KHEL-O"; "Khelo" and "KHELO" are alternate spellings (see the JSON-LD below).
 const BRAND_TITLE = 'KHEL-O: Book Gaming Cafés in Hyderabad, PS5 & PC';
 const BRAND_DESCRIPTION =
-  'Book a gaming café in Hyderabad on KHEL-O. Compare PS5, PC, VR and snooker prices, see free slots, pay online and walk in with a QR pass.';
+  'Book a gaming café in Hyderabad. See PS5 and PC prices, pick a free slot, pay online. Café not listed for booking? Vote it in: India\'s first player vote for gaming cafés.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

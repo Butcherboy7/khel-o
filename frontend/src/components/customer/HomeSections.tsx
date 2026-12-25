@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
+import { FIRST_CLAIM } from '@/lib/playerVote';
 import { MISSION } from '@/lib/mission';
 import { festivePhase, newYearNumber } from '@/lib/festive';
 import { Search, SlidersHorizontal, CreditCard, QrCode, Radio, RotateCcw, ShieldCheck, Zap } from 'lucide-react';
@@ -65,6 +66,10 @@ export function HomeSections() {
           {COMMUNITY_MEMBERS_FLOOR}+ Hyderabad gamers are already in.
         </p>
         <p className="text-body text-text-secondary">
+          <Link href="/vote" className="font-semibold text-primary-dark hover:underline">{FIRST_CLAIM}.</Link>{' '}
+          Your café isn&apos;t bookable yet? Vote for it, and we show the owner how many players are waiting.
+        </p>
+        <p className="text-body text-text-secondary">
           <b className="font-semibold text-text-primary">It is not a café.</b> KHEL-O does not own or run the venues. Each one is an
           independent partner that sets its own prices, hours and rules, and you can compare several by area, game, console and
           price in one place instead of one café&apos;s website at a time.
@@ -87,6 +92,7 @@ export function HomeSections() {
           ['/cafes/hyderabad/localities', 'Gaming cafés in every Hyderabad area'],
           ['/gta6', 'GTA 6 cafés across India'],
           ['/guides', 'GTA 6 guides: cost, booking, no console'],
+          ['/vote', 'Vote your gaming café online'],
           ['/community', 'KHEL-O gamer community and challenges'],
         ].map(([href, label]) => (
           <Link

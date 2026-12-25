@@ -48,7 +48,7 @@ async function load() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { cafes, from } = await load();
-  const title = from != null ? `Gaming Cafe Near Me: Play PC & PS5 from ₹${from}/hr` : 'Gaming Cafe Near Me: PC & PS5 Cafés to Book';
+  const title = from != null ? `Gaming Cafe Near Me, Open Now: Play from ₹${from}/hr` : 'Gaming Cafe Near Me: PC & PS5 Cafés to Book';
   const description = `See which gaming cafés are open now, how far they are and what an hour costs. ${cafes.length} to book in Hyderabad, with PC, PS5, GTA 6, Valorant and racing rigs. Book in a minute, pay online.`;
   return {
     title: { absolute: `${title} | KHEL-O` },

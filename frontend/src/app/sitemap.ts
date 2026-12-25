@@ -32,6 +32,7 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/gta6/near-me`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${SITE_URL}/gta6/cities`, changeFrequency: 'weekly', priority: 0.8 },
   { url: `${SITE_URL}/gta6/india`, changeFrequency: 'daily', priority: 0.9 },
+  { url: `${SITE_URL}/vote`, changeFrequency: 'daily', priority: 0.8 },
   { url: `${SITE_URL}/community`, changeFrequency: 'weekly', priority: 0.5 },
   { url: `${SITE_URL}/valorant`, changeFrequency: 'weekly', priority: 0.9 },
   { url: `${SITE_URL}/host-a-challenge`, changeFrequency: 'monthly', priority: 0.7 },

@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
 // app/layout.tsx, so the title, the share card and the structured-data names all agree.
 const HOME_TITLE = 'KHEL-O: Book Gaming Cafés in Hyderabad, PS5 & PC';
 const HOME_DESCRIPTION =
-  'Book a gaming café in Hyderabad on KHEL-O. Compare PS5, PC, VR and snooker prices, see free slots, pay online and walk in with a QR pass.';
+  'Book a gaming café in Hyderabad. See PS5 and PC prices, pick a free slot, pay online. Café not listed for booking? Vote it in: India\'s first player vote for gaming cafés.';
 
 export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },
