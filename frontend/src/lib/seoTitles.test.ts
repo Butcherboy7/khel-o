@@ -34,6 +34,19 @@ describe('search titles', () => {
     expect(leadCafeTitle('G5 Arena', 'Gachibowli', 'Hyderabad', { ...has, timings: false }, 'Gaming Café')).toBe('G5 Arena, Gachibowli, Hyderabad: Photos & Location');
     expect(leadCafeTitle('Hyderabad Snooker Academy', 'Abids', 'Hyderabad', { photos: false, timings: false, price: null }, 'Snooker & Pool')).toBe('Hyderabad Snooker Academy, Abids: Snooker & Pool, Location');
   });
+  it('trims long listing names without losing the name or the city', () => {
+    const none = { photos: false, timings: false, price: null };
+    const t = (n: string, area: string | null, city: string, has = none) => leadCafeTitle(n, area, city, has, 'Gaming Café');
+    expect(t('Gameazon House Of Gamers (PlayStation and Gaming)', null, 'Hyderabad')).toBe('Gameazon House Of Gamers (PlayStation and Gaming), Hyderabad');
+    expect(t('VoidZone - Premium Esports Gaming Lounge', null, 'Mumbai')).toBe('VoidZone - Premium Esports Gaming Lounge, Mumbai: Location');
+    expect(t('Console - Playstation and PC Gaming Dombivli', null, 'Thane')).toBe('Console - Playstation and PC Gaming Dombivli, Thane');
+    expect(t('Krypton E-Sports Gaming Lounge and Cafe', null, 'Hyderabad')).toBe('Krypton E-Sports Gaming Lounge and Cafe, Hyderabad: Location');
+    const sage = [{ platform: 'playstation', runsGta6: true, pricePerHour: 120 }];
+    expect(bookableCafeTitle('SAGE MODE the gaming arena, Chikkadpally', sage, 119, 'gaming')).toBe('SAGE MODE the gaming arena, Chikkadpally: GTA 6 ₹119/hr');
+    const sr = { type: 'area', slug: 'x', label: 'Sanjeeva Reddy Nagar', heading: 'x' };
+    expect(landingCopy(page(sr, null), 0).title).toBe('Gaming Cafés in Sanjeeva Reddy Nagar, Hyderabad');
+    expect(emptyAreaTitle('Financial District', { price: 199, km: 5 })).toBe('Gaming Café Near Financial District: From ₹199/hr, 5 km');
+  });
   it('does not use "game zone", which means mall arcades', () => {
     for (const slug of ['playstation', 'pc-gaming', 'snooker', 'bowling', 'vr', 'racing-simulator']) {
       expect(landingCopy(page({ type: 'activity', slug, label: slug, heading: slug }, 100), 2).title).not.toMatch(/game zone/i);

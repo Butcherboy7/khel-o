@@ -11,6 +11,9 @@
 import { customerPrice } from '@/lib/format';
 import type { SeoPage } from '@/lib/api/seo';
 
+/** Longest title we write ourselves; the layout adds " | KHEL-O". Past about 60 characters Google cuts the end off. */
+const MAX_TITLE = 60;
+
 export type FromPrices = Partial<Record<string, number>>;
 
 export const rupees = (stored: number) => `₹${customerPrice(stored)}`;
@@ -40,8 +43,9 @@ export function landingCopy(page: Pick<SeoPage, 'facet' | 'city' | 'stats'> & { 
 
   if (facet.type === 'area') {
     const bits = priceBits(from);
+    const long = bits ? `Gaming Café in ${facet.label}, ${c}: ${bits}` : `Gaming Cafés in ${facet.label}, ${c}: Timings & Photos`;
     return {
-      title: bits ? `Gaming Café in ${facet.label}, ${c}: ${bits}` : `Gaming Cafés in ${facet.label}, ${c}: Timings & Photos`,
+      title: long.length <= MAX_TITLE ? long : bits ? `Gaming Café in ${facet.label}: ${bits}` : `Gaming Cafés in ${facet.label}, ${c}`,
       h1: `Gaming cafés in ${facet.label}, ${c}`,
     };
   }
@@ -102,29 +106,52 @@ export function bookableCafeTitle(place: string, tiers: CafeTierLike[], fallback
   const pc = low((t) => t.platform === 'pc');
   const gta6 = low((t) => !!t.runsGta6);
   const ps5 = low((t) => t.platform === 'playstation' && !!t.runsGta6);
-  if (gta6 != null && pc == null) return `${place}: Play GTA 6 from ${rupees(gta6)}/hr`;
+  if (gta6 != null && pc == null) {
+    const long = `${place}: Play GTA 6 from ${rupees(gta6)}/hr`;
+    return long.length <= MAX_TITLE ? long : `${place}: GTA 6 ${rupees(gta6)}/hr`;
+  }
   const bits = priceBits({ pc, ps5, playstation: low((t) => t.platform === 'playstation'), xbox: low((t) => t.platform === 'xbox') });
   if (bits) return `${place}: ${bits}`;
   const what = kindKey === 'cue' ? 'Book a Table' : kindKey === 'bowling' ? 'Book a Lane' : 'Book';
   return `${place}: ${what}${fallbackMin != null ? ` from ₹${fallbackMin}/hr` : ' Online'}`;
 }
 
+/** Listing names copied from maps carry extra words after a dash or in brackets. Drop those, never the name itself. */
+function shortName(name: string): string {
+  const s = name.replace(/\s*\([^)]*\)/g, '').split(/\s*[-–—|]\s+|\s+[-–—|]\s*/)[0].trim();
+  // "Console - PlayStation and PC Gaming Thane" must not become just "Console".
+  return s.split(/\s+/).length >= 2 ? s : name;
+}
+
 /**
  * A Booking Soon café. Found by its own name ("zega gaming cafe bangalore"), so name and city come first, then only
  * what the page really has: someone checking a café wants its photos, timings and how to get there.
+ * Too long? The least useful part goes first: the area, then the extras, then the extra words in the name.
  */
 export function leadCafeTitle(name: string, area: string | null, city: string, has: { photos: boolean; timings: boolean; price: number | null }, kindLabel: string): string {
   const extras = [has.price != null ? `₹${has.price}/hr` : null, has.photos ? 'Photos' : null, has.timings ? 'Timings' : null, 'Location'].filter((x): x is string => !!x);
   const tail = extras.length > 1 ? `${extras.slice(0, -1).join(', ')} & ${extras[extras.length - 1]}` : `${kindLabel}, Location`;
-  const inName = name.toLowerCase().includes(city.toLowerCase());
-  const full = [name, area, inName ? null : city].filter(Boolean).join(', ');
-  const short = [name, inName ? area : city].filter(Boolean).join(', ');
-  return `${`${full}: ${tail}`.length <= 62 ? full : short}: ${tail}`;
+  const place = (n: string, withArea: boolean) => {
+    const inName = n.toLowerCase().includes(city.toLowerCase());
+    return [n, withArea || inName ? area : null, inName ? null : city].filter(Boolean).join(', ');
+  };
+  const tidy = shortName(name);
+  const tries = [
+    `${place(name, true)}: ${tail}`,
+    `${place(name, false)}: ${tail}`,
+    `${place(name, false)}: ${extras[0]}`,
+    place(name, false),
+    `${place(tidy, true)}: ${extras[0]}`,
+    `${place(tidy, false)}: ${extras[0]}`,
+    place(tidy, false),
+  ];
+  return tries.find((t) => t.length <= MAX_TITLE) ?? tries[tries.length - 1];
 }
 
 /** An area with no café to book yet: say how close the nearest one is and what it costs. */
 export function emptyAreaTitle(area: string, nearest: { price: number | null; km: number } | undefined): string {
   if (!nearest) return `Gaming Café in ${area}? Help Us Bring One`;
   const km = nearest.km < 1 ? 'Under 1' : String(Math.round(nearest.km));
-  return `Gaming Café Near ${area}: ${nearest.price != null ? `Play from ₹${nearest.price}/hr, ` : ''}${km} km Away`;
+  const long = `Gaming Café Near ${area}: ${nearest.price != null ? `Play from ₹${nearest.price}/hr, ` : ''}${km} km Away`;
+  return long.length <= MAX_TITLE || nearest.price == null ? long : `Gaming Café Near ${area}: From ₹${nearest.price}/hr, ${km} km`;
 }
