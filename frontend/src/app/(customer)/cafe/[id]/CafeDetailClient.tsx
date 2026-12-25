@@ -827,7 +827,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
             {!isLead && (
               <p className="flex items-center gap-1.5 text-caption text-text-secondary">
                 <CheckCircle2 className="h-3.5 w-3.5 flex-shrink-0 text-success" />
-                Instant confirmation · Full refund if you cancel 2+ hrs before
+                {cafeAsksFirst(gta6Cfg, cafe.id) ? 'We check with the café, then you pay' : 'Instant confirmation'} · Full refund if you cancel 2+ hrs before
               </p>
             )}
 

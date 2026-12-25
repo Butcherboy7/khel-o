@@ -25,7 +25,7 @@ def _priced(item: dict) -> bool:
 
 
 def _item_name(it: dict) -> str:
-    return _s(it.get("name") or it.get("customName") or it.get("taxonomyKey") or "this setup")
+    return _s(it.get("name") or it.get("customName") or (taxonomy.node(it.get("taxonomyKey")) or {}).get("label") or it.get("taxonomyKey") or "this setup")
 
 
 TEAM_ONLY_PHOTO = "price_menu"      # the owner's rate card: for checking prices, never shown to players

@@ -14,7 +14,7 @@ const STEPS = [
 
 const REASONS = [
   { icon: Radio, title: 'Live availability', body: 'See which stations are free before you leave home.' },
-  { icon: Zap, title: 'Instant confirmation', body: 'Your slot is locked the moment you pay. No calls or waiting.' },
+  { icon: Zap, title: 'Instant confirmation', body: 'Your slot is locked the moment you pay.' },
   { icon: RotateCcw, title: 'Easy cancellation', body: 'Cancel 2+ hours before your session for a full refund.' },
   { icon: ShieldCheck, title: 'Secure payments', body: 'Payments are processed by Razorpay. Cards, UPI and wallets.' },
 ];
