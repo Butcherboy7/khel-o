@@ -91,7 +91,7 @@ export function BottomSheet({
       <AnimatePresence>
         {isOpen && (
           <div
-            className={cn('fixed inset-0 z-modal flex flex-col justify-end', centered && 'lg:justify-center lg:p-6')}
+            className={cn('!m-0 fixed inset-0 z-modal flex flex-col justify-end', centered && 'lg:justify-center lg:p-6')}
             role="dialog"
             aria-modal="true"
             aria-label={!title ? ariaLabel : undefined}
@@ -162,7 +162,7 @@ export function BottomSheet({
 
               {/* Footer */}
               {footer && (
-                <div className="border-t border-border px-6 py-4 safe-bottom">{footer}</div>
+                <div className="border-t border-border px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">{footer}</div>
               )}
             </m.div>
           </div>
