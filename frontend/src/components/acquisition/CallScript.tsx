@@ -30,7 +30,7 @@ export function CallScript({ cafe, city, me, votes, defaultOpen }: P) {
   const bangalore = /bengaluru|bangalore/i.test(city);
   const proof = bangalore
     ? [
-        { title: 'Who is already with us', en: 'XGT Gaming, one of the biggest gaming cafés in Bangalore, has said yes to joining us. In Hyderabad we already work with cafés like XQZ Gaming: they get bookings from us, and we ran a Valorant tournament there.', hi: 'XGT Gaming, jo Bangalore ke sabse bade gaming cafés mein se ek hai, unhone humare saath aane ke liye haan bol diya hai. Hyderabad mein hum already XQZ Gaming jaise cafés ke saath kaam karte hain: unhe humse bookings milti hain, aur wahan humne Valorant tournament bhi karaya.' },
+        { title: 'Who is already with us', en: 'XGT Gaming, one of the biggest gaming cafés in Bangalore, has said yes to joining us. Their Hyderabad café, XQZ, already gets bookings from us, and we ran a Valorant tournament there.', hi: 'XGT Gaming, jo Bangalore ke sabse bade gaming cafés mein se ek hai, unhone humare saath aane ke liye haan bol diya hai. Unka Hyderabad wala café, XQZ, ko already humse bookings milti hain, aur wahan humne Valorant tournament bhi karaya.' },
         { title: 'What they get', en: 'Your customers can book a slot before they come, so they know a seat is waiting. It is already working in Hyderabad. You give your customers something extra and you hardly have to do anything: we set up the page for you.', hi: 'Aapke customers aane se pehle slot book kar sakte hain, toh unhe pata hota hai ki seat ready hai. Hyderabad mein ye already chal raha hai. Aap apne customers ko kuch extra dete ho aur aapko almost kuch nahi karna padta: page hum bana dete hain.' },
       ]
     : [];
