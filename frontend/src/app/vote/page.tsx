@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   title: { absolute: `${TITLE} | KHEL-O` },
   description: DESCRIPTION,
   alternates: { canonical: PATH, languages: { 'en-IN': URL_ } },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: URL_, type: 'website', locale: 'en_IN', images: [{ url: '/og/khelo-share.png', width: 1200, height: 630 }] },
-  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og/khelo-share.png'] },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: URL_, type: 'website', locale: 'en_IN', images: [{ url: '/og/vote-v1.jpg', width: 1200, height: 630 }] },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og/vote-v1.jpg'] },
 };
 
 const FAQ: Faq[] = [
