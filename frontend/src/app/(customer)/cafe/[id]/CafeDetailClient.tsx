@@ -1079,7 +1079,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               return (
                 <div key={rev.id} id="write-review" className="p-4 rounded-2xl bg-card border-2 border-primary flex flex-col gap-3 scroll-mt-4">
                   <span className="font-heading text-body font-bold text-text-primary">Edit your review</span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -1087,7 +1087,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                         onClick={() => setEditRating(star)}
                         aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
                         aria-pressed={star <= editRating}
-                        className="p-1"
+                        className="press p-2.5"
                       >
                         <Star className={`h-6 w-6 ${star <= editRating ? 'fill-warning text-warning' : 'text-text-secondary/40'}`} />
                       </button>
@@ -1189,7 +1189,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
               <p className="mt-0.5 text-caption text-text-secondary">No reviews yet. If you have played here, tap the stars.</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 key={star}
@@ -1197,7 +1197,7 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                 onClick={() => setNewRating(star)}
                 aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
                 aria-pressed={star <= newRating}
-                className="p-1 text-warning transition-transform hover:scale-110"
+                className="press p-2.5 text-warning"
               >
                 <Star className={`h-6 w-6 ${star <= newRating ? 'fill-warning text-warning' : 'text-text-secondary/40'}`} />
               </button>

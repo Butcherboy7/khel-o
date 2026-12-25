@@ -41,7 +41,7 @@ export default function SupportPage() {
         >
           <Mail className="h-4 w-4 text-primary" aria-hidden />
           <span className="text-caption font-semibold text-text-primary">Email us</span>
-          <span className="break-all text-caption text-text-secondary">hello@khel-o.com</span>
+          <span className="break-words text-caption max-[359px]:text-[11.5px] text-text-secondary">hello@khel-o.com</span>
         </a>
         <div className="relative">
         <a

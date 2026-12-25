@@ -98,7 +98,7 @@ export function HomeSections() {
           <Link
             key={href}
             href={href}
-            className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
+            className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
           >
             {label}
           </Link>
