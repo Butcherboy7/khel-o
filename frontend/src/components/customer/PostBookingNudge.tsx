@@ -37,7 +37,7 @@ export function PostBookingNudge({ bookingId, onActive }: { bookingId: string; o
 
   if (!q || state === 'gone') return null;
   if (state === 'thanks') {
-    return <p role="status" className="w-full rounded-2xl bg-success/10 px-4 py-3 text-left text-caption font-semibold text-success">Nice. Noted 🎮</p>;
+    return <p role="status" className="w-full rounded-2xl bg-success/10 px-4 py-3 text-left text-caption font-semibold text-success-dark">Nice. Noted 🎮</p>;
   }
 
   const send = async (answer: string[]) => {

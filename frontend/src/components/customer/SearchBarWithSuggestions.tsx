@@ -204,6 +204,12 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
         <Search className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
         <input
           type="text"
+          enterKeyHint="search"
+          data-site-search
+          onKeyDown={(e) => {
+            // The list is live while they type, so Go / Enter only has to put the keyboard away. Esc does the same.
+            if (e.key === 'Escape' || e.key === 'Enter') { setIsOpen(false); e.currentTarget.blur(); }
+          }}
           aria-label="Search cafés, cities, activities or games"
           value={value}
           onFocus={() => setIsOpen(true)}
@@ -234,7 +240,7 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
               setIsOpen(false);
             }}
             aria-label="Clear search"
-            className="absolute right-0 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary p-1"
+            className="absolute -right-1 top-1/2 flex h-11 w-9 -translate-y-1/2 items-center justify-center text-text-secondary hover:text-text-primary"
           >
             <X className="h-4 w-4" />
           </button>

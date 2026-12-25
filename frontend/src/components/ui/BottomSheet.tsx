@@ -12,6 +12,7 @@ import { LazyMotion, m, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
 import { loadMotionFeatures, motionFeaturesAfterLoad, useMotionReady } from './lazyMotion';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 interface BottomSheetProps {
   isOpen: boolean;
@@ -46,6 +47,9 @@ export function BottomSheet({
   useEffect(() => {
     if (isOpen) void loadMotionFeatures();
   }, [isOpen]);
+
+  // The phone's back gesture and pulling the sheet down both close it.
+  useSheetHabits(panelRef, isOpen && !preventBackdropClose, onClose);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
@@ -150,7 +154,7 @@ export function BottomSheet({
                     size="icon-sm"
                     onClick={onClose}
                     aria-label="Close bottom sheet"
-                    className="flex-shrink-0"
+                    className="-mr-2 -mt-1 h-11 w-11 flex-shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -158,7 +162,7 @@ export function BottomSheet({
               )}
 
               {/* Body */}
-              <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+              <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5">{children}</div>
 
               {/* Footer */}
               {footer && (

@@ -9,12 +9,13 @@ import { teamChallengeConfig } from '@/challenges';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { challengeDay, challengeTime, challengeTimeRange, stageLine, teamFull, teamPrices } from '@/lib/challenge';
 import { useChallengeToNudge } from '@/lib/challengeNudge';
+import type { Challenge } from '@/lib/api/challenges';
 
 /** Home screen: the upcoming challenge, for everyone who hasn't signed up yet.
  *  Players already in it see their own card (MyChallengeCard) instead.
  *  Hides itself when the challenge is over, cancelled or missing. */
-export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full max-w-6xl px-4 pt-3' }: { where?: string; className?: string } = {}) {
-  const ch = useChallengeToNudge();
+export function ChallengeTeaser({ where = 'home', first = null, className = 'mx-auto w-full max-w-6xl px-4 pt-3' }: { where?: string; first?: Challenge | null; className?: string } = {}) {
+  const ch = useChallengeToNudge(first);
   if (!ch) return null;
 
   const prices = teamPrices(ch);

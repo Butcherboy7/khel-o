@@ -436,7 +436,7 @@ export default function ProfilePage() {
             </h3>
             <button
               onClick={() => setIsEditOpen(true)}
-              className="text-caption font-bold text-primary-dark hover:underline"
+              className="-my-2 -mr-2 min-h-[44px] px-2 text-caption font-bold text-primary-dark hover:underline"
             >
               Manage
             </button>

@@ -12,7 +12,7 @@ export const PAST_CHALLENGES = [
     what: `Teams of five played a full bracket. ${VALORANT_RESULT.champions.label} won it, ${VALORANT_RESULT.runnersUp.label} were runners-up.`,
     href: '/valorant',
     cta: 'See the champions',
-    photo: VALORANT_RESULT.champions.photo,
+    photo: VALORANT_RESULT.champions.small,
     alt: VALORANT_RESULT.champions.alt,
   },
   {

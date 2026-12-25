@@ -40,7 +40,7 @@ export function DropPassCard({ pass }: { pass: MyDropPass }) {
         </span>
         <span className="mt-0.5 block text-caption text-text-secondary">
           {pass.seats} {pass.seats === 1 ? 'seat' : 'seats'} · {pass.reference} ·{' '}
-          <span className={live ? 'font-semibold text-success' : 'font-semibold'}>{LABEL[pass.status]}</span>
+          <span className={live ? 'font-semibold text-success-dark' : 'font-semibold'}>{LABEL[pass.status]}</span>
         </span>
       </span>
       {live && (

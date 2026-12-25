@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { trackAction } from '@/lib/api/analyticsEvents';
 import { introCookie } from '@/lib/challenge';
 import { fightFont } from '@/components/challenge/ChallengeHero';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 const PLAY_MS = 2700;
 
@@ -28,6 +29,8 @@ export function ChallengeIntro({ slug }: { slug: string }) {
     }, PLAY_MS);
     return () => clearTimeout(t);
   }, [slug]);
+
+  useBackCloses(!gone, () => setGone(true));
 
   if (gone) return null;
   return (

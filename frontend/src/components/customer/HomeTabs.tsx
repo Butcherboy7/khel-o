@@ -100,13 +100,13 @@ export function HomeTabRow({ tab, onTab, joinPill }: { tab: HomeTab; onTab: (t: 
 
 const STATE_LABEL: Record<string, { text: string; cls: string }> = {
   early: { text: 'Live · early access', cls: 'text-error' },
-  open: { text: 'Open to everyone', cls: 'text-success' },
+  open: { text: 'Open to everyone', cls: 'text-success-dark' },
   soon: { text: 'Coming soon', cls: 'text-secondary' },
 };
 
 /** The official GTA VI art (Rockstar-approved) stands in as the cover for GTA drops. */
 export const dropArt = (d: { game: string; coverImageUrl: string | null }) =>
-  d.coverImageUrl || (/gta/i.test(d.game) ? '/drops/gta6-landscape.jpg' : null);
+  d.coverImageUrl || (/gta/i.test(d.game) ? '/drops/gta6-landscape-900.webp' : null);
 
 function dropWhen(iso: string): string {
   return new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -266,7 +266,7 @@ export function CommunityPanel() {
       {/* The latest result: always something to see. */}
       <Link href="/community/recap/valorant-5v5-xqz" className="group relative flex min-h-[260px] flex-col justify-end gap-1 overflow-hidden rounded-2xl bg-[#18191E] p-4 text-[#F4F1EC] shadow-card md:row-span-2">
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
-        <img src="/challenges/valorant-5v5-xqz/champions.jpg" alt="Team NHK, Valorant 5v5 champions, with their prize" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        <img src="/challenges/valorant-5v5-xqz/champions-900.webp" alt="Team NHK, Valorant 5v5 champions, with their prize" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b0708] via-[#0b0708]/55 to-transparent" />
         <p className="relative text-[11px] font-extrabold uppercase tracking-wider text-[#F2C94C]">Latest · Valorant 5v5 · XQZ · 5 Dec</p>
         <p className="relative font-heading text-h2 font-bold leading-tight">Team NHK took the crown.</p>

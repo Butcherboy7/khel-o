@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 const ENTER_MS = 300;
 const EXIT_MS = 190;
@@ -44,6 +45,7 @@ export function NavSheet({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
+  useBackCloses(open, onClose);
   useEffect(() => setPortal(document.body), []);
 
   // Mount, then slide up on the next frame; slide down, then unmount.

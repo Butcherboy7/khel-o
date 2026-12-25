@@ -10,8 +10,8 @@ export const VALORANT_RESULT = {
   venue: 'XQZ Gaming Cafe',
   area: 'Gachibowli, Hyderabad',
   cafePath: '/cafe/xqz-hyderabad-gachibowli',
-  champions: { name: 'NHK', label: 'Team NHK', photo: '/challenges/valorant-5v5-xqz/champions.jpg', alt: 'Team NHK, the champions, with their prize' },
-  runnersUp: { name: 'Code Esports', label: 'Code Esports', photo: '/challenges/valorant-5v5-xqz/runners-up.jpg', alt: 'Code Esports, the runners-up, with their prize' },
+  champions: { name: 'NHK', label: 'Team NHK', photo: '/challenges/valorant-5v5-xqz/champions.jpg', small: '/challenges/valorant-5v5-xqz/champions-900.webp', alt: 'Team NHK, the champions, with their prize' },
+  runnersUp: { name: 'Code Esports', label: 'Code Esports', photo: '/challenges/valorant-5v5-xqz/runners-up.jpg', small: '/challenges/valorant-5v5-xqz/runners-up-900.webp', alt: 'Code Esports, the runners-up, with their prize' },
   albumUrl: 'https://photos.app.goo.gl/JY8Eca1Btg2M2eZf6',
   albumQr: '/challenges/valorant-5v5-xqz/photos-qr.png',
   /** The page everyone lands on now that sign-ups are over. */

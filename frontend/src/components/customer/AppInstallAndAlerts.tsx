@@ -134,7 +134,7 @@ export function AppInstallAndAlerts() {
           </div>
         </div>
         {installed ? (
-          <span className="flex flex-none items-center gap-1 text-caption font-bold text-success"><Check className="h-4 w-4" aria-hidden /> Installed</span>
+          <span className="flex flex-none items-center gap-1 text-caption font-bold text-success-dark"><Check className="h-4 w-4" aria-hidden /> Installed</span>
         ) : (
           <Button size="sm" onClick={install} className="flex-none">{canPrompt ? 'Install' : 'How to'}</Button>
         )}

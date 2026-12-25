@@ -11,6 +11,7 @@ import reveal from './reveal.module.css';
 import { cn } from '@/lib/cn';
 import Link from 'next/link';
 import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
+import { useBackCloses } from '@/hooks/useDismiss';
 
 const SEEN = 'khelo.champions-intro.v1';
 const TAB_CLICK = 'khelo.tab-click';
@@ -55,6 +56,8 @@ export function ChampionsIntro() {
       window.setTimeout(() => card?.classList.remove('ring-4', 'ring-[#F2C94C]'), 1400);
     }, 680);
   }
+
+  useBackCloses(show && !closing, collapse);
 
   useEffect(() => {
     if (!show) return;

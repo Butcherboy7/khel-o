@@ -117,7 +117,7 @@ export function BookingCard({ booking }: BookingCardProps) {
               )}`;
               window.open(url, '_blank');
             }}
-            className="flex items-center gap-1.5 text-caption font-semibold text-text-secondary hover:text-primary transition-colors"
+            className="-my-2 flex min-h-[44px] items-center gap-1.5 pr-3 text-caption font-semibold text-text-secondary hover:text-primary transition-colors"
           >
             <Navigation className="h-3.5 w-3.5" />
             <span>Directions</span>

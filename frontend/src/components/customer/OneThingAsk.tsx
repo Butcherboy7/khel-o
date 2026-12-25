@@ -39,7 +39,7 @@ export function OneThingAsk({ where }: { where: string }) {
 
   if (state === 'sent') {
     return (
-      <p role="status" className="w-full rounded-2xl bg-success/10 px-4 py-3 text-left text-caption font-semibold text-success">
+      <p role="status" className="w-full rounded-2xl bg-success/10 px-4 py-3 text-left text-caption font-semibold text-success-dark">
         Got it, thank you. We read every one of these.
       </p>
     );

@@ -56,8 +56,9 @@ function useNudgeState(slug: string): NudgeState | undefined {
   return state;
 }
 
-/** The featured challenge, if it's still ahead and this person isn't in it. */
-export function useChallengeToNudge(): Challenge | null {
+/** The featured challenge, if it's still ahead and this person isn't in it. `first` is the copy that came with the
+ *  page, shown until the live one lands so nothing pops in and pushes the page down. */
+export function useChallengeToNudge(first: Challenge | null = null): Challenge | null {
   // Nothing until after hydration: the nav fetches this early, so the data can
   // land before the page has hydrated, and the server HTML never has it.
   const [mounted, setMounted] = useState(false);
@@ -75,8 +76,10 @@ export function useChallengeToNudge(): Challenge | null {
     enabled: isAuthenticated,
     staleTime: 60_000,
   });
-  if (!mounted || !ch || !isUpcoming(ch)) return null;
-  if (isAuthenticated && !mineLoaded) return null;
+  const early = first && isUpcoming(first) ? first : null;
+  if (!mounted || !ch) return early;
+  if (!isUpcoming(ch)) return null;
+  if (isAuthenticated && !mineLoaded) return early;
   if (mine?.some((c) => c.slug === ch.slug)) return null;
   return ch;
 }

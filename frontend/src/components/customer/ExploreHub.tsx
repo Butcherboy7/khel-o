@@ -10,7 +10,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Gamepad2, MapPin, MessageCircle, Monitor, Swords, Trophy, Users } from 'lucide-react';
 import { SearchBarWithSuggestions } from '@/components/customer/SearchBarWithSuggestions';
 import { InstagramReels } from '@/components/customer/InstagramReels';
-import { getChallenge } from '@/lib/api/challenges';
+import { getChallenge, type Challenge } from '@/lib/api/challenges';
+import type { ActivityFacet } from '@/types';
 import { getThisWeek } from '@/lib/api/community';
 import { listBookings } from '@/lib/api/bookings';
 import { listActivities, listGameCafes, cafePath } from '@/lib/api/cafes';
@@ -62,10 +63,12 @@ function saveRecent(q: string) {
 
 const TILES_FIRST = 12;
 const TILES_MORE = 24;
+/** How many were open when they left for a café, so coming back finds the same list. */
+let openTiles = TILES_FIRST;
 
 /** Instagram-style Explore: one search on top, what is happening as big
  *  picture tiles, browse by game, then every café as a photo grid. */
-export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: string[] }) {
+export function ExploreHub({ cafes, cities, first }: { cafes: CafeListItem[]; cities: string[]; first: { challenge: Challenge | null; activities: ActivityFacet[] } }) {
   const router = useRouter();
   const storeAuth = useAuthStore((s) => s.isAuthenticated);
   // The saved sign-in is only known in the browser; wait for it so the first paint matches the server.
@@ -74,16 +77,19 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
   const [q, setQ] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   // The whole list stays in the page for search engines; people open it a screen or two at a time.
-  const [visible, setVisible] = useState(TILES_FIRST);
-  useEffect(() => setVisible(TILES_FIRST), [q]);
+  const [visible, setVisible] = useState(openTiles);
+  useEffect(() => { if (q) setVisible(TILES_FIRST); }, [q]);
   useEffect(() => {
     setMounted(true);
     setRecent(readRecent());
   }, []);
 
-  const { data: challenge } = useQuery({ queryKey: ['challenges', FEATURED_CHALLENGE_SLUG], queryFn: () => getChallenge(FEATURED_CHALLENGE_SLUG), staleTime: 60_000, retry: false });
+  // The nav may have fetched the same things before this part of the page wakes up; until then, use what the server drew.
+  const { data: liveChallenge } = useQuery({ queryKey: ['challenges', FEATURED_CHALLENGE_SLUG], queryFn: () => getChallenge(FEATURED_CHALLENGE_SLUG), staleTime: 60_000, retry: false });
+  const challenge = (mounted ? liveChallenge : undefined) ?? first.challenge ?? undefined;
   const { data: week } = useQuery({ queryKey: ['community-week', isAuthenticated], queryFn: getThisWeek, staleTime: 60_000, retry: false });
-  const { data: activities = [] } = useQuery({ queryKey: ['activities', 'all'], queryFn: () => listActivities(), staleTime: 300_000, retry: false });
+  const { data: liveActivities } = useQuery({ queryKey: ['activities', 'all'], queryFn: () => listActivities(), staleTime: 300_000, retry: false });
+  const activities = (mounted ? liveActivities : undefined) ?? first.activities;
   const { data: myBookings } = useQuery({
     queryKey: ['explore', 'my-bookings'],
     queryFn: () => listBookings({ limit: 20 } as never),
@@ -98,7 +104,8 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
     return ids.map((id) => cafes.find((c) => c.id === id)).filter((c): c is CafeListItem => Boolean(c)).slice(0, 6);
   }, [myBookings, cafes]);
 
-  const { data: gameCafes } = useQuery({ queryKey: ['cafes', 'games'], queryFn: listGameCafes, staleTime: 300_000, retry: false });
+  const { data: liveGameCafes } = useQuery({ queryKey: ['cafes', 'games'], queryFn: listGameCafes, staleTime: 300_000, retry: false });
+  const gameCafes = mounted ? liveGameCafes : undefined;
   const gameMatches = useMemo(() => (q.trim() ? matchGames(q, gameCafes ?? []) : []), [q, gameCafes]);
 
   const shown = useMemo(() => {
@@ -111,7 +118,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
 
   // The next release someone will search for; the card goes away by itself once it is out.
   const nextGame = mounted ? UPCOMING_GAMES.filter((g) => Date.parse(`${g.date}T00:00:00+05:30`) > Date.now() && gameArtFor(g.name)).sort((a, b) => a.date.localeCompare(b.date))[0] : undefined;
-  const members = Math.max(week?.members ?? 0, COMMUNITY_MEMBERS_FLOOR);
+  const members = Math.max((mounted ? week?.members : 0) ?? 0, COMMUNITY_MEMBERS_FLOOR);
   const challengeUpcoming = challenge ? isUpcoming(challenge) : false;
 
   return (
@@ -182,7 +189,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
               className="relative aspect-[4/5] w-[72%] max-w-[300px] flex-none lg:w-auto lg:max-w-none snap-start overflow-hidden rounded-3xl bg-[#0b0708] shadow-card sm:w-[280px] lg:w-auto"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={challengeUpcoming && challenge ? challengePoster(challenge, true) : VALORANT_RESULT.champions.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={challengeUpcoming && challenge ? challengePoster(challenge, true) : VALORANT_RESULT.champions.small} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/85 via-[42%] to-transparent" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">
                 {challengeUpcoming ? <Swords className="h-3 w-3" aria-hidden /> : <Trophy className="h-3 w-3" aria-hidden />}
@@ -270,7 +277,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
       <section className="flex flex-col gap-3" aria-label="Cafés">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-heading text-h3 font-bold text-text-primary">{q ? `Cafés for “${q.trim()}”` : 'Cafés'}</h2>
-          <Link href="/" className="inline-flex items-center gap-1 text-caption font-bold text-primary-dark">
+          <Link href="/" className="-my-2 inline-flex min-h-[44px] items-center gap-1 text-caption font-bold text-primary-dark">
             Filters and map view <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
@@ -287,7 +294,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
         {shown.length > visible && (
           <button
             type="button"
-            onClick={() => { trackAction('explore_show_more', { visible }); setVisible((v) => v + TILES_MORE); }}
+            onClick={() => { trackAction('explore_show_more', { visible }); openTiles = visible + TILES_MORE; setVisible(openTiles); }}
             className="min-h-[48px] w-full rounded-2xl border border-border bg-card text-body font-bold text-text-primary shadow-card transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Show {Math.min(TILES_MORE, shown.length - visible)} more <span className="font-normal text-text-secondary">({visible} of {shown.length})</span>
@@ -303,7 +310,7 @@ function CafeTile({ c, className = '' }: { c: CafeListItem; className?: string }
   return (
     <Link
       href={cafePath(c)}
-      className={`group relative block aspect-square overflow-hidden rounded-2xl bg-surface shadow-card ${className}`}
+      className={`press group relative block aspect-square overflow-hidden rounded-2xl bg-surface shadow-card ${className}`}
       style={photo?.color ? { backgroundColor: photo.color } : undefined}
     >
       {photo ? (

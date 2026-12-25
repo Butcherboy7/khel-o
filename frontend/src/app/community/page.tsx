@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
 import { CommunityPage } from './CommunityPage';
+import { getThisWeek } from '@/lib/api/community';
+import { getChallenge } from '@/lib/api/challenges';
+import { listDrops } from '@/lib/api/drops';
+import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 import { CustomerShell } from '@/components/layout/CustomerShell';
 
 export const metadata: Metadata = {
@@ -15,10 +19,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Page() {
+// The next challenge and this week's post come with the page (refreshed every minute), so nothing drops in from above.
+export const revalidate = 60;
+
+export default async function Page() {
+  const [week, challenge, drops] = await Promise.all([
+    getThisWeek().catch(() => null),
+    getChallenge(FEATURED_CHALLENGE_SLUG).catch(() => null),
+    listDrops().catch(() => null),
+  ]);
   return (
     <CustomerShell>
-      <CommunityPage />
+      <CommunityPage first={{ week, challenge, drops }} />
     </CustomerShell>
   );
 }

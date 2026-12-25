@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Gamepad2, Search, X } from 'lucide-react';
 import type { DropConsole } from '@/lib/api/drops';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 export type ConsoleState = 'free' | 'online' | 'walkin' | 'blocked';
 
@@ -62,6 +63,8 @@ export function ConsolePicker({
     setOpen(false);
     opener.current?.focus();
   };
+
+  useSheetHabits(sheet, open, close);
 
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Copy, MessageCircle, Send, Share2, Facebook, Check, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { createShare, type ShareChannel, type ShareTarget } from '@/lib/share';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 interface ShareModalProps extends ShareTarget {
   isOpen: boolean;
@@ -73,6 +74,9 @@ export function ShareModal({ isOpen, onClose, heading = 'Share', message, ...tar
     };
   }, [isOpen]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useSheetHabits(panelRef, isOpen, onClose);
+
   if (!isOpen) return null;
 
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -106,6 +110,7 @@ export function ShareModal({ isOpen, onClose, heading = 'Share', message, ...tar
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={heading}
@@ -121,7 +126,7 @@ export function ShareModal({ isOpen, onClose, heading = 'Share', message, ...tar
             ref={closeRef}
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-text-secondary hover:bg-surface"
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-text-secondary hover:bg-surface"
           >
             <X className="h-4 w-4" />
           </button>

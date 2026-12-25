@@ -20,6 +20,7 @@ import {
   rememberSignInMethod,
   type SignInMethod,
 } from '@/lib/challenge-signup';
+import { useSheetHabits } from '@/hooks/useDismiss';
 
 interface Props {
   challenge: Challenge;
@@ -73,6 +74,8 @@ export function ChallengeSignUpSheet({ challenge, isOpen, onClose, onJoined }: P
     setEmail((e) => e || user.email || '');
     setPhone((p) => p || (user.phoneNumber ?? '').replace(/^\+91/, ''));
   }, [user]);
+
+  useSheetHabits(panelRef, isOpen, onClose);
 
   // Escape closes, the page behind doesn't scroll, focus lands in the sheet.
   useEffect(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { FairyLights, SantaHat } from '@/components/layout/FestiveDecor';
 import Link from 'next/link';
@@ -91,6 +91,23 @@ function useCommunityDot(): boolean {
   return (newPost || newResult || unseen) && !pathname.startsWith('/community');
 }
 
+/** Scrolled down and tapping the tab you are already on goes back to the top, the way phone apps do. */
+function toTop(): boolean {
+  if (window.scrollY < 80) return false;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+  return true;
+}
+
+function tabTapped(e: MouseEvent, href: string, pathname: string): void {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opening in a new tab
+  if (pathname === href) {
+    if (toTop()) e.preventDefault();
+    else if (href === '/') window.dispatchEvent(new Event('khelo:home')); // already at the top: back to the café list
+  }
+  if (href === '/community') { try { sessionStorage.setItem('khelo.tab-click', '1'); } catch { /* ignore */ } }
+}
+
 function Dot({ className }: { className?: string }) {
   return <span aria-label="New" className={cn('h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card', className)} />;
 }
@@ -127,10 +144,14 @@ function CustomerHeader() {
   const unreadCount = unreadData?.unreadCount || 0;
 
   return (
-    <header className="sticky top-[var(--back-bar,0px)] z-nav w-full border-b border-border bg-card">
+    <header
+      // Tapping the empty part of the bar goes to the top, like the top of the screen on an iPhone.
+      onClick={(e) => { if (!(e.target as Element).closest('a, button')) toTop(); }}
+      className="sticky top-[var(--back-bar,0px)] z-nav w-full border-b border-border bg-card"
+    >
       <div className="mx-auto flex h-16 max-w-wide items-center justify-between px-4 md:px-6">
         {/* Brand Logo */}
-        <Link prefetch={prefetch} href="/" data-brand-home className="flex items-center gap-2">
+        <Link prefetch={prefetch} href="/" data-brand-home onClick={(e) => tabTapped(e, '/', pathname)} className="flex items-center gap-2">
           <BrandLogo size={44} className="h-11 w-11 rounded-xl shadow-card" />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
@@ -155,7 +176,7 @@ function CustomerHeader() {
                 key={item.href}
                 href={profileNav.href(item)}
                 data-challenge-dock={item.href === '/community' ? '' : undefined}
-                onClick={item.href === '/community' ? () => { try { sessionStorage.setItem('khelo.tab-click', '1'); } catch { /* ignore */ } } : undefined}
+                onClick={(e) => tabTapped(e, item.href, pathname)}
                 className={cn(
                   'relative rounded-full px-4 py-2 text-body font-medium transition duration-fast',
                   isActive
@@ -183,7 +204,7 @@ function CustomerHeader() {
               <Link
                 prefetch={prefetch}
                 href="/notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface text-text-secondary transition hover:bg-border/60 hover:text-text-primary active:scale-95"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface text-text-secondary transition before:absolute before:-inset-1 before:content-[''] hover:bg-border/60 hover:text-text-primary active:scale-95"
                 aria-label="Notifications"
               >
                 <Bell className="h-4 w-4" />
@@ -246,10 +267,10 @@ function CustomerBottomNav() {
             key={item.href}
             href={profileNav.href(item)}
             data-challenge-dock={item.href === '/community' ? '' : undefined}
-                onClick={item.href === '/community' ? () => { try { sessionStorage.setItem('khelo.tab-click', '1'); } catch { /* ignore */ } } : undefined}
+                onClick={(e) => tabTapped(e, item.href, pathname)}
             className={cn(
               // Equal 1fr column per tab; min-w-0 so a long label can never widen its column.
-              'flex min-w-0 flex-col items-center gap-0.5 px-1 py-1.5 transition duration-fast',
+              'flex min-w-0 select-none flex-col items-center gap-0.5 px-1 py-1.5 transition duration-fast',
               isActive ? 'text-primary-dark font-bold' : 'text-text-secondary hover:text-text-primary',
             )}
             aria-current={isActive ? 'page' : undefined}
@@ -257,7 +278,7 @@ function CustomerBottomNav() {
             <span
               className={cn(
                 // Fixed-size pill so every icon sits dead-centre of its column, active or not.
-                'relative flex h-7 w-12 items-center justify-center rounded-full transition duration-fast',
+                'press-pop relative flex h-7 w-12 items-center justify-center rounded-full transition duration-fast',
                 isActive && 'bg-primary/12',
               )}
             >
