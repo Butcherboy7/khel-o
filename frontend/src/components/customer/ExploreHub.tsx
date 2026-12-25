@@ -183,7 +183,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={challengeUpcoming && challenge ? challengePoster(challenge, true) : VALORANT_RESULT.champions.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 via-40% to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/85 via-[42%] to-transparent" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">
                 {challengeUpcoming ? <Swords className="h-3 w-3" aria-hidden /> : <Trophy className="h-3 w-3" aria-hidden />}
                 {challengeUpcoming ? (challengeStage(challenge) === 'live' ? 'Live now' : 'Next challenge') : 'Last challenge'}

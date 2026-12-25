@@ -265,7 +265,7 @@ export function CommunityPage() {
           {st.showRecap ? (
             <>
               <ValorantResultCard />
-              <ValorantReviewsCard />
+              <div className="empty:hidden md:row-span-2 [&>*]:h-full"><ValorantReviewsCard /></div>
               <RecapCard recap={recap ?? null} />
             </>
           ) : !data?.post ? <QuietCard /> : null}
