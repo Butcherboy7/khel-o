@@ -16,6 +16,8 @@ import { listBookings } from '@/lib/api/bookings';
 import { listActivities, listGameCafes, cafePath } from '@/lib/api/cafes';
 import { GamePosterRow } from '@/components/customer/GamePosterRow';
 import { QuickAsk } from '@/components/customer/QuickAsk';
+import { gameArtFor } from '@/lib/gameArt';
+import { UPCOMING_GAMES } from '@/constants/upcomingGames';
 import { matchGames } from '@/lib/gameSearch';
 import { GameResults } from '@/components/customer/GameResults';
 import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG, challengePoster, challengeStage, isUpcoming, stageLine, teamPrices } from '@/lib/challenge';
@@ -107,6 +109,8 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
     return cafes.filter((c) => withGame.has(c.id) || norm(`${c.name} ${c.addressLine2 ?? ''} ${c.city}`).includes(t));
   }, [cafes, q, gameMatches]);
 
+  // The next release someone will search for; the card goes away by itself once it is out.
+  const nextGame = mounted ? UPCOMING_GAMES.filter((g) => Date.parse(`${g.date}T00:00:00+05:30`) > Date.now() && gameArtFor(g.name)).sort((a, b) => a.date.localeCompare(b.date))[0] : undefined;
   const members = Math.max(week?.members ?? 0, COMMUNITY_MEMBERS_FLOOR);
   const challengeUpcoming = challenge ? isUpcoming(challenge) : false;
 
@@ -171,7 +175,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
       {!q && (
         <section className="flex flex-col gap-3" aria-label="Happening now">
           <h2 className="font-heading text-h3 font-bold text-text-primary">Happening now</h2>
-          <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0">
+          <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0">
             <Link
               href={challengeUpcoming ? `/challenge/${FEATURED_CHALLENGE_SLUG}` : '/valorant'}
               onClick={() => trackAction('explore_happening_tap', { what: 'challenge' })}
@@ -179,7 +183,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={challengeUpcoming && challenge ? challengePoster(challenge, true) : VALORANT_RESULT.champions.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 via-40% to-transparent" />
               <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">
                 {challengeUpcoming ? <Swords className="h-3 w-3" aria-hidden /> : <Trophy className="h-3 w-3" aria-hidden />}
                 {challengeUpcoming ? (challengeStage(challenge) === 'live' ? 'Live now' : 'Next challenge') : 'Last challenge'}
@@ -211,6 +215,25 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
                 </span>
               </div>
             </Link>
+            {nextGame && (
+              <Link
+                href={`/play/${nextGame.slug}`}
+                onClick={() => trackAction('explore_happening_tap', { what: 'upcoming-game', game: nextGame.slug })}
+                className="relative aspect-[4/5] w-[72%] max-w-[300px] flex-none snap-start overflow-hidden rounded-3xl bg-[#14110F] shadow-card sm:w-[280px] lg:w-auto lg:max-w-none"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={gameArtFor(nextGame.name)!} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 via-40% to-transparent" />
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">
+                  <Gamepad2 className="h-3 w-3" aria-hidden /> Coming soon
+                </span>
+                <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
+                  <p className="font-heading text-h3 font-bold leading-tight">{nextGame.name}</p>
+                  <p className="mt-0.5 text-caption text-white/80">{nextGame.dateLabel} on {nextGame.deviceName}</p>
+                  <span className="mt-2.5 inline-flex min-h-[40px] items-center rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">I want to play it</span>
+                </div>
+              </Link>
+            )}
           </div>
           {challenge && !challengeUpcoming && <NextTournamentBlock game="valorant" source="explore-recap" tone="light" />}
           {challenge && !challengeUpcoming && <HostChallengeCard />}

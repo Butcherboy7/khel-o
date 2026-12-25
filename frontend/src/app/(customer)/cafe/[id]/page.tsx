@@ -306,7 +306,7 @@ export default async function CafeDetailPage({ params, searchParams }: PageProps
       )}
       <CafeDetailClient initialCafe={cafe ?? undefined} initialWaitlist={waitlist ?? undefined} />
       {links && (
-        <div className="mx-auto flex max-w-4xl flex-col gap-6 border-t border-border pb-28 pt-8 mt-4">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 border-t border-border pb-28 pt-8 mt-4">
           {cafe && faq && <LeadCafeFacts cafe={cafe} faq={faq} />}
           <nav aria-label="Breadcrumb" className="text-caption text-text-secondary">
             <Link href="/browse" className="hover:text-primary">All cities</Link> /{' '}

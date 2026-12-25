@@ -23,6 +23,10 @@ const config: Config = {
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    // Class names also live in helpers and constants; without these they are silently dropped.
+    './src/lib/**/*.{ts,tsx}',
+    './src/constants/**/*.{ts,tsx}',
+    './src/challenges/**/*.{ts,tsx}',
   ],
   theme: {
     extend: {

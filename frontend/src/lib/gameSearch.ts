@@ -33,7 +33,7 @@ const CANON: { title: string; aliases: string[] }[] = [
   { title: 'Apex Legends', aliases: ['apex'] },
   { title: 'Tekken 8', aliases: ['tekken', 'tekken8'] },
   { title: 'EA FC', aliases: ['fifa', 'ea fc 24', 'ea fc 25', 'ea fc 26', 'fc 24', 'fc 25', 'fc 26', 'ea sports fc', 'fifa 23', 'fifa 24', 'ea sports fc 24', 'ea sports fc 25', 'ea sports fc 26'] },
-  { title: 'God of War', aliases: ['god of war ragnarok', 'gow'] },
+  { title: 'God of War', aliases: ['god of war ragnarok', 'god of war ragnarök', 'gow'] },
   { title: 'Spider-Man 2', aliases: ['spiderman 2', 'marvels spider man 2', 'spider man'] },
   { title: 'Mortal Kombat', aliases: ['mortal kombat 1', 'mk1', 'mk11', 'mortal kombat 11'] },
   { title: 'Call of Duty', aliases: ['cod', 'warzone', 'call of duty warzone', 'call of duty modern warfare iii', 'call of duty black ops 3'] },

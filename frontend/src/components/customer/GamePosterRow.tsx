@@ -8,7 +8,7 @@ import { popularGames, type GameCafe } from '@/lib/gameSearch';
 
 /** Games you can play right now, as posters: only what bookable cafés list, most cafés first. Tapping one searches it. */
 export function GamePosterRow({ cafes, onPick }: { cafes: GameCafe[] | undefined; onPick: (game: string) => void }) {
-  const games = useMemo(() => popularGames(cafes ?? []).filter((g) => gameArtFor(g.game)).slice(0, 16), [cafes]);
+  const games = useMemo(() => popularGames(cafes ?? []).filter((g) => gameArtFor(g.game)).slice(0, 24), [cafes]);
   if (cafes && games.length < 3) return null;
   return (
     <section className="flex flex-col gap-3" aria-label="Browse by game">
