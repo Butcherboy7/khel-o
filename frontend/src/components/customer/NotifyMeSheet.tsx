@@ -9,6 +9,7 @@ import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { HelperEmblem, HELPER_BADGE_COPY, isHelperBadgeKey } from '@/components/customer/HelperEmblem';
 import { getPublicEnv } from '@/lib/runtimeEnv';
 import { MessageCircle, Phone, Mail } from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
 import { setWaitlistPlayTime, setWaitlistDetails, type PlayTime, type UnlockedBadge, type ContactMethod } from '@/lib/api/waitlist';
 
 const PLAY_TIMES: { key: PlayTime; label: string }[] = [
@@ -89,6 +90,8 @@ export function NotifyMeSheet({
   const [phone, setPhone] = useState('');
   const [phoneSaved, setPhoneSaved] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  // A number already on the account is used as it is: nobody types it twice.
+  const savedPhone = useAuthStore((s) => s.user?.phoneNumber) ?? '';
 
   const join = useCallback(async () => {
     setIsJoining(true);
@@ -113,7 +116,10 @@ export function NotifyMeSheet({
   // The choice is fire-and-forget; the number says if it didn't save.
   const chooseReach = (key: ContactMethod) => {
     setReachOn(key);
-    setWaitlistDetails(cafeId, { contactMethod: key }).catch(() => {});
+    const useSaved = key !== 'email' && !phoneSaved && savedPhone;
+    setWaitlistDetails(cafeId, { contactMethod: key, ...(useSaved ? { phone: savedPhone } : {}) })
+      .then(() => { if (useSaved) setPhoneSaved(true); })
+      .catch(() => { if (useSaved) setPhone(savedPhone); });
   };
 
   const savePhone = async () => {
@@ -267,8 +273,10 @@ export function NotifyMeSheet({
               ))}
             </div>
             {(reachOn === 'whatsapp' || reachOn === 'call') &&
-              (phoneSaved ? (
-                <p className="text-caption text-success">Got it, we&apos;ll {reachOn === 'call' ? 'call' : 'WhatsApp'} you.</p>
+              (phoneSaved || (savedPhone && !phone) ? (
+                <p className="text-caption text-success">
+                  Got it, we&apos;ll {reachOn === 'call' ? 'call' : 'WhatsApp'} you{savedPhone && !phone ? ` on the number ending ${savedPhone.slice(-4)}` : ''}.
+                </p>
               ) : (
                 <div className="flex flex-col gap-1">
                   <div className="flex gap-2">

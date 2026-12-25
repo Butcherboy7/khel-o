@@ -91,3 +91,18 @@ async def test_endpoint_admin_only_and_runs(async_client, db_session):
     assert r.status_code == 200, r.text
     d = r.json()["data"]
     assert d["from"] == "2026-12-01" and len(d["funnel"]) == 6 and len(d["hours"]) == 24
+
+
+def test_quick_answers_count_each_browser_once_and_drop_junk():
+    more = [
+        ev("a", "ui_action", 5, action="quick_answer", q="game", a="gta6"),
+        ev("a", "ui_action", 6, action="quick_answer", q="game", a="valorant"),   # changed their mind: latest wins
+        ev("b", "ui_action", 5, action="quick_answer", q="game", a="gta6"),
+        ev("c", "ui_action", 5, action="quick_answer", q="game", a="<script>"),
+        ev("c", "ui_action", 6, action="quick_answer", q="nonsense", a="gta6"),
+        ev("me", "ui_action", 5, action="quick_answer", q="game", a="gta6", internal=True),
+    ]
+    quick = build_behaviour(events() + more, [], signups=0, cafes=CAFES, days=30)["quickAnswers"]
+    assert [q["key"] for q in quick] == ["game"] and quick[0]["people"] == 2
+    got = {a["answer"]: a["people"] for a in quick[0]["answers"]}
+    assert got["GTA 6"] == 1 and got["Valorant"] == 1

@@ -14,6 +14,7 @@ import { getChallenge } from '@/lib/api/challenges';
 import { getThisWeek } from '@/lib/api/community';
 import { listBookings } from '@/lib/api/bookings';
 import { listActivities, listGameCafes, cafePath } from '@/lib/api/cafes';
+import { QuickAsk } from '@/components/customer/QuickAsk';
 import { matchGames } from '@/lib/gameSearch';
 import { GameResults } from '@/components/customer/GameResults';
 import { COMMUNITY_MEMBERS_FLOOR, FEATURED_CHALLENGE_SLUG, challengePoster, challengeStage, isUpcoming, stageLine, teamPrices } from '@/lib/challenge';
@@ -256,6 +257,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
             ))}
           </div>
         )}
+        {!q && shown.length > 0 && <QuickAsk where="explore" />}
         {shown.length > visible && (
           <button
             type="button"

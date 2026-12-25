@@ -413,6 +413,7 @@ export interface BehaviourReport {
   areas: { city: string; sessions: number; started: number; startRate: number | null }[];
   searches: { top: { query: string; times: number }[]; zeroResults: { query: string; times: number; cities: string[] }[] };
   filters: { filter: string; people: number }[];
+  quickAnswers?: { key: string; question: string; people: number; answers: { answer: string; people: number; share: number | null }[] }[];
 }
 
 export async function getBehaviour(from: string, to: string): Promise<BehaviourReport> {

@@ -51,6 +51,7 @@ from app.services.push_service import PushService
 router = APIRouter(prefix="/gta6-requests", tags=["GTA 6 requests"])
 admin_router = APIRouter(prefix="/admin/gta6-requests", tags=["Admin GTA 6 requests"])
 
+URGENT_MINUTES = 90   # an ask starting this soon reaches the founders as "call now", with the number
 ASK_EXPIRES_AFTER = timedelta(minutes=60)   # an unanswered request lapses
 MAX_DAYS_AHEAD = 7                          # requests are taken for the next week
 HOLD_MINUTES = 15                           # the held (pending-payment) booking, set by BookingService
@@ -119,6 +120,13 @@ async def _expire_stale(db: AsyncSession) -> None:
         await db.commit()
 
 
+def starts_in_minutes(day: date, start: time, now: Optional[datetime] = None) -> Optional[int]:
+    """Minutes until the asked slot starts (IST); None once it has started."""
+    now = now or datetime.now(IST)
+    left = int((datetime.combine(day, start, tzinfo=IST) - now).total_seconds() // 60)
+    return left if left >= 0 else None
+
+
 def _state(req: Gta6SlotRequest, booking: Optional[Booking]) -> str:
     """What the player and admin see: an approved request follows its held booking."""
     if req.status != "approved" or booking is None:
@@ -177,7 +185,13 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
         short_when = f"{req.session_date:%a %d} {_hhmm(req.start_time)} · {req.hours:g}h"
         short_cafe = cafe.name.replace("Gaming Lounge", "").strip()
         msg = f"{first} · {short_cafe} · {short_when}"
-        await alert_admins(db, "GTA 6 request" if (tier_runs_gta6(tier) and req.game == "gta6") else "Slot request: high demand", msg, "/admin/gta6-requests")
+        title = "GTA 6 request" if (tier_runs_gta6(tier) and req.game == "gta6") else "Slot request: high demand"
+        mins = starts_in_minutes(req.session_date, req.start_time)
+        if mins is not None and mins <= URGENT_MINUTES:
+            # Asks for "right now" are welcome, but only a phone call answers them in time: put the number in the alert.
+            title = f"CALL NOW: starts in {mins} min"
+            msg = f"{first} {req.phone or ''}".strip() + f" · {short_cafe} · {short_when}"
+        await alert_admins(db, title, msg, "/admin/gta6-requests")
         platform = await _platform(db)
         await NotificationService().send_gta6_mail(
             platform.support_email, "GTA 6 slot request", "New GTA 6 slot request",

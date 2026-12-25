@@ -5,6 +5,8 @@ import type { Metadata } from 'next';
 import { listAllCafes, cafePath } from '@/lib/api/cafes';
 import { citySlugToName } from '@/constants/cities';
 import Link from 'next/link';
+import { QuickAsk } from '@/components/customer/QuickAsk';
+import { ShowMoreGrid } from '@/components/customer/ShowMoreGrid';
 import { CafeCard } from '@/components/customer/CafeCard';
 import { SeoLinkGroups } from '@/components/customer/SeoLinkGroups';
 import { getSeoPage } from '@/lib/api/seo';
@@ -264,23 +266,25 @@ export default async function CityCafesPage({ params }: PageProps) {
           </p>
         </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ShowMoreGrid first={6} more={9} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {cafes.slice(0, CARD_LIMIT).map((cafe, i) => (
             <CafeCard key={cafe.id} cafe={cafe} priority={i === 0} />
           ))}
-        </div>
-        {cafes.length > CARD_LIMIT && (
-          <p className="text-caption text-text-secondary">
-            Showing {CARD_LIMIT} of {cafes.length}. Every venue in {city} is in the table below, and each area has its own page under “Explore {city}”.
-          </p>
-        )}
+        </ShowMoreGrid>
+        <QuickAsk where="city" />
 
         {cafes.length > 1 && (
           <section className="flex flex-col gap-2" aria-labelledby="compare">
             <h2 id="compare" className="font-heading text-h2 text-text-primary">
               {headline(s)} in {city} at a glance
             </h2>
-            <div className="overflow-x-auto rounded-xl border border-border">
+            {/* Folded so the page isn't a mile long on a phone; the rows are still in the HTML for search. */}
+            <details className="group">
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 text-body font-bold text-text-primary">
+                <span>See all {cafes.length} with area, price and hours</span>
+                <span className="flex-shrink-0 text-text-secondary transition-transform group-open:rotate-45" aria-hidden>+</span>
+              </summary>
+            <div className="mt-2 overflow-x-auto rounded-xl border border-border">
               {/* A minimum width keeps names on one or two lines; the box scrolls sideways on phones. */}
               <table className="w-full min-w-[680px] text-body">
                 <thead className="bg-surface text-caption text-text-secondary">
@@ -323,6 +327,7 @@ export default async function CityCafesPage({ params }: PageProps) {
                 </tbody>
               </table>
             </div>
+            </details>
             <p className="text-caption text-text-secondary">From venue listings on KHEL-O, as of {asOf}.</p>
           </section>
         )}

@@ -392,3 +392,12 @@ async def test_a_cafe_running_its_counter_is_booked_straight_away_and_its_people
         pc_look = await c.post("/api/v1/gta6-requests/looking", headers=_h(u), json={**look, "hardwareTierId": str(pc.id), "sessionDate": str(SOON)})
         assert pc_look.json()["data"]["sent"] is True
 
+
+
+def test_starts_in_minutes_is_ist_and_none_once_started():
+    from datetime import date as d, datetime as dt, time as t
+    from app.api.v1.gta6_requests import IST, starts_in_minutes
+    now = dt(2026, 12, 25, 18, 0, tzinfo=IST)
+    assert starts_in_minutes(d(2026, 12, 25), t(18, 40), now) == 40
+    assert starts_in_minutes(d(2026, 12, 26), t(0, 30), now) == 390
+    assert starts_in_minutes(d(2026, 12, 25), t(17, 0), now) is None

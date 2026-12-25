@@ -142,6 +142,18 @@ function Report({ r }: { r: BehaviourReport }) {
         </Section>
       </div>
 
+      <Section title="What players told us" hint="One-tap questions on Explore and the city pages. One answer per browser. Useful when you talk to cafés and brands; quote the number of people with it.">
+        {(r.quickAnswers ?? []).length === 0 ? (
+          <p className="rounded-xl border border-border bg-card px-3 py-4 text-caption text-text-secondary">No answers in this range yet.</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {(r.quickAnswers ?? []).map((q) => (
+              <Table key={q.key} head={[`${q.question} (${fmt(q.people)})`, 'People', 'Share']} empty="Nothing yet." rows={q.answers.map((a) => [a.answer, fmt(a.people), pct(a.share)])} />
+            ))}
+          </div>
+        )}
+      </Section>
+
       <Section title="Filters people use" hint="Counts people who tapped a filter or chip. Fills in after tracking v1 is live.">
         <Table head={['Filter', 'People']} empty="Nothing yet." rows={r.filters.map((f) => [f.filter, fmt(f.people)])} />
       </Section>

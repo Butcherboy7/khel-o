@@ -128,6 +128,23 @@ export default function Gta6RequestPage() {
           {r.suggestion && (
             <p className="mt-2 rounded-xl bg-success/10 px-3 py-2 text-body font-semibold text-text-primary">Try this instead: {r.suggestion}</p>
           )}
+          {r.status === 'expired' && (wa || call) && (
+            <>
+              <p className="mt-1 text-body text-text-secondary">Sorry, that one is on us. Still want to play? Reach us and we will ask the café right away.</p>
+              <div className="mt-3 flex flex-col gap-2">
+                {wa && (
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-depth flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-body font-bold text-white">
+                    <MessageCircle className="h-5 w-5" aria-hidden /> Message us on WhatsApp
+                  </a>
+                )}
+                {call && (
+                  <a href={call} className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 text-body font-bold text-primary-dark">
+                    <Phone className="h-5 w-5" aria-hidden /> Call us
+                  </a>
+                )}
+              </div>
+            </>
+          )}
           <div className="mt-3 flex flex-col gap-2">
             <Link href={cafeHref} className="btn-depth flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-body font-bold text-white">
               Pick another time at {r.cafe?.name}

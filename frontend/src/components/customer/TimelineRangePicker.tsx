@@ -667,8 +667,11 @@ export function TimelineRangePicker({
     const noun = `${unitName}${seats > 1 ? 's' : ''}`;
     // The café's own view states the count; sales urgency is for players.
     if (ownerView) return { text: `${seats} ${noun} free`, variant: 'neutral' as const };
-    // Nothing booked at this time: say what is free. "Last 2!" on a two-seat setup is fake urgency too.
-    if (seats >= totalSeats) return { text: `${seats} ${noun} free`, variant: 'neutral' as const };
+    // Nothing booked yet: "Only 2 seats!" is true of a small setup (that is all there is). "Last" is kept for when some are taken.
+    if (seats >= totalSeats) {
+      if (seats <= 4) return { text: `Only ${seats} ${noun}!`, variant: seats <= 2 ? ('critical' as const) : ('warning' as const) };
+      return { text: `${seats} ${noun} free`, variant: 'neutral' as const };
+    }
     if (seats <= 2) return { text: `Last ${seats} ${noun}!`, variant: 'critical' as const };
     if (seats <= 10) return { text: `Only ${seats} ${noun} left!`, variant: 'warning' as const };
     return { text: `${seats} ${noun} left`, variant: 'neutral' as const };

@@ -42,6 +42,17 @@ class BookingRow:
     at: datetime
 
 
+# The one-tap questions on Explore and the city pages (frontend/src/lib/quickAsk.ts holds the same keys).
+QUICK_QUESTIONS: dict[str, tuple[str, dict[str, str]]] = {
+    "game": ("What do you play most?", {"gta6": "GTA 6", "valorant": "Valorant", "eafc": "EA FC", "cod": "Call of Duty", "other": "Something else"}),
+    "squad": ("How many of you usually play?", {"1": "Just me", "2": "2 of us", "3_4": "3 or 4", "5_plus": "5 or more"}),
+    "budget": ("What feels fair for an hour?", {"u100": "Under ₹100", "100_150": "₹100 to ₹150", "150_200": "₹150 to ₹200", "200_plus": "Over ₹200"}),
+    "time": ("When do you usually play?", {"weekday_eve": "Weekday evenings", "weekend_day": "Weekend days", "weekend_night": "Weekend nights", "late": "Late night"}),
+    "drink": ("What do you drink while you play?", {"energy": "Energy drink", "chai_coffee": "Chai or coffee", "cold": "Cold drink", "nothing": "Nothing"}),
+    "own": ("What do you have at home?", {"ps5": "PS5", "xbox": "Xbox", "pc": "Gaming PC", "none": "None of these"}),
+}
+
+
 def _saw_cafe(s: Session) -> bool:
     return s.has("venue_viewed") or any(str(v.meta.get("path", "")).startswith("/cafe/") for v in s.views)
 
@@ -153,7 +164,26 @@ def build_behaviour(
                 seen.add(f"{e.meta['type']}: {e.meta.get('value')}")
         filters.update(seen)
 
+    # ---- one-tap questions ----------------------------------------------
+    # One answer per browser per question (the latest). Unknown keys are dropped: the endpoint is open to anyone.
+    said: dict[tuple[str, str], str] = {}
+    for s in sorted(real, key=lambda s: s.views[0].at):
+        for e in s.events:
+            if e.type == "ui_action" and e.meta.get("action") == "quick_answer":
+                qk, a = str(e.meta.get("q")), str(e.meta.get("a"))
+                if a in QUICK_QUESTIONS.get(qk, ("", {}))[1]:
+                    said[(s.id, qk)] = a
+    per_q: dict[str, Counter[str]] = defaultdict(Counter)
+    for (_, qk), a in said.items():
+        per_q[qk][a] += 1
+    quick = [
+        {"key": k, "question": text, "people": sum(per_q[k].values()),
+         "answers": [{"answer": label, "people": per_q[k][a], "share": _pct(per_q[k][a], sum(per_q[k].values()))} for a, label in opts.items()]}
+        for k, (text, opts) in QUICK_QUESTIONS.items() if per_q[k]
+    ]
+
     return {
+        "quickAnswers": quick,
         "days": days,
         "headline": {"visitors": n, "signups": signups, "paid": paid, "showedUp": showed, "instantBounces": len(bots)},
         "funnel": steps,
