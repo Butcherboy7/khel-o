@@ -55,7 +55,7 @@ export function HomeBannerRotator() {
           className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div className="w-full shrink-0 snap-center" aria-hidden={i !== 0}>
-            <Link href="/gta6" tabIndex={i === 0 ? 0 : -1} draggable={false} className="group relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#2a0f1c] via-[#7a1747] to-[#c2410c] p-2.5 pr-12 text-white shadow-card sm:gap-4 sm:p-3 sm:pr-14 md:p-4">
+            <Link href="/gta6" tabIndex={i === 0 ? 0 : -1} draggable={false} className="group relative flex h-full items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#2a0f1c] via-[#7a1747] to-[#c2410c] p-2.5 pr-12 text-white shadow-card sm:gap-4 sm:p-3 sm:pr-14 md:p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- static artwork from /public */}
               <img src={GTA6_ART[0]} alt="GTA 6 artwork" draggable={false} className="h-16 w-20 flex-none rounded-xl object-cover sm:h-20 sm:w-28 md:h-24 md:w-36" />
               <span className="min-w-0 flex-1">

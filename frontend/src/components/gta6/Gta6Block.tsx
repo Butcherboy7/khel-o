@@ -1,3 +1,4 @@
+import { fillSpan } from '@/lib/fillGrid';
 import Image from 'next/image';
 import { venueArea } from '@/lib/venueKind';
 import Link from 'next/link';
@@ -79,11 +80,11 @@ export function Gta6Block({ cafes, heading, headingAs = 'h2', line, place = null
         </div>
 
         {list.length > 0 && (
-          <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-3" aria-label="Cafés to play GTA 6 at">
+          <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-6" aria-label="Cafés to play GTA 6 at">
             {list.map((c, i) => {
               const hours = hoursLabel(c.opens, c.closes);
               return (
-                <li key={c.id} className="bg-card">
+                <li key={c.id} className={`bg-card ${fillSpan(i, list.length)}`}>
                   <Link
                     href={c.href}
                     className="group flex h-full items-center gap-3 p-3 transition-colors hover:bg-surface md:flex-col md:items-stretch md:gap-3 md:p-4"

@@ -1,3 +1,4 @@
+import { fillSpan } from '@/lib/fillGrid';
 import Image from 'next/image';
 import { venueArea } from '@/lib/venueKind';
 import Link from 'next/link';
@@ -38,11 +39,11 @@ export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveI
         <h2 id="live-hyd-h" className="font-heading text-h2 text-text-primary text-balance">{heading}</h2>
         <p className="text-caption text-text-secondary">{sub}</p>
       </div>
-      <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-px bg-border md:grid-cols-6">
         {cafes.map((c, i) => {
           const hours = hoursLabel(c.opens, c.closes);
           return (
-            <li key={c.id} className="bg-card">
+            <li key={c.id} className={`bg-card ${fillSpan(i, cafes.length)}`}>
               <Link href={c.href} className="group flex h-full items-center gap-3 p-3 transition-colors hover:bg-surface md:p-4">
                 <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-secondary">
                   {c.photo ? (

@@ -14,6 +14,7 @@ import { getChallenge } from '@/lib/api/challenges';
 import { getThisWeek } from '@/lib/api/community';
 import { listBookings } from '@/lib/api/bookings';
 import { listActivities, listGameCafes, cafePath } from '@/lib/api/cafes';
+import { GamePosterRow } from '@/components/customer/GamePosterRow';
 import { QuickAsk } from '@/components/customer/QuickAsk';
 import { matchGames } from '@/lib/gameSearch';
 import { GameResults } from '@/components/customer/GameResults';
@@ -95,7 +96,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
     return ids.map((id) => cafes.find((c) => c.id === id)).filter((c): c is CafeListItem => Boolean(c)).slice(0, 6);
   }, [myBookings, cafes]);
 
-  const { data: gameCafes } = useQuery({ queryKey: ['cafes', 'games'], queryFn: listGameCafes, enabled: q.trim().length > 0, staleTime: 300_000, retry: false });
+  const { data: gameCafes } = useQuery({ queryKey: ['cafes', 'games'], queryFn: listGameCafes, staleTime: 300_000, retry: false });
   const gameMatches = useMemo(() => (q.trim() ? matchGames(q, gameCafes ?? []) : []), [q, gameCafes]);
 
   const shown = useMemo(() => {
@@ -218,10 +219,12 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
 
       {!q && <InstagramReels where="explore" />}
 
+      {!q && <GamePosterRow cafes={gameCafes} onPick={(g) => { setQ(g); window.scrollTo({ top: 0 }); }} />}
+
       {!q && activities.length > 0 && (
-        <section className="flex flex-col gap-3" aria-label="Browse by game">
-          <h2 className="font-heading text-h3 font-bold text-text-primary">Browse by game</h2>
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9">
+        <section className="flex flex-col gap-3" aria-label="Browse by setup">
+          <h2 className="font-heading text-h3 font-bold text-text-primary">Browse by setup</h2>
+          <div className="grid grid-cols-3 gap-2.5 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': Math.min(activities.length, 9) } as React.CSSProperties}>
             {activities.slice(0, 9).map((a) => (
               <Link
                 key={a.key}
@@ -251,9 +254,9 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
         {shown.length === 0 && gameMatches.length > 0 ? null : shown.length === 0 ? (
           <p className="rounded-2xl border border-border bg-card p-4 text-center text-body text-text-secondary">No café by that name yet. Try a city or a game.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5 2xl:grid-cols-6" onClick={() => q && saveRecent(q)}>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 2xl:grid-cols-6" onClick={() => q && saveRecent(q)}>
             {shown.map((c, i) => (
-              <CafeTile key={c.id} c={c} tall={i % 5 === 0} className={i >= visible ? 'hidden' : ''} />
+              <CafeTile key={c.id} c={c} className={i >= visible ? 'hidden' : ''} />
             ))}
           </div>
         )}
@@ -272,12 +275,12 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
   );
 }
 
-function CafeTile({ c, tall = false, className = '' }: { c: CafeListItem; tall?: boolean; className?: string }) {
+function CafeTile({ c, className = '' }: { c: CafeListItem; className?: string }) {
   const photo = c.photos?.[0];
   return (
     <Link
       href={cafePath(c)}
-      className={`group relative block overflow-hidden rounded-2xl bg-surface shadow-card ${tall ? 'row-span-2 aspect-[3/4]' : 'aspect-square'} ${className}`}
+      className={`group relative block aspect-square overflow-hidden rounded-2xl bg-surface shadow-card ${className}`}
       style={photo?.color ? { backgroundColor: photo.color } : undefined}
     >
       {photo ? (

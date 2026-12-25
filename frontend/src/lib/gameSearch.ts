@@ -32,16 +32,27 @@ const CANON: { title: string; aliases: string[] }[] = [
   { title: 'Fortnite', aliases: [] },
   { title: 'Apex Legends', aliases: ['apex'] },
   { title: 'Tekken 8', aliases: ['tekken', 'tekken8'] },
-  { title: 'EA FC', aliases: ['fifa', 'ea fc 24', 'ea fc 25', 'ea fc 26', 'fc 24', 'fc 25', 'fc 26', 'ea sports fc', 'fifa 23', 'fifa 24'] },
+  { title: 'EA FC', aliases: ['fifa', 'ea fc 24', 'ea fc 25', 'ea fc 26', 'fc 24', 'fc 25', 'fc 26', 'ea sports fc', 'fifa 23', 'fifa 24', 'ea sports fc 24', 'ea sports fc 25', 'ea sports fc 26'] },
   { title: 'God of War', aliases: ['god of war ragnarok', 'gow'] },
   { title: 'Spider-Man 2', aliases: ['spiderman 2', 'marvels spider man 2', 'spider man'] },
   { title: 'Mortal Kombat', aliases: ['mortal kombat 1', 'mk1', 'mk11', 'mortal kombat 11'] },
-  { title: 'Call of Duty', aliases: ['cod', 'warzone', 'call of duty warzone'] },
+  { title: 'Call of Duty', aliases: ['cod', 'warzone', 'call of duty warzone', 'call of duty modern warfare iii', 'call of duty black ops 3'] },
   { title: 'Minecraft', aliases: [] },
   { title: 'Rocket League', aliases: [] },
   { title: 'Dota 2', aliases: ['dota'] },
   { title: 'PUBG', aliases: ['battlegrounds', 'pubg battlegrounds'] },
   { title: 'Forza Horizon', aliases: ['forza', 'forza horizon 5'] },
+  { title: 'Gran Turismo 7', aliases: ['gran turismo', 'gt7'] },
+  { title: 'Street Fighter 6', aliases: ['street fighter', 'sf6'] },
+  { title: 'Spider-Man: Miles Morales', aliases: ['miles morales'] },
+  { title: 'Ghost of Tsushima', aliases: [] },
+  { title: 'Ghost of Yotei', aliases: [] },
+  { title: 'Need for Speed', aliases: ['nfs'] },
+  { title: 'Cyberpunk 2077', aliases: ['cyberpunk'] },
+  { title: 'UFC 5', aliases: ['ufc', 'ea sports ufc 5'] },
+  { title: 'Uncharted', aliases: ['uncharted lost of legacy', 'uncharted theaf edition', 'uncharted legacy of thieves', 'uncharted 4'] },
+  { title: 'Split Fiction', aliases: [] },
+  { title: 'Black Myth: Wukong', aliases: [] },
   { title: 'Red Dead Redemption 2', aliases: ['rdr2', 'red dead'] },
 ];
 
@@ -124,4 +135,15 @@ export function gamePage(game: string, challengeSlug: string): { title: string; 
 /** Valorant search words also point at the challenge ("5v5", "challenge", "xqz"). */
 export function challengeQueryMatches(query: string): boolean {
   return startsWords('valorant 5v5 5 v 5 challenge xqz team event competition', query);
+}
+
+/** Games that cafés open for booking list, each counted once per café, most cafés first. */
+export function popularGames(cafes: GameCafe[]): { game: string; count: number }[] {
+  const n = new Map<string, number>();
+  for (const c of cafes) {
+    if (c.isLeadListing) continue;
+    for (const g of Array.from(new Set(c.games.map(normalizeGame)))) n.set(g, (n.get(g) ?? 0) + 1);
+  }
+  const first = (g: string) => (g === 'GTA 6' ? 0 : 1);
+  return Array.from(n, ([game, count]) => ({ game, count })).sort((a, b) => first(a.game) - first(b.game) || b.count - a.count || a.game.localeCompare(b.game));
 }

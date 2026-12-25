@@ -46,7 +46,7 @@ export function CommunityInviteCard({ where }: { where: string }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => recordJoin(where)}
-      className="flex items-center gap-3 rounded-2xl border border-[#3B6B4A] bg-[#13221A] p-4 text-[#F4F1EC] transition-colors hover:border-[#7FE0A0]"
+      className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#3B6B4A] bg-[#13221A] p-4 text-[#F4F1EC] transition-colors hover:border-[#7FE0A0] sm:flex-nowrap"
     >
       <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-[#0B1F12]">
         <WhatsAppIcon className="h-5 w-5" aria-hidden />
@@ -57,7 +57,7 @@ export function CommunityInviteCard({ where }: { where: string }) {
           GTA 6 seat alerts, challenge drops and café news land in the KHEL-O WhatsApp Community first. Not in yet? You hear last.
         </span>
       </span>
-      <span className="inline-flex min-h-[44px] flex-none items-center gap-1.5 rounded-full bg-[#25D366] px-4 text-caption font-bold text-[#0B1F12]">Join free</span>
+      <span className="inline-flex min-h-[44px] w-full flex-none items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-4 text-caption font-bold text-[#0B1F12] sm:w-auto">Join free</span>
     </a>
   );
 }

@@ -5,6 +5,7 @@ import { CustomerShell } from '@/components/layout/CustomerShell';
 import { PlatformLine } from '@/components/seo/PlatformLine';
 import { SetupList } from '@/components/seo/SetupList';
 import { WhatsAppDemand } from '@/components/demand/WhatsAppDemand';
+import { gameArtFor } from '@/lib/gameArt';
 import { UPCOMING_BY_SLUG, UPCOMING_GAMES, type UpcomingGame } from '@/constants/upcomingGames';
 import { getSeoPage } from '@/lib/api/seo';
 import { cheapest, loadSetups } from '@/lib/setups';
@@ -74,12 +75,18 @@ export default async function PlayGamePage({ params }: PageProps) {
     <CustomerShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6">
-        <header className="flex max-w-[68ch] flex-col gap-3">
+        <header className="flex items-start gap-4 md:gap-8">
+          <div className="flex min-w-0 max-w-[68ch] flex-1 flex-col gap-3">
           <h1 className="font-heading text-[1.9rem] font-bold leading-[1.1] tracking-[-0.015em] text-text-primary text-balance md:text-[2.6rem]">
             {best ? `Play ${g.name} in Hyderabad from ₹${best.price}/hr` : `No ${g.deviceName}? Play ${g.name} at a gaming café`}
           </h1>
           <p className="text-body-emphasis text-text-primary">{g.line}</p>
           <p className="text-body text-text-secondary">{g.facts.join(' ')}</p>
+          </div>
+          {gameArtFor(g.name) && (
+            // eslint-disable-next-line @next/next/no-img-element -- small static poster from /public
+            <img src={gameArtFor(g.name)!} alt={`${g.name} poster`} width={300} height={400} className="aspect-[3/4] w-[104px] flex-none rounded-2xl border border-black/10 object-cover shadow-card sm:w-[150px] md:w-[200px]" />
+          )}
         </header>
 
         {own.length > 0 ? (
@@ -101,7 +108,7 @@ export default async function PlayGamePage({ params }: PageProps) {
         )}
 
         <PlatformLine />
-        <section aria-labelledby="faq-h" className="flex max-w-[68ch] flex-col gap-3">
+        <section aria-labelledby="faq-h" className="flex flex-col gap-3">
           <h2 id="faq-h" className="font-heading text-h2 text-text-primary">Questions</h2>
           {faq.map((q) => (
             <div key={q.question} className="rounded-2xl border border-border/80 bg-card p-4">
