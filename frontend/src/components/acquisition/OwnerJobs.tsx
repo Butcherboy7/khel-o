@@ -71,10 +71,14 @@ export function OwnerPopup() {
     if (!items || id || new URLSearchParams(window.location.search).has('tour')) return;
     const queue = popupQueue(items, readSeen());
     if (!queue.length) return;
-    try { localStorage.setItem(SEEN, JSON.stringify({ day: today(), keys: items.map(seenKey) })); } catch { /* private mode */ }
     setIds(queue.map((j) => j.id)); setId(queue[0].id);
   }, [items, id]);
-  return <OwnerSheet jobs={items ?? []} ids={ids} id={id} onGo={setId} onClose={() => setId(null)} />;
+  // Only closing it counts as seen: a refresh while it is open brings it back.
+  const close = () => {
+    try { localStorage.setItem(SEEN, JSON.stringify({ day: today(), keys: (items ?? []).map(seenKey) })); } catch { /* private mode */ }
+    setId(null);
+  };
+  return <OwnerSheet jobs={items ?? []} ids={ids} id={id} onGo={setId} onClose={close} />;
 }
 
 function usePc() {

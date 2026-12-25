@@ -37,6 +37,10 @@ def split_missing(ready: dict, skipped: list[str]) -> tuple[list[str], list[str]
                 nice = [s for s in nice if s not in named]
                 must += named
                 continue
+            if m["key"] == "prices":                        # name the setups without a price; the check lists them after "on:"
+                names = (m.get("hint") or "").partition(" on: ")[2]
+                must += [f"{x} price" for x in names.split(", ")] if names else ["Prices"]
+                continue
             must.append(m["label"])
         elif m["key"] == "photos" and "Photos" not in nice:
             nice.append(m["label"])
