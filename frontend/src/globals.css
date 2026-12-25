@@ -1021,3 +1021,6 @@ html[data-banner-docked] [data-challenge-banner] { display: none; }
 .egg-note { animation: egg-note 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes egg-note { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .egg-stick-up, .egg-note { animation: none; } }
+/* Until the storage notice is answered it sits at the bottom of the screen: keep these clear of it. */
+html:not([data-cookie-ok]) [data-egg-note] { margin-bottom: 92px; }
+html:not([data-cookie-ok]) [data-page-end] { margin-bottom: 72px; }

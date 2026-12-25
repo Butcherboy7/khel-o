@@ -146,7 +146,7 @@ export default function Eggs() {
   return (
     <>
       {rain > 0 && <FestiveFall key={rain} phase="newyear" heavy onDone={() => setRain(0)} />}
-      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem)] z-[45] flex justify-center px-4 md:bottom-6">
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px)+0.75rem)] z-[45] flex justify-center px-4 md:bottom-6" data-egg-note>
         {note && (
           <div className="egg-note pointer-events-auto flex max-w-md items-center gap-1 rounded-2xl bg-secondary py-1.5 pl-4 pr-1.5 text-white shadow-overlay">
             <div className="flex-1 py-1.5 text-caption font-semibold">
