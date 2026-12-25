@@ -2,8 +2,10 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { usePageLoaded } from '@/hooks/usePageLoaded';
 import { watchBack } from '@/lib/dismiss';
+import { countPage } from '@/lib/goBack';
 import { countScrolling } from '@/lib/scrolled';
 
 const Eggs = dynamic(() => import('@/components/eggs/Eggs'), { ssr: false });
@@ -11,6 +13,8 @@ const Eggs = dynamic(() => import('@/components/eggs/Eggs'), { ssr: false });
 /** Things hands do without thinking, on every page: back closes what is open, "/" jumps to the search box. */
 export function Habits() {
   const loaded = usePageLoaded();
+  const pathname = usePathname();
+  useEffect(() => countPage(pathname), [pathname]);
   useEffect(() => {
     watchBack();
     countScrolling();

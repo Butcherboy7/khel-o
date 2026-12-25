@@ -67,7 +67,7 @@ export function FestiveFall({ phase, heavy, onDone }: { phase: NonNullable<Festi
     if (!canvas || !g) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // soft flakes: sharper only costs battery
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     g.scale(dpr, dpr);
@@ -85,10 +85,14 @@ export function FestiveFall({ phase, heavy, onDone }: { phase: NonNullable<Festi
     const start = performance.now();
     let last = start;
     let frame = 0;
+    let frames = 0;
+    let slow = 0;
     const draw = (now: number) => {
       const t = (now - start) / 1000;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      // A phone that can't keep up gets lighter snow, not a stuttering page.
+      if ((frames += 1) > 5 && dt > 0.024 && (slow += 1) >= 8 && bits.length > 40) { bits.length = Math.ceil(bits.length / 2); slow = 0; }
       if (t >= SECONDS) { done.current(); return; }
       g.clearRect(0, 0, w, h);
       const veil = Math.min(1, t / 0.7) * Math.min(1, (SECONDS - t) / 1.6);

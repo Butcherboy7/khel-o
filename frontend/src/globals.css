@@ -884,8 +884,9 @@ html[data-hints-seen~='pass'] [data-hint='pass'] {
 @keyframes vx-slot { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 .vx-slot-lit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .35) 50%, transparent 70%); transform: translateX(-120%); animation: vx-shine 2.6s 1.2s ease-in-out infinite; }
 @keyframes vx-shine { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-.vx-live-dot { animation: vx-pulse 1.6s ease-in-out infinite; }
-@keyframes vx-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 70 70 / .7); } 60% { box-shadow: 0 0 0 7px rgb(255 70 70 / 0); } }
+.vx-live-dot { position: relative; }
+.vx-live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: rgb(255 70 70); animation: vx-pulse 1.6s ease-out infinite; }
+@keyframes vx-pulse { 0% { transform: scale(1); opacity: .7; } 60%, 100% { transform: scale(3.2); opacity: 0; } }
 .vx-grain { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"); opacity: .07; mix-blend-mode: overlay; }
 .vx-corner { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
 .vx-corner-sm { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
@@ -1024,3 +1025,6 @@ html[data-banner-docked] [data-challenge-banner] { display: none; }
 /* Until the storage notice is answered it sits at the bottom of the screen: keep these clear of it. */
 html:not([data-cookie-ok]) [data-egg-note] { margin-bottom: 92px; }
 html:not([data-cookie-ok]) [data-page-end] { margin-bottom: 72px; }
+
+/* Loops rest while nobody can see them (lib/offScreen.ts). */
+[data-off], [data-off] *, [data-off]::before, [data-off]::after, [data-off] *::before, [data-off] *::after { animation-play-state: paused !important; }

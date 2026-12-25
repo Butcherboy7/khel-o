@@ -1,5 +1,6 @@
 'use client';
 
+import { restOffScreen } from '@/lib/offScreen';
 import { matchCity } from '@/lib/cityMatch';
 import { useState, useRef, useEffect } from 'react';
 import { Search, MapPin, Monitor, ChevronRight, X, Flame, Swords, Users } from 'lucide-react';
@@ -224,7 +225,7 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
         {!value && (
           <span aria-hidden="true" className="pointer-events-none absolute left-6 right-0 top-1/2 flex -translate-y-1/2 items-center gap-1.5 overflow-hidden whitespace-nowrap text-body text-text-secondary/80">
             <span className="flex-none">Search</span>
-            <span className="khelo-hint-rot relative h-[1.5em] min-w-0 flex-1 overflow-hidden font-semibold text-text-primary">
+            <span ref={restOffScreen} className="khelo-hint-rot relative h-[1.5em] min-w-0 flex-1 overflow-hidden font-semibold text-text-primary">
               {HINT_PHRASES.map((ph, i) => (
                 <span key={ph} className="absolute left-0 top-0 leading-[1.5em]" style={{ animationDelay: `${i * 2.4}s` }}>
                   {ph}

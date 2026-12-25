@@ -41,7 +41,7 @@ export function CafeSectionNav({ sections }: { sections: SectionLink[] }) {
     <nav
       aria-label="Jump to a section"
       className={cn(
-        'fixed inset-x-0 top-0 z-30 border-b border-border bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur transition-transform duration-200',
+        'fixed inset-x-0 top-0 z-30 border-b border-border bg-surface pt-[env(safe-area-inset-top)] transition-transform duration-200',
         show ? 'translate-y-0' : 'invisible -translate-y-full',
       )}
     >

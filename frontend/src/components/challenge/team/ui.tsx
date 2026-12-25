@@ -144,10 +144,10 @@ export function MusicToggle() {
  * Browsers will not play sound before a tap, so this is that tap. Any other tap on the page also counts and hides it.
  */
 export function SoundGate() {
-  const [show, setShow] = useState(false);
+  // There from the first moment: dropping it in later pushed the headline down. Leaves only for people who muted before.
+  const [show, setShow] = useState(true);
   useEffect(() => {
-    if (!musicOn()) return;
-    setShow(true);
+    if (!musicOn()) { setShow(false); return; }
     // Hide on the finished tap ('click'), never on 'pointerdown': hiding as the finger lands moved the page up and the
     // tap fell through to the link underneath ("BookMyShow" -> Home -> owners/admins bounced to their portal).
     const done = () => window.setTimeout(() => setShow(false), 0);

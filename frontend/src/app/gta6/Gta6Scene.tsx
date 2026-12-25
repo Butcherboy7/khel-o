@@ -1,3 +1,7 @@
+'use client';
+
+import { restOffScreen } from '@/lib/offScreen';
+
 /* The sunset behind the /gta6 headline: sky, a striped sun sitting on the
    horizon, two drifting cloud bars, ripples on the water and palm
    silhouettes. Our own drawing in CSS + SVG: no game art, logo or font.
@@ -39,7 +43,7 @@ export function Gta6Scene({ variant = 'page' }: { variant?: 'page' | 'card' }) {
       ? 'gta6-scene gta6-scene--card pointer-events-none absolute inset-0 overflow-hidden'
       : 'gta6-scene pointer-events-none absolute inset-x-0 top-0 h-[260px] overflow-hidden md:h-[460px]';
   return (
-    <div aria-hidden="true" className={box}>
+    <div ref={restOffScreen} aria-hidden="true" className={box}>
       <div className="gta6-sky" />
       <div className="gta6-twinkle" />
       <div className="gta6-sun-wrap">

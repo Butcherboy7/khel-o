@@ -168,7 +168,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
           <span className="flex min-w-0 flex-col">
           <Link
             href="/"
-            className="inline-flex h-7 items-center gap-2.5 text-[16px] font-bold tracking-[0.08em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="inline-flex h-7 items-center gap-2.5 whitespace-nowrap text-[16px] font-bold tracking-[0.08em] max-[359px]:gap-1.5 max-[359px]:text-[13px] max-[359px]:tracking-[0.04em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
             <span className="inline-flex items-center">
               KHEL-
@@ -180,13 +180,13 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
             </span>
             <span className="font-medium text-white/55">×</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cfg.venue.logo} alt={cfg.venue.shortName} className="h-[17px] w-auto" />
+            <img src={cfg.venue.logo} alt={cfg.venue.shortName} className="h-[17px] w-auto max-[359px]:h-[13px]" />
           </Link>
           {/* Under the names, not beside the sound button: on a phone the chip used to push the
               mute button off the edge, so the music couldn't be turned off. */}
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-white/80 sm:text-[11.5px]">
-            <span className="vx-live-dot h-1.5 w-1.5 rounded-full bg-[#FF4A4A]" aria-hidden />
-            At {cfg.venue.name}
+          <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-white/80 max-[359px]:tracking-[0.04em] sm:text-[11.5px]">
+            <span className="vx-live-dot h-1.5 w-1.5 flex-none rounded-full bg-[#FF4A4A]" aria-hidden />
+            <span className="truncate">At <span className="max-[359px]:hidden">{cfg.venue.name}</span><span className="min-[360px]:hidden">{cfg.venue.shortName}</span></span>
           </span>
           </span>
           </span>
@@ -349,7 +349,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       {/* ── Tabs: one short page instead of a long scroll ───────── */}
       <div
         ref={tabsRef}
-        className="sticky top-0 z-30 border-b border-[#2A2530] bg-[#0A0809]/92 backdrop-blur-md"
+        className="sticky top-0 z-30 border-b border-[#2A2530] bg-[#0A0809]"
         role="tablist"
         aria-label="More about the challenge"
       >
@@ -678,7 +678,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
       {/* ── Sticky bar once the hero buttons scroll away (phones and desktop) ─ */}
       <div className="hidden h-24 md:block" aria-hidden />
       <div
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0A0809]/90 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-md transition-transform duration-300 ease-out ${
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0A0809] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 transition-transform duration-300 ease-out ${
           heroGone ? 'translate-y-0' : 'translate-y-full'
         }`}
         aria-hidden={!heroGone}
@@ -976,11 +976,11 @@ function SignUpCta({ cta, choice, where, slug, heroRef }: {
         onClick={() => trackAction('challenge_signup_started', { challenge: slug, where, kind: 'team' })}
         className="vx-corner group flex min-h-[60px] flex-[1.6] items-stretch bg-[#D0463C] text-white shadow-[0_14px_34px_-14px_rgba(208,70,60,0.9)] transition-colors duration-200 hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       >
-        <span className="flex flex-1 flex-col justify-center px-4 py-2">
-          <span className={`${fightFont.className} text-[clamp(24px,7vw,30px)] font-bold uppercase leading-[0.9] tracking-[0.04em] whitespace-nowrap`}>Sign up your team</span>
+        <span className="flex min-w-0 flex-1 flex-col justify-center px-4 py-2 max-[359px]:px-3">
+          <span className={`${fightFont.className} text-[clamp(24px,7vw,30px)] font-bold uppercase leading-[0.9] tracking-[0.04em] whitespace-nowrap max-[359px]:text-[19px] max-[359px]:tracking-[0.02em]`}>Sign up your team</span>
           <span className="text-[13px] font-semibold text-white/85">{choice.team.note}</span>
         </span>
-        <span className={`${fightFont.className} flex items-center gap-0.5 bg-black/20 pl-3 pr-5 text-[32px] font-bold leading-none`}>
+        <span className={`${fightFont.className} flex items-center gap-0.5 bg-black/20 pl-3 pr-5 text-[32px] font-bold leading-none max-[359px]:pl-2 max-[359px]:pr-2 max-[359px]:text-[24px]`}>
           {rupees(choice.team.price)}
           <ChevronRight className="h-6 w-6 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </span>

@@ -36,7 +36,7 @@ export function ChallengeTeaser({ where = 'home', first = null, className = 'mx-
         <Link href={`/challenge/${ch.slug}`} onClick={track('page')} className="group flex items-center gap-3 pl-1.5">
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">
-              <ChallengeGlyph game={ch.game} className="h-3.5 w-3.5" /> {prices ? 'Challenge' : 'Free challenge'} · {day}
+              <ChallengeGlyph game={ch.game} className="h-3.5 w-3.5 flex-none" /> <span className="truncate max-[359px]:tracking-[0.06em]">{prices ? 'Challenge' : 'Free challenge'} · {day}</span>
             </span>
             <span className={`${fightFont.className} mt-0.5 block truncate text-[26px] font-bold uppercase leading-[0.95]`}>{teamChallengeConfig(ch.slug)?.launch?.hero.badge ?? ch.title}</span>
             <span className="mt-0.5 block truncate text-[12.5px] text-[#B4B0B8]">
@@ -47,10 +47,10 @@ export function ChallengeTeaser({ where = 'home', first = null, className = 'mx-
         </Link>
         {prices && !waitlist && !stageLine(ch) && (
           <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2 pl-1.5">
-            <Link href={`/challenge/${ch.slug}/join?kind=team`} onClick={track('team')} className="vx-corner-sm flex h-11 items-center justify-center gap-1.5 bg-[#D92B3A] px-2 text-[14px] font-bold text-white hover:bg-[#C22533]">
+            <Link href={`/challenge/${ch.slug}/join?kind=team`} onClick={track('team')} className="vx-corner-sm flex h-11 items-center justify-center gap-1.5 whitespace-nowrap bg-[#D92B3A] px-2 text-[14px] font-bold text-white hover:bg-[#C22533] max-[359px]:text-[13px]">
               Team of 5 · ₹{prices.team.toLocaleString('en-IN')}
             </Link>
-            <Link href={`/challenge/${ch.slug}/join?kind=solo`} onClick={track('solo')} className="flex h-11 items-center justify-center rounded-lg border border-white/25 px-2 text-[14px] font-bold text-white hover:bg-white/10">
+            <Link href={`/challenge/${ch.slug}/join?kind=solo`} onClick={track('solo')} className="flex h-11 items-center justify-center whitespace-nowrap rounded-lg border border-white/25 px-2 text-[14px] max-[359px]:text-[13px] font-bold text-white hover:bg-white/10">
               Solo · ₹{prices.solo}
             </Link>
           </div>

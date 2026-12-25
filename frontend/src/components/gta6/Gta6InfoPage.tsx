@@ -29,7 +29,7 @@ export async function gta6InfoMetadata(slug: Gta6InfoPageContent['slug']): Promi
 }
 
 const chip =
-  'rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
+  'inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
 
 /**
  * A GTA 6 information page (PC, PS5, Xbox, characters). The order is the conversion path:

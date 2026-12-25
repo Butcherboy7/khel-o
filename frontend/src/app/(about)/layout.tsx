@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { SocialLinks } from '@/components/layout/SocialLinks';
 import { CommunityButton } from '@/components/customer/CommunityInvite';
-import { BrandLogo } from '@/components/layout/BrandLogo';
+import { PageTop } from '@/components/layout/PageTop';
 
 const FOOTER_LINKS = [
   { href: '/about', label: 'About Us' },
@@ -22,18 +22,12 @@ const FOOTER_LINKS = [
 export default function AboutLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-surface">
-      <header className="sticky top-0 z-nav w-full border-b border-border bg-card/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-content items-center justify-between px-4 md:px-6">
-          <Link href="/" className="flex items-center gap-2">
-            <BrandLogo size={36} className="h-9 w-9 rounded-xl shadow-card" />
-            <span className="font-heading text-h2 font-bold tracking-tight text-text-primary">KHEL-O</span>
-          </Link>
-          <nav className="flex items-center gap-1 text-caption font-semibold" aria-label="Page navigation">
-            <Link href="/careers" className="rounded-full px-3 py-2 text-text-secondary hover:bg-surface hover:text-text-primary">Careers</Link>
-            <Link href="/" className="rounded-full bg-primary px-4 py-2 text-white shadow-card hover:opacity-90">Open KHEL-O</Link>
-          </nav>
-        </div>
-      </header>
+      <PageTop>
+        <nav className="flex items-center gap-1 whitespace-nowrap text-caption font-semibold" aria-label="Page navigation">
+          <Link href="/careers" className="inline-flex min-h-[44px] items-center rounded-full px-3 text-text-secondary hover:bg-surface hover:text-text-primary max-[399px]:hidden">Careers</Link>
+          <Link href="/" className="inline-flex min-h-[40px] items-center rounded-full bg-primary px-4 text-white shadow-card hover:opacity-90 max-[359px]:px-3">Open KHEL-O</Link>
+        </nav>
+      </PageTop>
 
       <main className="mx-auto w-full max-w-3xl px-4 py-10 md:px-6 md:py-14">{children}</main>
 
@@ -42,12 +36,12 @@ export default function AboutLayout({ children }: { children: ReactNode }) {
           <span className="text-caption text-text-secondary">
             © {new Date().getFullYear()} KHEL-O. All rights reserved. Made with ❤️ in Hyderabad
           </span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0">
             {FOOTER_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-caption font-medium text-text-secondary transition-colors hover:text-primary"
+                className="inline-flex min-h-[40px] items-center text-caption font-medium text-text-secondary transition-colors hover:text-primary"
               >
                 {link.label}
               </Link>

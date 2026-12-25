@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { festivePhase, helloQuiet, type FestivePhase } from '@/lib/festive';
 import { cn } from '@/lib/cn';
@@ -13,6 +13,18 @@ export function useFestive(): FestivePhase {
 }
 
 const BULBS = ['#d0453c', '#f2b01e', '#269654', '#4a86c8'];
+
+const DROPS = [9, 12, 10];
+const LIGHTS = 36;
+
+function LightString({ draw, className, delay }: { draw: (i: number) => ReactNode; className?: string; delay?: number }) {
+  const w = LIGHTS * 46;
+  return (
+    <span className={cn('absolute left-1/2 top-0 block h-6 -translate-x-1/2', className)} style={{ width: w, animationDelay: delay ? `${delay}s` : undefined }}>
+      <svg width={w} height="24" viewBox={`0 0 ${w} 24`} fill="none">{Array.from({ length: LIGHTS }, (_, i) => draw(i))}</svg>
+    </span>
+  );
+}
 
 /** A string of lights along the top of customer pages. It scrolls away with the page. Tap it: the lights go off, and on again. */
 export function FairyLights() {
@@ -27,21 +39,26 @@ export function FairyLights() {
       aria-hidden
       data-festive-lights={on ? 'on' : 'off'}
       onClick={() => setOn((v) => !v)}
-      className="absolute inset-x-0 top-0 z-10 flex h-6 cursor-default justify-center overflow-hidden"
+      className="absolute inset-x-0 top-0 z-10 block h-6 cursor-default overflow-hidden"
     >
-      {Array.from({ length: 36 }, (_, i) => {
-        const color = on ? BULBS[i % BULBS.length] : '#b9b5ad';
-        const drop = [9, 12, 10][i % 3];
+      <LightString draw={(i) => <path key={i} d={`M${i * 46} 0 q23 ${DROPS[i % 3]} 46 0`} stroke="#3f5a48" strokeWidth="1.2" />} />
+      {/* One layer per colour, fading as a whole: 36 bulbs each fading alone made the phone redraw the page for 16 seconds. */}
+      {BULBS.map((bulb, k) => {
+        const color = on ? bulb : '#b9b5ad';
         return (
-          <svg key={i} width="46" height="24" viewBox="0 0 46 24" className="flex-none" fill="none">
-            <path d={`M0 0 Q23 ${drop} 46 0`} stroke="#3f5a48" strokeWidth="1.2" />
-            <g transform={`translate(23 ${drop / 2 - 0.4})`} className={on ? 'festive-bulb' : undefined} style={{ animationDelay: `${(i % 4) * 0.45}s` }}>
-              {on && <ellipse cx="0" cy="8" rx="7.5" ry="8" fill={color} opacity="0.2" />}
-              <rect x="-1.8" y="0" width="3.6" height="3.4" rx="0.8" fill="#3f5a48" />
-              <path d="M0 13.4C-3.4 10.6-3.6 7.4-2.7 5.2-2 3.6 2 3.6 2.7 5.2 3.6 7.4 3.4 10.6 0 13.4Z" fill={color} />
-              {on && <path d="M-1.3 6.2C-1.7 7.4-1.6 8.4-1.2 9.4" stroke="#fff" strokeWidth="0.9" strokeLinecap="round" opacity="0.75" />}
-            </g>
-          </svg>
+          <LightString
+            key={bulb}
+            className={on ? 'festive-bulb' : undefined}
+            delay={k * 0.45}
+            draw={(i) => (i % BULBS.length !== k ? null : (
+              <g key={i} transform={`translate(${i * 46 + 23} ${DROPS[i % 3] / 2 - 0.4})`}>
+                {on && <ellipse cx="0" cy="8" rx="7.5" ry="8" fill={color} opacity="0.2" />}
+                <rect x="-1.8" y="0" width="3.6" height="3.4" rx="0.8" fill="#3f5a48" />
+                <path d="M0 13.4C-3.4 10.6-3.6 7.4-2.7 5.2-2 3.6 2 3.6 2.7 5.2 3.6 7.4 3.4 10.6 0 13.4Z" fill={color} />
+                {on && <path d="M-1.3 6.2C-1.7 7.4-1.6 8.4-1.2 9.4" stroke="#fff" strokeWidth="0.9" strokeLinecap="round" opacity="0.75" />}
+              </g>
+            ))}
+          />
         );
       })}
     </button>

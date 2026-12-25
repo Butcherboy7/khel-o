@@ -140,7 +140,7 @@ export function Dots({
             onClick={() => onPick(i)}
             aria-label={`Photo ${i + 1} of ${total}`}
             aria-current={i === current}
-            className="flex h-6 w-[14px] items-center justify-center focus-visible:outline-none"
+            className="relative flex h-6 w-[14px] items-center before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] justify-center focus-visible:outline-none"
           >
             <span className={`block h-1.5 rounded-full transition-all duration-200 ${i === current ? 'w-4 bg-white' : 'w-1.5 bg-white/55'}`} />
           </button>
