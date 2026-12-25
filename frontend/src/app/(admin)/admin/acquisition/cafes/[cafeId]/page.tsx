@@ -68,6 +68,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const [excluded, setExcluded] = useState<string[]>([]);
   const [notes, setNotes] = useState<{ field: string; message: string }[]>([]);
   const [draft, setDraft] = useState({ field: 'inventory', message: '' });
+  const sentIn = !!ws.data && (['submitted', 'approved'].includes(ws.data.record.reviewState) || !!ws.data.owner?.submittedAt);
   const [reject, setReject] = useState<null | { reason: string; not: boolean }>(null);
   const done = () => { qc.invalidateQueries({ queryKey: ['acq'] }); };
   const pub = useMutation({ mutationFn: (email: string | null) => publishCafe(cafeId, diff.data!.draftVersion, excluded, email ? { handOver: true, ownerEmail: email } : { handOver: false }), onSuccess: (r) => { toast(`Published: ${r.published.sections.join(', ') || 'no changes'}`); setConfirm(null); done(); },
@@ -76,7 +77,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const give = useMutation({ mutationFn: (email: string) => giveDashboard(cafeId, email), onSuccess: (r) => { toast(`${r.ownerEmail} has the café dashboard now`); setConfirm(null); done(); }, onError: (e: ApiError) => { toast(e.message, 'bad'); setConfirm(null); done(); } });
   const [confirm, setConfirm] = useState<null | 'publish' | 'give'>(null);
   const rc = useMutation({ mutationFn: () => requestChanges(cafeId, draft.message.trim() ? [...notes, draft] : notes), onSuccess: () => { toast('Sent. They will see what to fix'); setNotes([]); setDraft({ ...draft, message: '' }); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
-  const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast('Marked not published'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
+  const rj = useMutation({ mutationFn: () => rejectCafe(cafeId, reject!.reason, reject!.not), onSuccess: () => { toast(sentIn ? 'Marked not published' : 'Taken off the list'); setReject(null); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
   const live = useMutation({ mutationFn: (on: boolean) => setCafeLive(cafeId, on), onSuccess: (r) => { toast(r.live ? 'Live: players can book this café now' : 'Back to Booking soon'); done(); }, onError: (e: ApiError) => toast(e.message, 'bad') });
 
@@ -96,6 +97,9 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
   const prof = eff.profile;
   const owner = w.internal;
   const isLive = !w.cafe.isLeadListing;
+  const onSite = isLive || w.cafe.isActive;
+  // A café that shut down or was added by mistake: nothing was ever sent in, so there is nothing to review. It just leaves the call list.
+  const canDrop = !isLive && !sentIn && ['none', 'changes_requested'].includes(state) && !w.owner?.handedOverAt;
   const card = join.data?.cards.find((c) => c.cafeId === cafeId);
   const step = join.data ? around(join.data.cards, route.current, card?.id ?? cafeId) : null;
   const mustHave = card && (canAct || waiting) && !card.canPublish ? card.must : [];
@@ -259,9 +263,12 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
             <div className="border-t border-border pt-3">
               {reject ? (
                 <div className="space-y-2"><input aria-label="Reason" className={inputCls} value={reject.reason} onChange={(e) => setReject({ ...reject, reason: e.target.value })} placeholder="Why not?" />
-                  <label className="flex items-center gap-2 text-body"><input type="checkbox" checked={reject.not} onChange={(e) => setReject({ ...reject, not: e.target.checked })} /> Also mark the café “not interested”</label>
-                  <div className="flex gap-2"><button className={btnSoft} onClick={() => setReject(null)}>Cancel</button><button className={cn(btnPrimary, 'flex-1 !bg-error')} disabled={!reject.reason.trim() || rj.isPending} onClick={() => rj.mutate()}>Confirm: don’t publish</button></div></div>
-              ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!(canAct || waiting)} onClick={() => setReject({ reason: '', not: false })}>Don’t publish…</button>}
+                  {!sentIn && <div className="flex flex-wrap gap-2">{['Permanently closed', 'Added twice', 'Not a gaming café'].map((t) => <button key={t} type="button" aria-pressed={reject.reason === t} className={cn(btnSoft, 'h-11 px-3 text-caption', reject.reason === t && 'border-text-primary')} onClick={() => setReject({ ...reject, reason: t })}>{t}</button>)}</div>}
+                  {sentIn && <label className="flex items-center gap-2 text-body"><input type="checkbox" checked={reject.not} onChange={(e) => setReject({ ...reject, not: e.target.checked })} /> Also mark the café “not interested”</label>}
+                  {!sentIn && <p className="text-caption text-text-secondary">The intern stops being asked to call them. Nothing is deleted.</p>}
+                  <div className="flex gap-2"><button className={btnSoft} onClick={() => setReject(null)}>Cancel</button><button className={cn(btnPrimary, 'flex-1 !bg-error')} disabled={!reject.reason.trim() || rj.isPending} onClick={() => rj.mutate()}>{sentIn ? 'Confirm: don’t publish' : 'Take off the list'}</button></div></div>
+              ) : <button className={cn(btnSoft, 'w-full text-error')} disabled={!(canAct || waiting || canDrop)} onClick={() => setReject({ reason: '', not: canDrop })}>{canDrop ? 'Take off the list…' : 'Don’t publish…'}</button>}
+              {state === 'rejected' && w.record.rejectionReason && <p className="mt-2 text-caption text-text-primary">Reason: <b>{w.record.rejectionReason}</b></p>}
             </div>
           </section>
           {canGive && (
@@ -274,8 +281,8 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
           <OwnerStrip cafeId={cafeId} owner={w.owner} isAdmin noIntern={!w.record.assignedTo} onChanged={done} />
           {/* On a phone, going live only shows once the café is published: before that nothing here can be tapped. */}
           <section className={cn('space-y-3 rounded-2xl border border-border bg-card p-4', !isLive && state !== 'published' && 'hidden lg:block')} aria-label="After approval">
-            <h2 className="text-h3">Status on KHEL-O: <span className={isLive ? 'text-success' : 'text-warning'}>{isLive ? 'Live' : 'Booking soon'}</span></h2>
-            <p className="text-caption text-text-secondary">{isLive ? 'Players can book this café now.' : 'Players can find and follow this café, but not book yet. Demand is being collected.'}</p>
+            <h2 className="text-h3">Status on KHEL-O: <span className={isLive ? 'text-success' : 'text-warning'}>{isLive ? 'Live' : onSite ? 'Booking soon' : 'Not on the site'}</span></h2>
+            <p className="text-caption text-text-secondary">{isLive ? 'Players can book this café now.' : !onSite ? 'Players can’t see this café yet. It appears once you publish it.' : 'Players can find and follow this café, but not book yet. Demand is being collected.'}</p>
             {isLive
               ? <button className={cn(btnSoft, 'w-full')} disabled={live.isPending} onClick={() => { if (window.confirm('Take this café back to Booking soon? Players will not be able to book it.')) live.mutate(false); }}>Back to Booking soon</button>
               : <button className={cn(btnPrimary, 'w-full')} disabled={live.isPending || state !== 'published'} onClick={() => { if (window.confirm(`Go live: players will be able to book ${w.cafe.name}.${w.owner?.handedOverAt ? '' : ' Nobody at the café has the dashboard yet, so only you will see the bookings.'} Continue?`)) live.mutate(true); }} data-testid="go-live">{live.isPending ? 'Going live…' : 'Go live (bookable)'}</button>}

@@ -45,6 +45,7 @@ const config: Config = {
         'text-technical': token('--text-technical'),
         border: token('--border'),
         success: token('--success'),
+        'success-dark': token('--success-dark'),
         warning: token('--warning'),
         error: token('--error'),
       },

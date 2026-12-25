@@ -85,7 +85,7 @@ export function MyChallengeCard() {
               </Link>
               <Link
                 href={`/challenge/${c.slug}/me#pass`}
-                className="vx-corner-sm inline-flex h-11 flex-none items-center gap-1.5 bg-[#FF4655] px-3.5 text-[14px] font-bold text-white hover:bg-[#E63E4C]"
+                className="vx-corner-sm inline-flex h-11 flex-none items-center gap-1.5 bg-[#D92B3A] px-3.5 text-[14px] font-bold text-white hover:bg-[#C22533]"
               >
                 <QrCode className="h-4 w-4" aria-hidden /> My pass <ChevronRight className="-mr-1 h-4 w-4" aria-hidden />
               </Link>

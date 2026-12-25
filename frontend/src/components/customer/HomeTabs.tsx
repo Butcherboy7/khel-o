@@ -126,7 +126,7 @@ function DropCard({ d }: { d: DropListItem }) {
         aria-hidden
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className={cn('text-[10.5px] font-extrabold uppercase tracking-wider', meta.cls)}>{meta.text}</p>
+        <p className={cn('text-[11px] font-extrabold uppercase tracking-wider', meta.cls)}>{meta.text}</p>
         <h3 className="font-heading text-body-emphasis font-bold text-text-primary">{d.title}</h3>
         <p className="truncate text-caption text-text-secondary">
           {d.cafe.name} · {dropWhen(d.nextStartsAt)}
@@ -155,7 +155,7 @@ export function DropsPanel() {
       {isError && (
         <div className="rounded-2xl border border-border bg-card p-4 text-center">
           <p className="text-body text-text-secondary">Could not load drops.</p>
-          <button type="button" onClick={() => refetch()} className="mt-2 text-caption font-bold text-primary">Try again</button>
+          <button type="button" onClick={() => refetch()} className="mt-2 text-caption font-bold text-primary-dark">Try again</button>
         </div>
       )}
       {data && data.length === 0 && (
@@ -188,7 +188,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
         <img src={challengePoster(c)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-        <span className={cn('absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-wider', upcoming ? 'bg-error text-white' : 'bg-black/60 text-white backdrop-blur')}>
+        <span className={cn('absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider', upcoming ? 'bg-error text-white' : 'bg-black/60 text-white backdrop-blur')}>
           {upcoming ? 'Next challenge' : 'Last challenge'}
         </span>
         <span className="absolute inset-x-3 bottom-3 text-white">
@@ -268,7 +268,7 @@ export function CommunityPanel() {
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
         <img src="/challenges/valorant-5v5-xqz/champions.jpg" alt="Team NHK, Valorant 5v5 champions, with their prize" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b0708] via-[#0b0708]/55 to-transparent" />
-        <p className="relative text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C]">Latest · Valorant 5v5 · XQZ · 5 Dec</p>
+        <p className="relative text-[11px] font-extrabold uppercase tracking-wider text-[#F2C94C]">Latest · Valorant 5v5 · XQZ · 5 Dec</p>
         <p className="relative font-heading text-h2 font-bold leading-tight">Team NHK took the crown.</p>
         <p className="relative text-caption text-[#E3E5EA]">Code Esports were second. Photos from the day inside.</p>
         <span className="relative mt-1 inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-full bg-white px-4 text-caption font-extrabold text-[#1c1c1e]">See the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
@@ -283,12 +283,12 @@ export function CommunityPanel() {
       </Link>
 
       <Link href="/community" className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 shadow-card">
-        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">This week</p>
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-primary-dark">This week</p>
         <p className="font-heading text-body-emphasis font-bold text-text-primary">{poll ? poll.question : 'Vote, get the members-only code, and help us build KHEL-O.'}</p>
         <p className="text-caption text-text-secondary">
           {poll && poll.total > 0 && top ? `${top.label} leads with ${top.percent}% · ${poll.total} votes` : `${members}+ gamers are in the community.`}
         </p>
-        <span className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-caption font-bold text-primary">
+        <span className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-caption font-bold text-primary-dark">
           Open Community <ArrowRight className="h-4 w-4" aria-hidden />
         </span>
       </Link>
@@ -346,7 +346,7 @@ export function DropSpotlight() {
       )}
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-3 pt-14 text-white md:p-4">
         <span className="min-w-0">
-          <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">
+          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">
             {casual
               ? `${d.game} is out now${many ? ` · ${to.count} cafés` : ''}`
               : `Live now · ${many ? 'few seats a night' : d.seatsPerSlot ? `only ${d.seatsPerSlot} seats a night` : `${d.seatsLeft} ${d.seatsLeft === 1 ? 'seat' : 'seats'} left`}`}

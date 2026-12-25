@@ -26,7 +26,7 @@ export function GamePoster({ game, platform }: { game: string; platform: string 
         {ready && (
           <>
             <span aria-hidden className="absolute inset-0 rounded-2xl border-2 border-primary" />
-            <span className="absolute inset-x-0 bottom-0 bg-primary py-1 text-center text-[10.5px] font-bold uppercase tracking-wide text-white">Ready to play</span>
+            <span className="absolute inset-x-0 bottom-0 bg-primary py-1 text-center text-[11px] font-bold uppercase tracking-wide text-white">Ready to play</span>
           </>
         )}
       </div>

@@ -21,7 +21,7 @@ export default function ValorantRecapPage() {
     <CustomerShell>
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pb-24 pt-6 md:pb-12">
         <header className="flex flex-col gap-2">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-error">Valorant 5v5 · XQZ · {R.dateLabel}</p>
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-primary-dark">Valorant 5v5 · XQZ · {R.dateLabel}</p>
           <h1 className="font-heading text-[30px] font-bold leading-[1.05] text-text-primary md:text-[42px]">Team NHK took the crown.</h1>
           <p className="max-w-[62ch] text-body text-text-secondary">Code Esports finished second. Here is how the day looked, in {VALORANT_PHOTOS.length} photos picked from the album.</p>
         </header>

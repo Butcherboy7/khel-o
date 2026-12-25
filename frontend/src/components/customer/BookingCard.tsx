@@ -88,7 +88,7 @@ export function BookingCard({ booking }: BookingCardProps) {
             <PriceDisplay amount={booking.totalAmount} period="" size="md" />
 
             {isConfirmed ? (
-              <div className="inline-flex items-center gap-1 text-caption font-semibold text-primary">
+              <div className="inline-flex items-center gap-1 text-caption font-semibold text-primary-dark">
                 <QrCode className="h-4 w-4" />
                 <span>View Pass</span>
                 <ChevronRight className="h-4 w-4" />
@@ -155,7 +155,7 @@ export function BookingCard({ booking }: BookingCardProps) {
               Session window expired — marked as no-show
             </span>
           ) : (
-            <span className="text-caption text-text-secondary/70">
+            <span className="text-caption text-text-secondary">
               Pass active for check-in
             </span>
           )}

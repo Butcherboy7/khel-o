@@ -86,7 +86,7 @@ export function OneThingAsk({ where }: { where: string }) {
           enterKeyHint="send"
           autoComplete="off"
           placeholder="e.g. more PS5 cafés in Kukatpally"
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-[16px] text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-[16px] text-text-primary placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-primary/40"
         />
         <button
           type="submit"

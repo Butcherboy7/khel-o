@@ -687,7 +687,7 @@ export function ExploreClient({ initialCafes, initialActivities, children }: Exp
         >
           <SlidersHorizontal className="h-4 w-4" />
           {advancedFilterCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-card bg-primary px-1 text-[10px] font-bold">
+            <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-card bg-primary px-1 text-[11px] font-bold">
               {advancedFilterCount}
             </span>
           )}

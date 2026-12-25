@@ -10,7 +10,7 @@ export function LatestResultCard() {
       {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
       <img src={r.champions.photo} alt={r.champions.alt} loading="lazy" className="h-16 w-20 flex-none rounded-xl object-cover sm:h-20 sm:w-28 md:h-24 md:w-36" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C] md:text-caption">
+        <span className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#F2C94C] md:text-caption">
           <Trophy className="h-3 w-3" aria-hidden /> Latest · {r.title} · 5 Dec
         </span>
         <span className="block truncate font-heading text-body-emphasis font-bold md:text-h3">{r.champions.label} won it</span>

@@ -32,7 +32,7 @@ export function NextEditionBanner({ source }: { source: string }) {
       <Link
         href={`/challenge/${cfg.slug}?utm_source=khelo&utm_medium=${source}&utm_campaign=${cfg.slug}`}
         onClick={() => trackAction('next_edition_click', { source })}
-        className="relative mt-4 inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#FF4655] px-5 text-[15.5px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(255,70,85,0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+        className="relative mt-4 inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#D92B3A] px-5 text-[15.5px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(255,70,85,0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       >
         Sign up for 2.0 <ChevronRight className="h-4 w-4" aria-hidden />
       </Link>

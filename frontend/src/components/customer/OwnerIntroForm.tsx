@@ -20,7 +20,7 @@ const RELATIONS: { key: OwnerRelation; label: string }[] = [
 ];
 
 const inputClass =
-  'min-h-input w-full rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary/70 focus:border-primary focus:outline-none';
+  'min-h-input w-full rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none';
 
 /** 10-digit Indian mobile (with or without +91), or any +country number. */
 export function looksLikePhone(raw: string): boolean {

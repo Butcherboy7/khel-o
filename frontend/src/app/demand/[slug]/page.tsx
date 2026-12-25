@@ -108,7 +108,7 @@ export default async function CafeDemandPage({ params }: PageProps) {
           </div>
           <div className="flex gap-2">
             {labels.map((l) => (
-              <span key={l} className="flex-1 text-center text-[10px] text-text-secondary">
+              <span key={l} className="flex-1 text-center text-[11px] text-text-secondary">
                 {l}
               </span>
             ))}

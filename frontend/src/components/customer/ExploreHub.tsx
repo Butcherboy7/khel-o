@@ -270,7 +270,7 @@ export function ExploreHub({ cafes, cities }: { cafes: CafeListItem[]; cities: s
       <section className="flex flex-col gap-3" aria-label="Cafés">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-heading text-h3 font-bold text-text-primary">{q ? `Cafés for “${q.trim()}”` : 'Cafés'}</h2>
-          <Link href="/" className="inline-flex items-center gap-1 text-caption font-bold text-primary">
+          <Link href="/" className="inline-flex items-center gap-1 text-caption font-bold text-primary-dark">
             Filters and map view <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </Link>
         </div>
@@ -314,9 +314,9 @@ function CafeTile({ c, className = '' }: { c: CafeListItem; className?: string }
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
       {c.freeNow ? (
-        <span className="absolute left-2 top-2 rounded-full bg-success px-2 py-0.5 text-[10.5px] font-extrabold text-white">{c.freeNow} free now</span>
+        <span className="absolute left-2 top-2 rounded-full bg-success-dark px-2 py-0.5 text-[11px] font-extrabold text-white">{c.freeNow} free now</span>
       ) : c.isLeadListing ? (
-        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-extrabold text-white backdrop-blur">Booking soon</span>
+        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-extrabold text-white backdrop-blur">Booking soon</span>
       ) : null}
       <div className="absolute inset-x-0 bottom-0 p-2.5 text-white">
         <p className="truncate font-heading text-body font-bold leading-tight">{c.name}</p>

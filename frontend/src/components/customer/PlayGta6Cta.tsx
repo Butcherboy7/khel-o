@@ -23,7 +23,7 @@ export function PlayGta6Cta({ from, className, tone = 'light' }: { from: string;
       )}
     >
       <span className="min-w-0 flex-1">
-        <span className={cn('block text-[10.5px] font-extrabold uppercase tracking-wider', dark ? 'text-[#FF7A6B]' : 'text-primary')}>GTA 6 is out now</span>
+        <span className={cn('block text-[11px] font-extrabold uppercase tracking-wider', dark ? 'text-[#FF7A6B]' : 'text-primary-dark')}>GTA 6 is out now</span>
         <span className="block font-heading text-body-emphasis font-bold">Play it at a café near you</span>
         <span className={cn('block text-caption', dark ? 'text-white/70' : 'text-text-secondary')}>PS5 cafés with live prices. Book in a minute, walk in with a QR pass.</span>
       </span>

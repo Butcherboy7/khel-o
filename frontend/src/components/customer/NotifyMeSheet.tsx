@@ -288,7 +288,7 @@ export function NotifyMeSheet({
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Your number"
                       aria-label="Phone number to reach you on"
-                      className="min-h-input min-w-0 flex-1 rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary/70 focus:border-primary focus:outline-none"
+                      className="min-h-input min-w-0 flex-1 rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none"
                     />
                     <Button
                       type="button"

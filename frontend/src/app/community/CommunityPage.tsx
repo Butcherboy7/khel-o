@@ -73,8 +73,8 @@ const TABS: { key: Tab; label: string }[] = [
 const WALL = ['full-house', 'the-crowd', 'prize', 'couch', 'locked-in', 'sofa', 'pit-lane', 'headset', 'hands'];
 
 const card = 'rounded-2xl border border-border bg-card p-4 shadow-card';
-const label = 'text-[10.5px] font-extrabold uppercase tracking-wider text-error';
-const input = 'min-h-[46px] w-full rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary/70 focus:border-primary focus:outline-none';
+const label = 'text-[11px] font-extrabold uppercase tracking-wider text-primary-dark';
+const input = 'min-h-[46px] w-full rounded-xl border border-border bg-card px-3 text-body text-text-primary placeholder:text-text-secondary focus:border-primary focus:outline-none';
 
 export function CommunityPage() {
   const qc = useQueryClient();
@@ -183,7 +183,7 @@ export function CommunityPage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- static photo from /public */}
         <img src={data?.heroUrl || '/community/full-house.webp'} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
-        <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">{st.kicker}</p>
+        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">{st.kicker}</p>
         <h1 className="mt-1 font-heading text-[30px] font-bold leading-[1.05] md:text-[44px]">{st.headline}</h1>
         <p className="mt-2 max-w-xl text-body text-white/85">
           {st.line}{' '}
@@ -246,7 +246,7 @@ export function CommunityPage() {
               <img src={challengePoster(nextChallenge)} alt={`${nextChallenge.title}, in person at ${nextChallenge.cafe.name}`} className="aspect-[8/5] w-full object-cover md:aspect-[16/6]" />
               <div className="flex items-center justify-between gap-3 bg-[#14110F] p-3.5 text-white">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#F2C94C]">
+                  <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#F2C94C]">
                     {challengeStage(nextChallenge) !== 'open' && <span className="vx-live-dot h-1.5 w-1.5 rounded-full bg-[#FF4A4A]" aria-hidden />}
                     {challengeStage(nextChallenge) === 'live' ? 'Live now' : 'Next challenge'} · {challengeDay(nextChallenge.startsAt)}
                   </p>
@@ -298,13 +298,13 @@ export function CommunityPage() {
               <p className={label}>{nextChallenge ? 'Next challenge' : 'Last challenge'}</p>
               <p className="font-heading text-body-emphasis font-bold text-text-primary">{nextChallenge ? challenge.title : 'Valorant 5v5 champions: Team NHK'}</p>
               <p className="text-caption text-text-secondary">{nextChallenge ? `${challengeDay(challenge.startsAt)} · ${stageLine(challenge) ?? (teamPrices(challenge) ? rewardsLine(challenge) : openToAll(challenge.capacity) ? 'Free to play' : `${challenge.spotsLeft} spots left`)}` : 'See the photos and who won.'}</p>
-              <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">{nextChallenge ? 'Sign up to play' : 'See the champions'} <ArrowRight className="h-4 w-4" aria-hidden /></span>
+              <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary-dark">{nextChallenge ? 'Sign up to play' : 'See the champions'} <ArrowRight className="h-4 w-4" aria-hidden /></span>
             </Link>
           ) : null}
           <Link href="/browse" className={cn(card, 'flex flex-col gap-1 transition-colors hover:border-primary/50 md:col-span-2')}>
             <p className={label}>Cafés</p>
             <p className="font-heading text-body-emphasis font-bold text-text-primary">Book a session at a gaming café near you</p>
-            <span className="inline-flex items-center gap-1 text-caption font-bold text-primary">Explore cafés <ArrowRight className="h-4 w-4" aria-hidden /></span>
+            <span className="inline-flex items-center gap-1 text-caption font-bold text-primary-dark">Explore cafés <ArrowRight className="h-4 w-4" aria-hidden /></span>
           </Link>
         </div>
       )}
@@ -361,7 +361,7 @@ function DropCard({ d }: { d: NonNullable<Awaited<ReturnType<typeof listDrops>>>
     <Link href={`/drops/${d.slug}`} className="relative flex min-h-[190px] flex-col justify-end overflow-hidden rounded-2xl bg-gradient-to-br from-[#5B1A2A] to-[#D0463C] p-4 text-white shadow-card">
       {art && <div className="absolute inset-0" style={{ backgroundImage: `url(${art})`, backgroundSize: 'cover', backgroundPosition: 'center' }} aria-hidden />}
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-      <p className="relative text-[10.5px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">Drop · live</p>
+      <p className="relative text-[11px] font-extrabold uppercase tracking-wider text-[#FFB4AC]">Drop · live</p>
       <p className="relative font-heading text-h3 font-bold leading-tight">{d.title}</p>
       <p className="relative text-caption text-white/85">{d.cafe.name} · {d.seatsPerSlot ? `${d.seatsPerSlot} seats a night` : `${d.seatsLeft} seats left`}</p>
     </Link>
@@ -507,7 +507,7 @@ function ValorantResultCard() {
         <p className={label}>Latest · Valorant 5v5 · XQZ · 5 Dec</p>
         <p className="font-heading text-h3 font-bold leading-tight text-text-primary">Team NHK took the crown.</p>
         <p className="text-caption text-text-secondary">2nd Code Esports · photos from the day</p>
-        <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">See the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
+        <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary-dark">See the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
       </div>
     </Link>
     {/* The champions are the best reason to sign up for the next one. */}
@@ -520,7 +520,7 @@ function ValorantResultCard() {
         <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4655]">VALO 2.0 · 16 &amp; 17 Jan · XQZ</span>
         <span className="block text-body font-bold leading-snug">Think you can dethrone Team NHK?</span>
       </span>
-      <span className="flex flex-none items-center gap-1 rounded-full bg-[#FF4655] px-3.5 py-2 text-caption font-bold">Sign up <ArrowRight className="h-4 w-4" aria-hidden /></span>
+      <span className="flex flex-none items-center gap-1 rounded-full bg-[#D92B3A] px-3.5 py-2 text-caption font-bold">Sign up <ArrowRight className="h-4 w-4" aria-hidden /></span>
     </Link>
     </div>
   );
@@ -548,7 +548,7 @@ function RecapCard({ recap }: { recap: Recap | null }) {
             {podium.slice(1).map((x, i) => `${i === 0 ? '2nd' : '3rd'} ${x!.name}`).join(' · ')}{players > 0 ? ` · ${players} players` : ''}
           </p>
         )}
-        <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">See all the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
+        <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary-dark">See all the photos <ArrowRight className="h-4 w-4" aria-hidden /></span>
       </div>
     </Link>
   );
@@ -717,7 +717,7 @@ function VoteTab({ poll, closed, onVoted }: { poll: NonNullable<Awaited<ReturnTy
                   <span className="relative flex items-center gap-1.5">
                     {mine && <Check className="h-4 w-4 text-primary" aria-hidden />}
                     {o.label}
-                    {mine ? <span className="text-caption font-bold text-primary">your vote</span> : null}
+                    {mine ? <span className="text-caption font-bold text-primary-dark">your vote</span> : null}
                   </span>
                   {showPct && <span className="relative text-caption font-bold">{o.percent}%</span>}
                   {burst?.i === i && <VoteBurst key={burst.key} />}

@@ -54,7 +54,7 @@ export function HostedHere({ cafeSlug }: { cafeSlug: string | null | undefined }
   return (
     <section
       aria-labelledby="hosted-here-title"
-      className="relative overflow-hidden rounded-2xl bg-[#0A0809] text-[#F4F1EC] shadow-[0_18px_34px_-18px_rgba(10,8,9,0.7)] selection:bg-[#FF4655] selection:text-white"
+      className="relative overflow-hidden rounded-2xl bg-[#0A0809] text-[#F4F1EC] shadow-[0_18px_34px_-18px_rgba(10,8,9,0.7)] selection:bg-[#D92B3A] selection:text-white"
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_90%_at_18%_50%,rgba(208,70,60,0.26),transparent_70%)]" aria-hidden />
       <div className="relative flex gap-4 p-4 sm:gap-6 sm:p-5">
@@ -89,7 +89,7 @@ export function HostedHere({ cafeSlug }: { cafeSlug: string | null | undefined }
           <Link
             href={nextHref}
             onClick={() => click(nextOpen ? 'join_next' : 'see_next')}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FF4655] px-4 text-[15px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(255,70,85,0.9)] transition-transform duration-150 hover:-translate-y-px active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#D92B3A] px-4 text-[15px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(255,70,85,0.9)] transition-transform duration-150 hover:-translate-y-px active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
             {nextOpen ? <>Join 2.0 <span className="font-semibold text-white/85">· ₹{perPlayer}/player</span></> : 'See 2.0'}
             <ChevronRight className="h-4 w-4" aria-hidden />
@@ -100,7 +100,7 @@ export function HostedHere({ cafeSlug }: { cafeSlug: string | null | undefined }
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => click('community')}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#FF4655] px-4 text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#D92B3A] px-4 text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
             Get told about the next one <ChevronRight className="h-4 w-4" aria-hidden />
           </a>

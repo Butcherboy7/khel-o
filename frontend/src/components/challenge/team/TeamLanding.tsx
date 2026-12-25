@@ -184,7 +184,7 @@ export function TeamLanding({ cfg, initial }: { cfg: TeamChallengeConfig; initia
           </Link>
           {/* Under the names, not beside the sound button: on a phone the chip used to push the
               mute button off the edge, so the music couldn't be turned off. */}
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/80 sm:text-[11.5px]">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.14em] text-white/80 sm:text-[11.5px]">
             <span className="vx-live-dot h-1.5 w-1.5 rounded-full bg-[#FF4A4A]" aria-hidden />
             At {cfg.venue.name}
           </span>

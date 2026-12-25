@@ -737,17 +737,17 @@ export function TimelineRangePicker({
           for sighted users who'd otherwise have no way to learn what the
           patterns mean, since the patterns alone aren't self-explanatory. ── */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 pt-2 pb-0">
-        <span className="flex items-center gap-1.5 text-[10px] font-medium text-text-secondary" aria-hidden="true">
+        <span className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary" aria-hidden="true">
           <span className="h-1.5 w-4 rounded-full" style={{ backgroundColor: '#22c55e' }} />
           {confirmedSlot ? 'Confirmed free' : 'Available'}
         </span>
         {confirmedSlot && (
-          <span className="flex items-center gap-1.5 text-[10px] font-medium text-text-secondary" aria-hidden="true">
+          <span className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary" aria-hidden="true">
             <span className="h-1.5 w-4 rounded-full" style={{ backgroundColor: '#f59e0b' }} />
             Ask first
           </span>
         )}
-        <span className="flex items-center gap-1.5 text-[10px] font-medium text-text-secondary" aria-hidden="true">
+        <span className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary" aria-hidden="true">
           <span
             className="h-1.5 w-4 rounded-full"
             style={{
@@ -759,18 +759,18 @@ export function TimelineRangePicker({
           {ownerView ? 'Booked online' : 'Booked'}
         </span>
         {kindsShown.filter((k) => k !== 'online').map((k) => (
-          <span key={k} className="flex items-center gap-1.5 text-[10px] font-medium text-text-secondary" aria-hidden="true">
+          <span key={k} className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary" aria-hidden="true">
             <span className="h-1.5 w-4 rounded-full" style={KIND_STYLE[k]} />
             {KIND_LABEL[k]}
           </span>
         ))}
         {segments.some((x) => x.state === 'LATER') && (
-          <span className="flex items-center gap-1.5 text-[10px] font-medium text-text-secondary" aria-hidden="true">
+          <span className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary" aria-hidden="true">
             <span className="h-1.5 w-4 rounded-full border border-dashed border-gray-400 bg-gray-100" />
             Not open yet
           </span>
         )}
-        <span className="flex items-center gap-1.5 text-[10px] font-medium text-text-secondary" aria-hidden="true">
+        <span className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary" aria-hidden="true">
           <span
             className="h-1.5 w-4 rounded-full"
             style={{
@@ -802,7 +802,7 @@ export function TimelineRangePicker({
       {bandRows.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 pt-1.5" aria-label="Prices by time">
           {bandRows.map((b) => (
-            <span key={`${b.start}-${b.end}`} className="flex items-center gap-1.5 text-[10px] font-semibold text-text-secondary">
+            <span key={`${b.start}-${b.end}`} className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
               <span className="h-1.5 w-4 rounded-full" style={{ backgroundColor: b.colour }} />
               {formatPlayoTime(b.s0)}–{formatPlayoTime(b.e0)} ₹{b.perHour}/hr{b.minHours ? ` · min ${b.minHours} hr` : ''}
             </span>

@@ -107,7 +107,7 @@ export function NextTournamentBlock({ game = 'valorant', source, tone = 'dark', 
               placeholder="Email or WhatsApp number"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errId : undefined}
-              className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-border bg-white px-3 text-body text-text-primary placeholder:text-text-secondary/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-border bg-white px-3 text-body text-text-primary placeholder:text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             />
             <button type="submit" disabled={busy} className="btn-depth min-h-[48px] rounded-xl bg-primary px-5 font-bold text-white disabled:opacity-60">
               {busy ? 'Adding you…' : 'Count me in'}

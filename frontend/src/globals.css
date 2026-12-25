@@ -29,6 +29,7 @@
 
     /* ── Status Colors ── */
     --success: #10B981;
+    --success-dark: #047857; /* green words on white, and white words on green */
     --warning: #F59E0B;
     --error: #D0463C;
 

@@ -46,7 +46,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
         </Link>
         {prices && !waitlist && !stageLine(ch) && (
           <div className="mt-3 grid grid-cols-[1.4fr_1fr] gap-2 pl-1.5">
-            <Link href={`/challenge/${ch.slug}/join?kind=team`} onClick={track('team')} className="vx-corner-sm flex h-11 items-center justify-center gap-1.5 bg-[#FF4655] px-2 text-[14px] font-bold text-white hover:bg-[#E63E4C]">
+            <Link href={`/challenge/${ch.slug}/join?kind=team`} onClick={track('team')} className="vx-corner-sm flex h-11 items-center justify-center gap-1.5 bg-[#D92B3A] px-2 text-[14px] font-bold text-white hover:bg-[#C22533]">
               Team of 5 · ₹{prices.team.toLocaleString('en-IN')}
             </Link>
             <Link href={`/challenge/${ch.slug}/join?kind=solo`} onClick={track('solo')} className="flex h-11 items-center justify-center rounded-lg border border-white/25 px-2 text-[14px] font-bold text-white hover:bg-white/10">
@@ -55,7 +55,7 @@ export function ChallengeTeaser({ where = 'home', className = 'mx-auto w-full ma
           </div>
         )}
         {prices && waitlist && (
-          <Link href={`/challenge/${ch.slug}/join?waitlist=1`} onClick={track('waitlist')} className="vx-corner-sm mt-3 ml-1.5 flex h-11 items-center justify-center bg-[#FF4655] text-[14px] font-bold text-white">
+          <Link href={`/challenge/${ch.slug}/join?waitlist=1`} onClick={track('waitlist')} className="vx-corner-sm mt-3 ml-1.5 flex h-11 items-center justify-center bg-[#D92B3A] text-[14px] font-bold text-white">
             Join the free waitlist
           </Link>
         )}

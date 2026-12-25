@@ -97,7 +97,7 @@ export default function ListYourCafePage() {
     <CustomerShell>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pb-28 pt-6 md:pb-12">
         <header className="flex flex-col gap-2">
-          <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-primary">For café owners</p>
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-primary-dark">For café owners</p>
           <h1 className="font-heading text-[28px] font-bold leading-tight text-text-primary md:text-[34px]">Get your café on <span className="whitespace-nowrap">KHEL-O</span></h1>
           <p className="text-body text-text-secondary">Free to list. Gamers near you find you, book and pay online. 6 short steps, mostly taps, about 5 minutes.</p>
           <p className="flex items-center gap-1.5 text-caption font-semibold text-text-secondary"><ShieldCheck className="h-4 w-4 text-success" aria-hidden /> We ask for your payment details later, never now.</p>

@@ -1171,7 +1171,7 @@ function BookingWizardContent() {
                   : 'bg-card text-text-primary border border-border/80 hover:bg-surface'
               }`}
             >
-              <span className="text-[10px] font-semibold leading-none">{day}</span>
+              <span className="text-[11px] font-semibold leading-none">{day}</span>
               <span className="text-body font-heading font-bold leading-none mt-0.5">{date}</span>
             </button>
           );

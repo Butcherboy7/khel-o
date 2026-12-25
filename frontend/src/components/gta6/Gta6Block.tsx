@@ -103,7 +103,7 @@ export function Gta6Block({ cafes, heading, headingAs = 'h2', line, place = null
                         <Gamepad2 aria-hidden="true" className="absolute inset-0 m-auto h-6 w-6 text-white/70" />
                       )}
                       {c.preordered && (
-                        <span className="absolute bottom-1 left-1 hidden rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.05em] text-white md:inline-block">
+                        <span className="absolute bottom-1 left-1 hidden rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-white md:inline-block">
                           Has GTA 6
                         </span>
                       )}

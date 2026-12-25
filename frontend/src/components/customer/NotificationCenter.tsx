@@ -136,7 +136,7 @@ export function NotificationCenter({
                     <h4 className="font-heading text-h4 text-text-primary truncate">
                       {n.title}
                     </h4>
-                    <span className="text-caption text-text-secondary/70 flex-shrink-0">
+                    <span className="text-caption text-text-secondary flex-shrink-0">
                       {n.timestamp}
                     </span>
                   </div>

@@ -93,7 +93,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               // Base
               'w-full rounded-xl border bg-card font-body text-body text-text-primary',
               'h-input px-4',
-              'placeholder:text-text-secondary/60',
+              'placeholder:text-text-secondary/90',
               // Transition
               'transition-colors duration-fast',
               // Border states
@@ -170,7 +170,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           className={cn(
             'w-full rounded-xl border bg-card font-body text-body text-text-primary',
             'px-4 py-3 min-h-[120px] resize-y',
-            'placeholder:text-text-secondary/60',
+            'placeholder:text-text-secondary/90',
             'transition-colors duration-fast',
             'border-border focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary',
             error && 'border-error focus:ring-error',

@@ -140,7 +140,7 @@ export function LastTime({ cfg, st, onPhotosDone }: { cfg: TeamChallengeConfig; 
             />
             {paused && (
               <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/30">
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FF4655] text-white" aria-hidden>
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-[#D92B3A] text-white" aria-hidden>
                   <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7 fill-current"><path d="M8 5v14l11-7z" /></svg>
                 </span>
               </span>
@@ -206,7 +206,7 @@ function Podium({ label, name, photo, alt, gold = false, onOpen, tilt = 0 }: { l
       </span>
       <span className="relative block px-0.5 pb-2 pt-2">
         <span className={`absolute left-0.5 top-0 h-[3px] w-8 ${gold ? 'bg-[#F2C94C]' : 'bg-[#FF4655]'}`} aria-hidden />
-        <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#5A4A44]">{label}</span>
+        <span className="mt-0.5 block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A4A44]">{label}</span>
         <span className={`${fightFont.className} block text-[clamp(22px,6vw,28px)] font-bold uppercase leading-none text-[#0F1923]`}>{name}</span>
       </span>
     </button>
@@ -359,7 +359,7 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.thumb} alt={p.alt} loading="lazy" width={640} height={640} className="h-full w-full object-cover" />
             </span>
-            <span className="flex h-8 items-center justify-between px-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#0F1923]">
+            <span className="flex h-8 items-center justify-between px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0F1923]">
               <span>VALO 1.0</span>
               <span className="text-[#FF4655]">{String(i + 1).padStart(2, '0')}</span>
             </span>
@@ -385,7 +385,7 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
               type="button"
               onClick={dealNext}
               aria-label="Next photo"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FF4655] text-white transition-colors hover:bg-[#E63E4C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#D92B3A] text-white transition-colors hover:bg-[#C22533] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
               <ChevronRight className="h-5 w-5" aria-hidden />
             </button>
@@ -404,7 +404,7 @@ function PolaroidWall({ onDone, nextLabel }: { onDone?: () => void; nextLabel?: 
             <button
               type="button"
               onClick={() => { stay.current = true; setLeaving(false); onDone?.(); }}
-              className="relative min-h-[44px] flex-1 overflow-hidden rounded-full bg-[#FF4655] px-5 text-left text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none"
+              className="relative min-h-[44px] flex-1 overflow-hidden rounded-full bg-[#D92B3A] px-5 text-left text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex-none"
             >
               <span className="vx-next-bar absolute inset-y-0 left-0 bg-white/25" style={{ animationDuration: `${NEXT_MS}ms` }} aria-hidden />
               <span className="relative">{nextLabel ?? 'Next'} <ChevronRight className="inline h-4 w-4" aria-hidden /></span>

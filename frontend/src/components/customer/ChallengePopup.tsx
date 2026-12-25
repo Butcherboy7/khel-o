@@ -176,7 +176,7 @@ export function ChallengePopup() {
         <div className="mx-auto h-1.5 w-10 rounded-full bg-white/20" aria-hidden />
         <div className="mt-3 flex items-start justify-between gap-3">
           <p className="pt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#E8675D]">
-            <span className="mr-2 rounded bg-[#F2C94C] px-1.5 py-0.5 text-[10px] text-[#1A1114]">NEW</span>
+            <span className="mr-2 rounded bg-[#F2C94C] px-1.5 py-0.5 text-[11px] text-[#1A1114]">NEW</span>
             {prices ? `Challenge · ${ch.game}` : `Free challenge · ${ch.game}`}
           </p>
           <button

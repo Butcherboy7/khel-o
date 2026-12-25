@@ -49,7 +49,7 @@ export function PastChallenges({ tone = 'light', className }: { tone?: 'light' |
               <span className={cn('block font-heading text-body-emphasis font-bold', dark ? 'text-[#F4F1EC]' : 'text-text-primary')}>{c.title}</span>
               <span className={cn('block text-caption', dark ? 'text-white/60' : 'text-text-secondary')}>{c.when}</span>
               <span className={cn('mt-1 block text-caption', dark ? 'text-white/80' : 'text-text-primary')}>{c.what}</span>
-              <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary">{c.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden /></span>
+              <span className="mt-1 inline-flex items-center gap-1 text-caption font-bold text-primary-dark">{c.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden /></span>
             </span>
           </Link>
         ))}

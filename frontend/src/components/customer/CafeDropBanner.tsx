@@ -31,7 +31,7 @@ export function CafeDropBanner({ cafeId }: { cafeId: string }) {
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-primary">{drop.game} is out now</span>
+          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-primary-dark">{drop.game} is out now</span>
           <span className="block truncate font-heading text-body-emphasis font-bold text-text-primary">Play it here</span>
           <span className="hidden text-caption text-text-secondary sm:block">Pick a PlayStation or Xbox setup below and book a time</span>
         </span>
@@ -56,7 +56,7 @@ export function CafeDropBanner({ cafeId }: { cafeId: string }) {
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-primary">{soon ? 'Coming soon' : asking ? `${drop.game} is out now` : late ? 'Late night and early morning' : 'Limited time'}</span>
+        <span className="block text-[11px] font-extrabold uppercase tracking-wider text-primary-dark">{soon ? 'Coming soon' : asking ? `${drop.game} is out now` : late ? 'Late night and early morning' : 'Limited time'}</span>
         <span className="block truncate font-heading text-body-emphasis font-bold text-text-primary">{asking ? `Play ${drop.game} here` : late ? `${drop.game} launch sessions` : `${drop.game} is here`}</span>
         <span className="hidden text-caption text-text-secondary sm:block">{soon ? 'Be first to reserve a seat' : asking ? 'Pick your PS5 and a time. We confirm it with the café' : late ? 'Reserve a seat with a small fee' : drop.seatsPerSlot ? `Only ${drop.seatsPerSlot} seats a night` : `${drop.seatsLeft} seats left`}</span>
       </span>

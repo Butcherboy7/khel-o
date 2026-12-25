@@ -123,7 +123,7 @@ export function InstagramReels({ where, className }: { where: 'explore' | 'commu
               <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/35" />
               <span className="absolute left-2 right-2 top-2 flex items-center justify-between gap-1">
                 {r.tag ? (
-                  <span className="truncate rounded-full bg-white/20 px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wide text-white backdrop-blur">{r.tag}</span>
+                  <span className="truncate rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white backdrop-blur">{r.tag}</span>
                 ) : <span />}
                 <ReelsMark className="h-[18px] w-[18px] flex-shrink-0 text-white drop-shadow" />
               </span>
@@ -131,7 +131,7 @@ export function InstagramReels({ where, className }: { where: 'explore' | 'commu
                 <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden />
               </span>
               <span className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-2.5 text-left">
-                {isNew(r) && <span className="self-start rounded-md bg-white px-1.5 py-px text-[10px] font-black uppercase tracking-wider text-[#D62976]">New</span>}
+                {isNew(r) && <span className="self-start rounded-md bg-white px-1.5 py-px text-[11px] font-black uppercase tracking-wider text-[#D62976]">New</span>}
                 {r.coverUrl && <span className="line-clamp-3 text-[13px] font-bold leading-snug text-white">{r.title}</span>}
               </span>
             </span>

@@ -145,7 +145,7 @@ export function HeroReel({ variant = 'side' }: { variant?: 'side' | 'band' }) {
         type="button"
         onClick={() => step(1, true)}
         aria-label="Next photo"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FF4655] text-white transition-colors hover:bg-[#E63E4C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#D92B3A] text-white transition-colors hover:bg-[#C22533] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         <ChevronRight className="h-5 w-5" aria-hidden />
       </button>

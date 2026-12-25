@@ -248,14 +248,14 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
               price line below (a live offer lowers it); a "Booking soon" listing shows the café's own price. */}
           {cafe.startingPrice ? (
             <span className={`pointer-events-none absolute bottom-0 z-10 inline-flex items-baseline gap-1 bg-black/75 py-1 text-white ${cafe.hasGta6 && !isLead ? "right-0 rounded-tl-xl pl-3 pr-2.5" : "left-0 rounded-tr-xl pl-2.5 pr-3"}`}>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
               <span className="font-data text-body font-extrabold tabular-nums">
                 <span className="rupee-symbol">₹</span>
                 {isLead
                   ? cafe.startingPrice
                   : customerPrice(cafe.bestOffer?.fromPrice != null && cafe.bestOffer.fromPrice < cafe.startingPrice ? cafe.bestOffer.fromPrice : cafe.startingPrice)}
               </span>
-              <span className="text-[10px] font-semibold text-white/80">/hr</span>
+              <span className="text-[11px] font-semibold text-white/80">/hr</span>
             </span>
           ) : null}
 
@@ -285,7 +285,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
                 className={`inline-flex items-center gap-1 rounded-full text-white ${
                   isLead
                     ? 'order-first bg-secondary/90 pl-1.5 pr-2 py-0.5 text-[11px] font-bold tracking-wide'
-                    : `px-2 py-0.5 text-[10px] font-bold ${isOpenNow ? 'bg-secondary/90' : 'bg-black/55'}`
+                    : `px-2 py-0.5 text-[11px] font-bold ${isOpenNow ? 'bg-secondary/90' : 'bg-black/55'}`
                 }`}
               >
                 {isLead && <Clock className="h-3 w-3" aria-hidden="true" />}
@@ -375,7 +375,7 @@ export function CafeCard({ cafe, isFeatured = false, priority = false }: CafeCar
                     Be one of the first to vote for online booking here
                   </p>
                 )}
-                <span className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-primary/35 bg-card px-3.5 text-caption font-bold text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-white">
+                <span className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-primary/35 bg-card px-3.5 text-caption font-bold text-primary-dark transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-white">
                   {!cafe.bookingOpensSoon && <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />}
                   {cafe.bookingOpensSoon ? 'Notify me' : 'Vote'}
                 </span>

@@ -63,18 +63,18 @@ export function OgBadgeSheet({ isOpen, onClose, firstName, grantedAt, campaignCo
           <dl className={`grid gap-2.5 ${memberNumber ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {joined && (
               <div className="rounded-xl bg-surface px-3 py-2.5 text-center">
-                <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">Joined</dt>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Joined</dt>
                 <dd className="font-data text-body font-bold text-text-primary">{joined}</dd>
               </div>
             )}
             {memberNumber ? (
               <div className="rounded-xl bg-surface px-3 py-2.5 text-center">
-                <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">Member</dt>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Member</dt>
                 <dd className="font-data text-body font-bold text-text-primary">#{String(memberNumber).padStart(4, '0')}</dd>
               </div>
             ) : null}
             <div className="rounded-xl bg-surface px-3 py-2.5 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">Rarity</dt>
+              <dt className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Rarity</dt>
               <dd className="font-data text-body font-bold text-text-primary">Limited</dd>
             </div>
           </dl>

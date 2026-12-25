@@ -192,7 +192,7 @@ export function CafeFilterSheet({
             <button
               type="button"
               onClick={onClearAll}
-              className="text-caption font-bold text-primary hover:text-primary-dark min-h-[44px] px-2"
+              className="text-caption font-bold text-primary-dark hover:text-primary-dark min-h-[44px] px-2"
             >
               Clear all
             </button>

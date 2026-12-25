@@ -163,7 +163,7 @@ function LoginForm() {
             <div className="mt-1.5 text-right">
               <Link
                 href="/forgot-password"
-                className="hit-area text-caption font-semibold text-primary hover:underline transition-colors"
+                className="hit-area text-caption font-semibold text-primary-dark hover:underline transition-colors"
               >
                 Forgot password?
               </Link>

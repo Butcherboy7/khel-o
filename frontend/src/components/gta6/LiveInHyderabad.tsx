@@ -55,7 +55,7 @@ export function LiveInHyderabad({ cafes, title, note, elsewhere = false }: LiveI
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate font-heading text-body-emphasis font-bold text-text-primary group-hover:text-primary">{c.name}</span>
-                    {c.price === cheapest && cafes.length > 1 ? <span className="flex-none rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success">Lowest</span> : null}
+                    {c.price === cheapest && cafes.length > 1 ? <span className="flex-none rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-success-dark">Lowest</span> : null}
                   </span>
                   <span className="truncate text-[12px] text-text-secondary">{[venueArea(c.area), c.city].filter(Boolean).join(', ')}</span>
                   <span className="flex items-center gap-2 whitespace-nowrap text-[12px] text-text-secondary">

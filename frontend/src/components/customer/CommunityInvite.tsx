@@ -32,7 +32,7 @@ export function CommunityInviteCard({ where }: { where: string }) {
         className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-text-primary transition-colors hover:border-primary/50"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-error">Your next step</span>
+          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-primary-dark">Your next step</span>
           <span className="block font-heading text-body-emphasis font-bold">{vote ? 'Help pick the next challenge' : 'Know a café we are missing?'}</span>
           <span className="block text-caption text-text-secondary">{vote ? 'One tap. Your vote counts.' : 'Tell us the name. We reach out to the owner.'}</span>
         </span>

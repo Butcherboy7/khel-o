@@ -147,7 +147,7 @@ function CountdownTiles({ countdown }: { countdown: Countdown }) {
                     </span>
                   ))}
                 </div>
-                <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A3A6B1] md:text-[11px]">{label}</span>
+                <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A3A6B1] md:text-[11px]">{label}</span>
               </div>
             </div>
           );
@@ -476,7 +476,7 @@ export function Gta6Client() {
                     autoComplete="given-name"
                     maxLength={80}
                     placeholder="Your name"
-                    className="h-12 rounded-xl border border-[#DEDBD5] bg-white px-4 text-base outline-none transition-colors placeholder:text-[#7A7E89] focus:border-[#111318]"
+                    className="h-12 rounded-xl border border-[#DEDBD5] bg-white px-4 text-base outline-none transition-colors placeholder:text-text-secondary focus:border-[#111318]"
                   />
 
                   <label htmlFor="gta6-phone" className="sr-only">
@@ -492,7 +492,7 @@ export function Gta6Client() {
                       autoComplete="tel-national"
                       maxLength={16}
                       placeholder="Mobile number"
-                      className="h-full min-w-0 flex-1 rounded-r-xl bg-transparent pr-4 text-base outline-none placeholder:text-[#7A7E89]"
+                      className="h-full min-w-0 flex-1 rounded-r-xl bg-transparent pr-4 text-base outline-none placeholder:text-text-secondary"
                     />
                   </div>
                 </div>
@@ -531,7 +531,7 @@ export function Gta6Client() {
                       maxLength={255}
                       placeholder="Email (optional)"
                       autoFocus
-                      className="h-12 rounded-xl border border-[#DEDBD5] bg-white px-4 text-base outline-none transition-colors placeholder:text-[#7A7E89] focus:border-[#111318]"
+                      className="h-12 rounded-xl border border-[#DEDBD5] bg-white px-4 text-base outline-none transition-colors placeholder:text-text-secondary focus:border-[#111318]"
                     />
                   </>
                 ) : (

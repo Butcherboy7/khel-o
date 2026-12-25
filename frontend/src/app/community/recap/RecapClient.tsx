@@ -347,7 +347,7 @@ export function RecapClient() {
         >
           <Camera className="h-[18px] w-[18px]" aria-hidden />
           <ChevronDown className="cm2-chev -mt-0.5 h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />
-          <span className="text-[10.5px] font-bold tracking-[0.02em] text-[#CFCAD6]">Snapshots from #01</span>
+          <span className="text-[11px] font-bold tracking-[0.02em] text-[#CFCAD6]">Snapshots from #01</span>
         </button>
       </section>
 

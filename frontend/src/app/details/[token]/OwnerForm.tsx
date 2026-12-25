@@ -468,7 +468,7 @@ export function OwnerForm({ token }: { token: string }) {
     <>
       {help && <Sheet title={help.title} onClose={() => setHelp(null)}>
         <ul className="space-y-3">{help.lines.map((l) => <li key={l} className="flex gap-3 text-body text-text-primary"><Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{l}</li>)}</ul>
-        <button type="button" onClick={() => { setHelp(null); setTour(0); }} className="mt-5 w-full py-2 text-center text-caption font-semibold text-primary">Show me the 4-step guide</button>
+        <button type="button" onClick={() => { setHelp(null); setTour(0); }} className="mt-5 w-full py-2 text-center text-caption font-semibold text-primary-dark">Show me the 4-step guide</button>
       </Sheet>}
       {tour !== null && <Tour at={tour} onAt={setTour} onClose={() => setTour(null)} />}
       {signIn && <Sheet title="Sign in to send it" onClose={() => setSignIn(false)} cta="Not now">
@@ -560,7 +560,7 @@ export function OwnerForm({ token }: { token: string }) {
                   <button type="button" aria-label={`Remove time slot ${n + 1}`} onClick={() => setTp((t) => ({ ...t, slots: t.slots.filter((_, j) => j !== n) }))} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text-secondary active:bg-surface"><Trash2 className="h-5 w-5" /></button>
                 </div>
               ))}
-              {tp.slots.length < 3 && <button type="button" onClick={() => setTp((t) => ({ ...t, slots: [...t.slots, SLOT_DEFAULTS[t.slots.length] ?? SLOT_DEFAULTS[0]] }))} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-caption font-semibold text-primary"><Plus className="h-4 w-4" /> Add a time slot</button>}
+              {tp.slots.length < 3 && <button type="button" onClick={() => setTp((t) => ({ ...t, slots: [...t.slots, SLOT_DEFAULTS[t.slots.length] ?? SLOT_DEFAULTS[0]] }))} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-caption font-semibold text-primary-dark"><Plus className="h-4 w-4" /> Add a time slot</button>}
             </div>
             <label className="flex min-h-11 items-center gap-3 text-body text-text-primary">
               <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary,#d9442f)]" checked={tp.weekendDifferent} onChange={(e) => setTp((t) => ({ ...t, weekendDifferent: e.target.checked }))} /> Sat–Sun prices are different
@@ -645,7 +645,7 @@ export function OwnerForm({ token }: { token: string }) {
       <GetTheApp token={token} added={data.appAdded} />
       <ol className="mt-4 space-y-2 rounded-2xl border border-border bg-card p-4 text-body text-text-primary">
         {['KHEL-O checks your details (usually within a day)', 'We message you if anything needs a change', 'You get your café login, and go live'].map((t, n) => (
-          <li key={t} className="flex items-center gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary">{n + 1}</span>{t}</li>
+          <li key={t} className="flex items-center gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary-dark">{n + 1}</span>{t}</li>
         ))}
       </ol>
       <div className="text-center"><button type="button" onClick={() => setStep('review')} className={cn(ghostBtn, 'mt-2')}>Change something</button></div>
@@ -798,7 +798,7 @@ export function OwnerForm({ token }: { token: string }) {
               </div>
             ))}
             {customName === null && ofKind('custom').length < 8 && (
-              <button type="button" onClick={() => setCustomName('')} className={cn('flex items-center justify-center gap-2 rounded-2xl border border-dashed border-primary px-2 text-caption font-semibold text-primary active:bg-surface', ofKind('custom').some((i) => i.qty > 0) ? 'h-[70px] flex-col gap-1' : 'col-span-3 h-12')}>
+              <button type="button" onClick={() => setCustomName('')} className={cn('flex items-center justify-center gap-2 rounded-2xl border border-dashed border-primary px-2 text-caption font-semibold text-primary-dark active:bg-surface', ofKind('custom').some((i) => i.qty > 0) ? 'h-[70px] flex-col gap-1' : 'col-span-3 h-12')}>
                 <Plus className="h-5 w-5" /> Something else
               </button>
             )}
@@ -941,7 +941,7 @@ export function OwnerForm({ token }: { token: string }) {
                   )}
                 </section>
                 {openCard && (lastOfKind || rows.some((x) => x.id === openCard)) && rows.length < 4 && k !== 'bowling' && k !== 'custom' && (
-                  <button type="button" onClick={() => addType(k)} className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-2 text-left text-caption font-semibold text-primary">
+                  <button type="button" onClick={() => addType(k)} className="flex min-h-11 w-full items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-2 text-left text-caption font-semibold text-primary-dark">
                     <Plus className="h-4 w-4 shrink-0" /> <span className="flex-1">Some {SHORT[k] ?? LABEL[k]} at a different price? Add them</span>
                   </button>
                 )}
@@ -966,7 +966,7 @@ export function OwnerForm({ token }: { token: string }) {
                   const on = a.games.includes(g);
                   return <button key={g} type="button" aria-pressed={on} className={cn(chip(on), 'min-h-10 px-3 text-caption')} onClick={() => update((x) => ({ ...x, games: on ? x.games.filter((y) => y !== g) : [...x.games, g] }))}>{on && <Check className="mr-1 inline h-4 w-4" />}{g}</button>;
                 })}
-                {!moreGames && <button type="button" onClick={() => setMoreGames(true)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-dashed border-primary px-3 text-caption font-semibold text-primary"><Plus className="h-4 w-4" /> More games</button>}
+                {!moreGames && <button type="button" onClick={() => setMoreGames(true)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-dashed border-primary px-3 text-caption font-semibold text-primary-dark"><Plus className="h-4 w-4" /> More games</button>}
               </div>
             );
           })()}
@@ -1055,7 +1055,7 @@ export function OwnerForm({ token }: { token: string }) {
                 <button type="button" onClick={() => void paste()} className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-caption font-semibold text-text-primary"><Clipboard className="h-4 w-4" /> Paste</button>
               </div>
               {typed && (mapsOk
-                ? <p className="mt-1.5 flex items-center gap-1 text-caption font-semibold text-primary">{geo === 'busy' ? <><Loader2 className="h-4 w-4 animate-spin" /> Finding your area…</> : <><Check className="h-4 w-4 shrink-0" /> {found ? `Found: ${found}` : 'Looks right'}</>}</p>
+                ? <p className="mt-1.5 flex items-center gap-1 text-caption font-semibold text-primary-dark">{geo === 'busy' ? <><Loader2 className="h-4 w-4 animate-spin" /> Finding your area…</> : <><Check className="h-4 w-4 shrink-0" /> {found ? `Found: ${found}` : 'Looks right'}</>}</p>
                 : <p className="mt-1.5 text-caption text-amber-800">That isn’t a Google Maps link. On Google Maps tap Share, then Copy link.</p>)}
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button type="button" onClick={here} disabled={geo === 'busy'} className={cn(chip(false), 'inline-flex items-center justify-center gap-1.5 px-2 text-caption')}>
@@ -1284,7 +1284,7 @@ function GamePricing({ a, have, canGta6, update, tip }: { a: OwnerAnswers; have:
           {rows(g, setups)}
         </div>
       ))}
-      {more.length > 0 && setups.length > 0 && !adding && <button type="button" onClick={() => setAdding(true)} className="mt-2 inline-flex min-h-11 items-center gap-1 text-caption font-semibold text-primary"><Plus className="h-4 w-4" /> Another game costs different?</button>}
+      {more.length > 0 && setups.length > 0 && !adding && <button type="button" onClick={() => setAdding(true)} className="mt-2 inline-flex min-h-11 items-center gap-1 text-caption font-semibold text-primary-dark"><Plus className="h-4 w-4" /> Another game costs different?</button>}
       {adding && (
         <div className="mt-3">
           <p className="text-caption font-semibold text-text-secondary">Which game?</p>
@@ -1608,8 +1608,8 @@ function CafePreview({ a, cafe, focus, page }: { a: OwnerAnswers; cafe: OwnerFor
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <span className="absolute inset-0 grid place-items-center px-4 text-center text-caption font-semibold text-white/80">Your best photo goes here</span>}
           <span className={cn('absolute bottom-0 left-0 inline-flex items-baseline gap-1 rounded-tr-xl bg-black/75 py-1 pl-2.5 pr-3 text-white', on('prices') && 'ring-2 ring-primary')}>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
-            <span className="font-data text-body font-extrabold">₹{from ?? '—'}</span><span className="text-[10px] font-semibold text-white/80">/hr</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-white/80">Starts at</span>
+            <span className="font-data text-body font-extrabold">₹{from ?? '—'}</span><span className="text-[11px] font-semibold text-white/80">/hr</span>
           </span>
         </div>
         <div className="space-y-1 px-3 py-2.5">
@@ -1693,7 +1693,7 @@ export function ExampleCafe() {
                   <li key={t.id} className="flex items-start justify-between gap-3 p-3">
                     <span className="min-w-0"><span className="block text-body font-bold text-text-primary">{t.name}</span><span className="block text-caption text-text-secondary">{t.totalSeats} here{t.refreshRateHz ? ` · ${t.refreshRateHz} Hz` : ''}</span>
                       {other && <span className="block text-caption text-text-secondary">{other}</span>}
-                      {t.activePromotion && <span className="block text-caption font-semibold text-primary">{[t.activePromotion.label, t.activePromotion.when].filter(Boolean).join(' · ')}</span>}</span>
+                      {t.activePromotion && <span className="block text-caption font-semibold text-primary-dark">{[t.activePromotion.label, t.activePromotion.when].filter(Boolean).join(' · ')}</span>}</span>
                     <span className="shrink-0 font-data text-body font-bold text-text-primary">₹{customerPrice(t.pricePerHour)}<span className="text-caption font-semibold text-text-secondary">/hr</span></span>
                   </li>
                 );
@@ -1722,7 +1722,7 @@ function MapsWebsiteCard({ token, url, done }: { token: string; url: string; don
       </div>
       <ol className="space-y-2 text-body text-text-primary">
         {['Open Google Maps with the Google account that manages your café', 'Open your business profile, then tap Edit profile', 'Under Contact, tap Website, paste the link and save'].map((t, n) => (
-          <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>
+          <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 font-data text-caption font-bold text-primary-dark">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>
         ))}
       </ol>
       <button type="button" disabled={added} onClick={() => { setAdded(true); void setOwnerDevice(token, { mapsWebsite: true }).catch(() => setAdded(false)); }} className={cn(chip(added), 'inline-flex w-full items-center justify-center gap-2')}>
@@ -1782,7 +1782,7 @@ function GetTheApp({ token, live, added, onDone }: { token: string; live?: boole
       {howTo && !installed && (
         <div className="rounded-xl bg-surface p-3">
           <ol className="space-y-2 text-body text-text-primary">
-            {steps.map((t, n) => <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-card font-data text-caption font-bold text-primary">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>)}
+            {steps.map((t, n) => <li key={t} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-card font-data text-caption font-bold text-primary-dark">{n + 1}</span><span className="min-w-0 pt-0.5">{t}</span></li>)}
           </ol>
           {(platform === 'desktop' || inApp) && <button type="button" onClick={() => void copy()} className={cn(chip(copied), 'mt-3 inline-flex w-full items-center justify-center gap-2')}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'Link copied' : 'Copy my link'}</button>}
           <button type="button" onClick={said} className={cn(chip(false), 'mt-3 w-full')}>I’ve added it</button>

@@ -436,7 +436,7 @@ export default function ProfilePage() {
             </h3>
             <button
               onClick={() => setIsEditOpen(true)}
-              className="text-caption font-bold text-primary hover:underline"
+              className="text-caption font-bold text-primary-dark hover:underline"
             >
               Manage
             </button>
@@ -541,11 +541,11 @@ export default function ProfilePage() {
               <Swords className="h-4 w-4 text-primary" />
               <span>My challenges</span>
               {challengeNew && (
-                <span className="rounded-full bg-accent px-2 py-px text-[10px] font-bold uppercase tracking-wide text-white">New</span>
+                <span className="rounded-full bg-accent px-2 py-px text-[11px] font-bold uppercase tracking-wide text-white">New</span>
               )}
             </div>
             <span className="flex items-center gap-1.5">
-              {challengeNew && <span className="text-caption font-semibold text-primary">Challenge open</span>}
+              {challengeNew && <span className="text-caption font-semibold text-primary-dark">Challenge open</span>}
               <ChevronRight className="h-4 w-4 text-text-secondary" />
             </span>
           </Link>

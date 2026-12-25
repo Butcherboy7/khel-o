@@ -59,7 +59,7 @@ export function HomeBannerRotator() {
               {/* eslint-disable-next-line @next/next/no-img-element -- static artwork from /public */}
               <img src={GTA6_ART[0]} alt="GTA 6 artwork" draggable={false} className="h-16 w-20 flex-none rounded-xl object-cover sm:h-20 sm:w-28 md:h-24 md:w-36" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#FFD9A8] md:text-caption">GTA 6 · Play it at a café</span>
+                <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#FFD9A8] md:text-caption">GTA 6 · Play it at a café</span>
                 <span className="block truncate font-heading text-body-emphasis font-bold md:text-h3">Find a PS5 café for GTA 6</span>
                 <span className="block text-caption text-white/80 md:text-body">Cafés that are GTA 6 ready, near you</span>
               </span>

@@ -211,7 +211,7 @@ export function SearchBarWithSuggestions({ value, onChange, onSelectCity, onSele
             onChange(e.target.value);
             setIsOpen(true);
           }}
-          className="h-11 w-full bg-transparent pl-6 pr-7 text-body text-text-primary placeholder:text-text-secondary/70 focus:outline-none"
+          className="h-11 w-full bg-transparent pl-6 pr-7 text-body text-text-primary placeholder:text-text-secondary focus:outline-none"
         />
         {/* The rotating hint stands in for a placeholder. It is decoration: the
             input's aria-label already says what the field is for. */}

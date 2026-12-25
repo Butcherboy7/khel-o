@@ -44,7 +44,7 @@ export function DropPassCard({ pass }: { pass: MyDropPass }) {
         </span>
       </span>
       {live && (
-        <span className="flex flex-shrink-0 flex-col items-center gap-0.5 text-caption font-semibold text-primary">
+        <span className="flex flex-shrink-0 flex-col items-center gap-0.5 text-caption font-semibold text-primary-dark">
           <QrCode className="h-6 w-6" aria-hidden /> Show QR
         </span>
       )}

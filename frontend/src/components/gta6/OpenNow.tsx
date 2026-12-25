@@ -36,7 +36,7 @@ export function OpenNow({ opens, closes, hours }: { opens: string | null; closes
 
   if (state === 'open') {
     return (
-      <span className="inline-flex items-center gap-1.5 font-semibold text-success">
+      <span className="inline-flex items-center gap-1.5 font-semibold text-success-dark">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />
         {hours === 'Open 24 hours' ? 'Open 24 hours' : 'Open now'}
       </span>
