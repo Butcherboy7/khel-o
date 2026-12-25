@@ -63,6 +63,9 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        # sitemap/metadata are built in; an empty value breaks `next build`.
+        NEXT_PUBLIC_APP_URL: http://localhost:3000
     container_name: khel_o_frontend
     restart: unless-stopped
     ports:

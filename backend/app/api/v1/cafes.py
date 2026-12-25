@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, status, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, status, Query, Request, Response
 from pydantic import BaseModel
 from typing import Optional, List
 from uuid import UUID
@@ -15,11 +15,13 @@ from app.repositories.booking_repository import BookingRepository
 from app.repositories.promotion_repository import PromotionRepository
 from app.repositories.review_repository import ReviewRepository
 from app.services.cafe_service import CafeService
+from app.services import pc_status as pc_status_service
 from app.services.hardware_tier_service import HardwareTierService
 from app.repositories.user_repository import UserRepository
 from app.models.user import User, UserRole
 from app.models.user_role import UserRoleMapping
 from app.models.hardware_tier import TierType
+from app.models.cafe import VerificationStatus
 from app.api.deps import require_cafe_owner, require_staff_or_owner, get_optional_user, get_current_active_user
 import uuid
 
@@ -158,6 +160,8 @@ async def get_cafe(
     if result.is_lead_listing:
         from app.services.acquisition_service import opening_soon
         result.booking_opens_soon = bool(await opening_soon(db, [result.id]))
+    integration = await pc_status_service.get_integration(db, result.id)
+    result.live_pc_tier_id = integration.tier_id if integration else None
     await _with_photo_colors(db, background, [getattr(result, "photos", None)])
     return {
         "success": True,
@@ -181,6 +185,24 @@ async def get_cafe_live(cafe_id: UUID, db: AsyncSession = Depends(get_db)):
         raise NotFoundException(message="Cafe not found", error_code="CAFE_NOT_FOUND")
     live = (await live_seats_for_cafes(db, [cafe]))[cafe.id]
     return {"success": True, "data": live}
+
+
+@router.get("/{cafe_id}/pc-status", status_code=status.HTTP_200_OK)
+async def get_cafe_pc_status(
+    cafe_id: UUID,
+    response: Response,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Live free PCs, asked from the café's own software on every call. Logged-in users only."""
+    from app.core.exceptions import NotFoundException
+
+    cafe = await CafeRepository(db).get_by_id(cafe_id)
+    integration = await pc_status_service.get_integration(db, cafe_id) if cafe and cafe.is_active and cafe.verification_status == VerificationStatus.VERIFIED else None
+    if not integration:
+        raise NotFoundException(message="Live PC status isn't set up for this café", error_code="PC_STATUS_NOT_SET_UP")
+    response.headers["Cache-Control"] = "no-store"
+    return {"success": True, "data": await pc_status_service.pc_status(db, cafe, integration, current_user.id)}
 
 
 @router.get("/{cafe_id}/availability", status_code=status.HTTP_200_OK)

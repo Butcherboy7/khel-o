@@ -2,7 +2,7 @@
 
 
 import { PhotoViewer } from '@/components/customer/PhotoViewer';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getGta6Config, gta6Asks } from '@/lib/api/gta6Requests';
 import { overGoalLine } from '@/lib/voteHype';
@@ -33,6 +33,7 @@ import { listBookings } from '@/lib/api/bookings';
 import { getWaitlistStatus, joinWaitlist, leaveWaitlist, type UnlockedBadge } from '@/lib/api/waitlist';
 import { HelperEmblem, HELPER_BADGE_COPY } from '@/components/customer/HelperEmblem';
 import { NotifyMeSheet, type NotifyStep } from '@/components/customer/NotifyMeSheet';
+import { LivePcStatus } from '@/components/customer/LivePcStatus';
 import { LeadSlotSheet } from '@/components/customer/LeadSlotSheet';
 import { OwnerIntroForm } from '@/components/customer/OwnerIntroForm';
 import { queryKeys } from '@/hooks/queries/keys';
@@ -676,12 +677,14 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                 const coopDeal = hourlyOffer(coopRate, tier.coopPromotion);
                 const modelLabel = String(tier.specs?.console || tier.specs?.other || tier.model || 'Gaming Station');
                 const modelRepeatsName = modelLabel.trim().toLowerCase() === (tier.name ?? '').trim().toLowerCase();
+                const hasLivePcs = !isLead && cafe.livePcTierId === tier.id;
                 return (
-                  // Stretched-button card: one full-size select button sits
+                  <Fragment key={tier.id}>
+                  {/* Stretched-button card: one full-size select button sits
                   // under the content so the co-op ⓘ can be its own button
                   // (a button can't live inside another button).
+                  */}
                   <div
-                    key={tier.id}
                     className={`relative flex items-center gap-3 p-3 rounded-2xl text-left border-2 bg-card ${
                       isLead ? 'border-border' : isSelected ? 'border-primary shadow-card transition-all active:scale-[0.99]' : 'border-border hover:bg-surface transition-all active:scale-[0.99]'
                     }`}
@@ -808,13 +811,15 @@ export function CafeDetailClient({ initialCafe, initialWaitlist }: CafeDetailCli
                       ))}
                       {isLead && <span className="whitespace-nowrap text-[11px] text-text-secondary">{cafe.leadRigsConfirmedAt ? 'café’s price' : '(approx)'}</span>}
                       {/* Only live news earns a line here: how many are free right now. */}
-                      {liveData?.openNow && freeNowByTier.has(tier.id) && tier.totalSeats > 0 && (
+                      {!hasLivePcs && liveData?.openNow && freeNowByTier.has(tier.id) && tier.totalSeats > 0 && (
                         <span className={`whitespace-nowrap text-[11px] font-semibold ${(freeNowByTier.get(tier.id) ?? 0) > 0 ? 'text-success' : 'text-warning'}`}>
                           {(freeNowByTier.get(tier.id) ?? 0) > 0 ? `${freeNowByTier.get(tier.id)} free now` : 'All in use now'}
                         </span>
                       )}
                     </div>
                   </div>
+                  {hasLivePcs && <LivePcStatus cafeId={cafe.id} />}
+                  </Fragment>
                 );
               })}
             </div>

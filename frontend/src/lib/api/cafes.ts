@@ -59,6 +59,20 @@ export interface CafeLive {
 }
 
 /** Stations free to book right now, per tier (KHEL-O bookings only). */
+export interface PcStatus {
+  status: 'ok' | 'closed' | 'unavailable';
+  tierId: string;
+  total: number | null;
+  free: number | null;
+  pcs: { number: number; free: boolean }[];
+  asOf: string;
+}
+
+/** Logged-in only; asks the café's own software on every call. */
+export async function getPcStatus(cafeId: string): Promise<PcStatus> {
+  return call(() => apiClient.get(`/api/v1/cafes/${cafeId}/pc-status`));
+}
+
 export async function getCafeLive(cafeId: string): Promise<CafeLive> {
   return call(() => apiClient.get(`/api/v1/cafes/${cafeId}/live`));
 }
