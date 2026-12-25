@@ -128,7 +128,7 @@ export default function MyChallengesPage() {
       {openToJoin && (
         <section className="flex flex-col gap-2" aria-label="Open challenges">
           <h2 className="font-heading text-h3 font-semibold text-text-primary">Open now</h2>
-          <ChallengeTeaser where="my_challenges" className="w-full" />
+          <ChallengeTeaser first={openToJoin} where="my_challenges" className="w-full" />
         </section>
       )}
 

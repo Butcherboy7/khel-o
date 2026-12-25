@@ -7,7 +7,7 @@ import { emptyAreaTitle } from '@/lib/seoTitles';
 import type { Locality } from '@/constants/hyderabadLocalities';
 
 const chip =
-  'rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
+  'inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
 
 /** The nearest place with consoles or PCs: a snooker hall is not the answer to "gaming café near me". */
 const nearestGaming = <T extends { platforms: string[] }>(near: T[]): T | undefined => near.find((c) => c.platforms.length > 0) ?? near[0];

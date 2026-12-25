@@ -25,7 +25,7 @@ export function SeoLinkGroups({ links, title }: { links: SeoLink[]; title?: stri
               <Link
                 key={l.path}
                 href={l.path}
-                className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
+                className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
               >
                 {l.label}
                 {l.count != null && <span className="text-text-secondary"> ({l.count})</span>}

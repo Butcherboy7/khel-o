@@ -6,7 +6,7 @@ import { UPCOMING_GAMES } from '@/constants/upcomingGames';
 import { teamChallengeConfig } from '@/challenges';
 import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
 
-const pill = 'rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
+const pill = 'inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary';
 
 /**
  * Server-rendered links from the homepage to every indexable landing page,
@@ -63,7 +63,7 @@ export function PopularPages({ pages }: { pages: SeoIndexEntry[] }) {
               <Link
                 key={p.path}
                 href={p.path}
-                className="rounded-full border border-border bg-card px-3 py-1.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
+                className="inline-flex min-h-[40px] items-center rounded-full border border-border bg-card px-3.5 text-caption font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary"
               >
                 {p.title}
               </Link>

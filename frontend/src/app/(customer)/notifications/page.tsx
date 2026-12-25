@@ -111,7 +111,7 @@ export default function NotificationsPage() {
           </div>
           
           {notifications.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="-mx-2 flex items-center">
               <button
                 onClick={() => refetch()}
                 aria-label="Refresh notifications"
@@ -123,7 +123,7 @@ export default function NotificationsPage() {
               <button
                 onClick={handleMarkAllAsRead}
                 disabled={markAllReadMutation.isPending || unreadCount === 0}
-                className="flex items-center gap-1 text-caption font-medium text-primary hover:text-primary/80 transition-colors min-h-[44px] px-3 rounded-full hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 text-caption font-medium text-primary hover:text-primary/80 transition-colors min-h-[44px] px-2 rounded-full hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <CheckCheck className="h-4 w-4" />
                 <span className="whitespace-nowrap">Mark all read</span>
@@ -132,7 +132,7 @@ export default function NotificationsPage() {
               <button
                 onClick={() => clearAllMutation.mutate()}
                 disabled={clearAllMutation.isPending}
-                className="flex items-center gap-1 text-caption font-medium text-red-600 hover:text-red-500 transition-colors min-h-[44px] px-3 rounded-full hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 text-caption font-medium text-red-600 hover:text-red-500 transition-colors min-h-[44px] px-2 rounded-full hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Trash2 className="h-4 w-4" />
                 <span className="whitespace-nowrap">Clear all</span>
