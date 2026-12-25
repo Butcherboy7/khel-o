@@ -7,6 +7,7 @@ Reading it changes nothing. The only writes are the two buttons on a card: ask f
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 from typing import Optional
 from uuid import UUID
 
@@ -28,16 +29,13 @@ from app.services import acquisition_service as svc
 from app.services.acquisition_review import plain_ask
 from app.services import old_applications as old
 from app.services import owner_form as of
+from app.services import owner_gaps as gaps
 
 # Where a café stands. The first four need the founder; "waiting" is the owner's turn.
 GROUPS = ("check", "fixing", "go_live", "send_form", "intro", "waiting")
 # What an intern can move along by messaging the owner.
 OWNER_JOBS = ("fixing", "send_form", "waiting")
 NEEDS_YOU = ("check", "go_live", "send_form", "intro")
-# Checks that are about our own process, not something to ask the owner for.
-_NOT_FOR_OWNER = {"spoke", "owner_spoke", "owner_confirmed", "cover"}
-_SAME_AS_SKIPPED = {"hours": "Opening hours", "maps": "Google Maps link"}
-
 
 def _key(name: str) -> str:
     """'Zoltrex Arena | Gaming & E-Sports Hub' and 'Zoltrex Arena' are the same café."""
@@ -53,26 +51,6 @@ async def _alerts(db: AsyncSession, user_ids: list) -> set:
     if not ids:
         return set()
     return set((await db.execute(select(PushSubscription.user_id).where(PushSubscription.user_id.in_(ids)))).scalars().all())
-
-
-def _missing(ready: dict, skipped: list[str]) -> tuple[list[str], list[str]]:
-    """(must have before publishing, good to have), without saying the same thing twice."""
-    must, nice = [], list(skipped)
-    for m in ready["missing"]:
-        if m["key"] in _NOT_FOR_OWNER or m["level"] == "full":
-            continue
-        if m["level"] == "basic":
-            twin = _SAME_AS_SKIPPED.get(m["key"])
-            if twin in nice:
-                nice.remove(twin)
-            must.append(m["label"])
-        elif m["key"] == "photos" and "Photos" not in nice:
-            nice.append(m["label"])
-        elif m["key"] == "gpu" and not any("graphics card" in s for s in nice):
-            nice.append(m["label"])
-        elif m["key"] == "console_model" and not any("which model" in s for s in nice):
-            nice.append(m["label"])
-    return must, nice
 
 
 async def _ready(db: AsyncSession, cafe: Cafe, rec: Optional[AcquisitionRecord]) -> dict:
@@ -123,7 +101,8 @@ def _steps(rec: AcquisitionRecord, group: str) -> tuple[str, Optional[str]]:
         asked = max((n.get("at") or "" for n in rec.review_notes or [] if not n.get("resolved")), default="")
         o = of.link_opens(rec)
         how = "The owner hasn't sent them yet." if not o["askKnown"] else "The owner opened it but hasn't sent them yet." if o["askSeenAt"] else "The owner hasn't opened it yet."
-        return f"You asked for changes. {how}", asked or _iso(rec.reviewed_at)
+        who = "Your intern asked the owner for what was missing" if rec.assigned_to and rec.reviewed_by == rec.assigned_to else "You asked for changes"
+        return f"{who}. {how}", asked or _iso(rec.reviewed_at)
     if st.get("savedAt"):
         return "The owner started the form but hasn't sent it.", st["savedAt"]
     if st.get("openedAt"):
@@ -180,34 +159,82 @@ async def hand_to_intern(db: AsyncSession, cafe_id: UUID, user_id: UUID) -> dict
     return {"internId": str(rec.assigned_to)}
 
 
+DAY = timedelta(days=1)
+# What moves a café forward fastest comes first: the owner already did most of the work.
+_RANK = {"sent_gaps": 0, "press_send": 0, "fix": 0, "started": 1, "send_form": 2, "opened": 3, "not_opened": 4}
+
+
 async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
-    """An intern's owners to message: exactly what to ask each one, not-yet-messaged first."""
-    cards = (await board(db, only_intern=user.id))["cards"]
-    jobs = [{k: c[k] for k in ("id", "cafeId", "group", "name", "area", "since", "must", "ownerName", "phone", "alertsOn", "opens", "messagedAt", "messagedBy")} for c in cards if c["group"] in OWNER_JOBS]
-    jobs.sort(key=lambda j: (OWNER_JOBS.index(j["group"]), j["messagedAt"] or ""))
-    return sorted(jobs, key=lambda j: j["messagedAt"] is not None)
+    """An intern's owners to message: what each one gave, what is missing, and who needs her now, first."""
+    rows = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
+                             .where(AcquisitionRecord.is_practice.is_(False), AcquisitionRecord.assigned_to == user.id))).all()
+    # One the founder is already checking on the intern's word ("submitted") is not hers to ask about.
+    picked = [(r, c, g) for r, c in rows if (g := _record_group(r, c)) in OWNER_JOBS or (g == "check" and r.review_state != "submitted")]
+    owners = {r.cafe_id: _phone_of(c, r) for r, c, _ in picked}
+    # The same café twice (it applied by itself while on her list): keep the one the owner is filling.
+    filled = {(_key(svc.display(c, r)[0]), (c.city or "").lower(), owners[c.id]) for r, c, _ in picked if of._state(r).get("submittedAt")}
+    picked = [(r, c, g) for r, c, g in picked if of._state(r).get("submittedAt") or (_key(svc.display(c, r)[0]), (c.city or "").lower(), owners[c.id]) not in filled]
+    messages = await _last_messages(db, [c.id for _, c, _ in picked])
+    alerts = await _alerts(db, [r.claimant_user_id for r, _, _ in picked])
+    now, jobs = svc.utcnow(), []
+    for r, c, g in picked:
+        info, st = await gaps.look(db, c, r, g), of._state(r)
+        if g == "check" and not info["need"]:
+            continue                                        # nothing missing: it is with the founder
+        name, area = svc.display(c, r)
+        since = _steps(r, g)[1]
+        said, by = messages.get(c.id, (None, None))
+        if g in ("check", "fixing") and said and since and svc.parse_due(said) < svc.parse_due(since):
+            said, by = None, None                           # that message was before this was missing
+        if g == "waiting" and not said:
+            said = st.get("sentAt")                         # sent by copying the link
+        # Leave them alone for a day after we wrote, or after they last touched the form.
+        last = max((svc.parse_due(x) for x in (said, st.get("savedAt") or st.get("openedAt")) if x), default=None)
+        due = said is None or last is None or now - last > DAY
+        jobs.append({"id": str(c.id), "cafeId": str(c.id), "group": g, "name": name, "area": area, "city": c.city, "since": since, "must": info["need"], **info,
+                     "due": due, "ownerName": st.get("ownerName") or c.lead_owner_name, "phone": owners[c.id], "alertsOn": r.claimant_user_id in alerts,
+                     "opens": of.link_opens(r), "savedAt": st.get("savedAt"), "submittedAt": st.get("submittedAt"), "messagedAt": said, "messagedBy": by})
+    return sorted(jobs, key=lambda j: (not j["due"], _RANK[j["state"]], j["since"] or ""))
+
+
+async def _ask_for_the_gaps(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> None:
+    """The owner sent the form with things missing and nobody has asked yet: mark those steps for them, so the form,
+    the reminders and the founder's list all name the same things."""
+    from app.services import acquisition_review as rev
+    if rec.is_practice or not svc.owner_turn_done(rec):
+        return
+    await svc.lock_record(db, rec)                          # two quick taps must not ask twice
+    if not svc.owner_turn_done(rec):
+        return
+    need = (await gaps.look(db, cafe, rec, "check"))["need"]
+    if not need:
+        return
+    for t in await svc.open_tasks(db, cafe.id):
+        if t.kind == "other" and (t.note or "").startswith("The owner filled the details form."):
+            t.status, t.completed_at = "done", svc.utcnow()
+    await rev.request_changes(db, cafe, rec, user, [ChangeNote(field=_field(i), message=f"{of.ASK}{i}"[:400]) for i in need])
 
 
 async def message_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> dict:
     """The WhatsApp text for this owner (form link + the exact list), and a note that it was sent, so nobody asks twice."""
+    await _ask_for_the_gaps(db, cafe, rec, user)
     link = await of.create_link(db, cafe, rec, user)
-    db.add(LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind="whatsapp_sent", note="Sent the owner their form link" + (f" and asked for: {still_needed(rec)}"[:400] if still_needed(rec) else "")))
+    need = await still_needed(db, cafe, rec)
+    db.add(LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind="whatsapp_sent", note="Sent the owner their form link" + (f" and asked for: {need}"[:400] if need else "")))
     cafe.lead_last_contacted_at = svc.utcnow()
     await db.commit()
     return {"message": link["message"], "url": link["url"], "phone": _phone_of(cafe, rec)}
 
 
-async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
+async def board(db: AsyncSession) -> dict:
     q = select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id).where(AcquisitionRecord.is_practice == False)  # noqa: E712
-    if only_intern:
-        q = q.where(AcquisitionRecord.assigned_to == only_intern)
-    picked = [(r, c, g) for r, c in (await db.execute(q)).all() if (g := _record_group(r, c)) and (not only_intern or g in OWNER_JOBS)]
+    picked = [(r, c, g) for r, c in (await db.execute(q)).all() if (g := _record_group(r, c))]
     seen = {c.id for _, c, _ in picked}
-    apps = [] if only_intern else [c for c in await old.waiting(db) if c.id not in seen]
+    apps = [c for c in await old.waiting(db) if c.id not in seen]
     # The same café can be on the intern's list and have applied by itself: the application is further along, so it wins.
     applied = {(_key(c.name), (c.city or '').lower()) for c in apps}
     picked = [(r, c, g) for r, c, g in picked if g != "send_form" or (_key(c.name), (c.city or '').lower()) not in applied]
-    intros = [] if only_intern else list((await db.execute(select(OwnerIntro).where(OwnerIntro.status == "new").order_by(OwnerIntro.created_at.desc()))).scalars().all())
+    intros = list((await db.execute(select(OwnerIntro).where(OwnerIntro.status == "new").order_by(OwnerIntro.created_at.desc()))).scalars().all())
 
     people = [r.claimant_user_id for r, _, _ in picked] + [c.owner_id for c in apps]
     users = {u.id: u for u in (await db.execute(select(User).where(User.id.in_([p for p in people if p])))).scalars().all()}
@@ -223,7 +250,7 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
         must, nice, publishable = [], [], True
         if g in ("check", "go_live"):
             ready = await _ready(db, c, r)
-            must, nice = _missing(ready, of.missing(st["answers"]) if st.get("answers") else [])
+            must, nice = gaps.split_missing(ready, gaps.skipped(c, r, svc.effective_listing(c, await svc.live_tiers(db, c.id), r.draft or {})))
             publishable = ready["basicReady"]
         elif r.review_state == "changes_requested":
             must = [plain_ask(n["message"]) for n in of.fix_list(r) if n.get("message")]
@@ -245,7 +272,7 @@ async def board(db: AsyncSession, only_intern: Optional[UUID] = None) -> dict:
     for c in apps:
         owner = users.get(c.owner_id)
         ready = await _ready(db, c, None)
-        must, nice = _missing(ready, [])
+        must, nice = gaps.split_missing(ready, [])
         group, text = old.where_it_stands(c)
         cards.append({"id": str(c.id), "cafeId": str(c.id), "kind": "application", "group": group, "opens": None, "name": c.name, "area": c.address_line2, "city": c.city,
                       "text": text, "since": _iso(c.created_at), "must": must, "nice": nice, "canPublish": True,
@@ -306,9 +333,10 @@ async def ask(db: AsyncSession, cafe_id: UUID, admin: User, items: list[str], vi
     return {"message": link["message"], "url": link["url"], "phone": _phone_of(cafe, rec), "pushed": rec.claimant_user_id in on}
 
 
-def still_needed(rec: Optional[AcquisitionRecord]) -> str:
-    """Exactly what the founder asked for and the owner hasn't done, in one line."""
-    return "; ".join(plain_ask(n["message"]) for n in (of.fix_list(rec) if rec else []) if n.get("message"))
+async def still_needed(db: AsyncSession, cafe: Cafe, rec: Optional[AcquisitionRecord]) -> str:
+    """Exactly what was asked for and the owner hasn't filled, in one line."""
+    left = await gaps.left_to_fix(db, cafe, rec) if rec else []
+    return "; ".join(plain_ask(n["message"]) for n in left if n.get("message")) or ("press Send at the end of the form" if rec and of.fix_list(rec) else "")
 
 
 async def nudge_owner(db: AsyncSession, cafe: Cafe, rec: Optional[AcquisitionRecord]) -> dict:
@@ -319,7 +347,7 @@ async def nudge_owner(db: AsyncSession, cafe: Cafe, rec: Optional[AcquisitionRec
         raise ValidationException(message="This owner hasn't signed in yet, so a notification can't reach them. Use WhatsApp.", error_code="OWNER_NOT_SIGNED_IN")
     if uid not in await _alerts(db, [uid]):
         raise ValidationException(message="This owner hasn't turned on notifications. Use WhatsApp.", error_code="ALERTS_OFF")
-    need = still_needed(rec)
+    need = await still_needed(db, cafe, rec)
     if not need and rec is not None and svc.owner_turn_done(rec):
         raise ValidationException(message="The owner already sent everything. KHEL-O is checking it.", error_code="NOTHING_TO_NUDGE")
     url = (of.owner_link(cafe, rec) if rec else None) or "/owner/dashboard"
@@ -339,7 +367,7 @@ async def nudge_intern(db: AsyncSession, cafe_id: UUID) -> dict:
     cafe, rec = await _load(db, cafe_id)
     if rec is None or not rec.assigned_to:
         raise ValidationException(message="No intern looks after this café.", error_code="NO_INTERN")
-    name, group, need = svc.display(cafe, rec)[0], _record_group(rec, cafe), still_needed(rec)
+    name, group, need = svc.display(cafe, rec)[0], _record_group(rec, cafe), await still_needed(db, cafe, rec)
     if group == "send_form":
         title, body = f"Send the form: {name}", "The owner said yes. Send them their details form on WhatsApp."
     elif need:

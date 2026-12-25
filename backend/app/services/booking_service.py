@@ -59,9 +59,10 @@ class BookingService:
         return f"GC-{year}-{random_suffix}"
 
     async def create_booking(self, gamer_id: UUID, booking_in: BookingCreateRequest,
-                             base_amount_override: Optional[Decimal] = None) -> BookingResponse:
+                             base_amount_override: Optional[Decimal] = None, cafe_said_yes: bool = False) -> BookingResponse:
         """`base_amount_override` is for server-side callers only (an Allowed GTA 6 request is priced from the
-        café's GTA 6 listing); it is never part of the public request body."""
+        café's GTA 6 listing); it is never part of the public request body.
+        `cafe_said_yes`: an admin already checked this slot with the café, so an ask-first café may be booked."""
         # Validate Cafe
         cafe = None
         if self.cafe_repo:
@@ -159,6 +160,9 @@ class BookingService:
         if getattr(booking_in, "counter_hold", None):
             claimed_holds, replaced_booking = await _csvc.claim_holds(
                 self.booking_repo.db, booking_in.counter_hold, booking_in.cafe_id, tier.id, gamer_id)
+        # An ask-first café is booked only once an admin has its yes, or through the café's own Counter link.
+        if cafe is not None and getattr(cafe, "ask_first", False) is True and not (cafe_said_yes or claimed_holds or replaced_booking):
+            raise ValidationException(message="We check with this café first. Tap Ask for this slot and pay after they say yes.", error_code="ASK_FIRST")
         _hold_token = _csvc.HOLD_EXCLUDE.set(frozenset(h.id for h in claimed_holds)) if claimed_holds else None
         _book_token = _csvc.BOOKING_EXCLUDE.set(replaced_booking) if replaced_booking else None
 

@@ -147,7 +147,8 @@ async def test_founder_hands_it_to_the_intern_who_messages_the_owner(db_session,
     token, owner = await _link(async_client, cafe, intern), await _owner(db_session)
     await _submit(db_session, async_client, token, {}, owner=owner)
     jobs = lambda who: async_client.get(f"{A}/owner-jobs", headers=H(who))
-    assert str(cafe.id) not in {j["id"] for j in (await jobs(intern)).json()["data"]["items"]}      # with the founder, not her job
+    job = next(j for j in (await jobs(intern)).json()["data"]["items"] if j["id"] == str(cafe.id))
+    assert job["state"] == "sent_gaps" and "Opening hours" in job["need"]           # she sees the gaps without waiting for the founder
     r = await async_client.post(f"{J}/cafes/{cafe.id}/ask", json={"items": ["Opening hours"], "viaIntern": True}, headers=H(admin))
     assert r.status_code == 200, r.text
     k = _of(await _board(async_client, admin), cafe)

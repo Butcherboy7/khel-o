@@ -4,7 +4,7 @@ import { apiClient, call } from './client';
 /** Admin: fix a café before or after approving it, and keep prices right. Backend: admin_cafe_edit.py. */
 export interface CafeDetailsPatch {
   name?: string; phoneNumber?: string; addressLine1?: string; area?: string; city?: string; state?: string; pincode?: string;
-  googleMapsUrl?: string; description?: string; openingTime?: string; closingTime?: string; removePhotos?: string[];
+  googleMapsUrl?: string; description?: string; openingTime?: string; closingTime?: string; removePhotos?: string[]; askFirst?: boolean;
 }
 export interface SetupPatch {
   pricePerHour?: number; totalSeats?: number; appBookableSeats?: number; price30m?: number | null; minBookingMinutes?: number;

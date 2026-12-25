@@ -153,7 +153,9 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     of._put_state(rec, {**of._state(rec), "askSeen": {"for": now, "at": None}})       # not seen yet: filled in when the owner opens it
     rec.reviewed_at, rec.reviewed_by = svc.utcnow(), admin.id
     await _close_review_tasks(db, cafe)
-    svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Call the owner and ask them to change: {asked}"[:500], admin.id)
+    by_intern = admin.id == rec.assigned_to              # the intern asked by herself: she needs no task or message about it
+    if not by_intern:
+        svc.add_task(db, cafe.id, rec.assigned_to, "fix_changes", svc.utcnow(), f"Call the owner and ask them to change: {asked}"[:500], admin.id)
     for t in (await db.execute(select(AcquisitionTask).where(AcquisitionTask.cafe_id == cafe.id, AcquisitionTask.status == "open",
                                                               AcquisitionTask.kind == "nudge_owner"))).scalars().all():
         t.status, t.completed_at = "done", svc.utcnow()
@@ -162,7 +164,8 @@ async def request_changes(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, 
     _log(db, cafe, admin, "review", "Changes requested: " + "; ".join(n.message for n in notes)[:900])
     audit(db, admin, "acq.changes_requested", cafe, "; ".join(n.message for n in notes))
     out = await _finish(db, cafe, rec, admin)
-    await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap to message them in one tap.")
+    if not by_intern:
+        await tell_intern(db, rec, cafe, f"Fix needed: call {svc.display(cafe, rec)[0]}", f"Ask the owner to change: {asked}"[:300] + ". Tap to message them in one tap.")
     await _tell_owner(db, cafe, rec, f"KHEL-O needs {len(notes)} small fix{'es' if len(notes) != 1 else ''} for {svc.display(cafe, rec)[0]}",
                       f"Still needed: {asked}"[:300] + ". Tap to do it.", "chg")
     return out

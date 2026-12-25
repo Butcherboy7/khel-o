@@ -40,7 +40,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Skeleton, ErrorState, BottomSheet, Modal } from '@/components/ui';
 import { CheckoutSignInSheet } from '@/components/auth/CheckoutSignInSheet';
 import { Gta6RequestSheet } from '@/components/gta6/Gta6RequestSheet';
-import { getGta6Config, gta6Asks, isInstantCafe, tellLooking } from '@/lib/api/gta6Requests';
+import { cafeAsksFirst, getGta6Config, gta6Asks, isInstantCafe, tellLooking } from '@/lib/api/gta6Requests';
 import { claimGta6Offer, getGta6Offer } from '@/lib/api/gta6Offers';
 import { saveBookingIntent } from '@/lib/bookingIntent';
 import { TimelineRangePicker } from '@/components/customer/TimelineRangePicker';
@@ -423,7 +423,9 @@ function BookingWizardContent() {
   // free. One PC books straight away.
   const isPc = activeTier?.platform === 'pc' || (!activeTier?.platform && /\b(pc|rtx|gtx)\b|computer|desktop/i.test(activeTier?.name ?? ''));
   const pcGroup = Boolean(activeTier) && isPc && consolesCount >= 2;
-  const askFirst = pcGroup || (instantCafe ? false : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6));
+  // The admin's switch per café: every setup there is asked for first. A Counter pay link already is the café's yes.
+  const cafeAsks = cafeAsksFirst(gta6Cfg, cafeId) && !searchParams.get('hold');
+  const askFirst = pcGroup || cafeAsks || (instantCafe ? false : gta6Asks(gta6Cfg, cafeId) && Boolean(activeTier?.runsGta6));
 
   // A confirmed-slot link from the founder (?offer=token): the slot is already chosen and confirmed free with the
   // café, so Pay takes the player straight to payment (no ask-first step). It only counts while the picks still match
@@ -1029,6 +1031,10 @@ function BookingWizardContent() {
         setAppliedCode(null);
         queryClient.invalidateQueries({ queryKey: ['booking-quote'] });
         setError('That discount code is not for this account, so we removed it. Check the price and tap Pay again.');
+      } else if (err?.code === 'ASK_FIRST') {
+        // The café was switched to ask-first while this page was open: nothing was charged, so ask instead.
+        queryClient.invalidateQueries({ queryKey: ['gta6-config'] });
+        setGta6Open(true);
       } else {
         setError(err?.message || 'Failed to create booking.');
       }
@@ -1776,7 +1782,7 @@ function BookingWizardContent() {
       {activeTier && cafe && (
         <Gta6RequestSheet
           isOpen={gta6Open}
-          mode={pcGroup ? 'pc' : instantCafe ? 'demand' : 'ask'}
+          mode={pcGroup ? 'pc' : cafeAsks && !activeTier.runsGta6 ? 'check' : instantCafe ? 'demand' : 'ask'}
           known={pickedKey === 'gta6' ? 'gta6' : pickedKey ? 'other' : null}
           founderPhone={gta6Cfg?.whatsapp ?? null}
           onClose={() => setGta6Open(false)}
@@ -1793,6 +1799,7 @@ function BookingWizardContent() {
             startTime: selectedTime,
             durationHours,
             seatsCount: consolesCount,
+            playersCount: playersToSend,
           }}
           defaultPhone={user?.phoneNumber}
         />

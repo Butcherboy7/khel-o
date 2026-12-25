@@ -44,7 +44,7 @@ export default function Gta6RequestPage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
       <header>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-primary">GTA 6 · request {r.reference}</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-primary">{r.game === 'gta6' ? 'GTA 6 · request' : 'Request'} {r.reference}</p>
         <h1 className="font-heading text-h2 font-bold text-text-primary">
           {r.status === 'requested' && 'Checking with the café'}
           {r.status === 'approved' && 'The café said yes'}
@@ -64,7 +64,7 @@ export default function Gta6RequestPage() {
               <Clock className="h-4 w-4 text-primary" aria-hidden /> We are asking the café now
             </p>
             <p className="mt-1 text-body text-text-secondary">
-              GTA 6 is in high demand, so we confirm the slot with the café first. This takes 5 to 10 minutes. When they say yes, you pay the full amount
+              {r.game === 'gta6' ? 'GTA 6 is in high demand, so we' : 'We'} confirm the slot with the café first. This takes 5 to 10 minutes. When they say yes, you pay the full amount
               here and it is booked. We will tell you by notification and email.
             </p>
           </div>
@@ -149,8 +149,8 @@ export default function Gta6RequestPage() {
             <Link href={cafeHref} className="btn-depth flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 text-body font-bold text-white">
               Pick another time at {r.cafe?.name}
             </Link>
-            <Link href="/drops?game=gta6" className="flex min-h-[48px] items-center justify-center rounded-xl border border-border px-4 text-body font-bold text-text-primary">
-              See other GTA 6 cafés
+            <Link href={r.game === 'gta6' ? '/drops?game=gta6' : '/browse'} className="flex min-h-[48px] items-center justify-center rounded-xl border border-border px-4 text-body font-bold text-text-primary">
+              {r.game === 'gta6' ? 'See other GTA 6 cafés' : 'See other cafés'}
             </Link>
           </div>
         </div>

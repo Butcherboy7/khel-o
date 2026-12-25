@@ -96,6 +96,9 @@ AsyncSession.commit = _patched_commit
 @pytest_asyncio.fixture(scope="session", autouse=True)
 async def init_test_database():
     from app.database import Base
+    from app.models.cafe import Cafe
+    # New cafés are ask-first in real life. Tests that are not about that book straight away (test_ask_first.py covers it).
+    Cafe.__table__.c.ask_first.default.arg = False
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)

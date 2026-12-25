@@ -111,6 +111,8 @@ export interface Cafe {
   longitude?: number | null;
   /** Listed by KHEL-O from research; not bookable until the venue claims it. */
   isLeadListing?: boolean;
+  /** Admin responses only: players ask for a slot here, we check with the café, then they pay. */
+  askFirst?: boolean;
   /** Approved and its owner is on KHEL-O; only going live is left. */
   bookingOpensSoon?: boolean;
   /** Booking soon only: when KHEL-O phoned the café and confirmed its setups. */

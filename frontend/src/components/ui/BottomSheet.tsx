@@ -23,6 +23,8 @@ interface BottomSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   preventBackdropClose?: boolean;
+  /** On a computer: a box in the middle of the screen instead of a sheet at the bottom. */
+  centered?: boolean;
 }
 
 export function BottomSheet({
@@ -34,6 +36,7 @@ export function BottomSheet({
   children,
   footer,
   preventBackdropClose = false,
+  centered = false,
 }: BottomSheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
@@ -88,7 +91,7 @@ export function BottomSheet({
       <AnimatePresence>
         {isOpen && (
           <div
-            className="fixed inset-0 z-modal flex flex-col justify-end"
+            className={cn('fixed inset-0 z-modal flex flex-col justify-end', centered && 'lg:justify-center lg:p-6')}
             role="dialog"
             aria-modal="true"
             aria-label={!title ? ariaLabel : undefined}
@@ -115,6 +118,7 @@ export function BottomSheet({
                 'relative z-10 w-full rounded-t-3xl bg-card shadow-overlay',
                 'flex max-h-[85vh] flex-col mx-auto max-w-content',
                 'focus:outline-none',
+                centered && 'lg:max-w-[560px] lg:rounded-3xl',
               )}
               initial={motionReady ? { y: '100%' } : false}
               animate={{ y: 0 }}
@@ -122,7 +126,7 @@ export function BottomSheet({
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             >
               {/* Drag Handle Indicator */}
-              <div className="flex justify-center pt-3 pb-1">
+              <div className={cn('flex justify-center pt-3 pb-1', centered && 'lg:hidden')}>
                 <div className="h-1.5 w-12 rounded-full bg-border" />
               </div>
 

@@ -38,6 +38,7 @@ class AdminCafeListItem(CafeResponse):
     )
 
 class AdminCafeDetailResponse(CafeResponse):
+    ask_first: bool = True      # admins only: players ask for a slot here instead of booking it straight away
     business_pan: Optional[str] = None
     gstin: Optional[str] = None
     legal_document_url: Optional[str] = None

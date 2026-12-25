@@ -19,6 +19,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     title: 'Your desk',
     tip: 'Start at the top and work down. Red button calls, green button opens WhatsApp. It is the same on every screen.',
     steps: [
+      { target: '[data-tour="owner-jobs"]', title: 'Owners to message', body: 'These owners left something out. Tap one to see what is missing, then tap green. The list is already typed.' },
       { target: '[data-tour="next"]', title: 'Cafés to contact', body: 'Number 1 is the most important. Red Call rings them. Green WhatsApp opens the chat with the form link already typed.' },
       { target: '[data-tour="stats"]', title: 'Your day so far', body: 'Every call you log is counted here. You don’t need to keep a list anywhere.' },
       { target: '[data-tour="followups-link"]', title: 'Follow-ups', body: 'When someone says “call me later”, it comes back here at the right time. A red number means something is due.' },

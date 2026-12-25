@@ -16,6 +16,7 @@ export interface Gta6Request {
   startTime: string;
   hours: number;
   seats: number;
+  players?: number | null;
   /** "gta6": asked to play GTA 6 (GTA 6 price). "other": another game on the same console. */
   game: 'gta6' | 'other';
   consoleLabel: string | null;
@@ -38,7 +39,13 @@ export interface Gta6Config {
   until: string | null;
   /** Cafés that run their machines from the Counter: their slots are live, so players book and pay straight away. */
   instantCafeIds?: string[];
+  /** Cafés where every setup is asked for first (the admin's switch, per café). */
+  askFirstCafeIds?: string[];
 }
+
+/** True when nothing at this café is booked straight away: we check with the café, then the player pays. */
+export const cafeAsksFirst = (cfg: Gta6Config | undefined, cafeId: string | undefined): boolean =>
+  Boolean(cafeId && cfg?.askFirstCafeIds?.includes(cafeId));
 
 /** True while a café's GTA 6 slots must be asked for first (switch on, and the café is not on the live Counter). */
 export const gta6Asks = (cfg: Gta6Config | undefined, cafeId: string | undefined): boolean =>
@@ -97,6 +104,8 @@ export interface Gta6RequestBody {
   startTime: string;
   durationHours: number;
   seatsCount: number;
+  /** People, when that is more than the seats: sharing a console, or a table. */
+  playersCount?: number;
   phone?: string;
   game?: 'gta6' | 'other';
   /** The console the player picked, e.g. "PS5 Pro 2". */

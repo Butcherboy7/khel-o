@@ -388,7 +388,7 @@ export function OwnerForm({ token }: { token: string }) {
     if (sp.has('weekend') && !have.some((i) => i.weekendPrice)) m.push({ what: 'Weekend prices', step: 'prices', offers: true });
     if (sp.has('group') && !a.groupDeal) m.push({ what: 'Group deal', step: 'prices', offers: true });
     if (sp.has('membership') && !a.memberships) m.push({ what: 'Membership / pass details', step: 'prices', offers: true });
-    if (!(a.open24h || (a.openingTime && a.closingTime))) m.push({ what: 'Opening hours', step: 'place' });
+    if (!(a.open24h || (a.openingTime && a.closingTime && a.openingTime !== a.closingTime))) m.push({ what: 'Opening hours', step: 'place' });
     if (!a.mapsUrl) m.push({ what: 'Google Maps link', step: 'place' });
     if (!a.area) m.push({ what: 'Area', step: 'place' });
     if (racing && !racing.runsOn?.length && racingChoices.length) m.push({ what: 'Racing simulators: separate, or on your own consoles?', step: 'have' });
@@ -1094,6 +1094,7 @@ export function OwnerForm({ token }: { token: string }) {
               <ClockTime label="Opens" value={a.openingTime} fallback="11:00" disabled={a.open24h} onChange={(v) => update((x) => ({ ...x, openingTime: v, open24h: false }))} />
               <ClockTime label="Closes" value={a.closingTime} fallback="23:00" disabled={a.open24h} onChange={(v) => update((x) => ({ ...x, closingTime: v, open24h: false }))} />
             </div>
+            {!a.open24h && a.openingTime && a.openingTime === a.closingTime && <p className="mt-1 text-caption font-semibold text-error" role="alert">Opens and closes at the same time. Check AM and PM, or tick Open 24 hours.</p>}
           </div>
           <div>
             <p className="flex items-center gap-1 text-body font-bold text-text-primary">Which days are you closed? {tip('dayoff')}</p>

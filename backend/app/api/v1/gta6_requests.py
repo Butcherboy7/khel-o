@@ -31,7 +31,7 @@ from app.core.logging import logger
 from app.core.time import IST
 from app.database import get_db
 from app.models.booking import Booking, BookingStatus
-from app.models.cafe import Cafe
+from app.models.cafe import Cafe, VerificationStatus
 from app.models.gta6_request import Gta6SlotRequest
 from app.models.gta6_offer import Gta6SlotOffer
 from app.models.hardware_tier import HardwareTier
@@ -78,6 +78,7 @@ class RequestIn(BaseModel):
     start_time: time
     duration_hours: float = Field(..., ge=0.25, le=12.0)
     seats_count: int = Field(1, ge=1, le=6)
+    players_count: Optional[int] = Field(None, ge=1, le=60)   # more people than seats: sharing a console, or a table
     phone: Optional[str] = Field(None, max_length=20)
     # "gta6": priced from the café's GTA 6 listing. "other": any other game on the same console.
     game: Literal["gta6", "other"] = "gta6"
@@ -147,7 +148,7 @@ async def _out(db: AsyncSession, req: Gta6SlotRequest, *, admin: bool = False) -
         "cafe": {"id": str(cafe.id), "name": cafe.name, "slug": cafe.slug, "city": cafe.city} if cafe else None,
         "tier": {"id": str(tier.id), "name": tier.name} if tier else None,
         "date": req.session_date.isoformat(), "startTime": _hhmm(req.start_time), "hours": req.hours, "seats": req.seats,
-        "game": req.game, "consoleLabel": req.console_label,
+        "players": req.players, "game": req.game, "consoleLabel": req.console_label,
         "note": req.admin_note, "suggestion": req.suggestion,
         "bookingId": str(req.booking_id) if req.booking_id else None,
         "payBy": (booking.created_at + timedelta(minutes=HOLD_MINUTES)).isoformat() if booking and _state(req, booking) == "approved" else None,
@@ -185,7 +186,7 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
         short_when = f"{req.session_date:%a %d} {_hhmm(req.start_time)} · {req.hours:g}h"
         short_cafe = cafe.name.replace("Gaming Lounge", "").strip()
         msg = f"{first} · {short_cafe} · {short_when}"
-        title = "GTA 6 request" if (tier_runs_gta6(tier) and req.game == "gta6") else "Slot request: high demand"
+        title = "GTA 6 request" if (tier_runs_gta6(tier) and req.game == "gta6") else "Slot request: check with the café" if cafe.ask_first else "Slot request: high demand"
         mins = starts_in_minutes(req.session_date, req.start_time)
         if mins is not None and mins <= URGENT_MINUTES:
             # Asks for "right now" are welcome, but only a phone call answers them in time: put the number in the alert.
@@ -194,7 +195,7 @@ async def _tell_admins(db: AsyncSession, req: Gta6SlotRequest, user: User, cafe:
         await alert_admins(db, title, msg, "/admin/gta6-requests")
         platform = await _platform(db)
         await NotificationService().send_gta6_mail(
-            platform.support_email, "GTA 6 slot request", "New GTA 6 slot request",
+            platform.support_email, "Slot request", "New slot request",
             [("Player", f"{user.full_name} {req.phone or ''}".strip()), ("Café", cafe.name), ("Console", tier.name),
              ("When", when), ("Reference", req.reference)],
             f"{app_settings.FRONTEND_URL}/admin/gta6-requests", "Open requests")
@@ -213,7 +214,15 @@ async def instant_cafe_ids(db: AsyncSession) -> list[str]:
     The founder decides this, not usage: XQZ is always direct (it keeps its PS5s on the Counter), even on a day it
     has not opened the Counter. Every other café is asked first for a PS5, Xbox or GTA 6 slot. Add a slug to
     INSTANT_CAFE_SLUGS when a café goes live."""
-    rows = (await db.execute(select(Cafe.id).where(Cafe.slug.in_(INSTANT_CAFE_SLUGS), Cafe.is_active.is_(True)))).scalars().all()
+    rows = (await db.execute(select(Cafe.id).where(Cafe.slug.in_(INSTANT_CAFE_SLUGS), Cafe.is_active.is_(True),
+                                                  Cafe.ask_first.is_(False)))).scalars().all()
+    return [str(r) for r in rows]
+
+
+async def ask_first_cafe_ids(db: AsyncSession) -> list[str]:
+    """Cafés where every setup is asked for first. Admins switch it per café; new cafés start with it on."""
+    rows = (await db.execute(select(Cafe.id).where(Cafe.ask_first.is_(True), Cafe.is_active.is_(True), Cafe.is_lead_listing.is_(False),
+                                                  Cafe.verification_status == VerificationStatus.VERIFIED))).scalars().all()
     return [str(r) for r in rows]
 
 
@@ -223,7 +232,7 @@ async def config(db: AsyncSession = Depends(get_db)):
     return {"success": True, "data": {
         "enabled": effective(s), "whatsapp": s.gta6_whatsapp,
         "until": s.gta6_requests_until.isoformat() if s.gta6_requests_until else None,
-        "instantCafeIds": await instant_cafe_ids(db)}}
+        "instantCafeIds": await instant_cafe_ids(db), "askFirstCafeIds": await ask_first_cafe_ids(db)}}
 
 
 async def _contested(db: AsyncSession, tier_id, session_date: date, start: time, hours: float, me=None) -> bool:
@@ -423,6 +432,10 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
     if pc_group:
         # 2 or more PCs, at any café (XQZ too): asked first, the café may not have that many free. One PC is booked directly.
         payload.game = "other"
+    elif cafe.ask_first:
+        # Every setup at this café is asked for first, whatever the GTA 6 switch says.
+        if not tier_runs_gta6(tier):
+            payload.game = "other"
     elif str(cafe.id) in await instant_cafe_ids(db):
         # A café running its Counter (XQZ) keeps its PS5s live: every other slot there is booked and paid straight away.
         raise ValidationException(message="This café keeps its slots live. You can book and pay for this slot now.", error_code="GTA6_BOOK_DIRECT")
@@ -434,7 +447,7 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
     if datetime.combine(payload.session_date, payload.start_time).replace(tzinfo=IST) <= datetime.now(IST):
         raise ValidationException(message="That start time has already passed. Pick a later time.", error_code="INVALID_START_TIME")
     if payload.session_date > datetime.now(IST).date() + timedelta(days=MAX_DAYS_AHEAD):
-        raise ValidationException(message="We take GTA 6 requests for the next 7 days. Pick a nearer day.", error_code="TOO_FAR_AHEAD")
+        raise ValidationException(message="You can ask for a slot in the next 7 days. Pick a nearer day.", error_code="TOO_FAR_AHEAD")
     try:
         phone = normalise_phone(payload.phone or user.phone_number or "")
     except ValueError:
@@ -450,7 +463,7 @@ async def create_request(payload: RequestIn, user: User = Depends(require_gamer)
 
     req = Gta6SlotRequest(reference=_ref(), user_id=user.id, cafe_id=cafe.id, tier_id=tier.id,
                           session_date=payload.session_date, start_time=payload.start_time,
-                          hours=payload.duration_hours, seats=payload.seats_count, phone=phone,
+                          hours=payload.duration_hours, seats=payload.seats_count, players=payload.players_count, phone=phone,
                           game=payload.game, console_label=(payload.console_label or "").strip() or None)
     db.add(req)
     await db.commit()
@@ -591,15 +604,15 @@ async def allow(request_id: UUID, db: AsyncSession = Depends(get_db), admin=Depe
     price = await dsvc.gta6_price_for(db, req.cafe_id, req.tier_id, req.session_date, req.start_time, req.hours, req.seats) if gta else None
     result = await service.create_booking(req.user_id, BookingCreateRequest(
         cafe_id=req.cafe_id, hardware_tier_id=req.tier_id, session_date=req.session_date,
-        start_time=req.start_time, duration_hours=req.hours, seats_count=req.seats, game="GTA 6" if gta else None),
-        base_amount_override=price)
+        start_time=req.start_time, duration_hours=req.hours, seats_count=req.seats, players_count=req.players,
+        game="GTA 6" if gta else None), base_amount_override=price, cafe_said_yes=True)
     req.booking_id = result.id
     req.status = "approved"
     req.decided_by, req.decided_at = admin.id, datetime.now(timezone.utc)
     await db.commit()
     cafe = await db.get(Cafe, req.cafe_id)
     await _tell_player(
-        db, req, "Your GTA 6 slot is confirmed. Pay now",
+        db, req, "The café said yes. Pay now",
         f"{cafe.name} said yes. Pay within {HOLD_MINUTES} minutes to lock {req.session_date:%a %d %b} {_hhmm(req.start_time)}.",
         f"/bookings/{result.id}", "Pay now")
     return {"success": True, "data": {"request": await _out(db, req, admin=True)}}
@@ -614,7 +627,7 @@ async def decline(request_id: UUID, payload: NoteIn, db: AsyncSession = Depends(
     req.decided_by, req.decided_at = admin.id, datetime.now(timezone.utc)
     await db.commit()
     cafe = await db.get(Cafe, req.cafe_id)
-    await _tell_player(db, req, "That GTA 6 slot isn't available",
+    await _tell_player(db, req, "That slot isn't available",
                        f"{cafe.name} can't take that time. {req.admin_note or 'Pick another time or café.'}",
                        f"/gta6-requests/{req.id}", "See other options")
     return {"success": True, "data": {"request": await _out(db, req, admin=True)}}
@@ -630,7 +643,7 @@ async def suggest(request_id: UUID, payload: SuggestIn, db: AsyncSession = Depen
     req.decided_by, req.decided_at = admin.id, datetime.now(timezone.utc)
     await db.commit()
     cafe = await db.get(Cafe, req.cafe_id)
-    await _tell_player(db, req, "Another GTA 6 time works",
+    await _tell_player(db, req, "Another time works",
                        f"{cafe.name} can't do that exact time, but: {req.suggestion}",
                        f"/gta6-requests/{req.id}", "See the suggestion")
     return {"success": True, "data": {"request": await _out(db, req, admin=True)}}
@@ -795,7 +808,7 @@ async def claim_offer(token: str, body: Optional[ClaimIn] = None, user: User = D
         price = await dsvc.gta6_price_for(db, o.cafe_id, o.tier_id, o.session_date, pick_start, pick_hours, o.seats) if gta else None
         result = await service.create_booking(user.id, BookingCreateRequest(
             cafe_id=o.cafe_id, hardware_tier_id=o.tier_id, session_date=o.session_date, start_time=pick_start,
-            duration_hours=pick_hours, seats_count=o.seats, game="GTA 6" if gta else None), base_amount_override=price)
+            duration_hours=pick_hours, seats_count=o.seats, game="GTA 6" if gta else None), base_amount_override=price, cafe_said_yes=True)
     except Exception:
         # The slot could not be held (someone booked it another way): put the link back so it is not wasted.
         await db.rollback()

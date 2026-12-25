@@ -73,6 +73,8 @@ class DetailsIn(BaseModel):
     description: Optional[str] = Field(None, max_length=5000)
     opening_time: Optional[time] = None
     closing_time: Optional[time] = None
+    # On: players ask, we check with the café, then they pay. Off: they book and pay straight away.
+    ask_first: Optional[bool] = None
     # Photos to take off the page (their links). The others keep their order.
     remove_photos: list[str] = Field(default_factory=list, max_length=100)
 
@@ -116,13 +118,13 @@ async def edit_details(cafe_id: UUID, payload: DetailsIn, admin: User = Depends(
         col = clearable.get(k, k)
         if v in (None, "") and k not in clearable:
             continue
-        v = v or None
+        v = v if k == "ask_first" else (v or None)
         if k == "area" and v:
             v = " ".join(v.split())
         was = getattr(cafe, col)
         if was != v:
             setattr(cafe, col, v)
-            diff.append(f"{k}: {was or '-'} -> {v or '-'}")
+            diff.append(f"{k}: {was or '-'} -> {v or '-'}" if k != "ask_first" else f"ask first: {'on' if v else 'off'}")
     if gone:
         photos = list(cafe.photos or [])
         kept = [p for p in photos if _url(p) not in gone]

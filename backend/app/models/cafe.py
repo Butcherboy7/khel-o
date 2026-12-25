@@ -63,6 +63,9 @@ class Cafe(Base):
     # cafe_repository.search -- these cafés must stay visible (that is the
     # whole point), while booking creation rejects them.
     is_lead_listing: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # On: nobody books this café straight away. The player asks, an admin checks with the café and allows it.
+    # New cafés start with it on; only admins change it (admin_cafe_edit.py).
+    ask_first: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
     # Outreach target shown to visitors as "X / goal requested" on a lead
     # listing's waitlist — tunable per café so outreach can set a lower bar
     # for a café they're already mid-conversation with.

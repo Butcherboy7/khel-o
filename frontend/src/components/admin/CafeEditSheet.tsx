@@ -40,6 +40,7 @@ export function CafeEditSheet({ cafeId, start = 'details', old = null, onClose, 
   };
   return (
     <BottomSheet isOpen={!!cafeId} onClose={onClose} title={cafe?.name ?? 'Edit café'} description={cafe ? [cafe.addressLine2, cafe.city].filter(Boolean).join(', ') : undefined}>
+      {cafe && <AskFirst key={`${cafe.id}-${cafe.askFirst}`} cafe={cafe} onDone={done} />}
       <div className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-surface p-1" role="tablist" aria-label="What to edit">
         {TABS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('min-h-11 rounded-xl text-body font-semibold', tab === k ? 'bg-card text-text-primary shadow-sm' : 'text-text-secondary')}>{t}</button>)}
       </div>
@@ -50,6 +51,26 @@ export function CafeEditSheet({ cafeId, start = 'details', old = null, onClose, 
       {cafe && tab === 'details' && <Details key={`${cafe.id}-${cafe.updatedAt}`} cafe={cafe} onDone={done} />}
       {cafe && tab === 'photos' && <Photos key={cafe.id} cafe={cafe} onDone={done} />}
     </BottomSheet>
+  );
+}
+
+/** Admins only: does a player ask first here, or book and pay straight away? Saves on tap. */
+function AskFirst({ cafe, onDone }: { cafe: CafeDetail; onDone: Done }) {
+  const on = cafe.askFirst ?? true;
+  const save = useMutation({ mutationFn: () => editCafeDetails(cafe.id, { askFirst: !on }), onSuccess: (r) => onDone(r.changed) });
+  return (
+    <div className="mb-3 rounded-2xl border border-border px-4 py-3">
+      <button type="button" role="switch" aria-checked={on} disabled={save.isPending} onClick={() => save.mutate()} className="flex min-h-11 w-full items-center gap-3 text-left disabled:opacity-60">
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-semibold text-text-primary">Ask first</span>
+          <span className="block text-caption text-text-secondary">{on ? 'Players ask, you check with the café, then they pay.' : 'Players book and pay straight away. PS5 slots and groups of PCs can still be asked for.'}</span>
+        </span>
+        <span aria-hidden className={cn('relative h-7 w-12 flex-none rounded-full transition-colors motion-reduce:transition-none', on ? 'bg-primary' : 'bg-text-secondary/40')}>
+          <span className={cn('absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none', on && 'translate-x-5')} />
+        </span>
+      </button>
+      {save.isError && <p role="alert" className="mt-1 text-body font-semibold text-error">{msg(save.error)}</p>}
+    </div>
   );
 }
 

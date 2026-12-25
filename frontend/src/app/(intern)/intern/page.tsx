@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { getToday } from '@/lib/api/acquisition';
 import { CallList } from '@/components/acquisition/CallList';
-import { OwnerJobs } from '@/components/acquisition/OwnerJobs';
+import { OwnerJobs, OwnerPopup } from '@/components/acquisition/OwnerJobs';
 import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { PhoneFold, Skeleton, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
@@ -39,7 +39,8 @@ export default function InternToday() {
           <ArrowRight className="h-5 w-5 flex-none text-text-secondary" aria-hidden />
         </Link>
       )}
-      <OwnerJobs limit={2} />
+      <OwnerJobs limit={3} />
+      <OwnerPopup />
       <CallList has={t.assigned > 0} />
       <OwnerAlertsPrompt title="Know the moment there’s work" line="Turn on notifications and this phone tells you when an owner needs a message." />
 

@@ -8,7 +8,7 @@ interface Gta6RequestSheetProps {
   isOpen: boolean;
   onClose: () => void;
   /** "ask": checkout asks "Are you playing GTA 6?" first. "direct": the GTA 6 page, they already said yes. */
-  mode?: 'ask' | 'direct' | 'demand' | 'pc';
+  mode?: 'ask' | 'direct' | 'demand' | 'pc' | 'check';
   /** They already said at checkout what they will play, so don't ask again. */
   known?: 'gta6' | 'other' | null;
   /** The founder's number, shown in 'pc' mode so the player can confirm by WhatsApp or a call. */
@@ -30,7 +30,8 @@ interface Gta6RequestSheetProps {
  */
 export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', known = null, onSent, summary, body, defaultPhone, founderPhone }: Gta6RequestSheetProps) {
   const pc = mode === 'pc';
-  const demand = mode === 'demand' || pc;
+  const check = mode === 'check';
+  const demand = mode === 'demand' || pc || check;
   const founderDigits = (founderPhone ?? '').replace(/\D/g, '');
   const founderShown = founderDigits.length >= 10 ? `+${founderDigits.slice(0, founderDigits.length - 10)} ${founderDigits.slice(-10, -5)} ${founderDigits.slice(-5)}` : null;
   const direct = mode !== 'ask' || !!known;
@@ -63,7 +64,7 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', known = null, 
   };
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={close} ariaLabel={demand ? 'High demand' : 'Are you playing GTA 6?'} title={pc ? 'PCs may not be free' : demand ? 'This time is in high demand' : step === 'ask' ? 'Are you playing GTA 6?' : 'High demand for GTA 6'}>
+    <BottomSheet isOpen={isOpen} onClose={close} ariaLabel={check ? 'We check with the café first' : demand ? 'High demand' : 'Are you playing GTA 6?'} title={pc ? 'PCs may not be free' : check ? 'We check with the café first' : demand ? 'This time is in high demand' : step === 'ask' ? 'Are you playing GTA 6?' : 'High demand for GTA 6'}>
       <p className="text-caption text-text-secondary">{summary}</p>
       {step === 'ask' ? (
         <div className="mt-4 flex flex-col gap-2.5">
@@ -94,6 +95,8 @@ export function Gta6RequestSheet({ isOpen, onClose, mode = 'ask', known = null, 
           <p className="text-body text-text-primary">
             {pc
               ? 'Booking 2 or more PCs? There may be high demand and the café may not have that many PCs free at your time. We check with the café and message you.'
+              : check
+              ? 'We ask the café if this is free at your time, and message you.'
               : demand
               ? 'Many people want this time. We will check with the café that it is free and message you.'
               : game === 'gta6'

@@ -208,10 +208,24 @@ async def create_link(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user
                f"It takes 3-4 minutes. Sign in with the same Google account you applied with.")
     fixes = fix_list(rec)
     if fixes:       # the founder asked for changes: the WhatsApp text lists them
-        lines = "\n".join(f"{n}. {f['message']}" for n, f in enumerate(fixes, 1))
+        from app.services.owner_gaps import left_to_fix
+        a, left = st.get("answers") or {}, await left_to_fix(db, cafe, rec)
+        wrong = f" (the form says {_hm12(a['openingTime'])} to {_hm12(a['closingTime'])}, please check)" if same_hours(a) else ""
+        lines = "\n".join(f"{n}. {f['message']}{wrong if f['message'] == ASK + 'Opening hours' else ''}" for n, f in enumerate(left, 1))
         who = f" {st['ownerName']}" if st.get("ownerName") else ""
         msg = (f"Hi{who}! This is {first} from KHEL-O. We checked {name}'s details, a few small things to fix:\n{lines}\n\n"
                f"Open the same link, the steps to fix are marked in red: {link_url(token)}")
+        if not left:        # they typed it all in but never sent it
+            msg = (f"Hi{who}! This is {first} from KHEL-O. You have filled everything for {name}, thank you! Only one tap is left: "
+                   f"open the link, go to the end and press Send: {link_url(token)}")
+    elif st.get("savedAt") and not st.get("submittedAt") and (st.get("answers") or {}).get("items"):       # started, then stopped
+        todo = missing(st["answers"])
+        lines = "\n".join(f"{n}. {m}" for n, m in enumerate(todo[:8], 1))
+        msg = (f"Hi! This is {first} from KHEL-O. Thank you for starting {name}'s details, your answers are saved."
+               + (f" Still to fill:\n{lines}\n\nSkip anything you don't know. " if todo else " ") + f"Open the same link and press Send at the end: {link_url(token)}")
+    elif owner_sent_it(rec):
+        msg = (f"Hi! This is {first} from KHEL-O. Thank you, we have {name}'s details and we're checking them. "
+               f"To change anything, open the same link: {link_url(token)}")
     return {"url": link_url(token), "message": msg, "state": public_state(st), "fixCount": len(fixes)}
 
 
@@ -400,6 +414,10 @@ def asked_list(rec: AcquisitionRecord) -> list[dict]:
         return []
     return [{"id": n.get("id"), "step": step_for(n), "message": n.get("message"), "by": n.get("by"), "at": n.get("at"), "reply": n.get("ownerReply")}
             for n in (rec.review_notes or []) if not n.get("resolved")]
+
+
+def owner_sent_it(rec: AcquisitionRecord) -> bool:
+    return rec.review_state == "submitted" or svc.owner_turn_done(rec) is not None
 
 
 def fix_list(rec: AcquisitionRecord) -> list[dict]:
@@ -721,6 +739,11 @@ def _hm12(v: Optional[str]) -> str:
     return f"{h % 12 or 12}{f':{m:02d}' if m else ''} {'PM' if h >= 12 else 'AM'}"
 
 
+def same_hours(a: dict) -> bool:
+    """'1 AM to 1 AM' is a slip of the finger, not opening hours. Open day and night has its own tick."""
+    return not a.get("open24h") and bool(a.get("openingTime")) and a.get("openingTime") == a.get("closingTime")
+
+
 def shares(i: dict) -> bool:
     """These seats use consoles or PCs that are already counted."""
     return bool(i.get("runsOn")) and i["runsOn"] != ["own"]
@@ -820,7 +843,7 @@ def missing(a: dict) -> list[str]:
         out.append("Group deal")
     if "membership" in sp and not a.get("memberships"):
         out.append("Membership / pass details")
-    if not (a.get("open24h") or (a.get("openingTime") and a.get("closingTime"))):
+    if not (a.get("open24h") or (a.get("openingTime") and a.get("closingTime"))) or same_hours(a):
         out.append("Opening hours")
     if not a.get("mapsUrl"):
         out.append("Google Maps link")
@@ -1268,7 +1291,7 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
     await db.commit()
     key = f"form-sub-{rec.id}-{st['submitCount']}"
     title = f"{name} fixed it" if was_changes else f"{name} filled the details form"
-    await _tell_intern(db, cafe, rec, title, note, key)
+    await _tell_intern(db, cafe, rec, title, note, key, gaps=bool(skipped))
     from app.services.admin_alerts import alert_admins
     # The founder hears about it straight away; checking it no longer waits for the intern.
     await alert_admins(db, title if was_changes else f"{name} sent their café details",
@@ -1280,11 +1303,11 @@ async def submit(db: AsyncSession, token: str, raw: dict, consent: bool, user: O
     return {"submittedAt": st["submittedAt"], "skipped": skipped, "claimed": rec.claimant_user_id == user.id, "secondPerson": bool(second)}
 
 
-async def _tell_intern(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, key: str) -> None:
+async def _tell_intern(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, title: str, body: str, key: str, gaps: bool = False) -> None:
     """Bell + push to the intern who owns the café. Never raises."""
     if rec.assigned_to:
         from app.services.onboarding_notify import tell
-        await tell(db, [rec.assigned_to], title, body, f"/intern/cafes/{cafe.id}", key)
+        await tell(db, [rec.assigned_to], title, body, f"/intern/owners#{cafe.id}" if gaps else f"/intern/cafes/{cafe.id}", key)
 
 
 def _gaps(eff: dict, rec: AcquisitionRecord) -> set:

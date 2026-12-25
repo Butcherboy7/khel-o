@@ -55,7 +55,7 @@ function SettingsPanel() {
                 ? 'On. Players booking a GTA 6 console send a request and you allow it.'
                 : data.on
                 ? 'Switched on, but the end date has passed, so bookings are normal.'
-                : 'Off. GTA 6 consoles book normally.'}
+                : 'Off. GTA 6 consoles book normally, except at cafés set to ask first.'}
             </p>
           </div>
           <button
@@ -113,9 +113,9 @@ function RequestCard({ r, onDone }: { r: Gta6Request; onDone: () => void }) {
     },
     onError: (e) => setError((e as Error).message),
   });
-  const slot = `${day(r)}, ${r.startTime} for ${r.hours} hr`;
-  const toCafe = wa(r.cafePhone, `Hi, a KHEL-O player wants ${r.tier?.name} for GTA 6 on ${slot}. Is it free?`);
-  const toPlayer = wa(r.player?.phone, `Hi ${r.player?.name ?? ''}, this is KHEL-O about your GTA 6 request ${r.reference}: ${r.tier?.name ?? 'a console'} on ${slot}.`);
+  const slot = `${day(r)}, ${r.startTime} for ${r.hours} hr${(r.players ?? r.seats) > 1 ? `, ${r.players ?? r.seats} players` : ''}`;
+  const toCafe = wa(r.cafePhone, `Hi, a KHEL-O player wants ${r.tier?.name}${r.game === 'gta6' ? ' for GTA 6' : ''} on ${slot}. Is it free?`);
+  const toPlayer = wa(r.player?.phone, `Hi ${r.player?.name ?? ''}, this is KHEL-O about your${r.game === 'gta6' ? ' GTA 6' : ''} request ${r.reference}: ${r.tier?.name ?? 'a console'} on ${slot}.`);
   const open = r.status === 'requested';
   const link = 'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border px-3 text-caption font-bold text-text-primary';
 
@@ -320,7 +320,7 @@ export default function AdminGta6RequestsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-heading text-h2 font-bold text-text-primary">GTA 6 slot requests</h1>
+        <h1 className="font-heading text-h2 font-bold text-text-primary">Slot requests</h1>
         <p className="text-body text-text-secondary">Check each one with the café on WhatsApp, then Allow. Allow holds the seat for the player for 15 minutes.</p>
       </div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Request status">

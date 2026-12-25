@@ -22,6 +22,7 @@ class Gta6SlotRequest(Base):
     start_time: Mapped[time] = mapped_column(Time, nullable=False)
     hours: Mapped[float] = mapped_column(Float, nullable=False)
     seats: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    players: Mapped[int | None] = mapped_column(Integer, nullable=True)   # people sharing (co-op, a table); None = one per seat
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # "gta6": priced by the café's GTA 6 listing. "other": any other game on the same console, tier price.
     game: Mapped[str] = mapped_column(String(8), nullable=False, default="gta6", server_default="gta6")

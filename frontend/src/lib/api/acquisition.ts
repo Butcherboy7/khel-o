@@ -260,7 +260,15 @@ export interface InternPerson { id: string; name: string; phone: string | null; 
 export const handToIntern = (cafeId: string, userId: string) => call<{ internId: string }>(() => apiClient.post(`${AA}/cafes/${cafeId}/hand-to/${userId}`));
 export const saveInternPhone = (id: string, phone: string) => call<{ phone: string }>(() => apiClient.put(`${AA}/interns/${id}/phone`, { phone }));
 /** An owner the intern should message, with exactly what to ask for. */
-export interface OwnerJob { id: string; cafeId: string; group: 'fixing' | 'send_form' | 'waiting'; name: string; area: string | null; since: string | null; must: string[]; ownerName: string | null; phone: string | null; alertsOn: boolean; opens?: LinkOpens | null; messagedAt: string | null; messagedBy: string | null }
+export interface OwnerRow { key: string; label: string; value: string | null; missing: string[] }
+export interface OwnerJob {
+  id: string; cafeId: string; group: 'check' | 'fixing' | 'send_form' | 'waiting'; name: string; area: string | null; city: string | null; since: string | null;
+  state: 'sent_gaps' | 'fix' | 'press_send' | 'started' | 'opened' | 'not_opened' | 'send_form';
+  /** To ask for now, already typed but not sent, and missing though nobody asked. */
+  need: string[]; done: string[]; extra: string[]; rows: OwnerRow[];
+  /** Needs her now: never asked, or asked over a day ago with no reply. */
+  due: boolean; ownerName: string | null; phone: string | null; alertsOn: boolean; opens?: LinkOpens | null; messagedAt: string | null; messagedBy: string | null;
+}
 export const getOwnerJobs = () => call<{ items: OwnerJob[] }>(() => apiClient.get(`${A}/owner-jobs`));
 /** The WhatsApp text for the owner; also notes that they were messaged. */
 export const messageOwner = (id: string) => call<{ message: string; url: string; phone: string | null }>(() => apiClient.post(`${A}/cafes/${id}/message-owner`));

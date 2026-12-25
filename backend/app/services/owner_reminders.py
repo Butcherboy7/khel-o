@@ -38,8 +38,8 @@ def _opened(rec: AcquisitionRecord) -> str:
 
 
 async def run(db: AsyncSession, now: Optional[datetime] = None) -> dict:
-    from app.services.acquisition_review import plain_ask
     from app.services.admin_alerts import alert_admins
+    from app.services.cafe_joining import still_needed
     from app.services.onboarding_notify import tell_owner
     now = now or svc.utcnow()
     out = {"owner": 0, "founder": 0, "unfinished": 0}
@@ -68,7 +68,7 @@ async def run(db: AsyncSession, now: Optional[datetime] = None) -> dict:
             of._put_state(rec, {**st, "reminded": {"for": asked, "owner": max(due, was["owner"]), "founder": was["founder"] or founder}})
             cid = cafe.id
             await db.commit()                                   # written down first: a crash must not mean a second message
-            need = "; ".join(plain_ask(f["message"] or "") for f in fixes)
+            need = await still_needed(db, cafe, rec)
             if to_owner:
                 await tell_owner(db, who, f"{name} is almost on KHEL-O", f"Still needed: {need}"[:300] + ". Tap to do it.", link, f"own-rem{due}-{rid}-{asked[:19]}")
                 out["owner"] += 1
