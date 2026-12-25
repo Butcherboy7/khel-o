@@ -259,7 +259,7 @@ export function CommunityPage({ first }: { first: FirstLook }) {
               className="group relative isolate block overflow-hidden rounded-2xl bg-[#0b0708] shadow-card md:col-span-2"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={challengePoster(nextChallenge)} alt={`${nextChallenge.title}, in person at ${nextChallenge.cafe.name}`} className="aspect-[8/5] w-full object-cover md:aspect-[16/6]" />
+              <img src={challengePoster(nextChallenge)} alt={`${nextChallenge.title}, in person at ${nextChallenge.cafe.name}`} className="aspect-[1200/630] w-full object-contain md:aspect-[16/7]" />
               <div className="flex items-center justify-between gap-3 bg-[#14110F] p-3.5 text-white">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#F2C94C]">
