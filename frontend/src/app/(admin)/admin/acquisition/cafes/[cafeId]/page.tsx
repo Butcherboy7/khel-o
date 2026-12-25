@@ -129,7 +129,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
       </div>
       <p className="text-body text-text-secondary">{[w.cafe.area, w.cafe.city].filter(Boolean).join(', ')} · Intern: {w.record.assignedToName || 'none yet'} · Status: <b>{waiting ? 'waiting for you' : REVIEW_WORDS[state] ?? state}</b></p>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[1.4fr_1fr] lg:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-6">
         <div className="contents lg:block lg:space-y-5">
           <section className="-order-2 rounded-2xl border border-border bg-card p-4" aria-label="Before you approve" data-testid="before-approve">
             <h2 className="text-h3">{isLive ? 'This café is live' : canAct || waiting ? 'Is it ready for players?' : 'Where this café stands'}</h2>
