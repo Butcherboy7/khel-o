@@ -1,6 +1,6 @@
 # KHEL-O
 
-> KHEL-O (khel-o.com) is Hyderabad's first gaming café booking platform. It covers gaming cafés, snooker and pool
+> KHEL-O (khel-o.com) is the first gaming café booking platform based in Hyderabad. It covers gaming cafés, snooker and pool
 > clubs and bowling alleys in Hyderabad, India. Players find a venue, compare
 > prices and timings, check real-time availability, book a slot, pay online
 > and check in with a QR pass. KHEL-O is not related to Khelo India.

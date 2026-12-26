@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
-import { FIRST_CLAIM } from '@/lib/firstClaim';
+import { FIRST_CLAIM, FIRST_CLAIM_NOTE } from '@/lib/firstClaim';
 import { MISSION } from '@/lib/mission';
 import { festivePhase, newYearNumber } from '@/lib/festive';
 import { Search, SlidersHorizontal, CreditCard, QrCode, Radio, RotateCcw, ShieldCheck, Zap } from 'lucide-react';
@@ -58,9 +58,10 @@ export function HomeSections() {
       <section aria-labelledby="what-is-khelo" className="flex max-w-[68ch] flex-col gap-2">
         <h2 id="what-is-khelo" className="font-heading text-h2 text-text-primary">What is KHEL-O?</h2>
         <p className="text-body text-text-secondary">
-          <b className="font-semibold text-text-primary">KHEL-O is {FIRST_CLAIM}.</b> It lists independent gaming cafés, snooker clubs and bowling
+          <b className="font-semibold text-text-primary">KHEL-O is {FIRST_CLAIM}*.</b> It lists independent gaming cafés, snooker clubs and bowling
           alleys in Hyderabad, shows their prices and live free slots, and lets you book and pay online.
         </p>
+        <p className="text-caption text-text-secondary">{FIRST_CLAIM_NOTE}</p>
         <p className="text-body text-text-secondary">
           <Link href="/community" className="font-semibold text-primary-dark hover:underline">{MISSION}</Link>{' '}
           {COMMUNITY_MEMBERS_FLOOR}+ Hyderabad gamers are already in.
