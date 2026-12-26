@@ -342,7 +342,7 @@ export function TeamJoin({ cfg }: { cfg: TeamChallengeConfig }) {
         </div>
       </div>
 
-      <div ref={topRef} className="mx-auto max-w-xl scroll-mt-4 px-4 pb-16">
+      <div ref={topRef} className="mx-auto min-h-[75vh] max-w-xl scroll-mt-4 px-4 pb-16">
         {notOpenYet && (
           <p className="mb-4 rounded-2xl border border-[#F2C94C]/45 bg-[#F2C94C]/10 p-4 text-[15px] text-[#FFE59A]">
             <b className="text-[#FFF1C2]">Sign-ups are not open yet.</b> They open on {info?.registrationOpensAt ? new Date(info.registrationOpensAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : 'Monday 14 Dec'}. <Link className="font-bold text-[#E8675D] underline" href={`/challenge/${cfg.slug}`}>Go back to the page</Link>
