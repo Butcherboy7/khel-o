@@ -1,13 +1,5 @@
 import type { CafeListItem } from '@/types/cafe';
 
-/**
- * The one "India's first" KHEL-O says. It is narrow on purpose: other Indian sites already call themselves the first or
- * only gaming café booking platform, but none we found lets players vote for which café comes online next.
- * Always show it with the date it was checked. If a rival turns out to have done it before October 2026, change it here.
- */
-export const FIRST_CLAIM = "India's first player vote for gaming cafés";
-export const FIRST_CLAIM_CHECKED = '26 December 2026';
-
 /** Below this a count reads as a weakness, so the page asks for votes instead (the café card uses the same rule). */
 export const SHOW_VOTES_FROM = 5;
 

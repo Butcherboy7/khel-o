@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { COMMUNITY_MEMBERS_FLOOR } from '@/lib/challenge';
-import { FIRST_CLAIM } from '@/lib/playerVote';
+import { FIRST_CLAIM } from '@/lib/firstClaim';
 import { MISSION } from '@/lib/mission';
 import { festivePhase, newYearNumber } from '@/lib/festive';
 import { Search, SlidersHorizontal, CreditCard, QrCode, Radio, RotateCcw, ShieldCheck, Zap } from 'lucide-react';
@@ -58,7 +58,7 @@ export function HomeSections() {
       <section aria-labelledby="what-is-khelo" className="flex max-w-[68ch] flex-col gap-2">
         <h2 id="what-is-khelo" className="font-heading text-h2 text-text-primary">What is KHEL-O?</h2>
         <p className="text-body text-text-secondary">
-          KHEL-O is a gaming café discovery and booking platform. It lists independent gaming cafés, snooker clubs and bowling
+          <b className="font-semibold text-text-primary">KHEL-O is {FIRST_CLAIM}.</b> It lists independent gaming cafés, snooker clubs and bowling
           alleys in Hyderabad, shows their prices and live free slots, and lets you book and pay online.
         </p>
         <p className="text-body text-text-secondary">
@@ -66,8 +66,8 @@ export function HomeSections() {
           {COMMUNITY_MEMBERS_FLOOR}+ Hyderabad gamers are already in.
         </p>
         <p className="text-body text-text-secondary">
-          <Link href="/vote" className="font-semibold text-primary-dark hover:underline">{FIRST_CLAIM}.</Link>{' '}
-          Your café isn&apos;t bookable yet? Vote for it, and we show the owner how many players are waiting.
+          Your café isn&apos;t bookable yet?{' '}
+          <Link href="/vote" className="font-semibold text-primary-dark hover:underline">Vote for it</Link>, and we show the owner how many players are waiting.
         </p>
         <p className="text-body text-text-secondary">
           <b className="font-semibold text-text-primary">It is not a café.</b> KHEL-O does not own or run the venues. Each one is an

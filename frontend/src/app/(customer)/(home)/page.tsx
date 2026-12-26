@@ -10,6 +10,7 @@ import { PopularPages } from '@/components/customer/PopularPages';
 import { getSeoPages } from '@/lib/api/seo';
 import { getChallenge } from '@/lib/api/challenges';
 import { FEATURED_CHALLENGE_SLUG } from '@/lib/challenge';
+import { BRAND_DESCRIPTION, BRAND_TITLE } from '@/lib/firstClaim';
 import HomeLoading from './loading';
 
 import { getPublicEnv } from '@/lib/runtimeEnv';
@@ -23,9 +24,8 @@ export const dynamic = 'force-dynamic';
 
 // Brand first. The same words are the Open Graph and Twitter title and the site-wide default in
 // app/layout.tsx, so the title, the share card and the structured-data names all agree.
-const HOME_TITLE = 'KHEL-O: Book Gaming Cafés in Hyderabad, PS5 & PC';
-const HOME_DESCRIPTION =
-  'Book a gaming café in Hyderabad. See PS5 and PC prices, pick a free slot, pay online. Café not listed for booking? Vote it in: India\'s first player vote for gaming cafés.';
+const HOME_TITLE = BRAND_TITLE;
+const HOME_DESCRIPTION = BRAND_DESCRIPTION;
 
 export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },

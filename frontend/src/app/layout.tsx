@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import { Providers } from './providers';
 import { getPublicEnv } from '@/lib/runtimeEnv';
+import { BRAND_DESCRIPTION, BRAND_TITLE } from '@/lib/firstClaim';
 import { CookieConsentBanner, COOKIE_NOTICE_SCRIPT } from '@/components/layout/CookieConsentBanner';
 import { HINTS_SEEN_SCRIPT } from '@/lib/customerGuideCopy';
 import '../globals.css';
@@ -41,9 +42,7 @@ const SITE_URL = getPublicEnv('NEXT_PUBLIC_APP_URL', 'https://khel-o.online');
 // One brand line, used by the homepage title, the Open Graph and Twitter titles
 // and the site-wide defaults, so every place that names KHEL-O says the same thing.
 // The name is always "KHEL-O"; "Khelo" and "KHELO" are alternate spellings (see the JSON-LD below).
-const BRAND_TITLE = 'KHEL-O: Book Gaming Cafés in Hyderabad, PS5 & PC';
-const BRAND_DESCRIPTION =
-  'Book a gaming café in Hyderabad. See PS5 and PC prices, pick a free slot, pay online. Café not listed for booking? Vote it in: India\'s first player vote for gaming cafés.';
+// The words live in lib/firstClaim.ts.
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
