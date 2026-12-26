@@ -194,7 +194,7 @@ export default function NotificationsPage() {
                 className={`press p-4 rounded-2xl transition-colors cursor-pointer ${
                   n.isRead 
                     ? 'bg-card border border-border/60 hover:border-border' 
-                    : 'bg-surface border-l-4 border-l-primary border border-border/80'
+                    : 'border border-primary/35 bg-primary/5'
                 }`}
               >
                 <div className="flex items-start gap-3">
