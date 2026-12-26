@@ -517,7 +517,7 @@ export function RegisterBlock({ cfg, st, where }: { cfg: TeamChallengeConfig; st
     );
   }
   return (
-    <div className="mt-3 grid gap-2">
+    <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
       <Link
         href={st.teamHref}
         data-sfx="primary"
@@ -525,10 +525,10 @@ export function RegisterBlock({ cfg, st, where }: { cfg: TeamChallengeConfig; st
         className="vx-corner group flex min-h-[60px] items-stretch bg-[#D0463C] text-white shadow-[0_14px_34px_-14px_rgba(208,70,60,0.9)] transition-colors hover:bg-[#B93C33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       >
         <span className="flex min-w-0 flex-1 flex-col justify-center px-4 py-2 max-[359px]:px-3">
-          <span className={`${fightFont.className} whitespace-nowrap max-[359px]:text-[18px] text-[clamp(21px,6vw,28px)] font-bold uppercase leading-[0.9] tracking-[0.03em]`}>Register your team</span>
+          <span className={`${fightFont.className} whitespace-nowrap max-[359px]:text-[18px] max-[409px]:text-[20px] max-[409px]:tracking-normal text-[clamp(21px,6vw,28px)] font-bold uppercase leading-[0.9] tracking-[0.03em]`}>Register your team</span>
           <span className="text-[13px] font-semibold text-white/85">{rupees(st.perPlayer)} per player · friends join free</span>
         </span>
-        <span className={`${fightFont.className} flex items-center gap-0.5 bg-black/20 pl-3 pr-4 text-[30px] font-bold leading-none max-[359px]:px-2 max-[359px]:text-[23px]`}>
+        <span className={`${fightFont.className} flex items-center gap-0.5 bg-black/20 pl-3 pr-4 text-[30px] font-bold leading-none max-[409px]:px-2.5 max-[409px]:text-[26px] max-[359px]:px-2 max-[359px]:text-[23px]`}>
           {rupees(st.teamPrice)}
           <ChevronRight className="h-6 w-6 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </span>
