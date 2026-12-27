@@ -15,6 +15,7 @@ import {
   suggestGta6Request,
   type Gta6Request,
 } from '@/lib/api/gta6Requests';
+import { OwnerContact, PersonLink, PlayerFactsLine } from '@/components/admin/PersonBits';
 import FreeSlotPanel from './FreeSlotPanel';
 import { Card, CardContent, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 
@@ -129,8 +130,9 @@ function RequestCard({ r, onDone }: { r: Gta6Request; onDone: () => void }) {
             </p>
             <p className="text-body text-text-primary">{slot}</p>
             <p className="text-caption text-text-secondary">
-              {r.player?.name} · {r.player?.phone ?? 'no phone'} · {r.reference} · {ago(r.createdAt)}
+              {r.player && <PersonLink id={r.player.id}>{r.player.name || 'Player'}</PersonLink>} · {r.player?.phone ?? 'no phone'} · {r.player?.email} · {r.reference} · {ago(r.createdAt)}
             </p>
+            <PlayerFactsLine facts={r.player?.facts} />
           </div>
           <span className="flex-none rounded-full bg-primary/10 px-2.5 py-1 text-caption font-bold capitalize text-primary">{r.status}</span>
         </div>
@@ -141,6 +143,8 @@ function RequestCard({ r, onDone }: { r: Gta6Request; onDone: () => void }) {
             {r.suggestion ? ` Suggested: ${r.suggestion}` : ''}
           </p>
         )}
+
+        {r.cafeContact && <OwnerContact c={r.cafeContact} />}
 
         <div className="flex flex-wrap gap-2">
           {toCafe ? (

@@ -282,6 +282,7 @@ class AdminService:
             OfferCampaign.name.label("campaign_name"),
             User.phone_number.label("gamer_phone"),
             Cafe.slug.label("cafe_slug"),
+            HardwareTier.is_room.label("is_room"),
         ).join(
             User, Booking.gamer_id == User.id
         ).join(
@@ -352,6 +353,7 @@ class AdminService:
             bd["offer_title"] = offer_title
             bd["campaign_name"] = campaign_name
             bd["whatsapp"] = notes.get(booking_obj.id)
+            bd["is_room"] = bool(row.is_room)
             bd["gamer_email"] = gamer_email or ""
             bd["gamer_name"] = (full_name or "Gamer").split()[0]
             bd["cafe_name"] = cafe_name or "Café"

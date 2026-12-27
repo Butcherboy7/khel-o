@@ -35,7 +35,7 @@ from app.models.hardware_tier import HardwareTier
 from app.models.lead_request import LeadCallLog, LeadSlotRequest
 from app.models.notification import Notification, NotificationType
 from app.models.user import User
-from app.services import lead_reply
+from app.services import lead_reply, person_facts
 from app.services.admin_alerts import alert_admins
 from app.services.push_service import PushService
 
@@ -175,7 +175,7 @@ async def _out(db: AsyncSession, req: LeadSlotRequest, *, admin: bool = False) -
     }
     if admin:
         user = await db.get(User, req.user_id)
-        out["player"] = {"name": user.full_name if user else "", "phone": req.phone, "email": user.email if user else ""}
+        out["player"] = {"id": str(req.user_id), "name": user.full_name if user else "", "phone": req.phone, "email": user.email if user else ""}
     return out
 
 
@@ -324,6 +324,9 @@ async def _cafe_rows(db: AsyncSession, cafes: list[Cafe]) -> list[dict]:
                                     .order_by(LeadCallLog.created_at))).scalars().all():
             told[(lg.meta or {}).get("requestId")] = _aware(lg.created_at).isoformat()
 
+    facts = await person_facts.player_facts(db, [r.user_id for r in asked])
+    intros = await person_facts.intros_by_cafe(db, ids)
+
     def reply_url(c: Cafe, r: LeadSlotRequest) -> Optional[str]:
         name = ((users[r.user_id].full_name if r.user_id in users else "") or "").split()
         text = lead_reply.message(name[0][:1].upper() + name[0][1:] if name else "", c, r.platform_pref, r.session_date, r.start_time,
@@ -343,7 +346,7 @@ async def _cafe_rows(db: AsyncSession, cafes: list[Cafe]) -> list[dict]:
         out.append({
             "id": str(c.id), "name": c.name, "slug": c.slug, "city": c.city, "state": c.state, "area": c.address_line2,
             "address": c.address_line1, "mapsUrl": c.google_maps_url, "phone": _real_phone(c.phone_number) and c.phone_number,
-            "ownerName": c.lead_owner_name, "ownerPhone": c.lead_owner_phone,
+            "ownerName": c.lead_owner_name, "ownerPhone": c.lead_owner_phone, "intros": intros.get(c.id, []),
             "instagram": c.lead_instagram, "followers": c.lead_ig_followers, "website": c.lead_website,
             "leadStatus": c.lead_status, "notes": c.lead_notes, "sources": c.lead_sources or [],
             "games": c.lead_games or {}, "rigsConfirmedAt": c.lead_rigs_confirmed_at.isoformat() if c.lead_rigs_confirmed_at else None,
@@ -355,6 +358,7 @@ async def _cafe_rows(db: AsyncSession, cafes: list[Cafe]) -> list[dict]:
                          "startTime": _hhmm(r.start_time), "hours": r.hours, "seats": r.seats,
                          "platformPref": r.platform_pref, "game": r.game, "tierId": str(r.tier_id) if r.tier_id else None,
                          "player": users[r.user_id].full_name if r.user_id in users else "", "phone": r.phone,
+                         "playerId": str(r.user_id), "email": users[r.user_id].email if r.user_id in users else None, "facts": facts.get(r.user_id),
                          "replyUrl": reply_url(c, r), "toldAt": told.get(str(r.id)),
                          "createdAt": r.created_at.isoformat()} for r in sorted(waiting, key=lambda x: (x.session_date, x.start_time))],
             "whatsappUrl": f"https://wa.me/{wa}?text={quote(pitch)}" if wa else None,

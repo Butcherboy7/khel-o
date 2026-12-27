@@ -88,6 +88,12 @@ class AdminBookingListItem(BaseModel):
     start_time: time
     end_time: time
     duration_hours: float
+    # How many setups were held and how many people are playing: without these a 2-player hour looks like a wrong price.
+    seats_count: int = 1
+    players_count: Optional[int] = None
+    is_room: bool = False
+    game: Optional[str] = None
+    notes: Optional[str] = None
     base_amount: float
     discount_amount: float
     gateway_fee: float

@@ -27,11 +27,32 @@ export interface PeopleList {
   neverSearchedSince?: string | null;
   chaseAfterDays?: number;
 }
-export interface TimelineEvent { at: string; type: string; text: string; device: string | null; derived: boolean }
-export interface TimelineBooking { reference: string; status: string; cafe: string | null; date: string; time: string; amount: number; createdAt: string }
+export interface TimelineEvent { at: string; type: string; text: string; times: number; device: string | null; derived: boolean }
+export interface TimelineBooking {
+  reference: string; status: string; cafe: string | null; setup: string | null; isRoom: boolean; date: string; time: string; hours: number;
+  seats: number; players: number; game: string | null; notes: string | null; amount: number; createdAt: string;
+  payment: string | null; paymentError: string | null; cancelReason: string | null;
+}
+/** Who is asking, in numbers. */
+export interface PlayerFacts { joinedAt: string; city: string | null; source: string | null; paidBookings: number; spent: number; requests: number; lastSeenAt: string | null }
+export interface OwnerIntroRow { ownerName: string; ownerPhone: string; by: string; relation: string; consent: boolean; note: string | null }
+/** How to reach a café and its owner. */
+export interface CafeContact {
+  id: string; name: string; slug: string | null; city: string; area: string | null; joined: boolean; phone: string | null; mapsUrl: string | null;
+  instagram: string | null; website: string | null; ownerName: string | null; ownerPhone: string | null; intros: OwnerIntroRow[];
+}
+export interface TimelineRequest {
+  id: string; reference: string; kind: 'not_joined' | 'live'; status: string; date: string; time: string; hours: number; seats: number; players: number;
+  setup: string | null; platform: string | null; game: string | null; phone: string | null; note: string | null; suggestion: string | null; createdAt: string;
+  cafe: CafeContact | null;
+}
 export interface UserNoteRow { id: string; body: string; author: string; at: string }
 export interface Timeline {
-  user: { userId: string; name: string; city: string | null; signedUpAt: string; phone: string | null; email: string | null; source: string | null; campaign: string | null };
+  user: { userId: string; name: string; city: string | null; signedUpAt: string; phone: string | null; email: string | null; source: string | null; campaign: string | null; role: string; signIn: string; favouriteGames: string[]; activities: string[] };
+  facts: PlayerFacts;
+  requests: TimelineRequest[];
+  alsoDid: { what: string; title: string; status: string | null; at: string }[];
+  ownsCafes: CafeContact[];
   events: TimelineEvent[];
   bookings: TimelineBooking[];
   notes: UserNoteRow[];

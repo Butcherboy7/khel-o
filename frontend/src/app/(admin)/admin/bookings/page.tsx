@@ -25,6 +25,8 @@ import {
   EmptyState,
 } from '@/components/ui';
 import type { BookingStatus, BookingDetail } from '@/types';
+import { peopleLabel } from '@/lib/bookingLabels';
+import { PersonLink } from '@/components/admin/PersonBits';
 import { useShowMore, ShowMoreButton } from '@/components/ui/ShowMore';
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
@@ -353,7 +355,7 @@ export default function AdminBookingsPage() {
                   <tr key={b.id} className="align-middle transition-colors hover:bg-surface-hover">
                     <td className="py-3 pl-5 pr-2 text-right font-data text-[12px] tabular-nums text-text-tertiary">{idx + 1}</td>
                     <td className="max-w-[12rem] px-3 py-3">
-                      <div className="truncate text-caption font-semibold text-text-primary">{b.gamerName || 'Unknown'}</div>
+                      <div className="truncate text-caption font-semibold text-text-primary"><PersonLink id={b.gamerId}>{b.gamerName || 'Unknown'}</PersonLink></div>
                       <div className="font-data text-[11px] text-text-tertiary">{b.bookingReference}</div>
                     </td>
                     <td className="max-w-[16rem] px-3 py-3">
@@ -361,6 +363,8 @@ export default function AdminBookingsPage() {
                       <div className="truncate text-[11px] text-text-tertiary">
                         {b.tierName || '—'} · {hoursLabel(b.durationHours)}
                       </div>
+                      <div className="truncate text-[12px] font-semibold text-text-primary">{peopleLabel(b)}{b.game ? ` · ${b.game}` : ''}</div>
+                      {b.notes && <div className="truncate text-[11px] text-text-secondary" title={b.notes}>“{b.notes}”</div>}
                       {b.campaignName && (
                         <div
                           className="truncate text-[11px] font-semibold text-primary-dark"
@@ -415,7 +419,7 @@ export default function AdminBookingsPage() {
               <li key={b.id} className="flex flex-col gap-2 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate text-caption font-semibold text-text-primary">{b.gamerName || 'Unknown'}</div>
+                    <div className="truncate text-caption font-semibold text-text-primary"><PersonLink id={b.gamerId}>{b.gamerName || 'Unknown'}</PersonLink></div>
                     <div className="font-data text-[11px] text-text-tertiary">{b.bookingReference}</div>
                   </div>
                   <Badge variant={statusVariant(b.status)} size="sm" className="shrink-0 whitespace-nowrap">
@@ -427,6 +431,8 @@ export default function AdminBookingsPage() {
                   <br />
                   {dayLabel(b.sessionDate)}, {timeLabel(b.startTime)}
                 </div>
+                <div className="text-caption font-semibold text-text-primary">{peopleLabel(b)}{b.game ? ` · ${b.game}` : ''}</div>
+                {b.notes && <div className="text-[12px] text-text-secondary">“{b.notes}”</div>}
                 {b.campaignName && (
                   <div className="truncate text-[11px] font-semibold text-primary-dark">
                     {b.campaignName}

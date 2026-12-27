@@ -52,6 +52,8 @@ export interface BookingDetail extends Booking {
    *  platformFeeAmount is what KHELO earns; the two add up to totalAmount (what the customer paid). */
   ownerSettlementAmount?: number | null;
   platformFeeAmount?: number | null;
+  /** What they said they will play. */
+  game?: string | null;
   offerTitle?: string | null;
   campaignName?: string | null;
   /** Paid bookings with a usable number: WhatsApp with the note ready for before, during or after the session. */

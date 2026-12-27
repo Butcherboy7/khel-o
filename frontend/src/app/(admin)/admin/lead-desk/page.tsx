@@ -22,6 +22,7 @@ import {
 import { apiClient } from '@/lib/api/client';
 import { Modal, EmptyState, ErrorState, PageSpinner } from '@/components/ui';
 import { OnboardCard } from '@/components/admin/OnboardCard';
+import { OwnerContact, PersonLink, PlayerFactsLine } from '@/components/admin/PersonBits';
 import { SetupsEditor } from '@/components/admin/SetupsEditor';
 
 const STATUS_TONE: Record<LeadStatus, string> = {
@@ -72,8 +73,9 @@ function WaitingLine({ w, onDone }: { w: WaitingRequest; onDone: () => void }) {
         <p className="text-caption text-text-secondary">{what}{w.game ? ` · ${w.game}` : ''}</p>
       </div>
       <p className="text-caption text-text-secondary">
-        {w.player} · {w.phone ?? 'no phone'} · {w.reference}
+        <PersonLink id={w.playerId}>{w.player || 'Player'}</PersonLink> · {w.phone ? <a href={`tel:${w.phone}`} className="font-semibold text-text-primary underline">{w.phone}</a> : 'no phone'}{w.email ? ` · ${w.email}` : ''} · {w.reference}
       </p>
+      <PlayerFactsLine facts={w.facts} />
       {w.replyUrl && (
         <a
           href={w.replyUrl}
@@ -329,6 +331,10 @@ function CafeCard({ row, onChanged, onEdit }: { row: LeadCafeRow; onChanged: () 
         {row.rigsConfirmedAt && <span className="font-semibold text-[#0b7a57]">Rigs confirmed{gameBits.length ? ` · ${gameBits.join(', ')}` : ''}</span>}
         {!row.hasPhone && <span className="font-semibold text-error">No phone yet</span>}
       </p>
+
+      {(row.waitingCount > 0 || row.ownerName || row.ownerPhone || row.intros.length > 0) && (
+        <OwnerContact c={row} onAdd={onEdit} />
+      )}
 
       {row.waitingCount > 0 && (
         <section aria-label={`${row.waitingCount} waiting requests`}>

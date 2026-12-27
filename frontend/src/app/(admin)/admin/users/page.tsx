@@ -30,6 +30,7 @@ import {
 } from '@/components/ui';
 import type { User, UserRole } from '@/types';
 import { BotsStoppedCard } from '@/components/admin/BotsStoppedCard';
+import { PersonLink } from '@/components/admin/PersonBits';
 import { useShowMore, ShowMoreButton } from '@/components/ui/ShowMore';
 import { SubTabs, useSubTab } from '@/components/ui/SubTabs';
 
@@ -239,7 +240,7 @@ export default function AdminUsersPage() {
                       {initials}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-caption font-semibold text-text-primary truncate">{u.fullName || '—'}</p>
+                      <p className="text-caption font-semibold text-text-primary truncate"><PersonLink id={u.id}>{u.fullName || '—'}</PersonLink></p>
                       <p className="text-[11px] text-text-tertiary truncate">{u.email}</p>
                       {u.phoneNumber ? (
                         <a

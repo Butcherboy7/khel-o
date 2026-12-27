@@ -18,6 +18,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.admin_alerts import alert_admins
+from app.services import person_facts
 from app.api.deps import get_current_active_user, get_optional_user, get_user_roles, require_admin, require_gamer
 from app.api.v1.analytics import _BOT_UA, _device
 from app.models.analytics_event import AnalyticsEvent
@@ -157,7 +158,7 @@ async def _out(db: AsyncSession, req: Gta6SlotRequest, *, admin: bool = False) -
     }
     if admin:
         user = await db.get(User, req.user_id)
-        out["player"] = {"name": user.full_name if user else "", "phone": req.phone, "email": user.email if user else ""}
+        out["player"] = {"id": str(req.user_id), "name": user.full_name if user else "", "phone": req.phone, "email": user.email if user else ""}
         out["cafePhone"] = cafe.phone_number if cafe else None
     return out
 
@@ -577,6 +578,11 @@ async def admin_list(state: str = Query("waiting", pattern="^(waiting|allowed|de
     keep = {"waiting": ("requested",), "allowed": ("approved", "booked"), "declined": ("declined", "expired", "cancelled")}
     if state != "all":
         items = [i for i in items if i["status"] in keep[state]]
+    facts = await person_facts.player_facts(db, [UUID(i["player"]["id"]) for i in items])
+    contacts = await person_facts.cafe_contacts(db, [UUID(i["cafe"]["id"]) for i in items if i["cafe"]])
+    for i in items:
+        i["player"]["facts"] = facts.get(UUID(i["player"]["id"]))
+        i["cafeContact"] = contacts.get(UUID(i["cafe"]["id"])) if i["cafe"] else None
     waiting = sum(1 for r in rows if r.status == "requested")
     return {"success": True, "data": {"items": items, "waiting": waiting}}
 

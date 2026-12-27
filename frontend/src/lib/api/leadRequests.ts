@@ -1,4 +1,5 @@
 import { apiClient, call } from './client';
+import type { OwnerIntroRow, PlayerFacts } from './adminBehaviour';
 
 /** Booking soon (lead) cafés: a player asks us to check a slot, we phone the café, the answer comes back.
  *  No payment goes through KHEL-O: a yes gives a hold code and the player pays the café directly.
@@ -81,6 +82,9 @@ export interface WaitingRequest {
   game: string | null;
   tierId: string | null;
   player: string;
+  playerId: string;
+  email: string | null;
+  facts: PlayerFacts | null;
   phone: string | null;
   /** WhatsApp to the player, message ready: not on KHEL-O yet, here is what you can book, which area are you in? */
   replyUrl: string | null;
@@ -101,6 +105,8 @@ export interface LeadCafeRow {
   phone: string | null;
   ownerName: string | null;
   ownerPhone: string | null;
+  /** Owner names and numbers players gave us through "Know the owner?". */
+  intros: OwnerIntroRow[];
   instagram: string | null;
   followers: number | null;
   website: string | null;

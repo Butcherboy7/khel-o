@@ -1,4 +1,5 @@
 import { apiClient, call } from './client';
+import type { CafeContact, PlayerFacts } from './adminBehaviour';
 import { useAnalyticsStore } from '@/store/analyticsStore';
 
 /** GTA 6 launch: ask for a slot, the founder checks it with the café, Allow holds the seat.
@@ -29,7 +30,8 @@ export interface Gta6Request {
   /** An unanswered request lapses at this time. */
   answerBy: string;
   /** Admin only. */
-  player?: { name: string; phone: string | null; email: string };
+  player?: { id: string; name: string; phone: string | null; email: string; facts?: PlayerFacts | null };
+  cafeContact?: CafeContact | null;
   cafePhone?: string | null;
 }
 

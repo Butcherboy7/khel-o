@@ -20,6 +20,7 @@ from app.models.booking import Booking
 from app.models.cafe import Cafe
 from app.models.tracking_consent import TrackingConsent
 from app.models.user import User, UserRole
+from app.services import person_facts
 from app.services.conversion_report import PAID_BOOKING
 
 CHASE_AFTER_DAYS = 14
@@ -32,7 +33,7 @@ STEP_LABEL = {
     "payment_failed": "Payment failed", "payment_dismissed": "Closed payment", "booking_completed": "Paid",
     "booking_confirmed": "Booking confirmed", "visit_completed": "Played their session", "no_show": "Didn't show up",
     "booking_cancelled": "Cancelled a booking", "rating_submitted": "Rated a café", "booking_abandoned": "Left without paying",
-    "signin_completed": "Signed in", "app_opened": "Opened KHEL-O", "share_created": "Shared a link",
+    "slot_looking": "Looked at free times", "signin_completed": "Signed in", "app_opened": "Opened KHEL-O", "share_created": "Shared a link",
 }
 NOISE = {"page_exit", "ui_action", "cafe_skipped", "app_opened"}
 ABANDON_STEP = {"started": "after starting a booking", "slot": "after picking a time", "login": "at the sign-in step", "payment": "at payment"}
@@ -54,11 +55,30 @@ def _aware(dt: datetime | None) -> datetime | None:
     return None if dt is None else (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc))
 
 
+def _checkout(meta: dict[str, Any], cafe_name: str | None) -> str:
+    """What was on their booking screen: setup, slot, players, price, and what stopped them."""
+    n, h, total = meta.get("players"), meta.get("hours"), meta.get("total")
+    bits = ["Left the booking screen" if meta.get("action") == "bk_left" else "On the booking screen", cafe_name, meta.get("tier"),
+            " ".join(str(x) for x in (meta.get("date"), str(meta.get("time") or "")[:5]) if x),
+            f"{h:g} hr" if isinstance(h, (int, float)) else None,
+            f"{n} player{'s' if n != 1 else ''}" if isinstance(n, int) else None,
+            f"₹{total:g}" if isinstance(total, (int, float)) else None,
+            f"couldn't pay: {meta['blocked']}" if meta.get("blocked") else None,
+            f"saw error: {meta['error']}" if meta.get("error") else None]
+    return " · ".join(str(b) for b in bits if b)
+
+
 def describe(event_type: str, meta: dict[str, Any], cafe_name: str | None) -> str:
     base = STEP_LABEL.get(event_type, event_type.replace("_", " ").capitalize())
     at = f" · {cafe_name}" if cafe_name else ""
     if event_type == "page_view":
         return f"{base} · {meta.get('path', '')}"
+    if event_type == "ui_action" and meta.get("action") in ("bk_state", "bk_left"):
+        return _checkout(meta, cafe_name)
+    if event_type == "ui_action" and str(meta.get("action") or "").endswith("_shown"):
+        return "Was shown · " + str(meta["action"]).removesuffix("_shown").replace("_", " ")  # we did this, they didn't tap
+    if event_type == "slot_looking":
+        return " · ".join(str(x) for x in (base, cafe_name, meta.get("tier"), meta.get("date"), meta.get("time")) if x)
     if event_type == "ui_action":
         return "Tapped · " + (str(meta.get("action") or "something").replace("_", " "))
     if event_type == "page_exit":
@@ -214,19 +234,28 @@ async def timeline(db: AsyncSession, user_id: uuid.UUID, limit: int = 400) -> di
     ev = (await db.execute(
         select(AnalyticsEvent).where(AnalyticsEvent.user_id == user_id).order_by(AnalyticsEvent.created_at.desc()).limit(limit)
     )).scalars().all()
-    items = [
-        {"at": _aware(e.created_at).isoformat(), "type": e.event_type, "text": describe(e.event_type, e.event_metadata or {}, names.get(str(e.cafe_id)) if e.cafe_id else None),
-         "device": e.device, "derived": bool((e.event_metadata or {}).get("derived"))}
-        for e in ev if e.event_type not in {"page_exit"}
-    ]
-    bookings = (await db.execute(
-        select(Booking.booking_reference, Booking.status, Booking.cafe_id, Booking.session_date, Booking.start_time, Booking.total_amount, Booking.created_at)
-        .where(Booking.gamer_id == user_id).order_by(Booking.created_at.desc()).limit(50)
-    )).all()
+    items: list[dict[str, Any]] = []
+    for e in ev:
+        if e.event_type == "page_exit":
+            continue
+        text = describe(e.event_type, e.event_metadata or {}, names.get(str(e.cafe_id)) if e.cafe_id else None)
+        if items and items[-1]["text"] == text:   # the same tap ten times is one line, "×10"
+            items[-1]["times"] += 1
+            continue
+        items.append({"at": _aware(e.created_at).isoformat(), "type": e.event_type, "text": text, "times": 1,
+                      "device": e.device, "derived": bool((e.event_metadata or {}).get("derived"))})
+    facts = (await person_facts.player_facts(db, [u.id])).get(u.id, {})
+    owned = (await db.execute(select(Cafe.id).where(Cafe.owner_id == u.id, Cafe.is_lead_listing.is_(False)))).scalars().all()
+    prefs = u.preferences or {}
     return {
         "user": {"userId": str(u.id), "name": u.full_name, "city": u.city, "signedUpAt": _aware(u.created_at).isoformat(), "phone": mask_phone(u.phone_number),
-                 "email": mask_email(u.email), "source": u.acquisition_source, "campaign": u.acquisition_campaign},
+                 "email": mask_email(u.email), "source": u.acquisition_source, "campaign": u.acquisition_campaign,
+                 "role": getattr(u.role, "value", u.role), "signIn": "Google" if u.google_id else "Email and password",
+                 "favouriteGames": prefs.get("favoriteGames") or [], "activities": prefs.get("activities") or []},
+        "facts": facts,
         "events": items,
-        "bookings": [{"reference": r[0], "status": getattr(r[1], "value", r[1]), "cafe": names.get(str(r[2])), "date": r[3].isoformat(), "time": r[4].strftime("%H:%M"),
-                      "amount": float(r[5] or 0), "createdAt": _aware(r[6]).isoformat()} for r in bookings],
+        "bookings": await person_facts.bookings_of(db, u.id),
+        "requests": await person_facts.requests_of(db, u.id),
+        "alsoDid": await person_facts.also_did(db, u.id),
+        "ownsCafes": list((await person_facts.cafe_contacts(db, owned)).values()),
     }
