@@ -21,6 +21,8 @@ export interface Booking {
   playersCount?: number | null;
   /** A private cabin: playersCount then means PCs in the cabin. */
   isRoom?: boolean;
+  /** PlayStation, Xbox or Switch (single booking only). */
+  isConsole?: boolean;
   baseAmount: number;
   discountAmount: number;
   gatewayFee: number;

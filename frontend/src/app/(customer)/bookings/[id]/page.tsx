@@ -29,7 +29,9 @@ import {
   RefreshCw,
   Navigation,
   Phone,
+  Gamepad2,
 } from 'lucide-react';
+import { controllerNote } from '@/lib/bookingLabels';
 import { getBooking, cancelBooking } from '@/lib/api/bookings';
 import { getCafe } from '@/lib/api/cafes';
 import { createPaymentOrder, verifyPayment } from '@/lib/api/payments';
@@ -216,6 +218,7 @@ export default function BookingDetailPage() {
   const booking = data;
   const isCancelled = booking.status === 'cancelled';
   const isConfirmed = booking.status === 'confirmed' || booking.status === 'completed' || booking.status === 'checked_in';
+  const coopNote = isConfirmed && booking.status !== 'completed' ? controllerNote(booking) : null;
   const isPendingOrFailed = booking.status === 'pending_payment' || booking.status === 'failed';
 
   const canCancel = booking.cancelPolicy?.allowed ?? false;
@@ -410,6 +413,12 @@ export default function BookingDetailPage() {
                 </p>
               </div>
             </div>
+          )}
+
+          {coopNote && (
+            <p className="flex w-full items-center gap-2.5 rounded-xl bg-primary/10 px-3.5 py-3 text-caption font-semibold text-text-primary">
+              <Gamepad2 className="h-5 w-5 flex-none text-primary" aria-hidden /> {coopNote}
+            </p>
           )}
 
           {/* Details Grid */}

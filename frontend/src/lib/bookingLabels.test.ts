@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupLabel, peopleLabel } from './bookingLabels';
+import { controllerNote, groupLabel, peopleLabel } from './bookingLabels';
 
 describe('groupLabel', () => {
   it('says how many PCs a cabin booking needs', () => {
@@ -29,5 +29,17 @@ describe('peopleLabel', () => {
     expect(peopleLabel({})).toBe('1 player');
     expect(peopleLabel({ seatsCount: 1, playersCount: 3 })).toBe('3 players sharing 1 console');
     expect(peopleLabel({ seatsCount: 1, playersCount: 5, isRoom: true })).toBe('Cabin · 5 PCs');
+  });
+});
+
+describe('controllerNote', () => {
+  it('tells 2 or more console players they can ask for controllers', () => {
+    expect(controllerNote({ seatsCount: 2, playersCount: 2, isConsole: true })).toContain('Ask the café for 2 controllers');
+    expect(controllerNote({ seatsCount: 1, playersCount: 3, isConsole: true })).toContain('extra controllers');
+  });
+  it('says nothing for one player, PCs or cabins', () => {
+    expect(controllerNote({ seatsCount: 1, playersCount: 1, isConsole: true })).toBeNull();
+    expect(controllerNote({ seatsCount: 2, playersCount: 2, isConsole: false })).toBeNull();
+    expect(controllerNote({ seatsCount: 1, playersCount: 4, isConsole: true, isRoom: true })).toBeNull();
   });
 });

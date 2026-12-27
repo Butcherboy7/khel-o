@@ -614,6 +614,7 @@ class BookingService:
             if tier_obj:
                 resp.tier_name = tier_obj.name
                 resp.is_room = bool(getattr(tier_obj, 'is_room', False))
+                resp.is_console = getattr(tier_obj.platform, 'value', tier_obj.platform) in ('playstation', 'xbox', 'nintendo')
 
         # Compute cancel policy
         from app.schemas.booking import CancelPolicy

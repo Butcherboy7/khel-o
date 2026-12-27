@@ -33,3 +33,10 @@ async def test_booking_detail_includes_cafe_and_setup_name(async_client, db_sess
     data = res.json()["data"]["booking"]
     assert data["cafeName"] == "Pass Test Café"
     assert data["tierName"] == "RTX 4060 Esports Squads"
+    assert data["isConsole"] is False
+
+    from app.models.hardware_tier import PlatformType
+    tier.platform = PlatformType.PLAYSTATION   # the pass then tells a group to ask for controllers
+    await db_session.commit()
+    res = await async_client.get(f"/api/v1/bookings/{booking.id}", headers=auth_headers(gamer))
+    assert res.json()["data"]["booking"]["isConsole"] is True
