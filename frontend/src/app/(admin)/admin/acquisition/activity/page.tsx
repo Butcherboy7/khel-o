@@ -85,7 +85,7 @@ export default function InternActivity() {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-secondary">
                     <b className="text-text-primary">{i.internName}</b><span>·</span><span>{when(i.at)}</span>
                     <span className={cn('rounded-full px-2 py-0.5 font-semibold', i.kind === 'interested' ? 'bg-success/15 text-success' : i.kind === 'not_interested' ? 'bg-error/10 text-error' : 'bg-surface text-text-primary')}>{KIND[i.kind] ?? i.kind}</span>
-                    {i.interest === 'maybe' && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">Maybe later</span>}
+                    {i.interest === 'maybe' && <span className="rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning">Neutral</span>}
                   </div>
                   <p className="mt-1 text-body"><Link href={`/admin/acquisition/cafes/${i.cafeId}`} className="font-semibold text-primary underline">{i.cafeName}</Link> <span className="text-caption text-text-secondary">{[i.area, i.city].filter(Boolean).join(', ')}</span></p>
                   {i.founderCall && <p className="mt-1 inline-block rounded-full bg-error px-2 py-0.5 text-caption font-bold text-white">Founder should call</p>}

@@ -5,7 +5,7 @@ from app.schemas.acquisition import CONNECTED_KINDS
 
 STAGE_LABELS = {
     "not_contacted": "Not contacted", "research_done": "Researched", "no_answer": "No answer", "call_back": "Call back",
-    "contacted": "Spoke to them", "info_pending": "Interested, info pending", "info_collected": "Info collected",
+    "contacted": "Spoke to them", "neutral": "Neutral", "info_pending": "Interested, info pending", "info_collected": "Info collected",
     "awaiting_photos": "Waiting for photos", "ready_for_review": "Waiting for founder review",
     "changes_requested": "Fix and resubmit", "published": "Published", "not_interested": "Not interested",
 }
@@ -13,7 +13,7 @@ STAGES = tuple(STAGE_LABELS)
 
 # stage -> Cafe.lead_status (the old Outreach desk and its funnel keep working)
 _LEAD_STATUS = {
-    "not_contacted": "new", "research_done": "new", "no_answer": "contacted", "call_back": "contacted", "contacted": "contacted",
+    "not_contacted": "new", "research_done": "new", "no_answer": "contacted", "call_back": "contacted", "contacted": "contacted", "neutral": "contacted",
     "info_pending": "interested", "info_collected": "interested", "awaiting_photos": "interested",
     "ready_for_review": "interested", "changes_requested": "interested", "published": None, "not_interested": "declined",
 }
@@ -40,7 +40,9 @@ def compute_stage(
         return "not_interested"
     if interest == "interested" and basic_ready:
         return "info_collected" if has_usable_photos else "awaiting_photos"
-    if interest in ("interested", "maybe"):
+    if interest == "maybe":        # the "Neutral" button: neither a yes nor a no, so never counted as interested
+        return "neutral"
+    if interest == "interested":
         return "info_pending"
     contact = [k for k in kinds if k not in ("note", "stage_change", "submitted", "review")]
     if contact and contact[0] == "call_back" and open_callback:

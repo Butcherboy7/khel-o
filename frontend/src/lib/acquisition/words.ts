@@ -50,14 +50,14 @@ export const SPEC_FIELDS_PC = [
 // Light theme: tinted pill with dark text of the same hue, so every stage passes contrast on cream and white.
 export const STAGE_TONE: Record<string, string> = {
   not_contacted: 'bg-border text-text-primary', research_done: 'bg-sky-100 text-sky-800', no_answer: 'bg-amber-100 text-amber-800',
-  call_back: 'bg-amber-100 text-amber-800', contacted: 'bg-sky-100 text-sky-800', info_pending: 'bg-primary/10 text-primary-dark',
+  call_back: 'bg-amber-100 text-amber-800', contacted: 'bg-sky-100 text-sky-800', neutral: 'bg-border text-text-primary', info_pending: 'bg-primary/10 text-primary-dark',
   info_collected: 'bg-primary/10 text-primary-dark', awaiting_photos: 'bg-amber-100 text-amber-800', ready_for_review: 'bg-violet-100 text-violet-800',
   changes_requested: 'bg-red-100 text-red-800', published: 'bg-emerald-100 text-emerald-800', not_interested: 'bg-border text-text-secondary',
 };
 
 export const KIND_TEXT: Record<string, string> = {
   no_answer: 'No answer', busy: 'Line busy', switched_off: 'Switched off', wrong_number: 'Wrong number', call_back: 'Asked to call back',
-  spoke_staff: 'Spoke to staff', spoke_owner: 'Spoke to the owner', interested: 'Interested', maybe: 'Maybe later', not_interested: 'Not interested',
+  spoke_staff: 'Spoke to staff', spoke_owner: 'Spoke to the owner', interested: 'Interested', maybe: 'Neutral', not_interested: 'Not interested',
   info_collected: 'Details collected', whatsapp_sent: 'WhatsApp sent', ig_dm_sent: 'Instagram message sent', wa_requested: 'Owner asked for it on WhatsApp',
   note: 'Note', submitted: 'Sent for review', review: 'Review', stage_change: 'Stage changed',
 };

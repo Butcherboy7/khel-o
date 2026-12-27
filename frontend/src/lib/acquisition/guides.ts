@@ -179,7 +179,7 @@ export const GUIDES: Record<GuideId, Guide> = {
     ],
     doubts: [
       { q: 'What does “Overdue” mean?', a: 'The time to call has passed. Call them first.' },
-      { q: 'Where do follow-ups come from?', a: 'When you tap “Call back later” or “Maybe later”, we add one for you.' },
+      { q: 'Where do follow-ups come from?', a: 'When you tap “Call back later”, or tap “Neutral” and pick when to call again, we add one for you.' },
     ],
   },
 };

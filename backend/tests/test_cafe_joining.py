@@ -34,7 +34,7 @@ async def test_a_cafe_moves_through_the_steps(db_session, async_client):
     admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
     assert _of(await _board(async_client, admin), cafe) is None                    # not interested yet: not on the list
     rec = (await db_session.execute(select(AcquisitionRecord).where(AcquisitionRecord.cafe_id == cafe.id))).scalars().one()
-    rec.interest, rec.stage = "maybe", "info_pending"                              # "call me tomorrow" is not a yes
+    rec.interest, rec.stage = "maybe", "neutral"                              # "call me tomorrow" is not a yes
     await db_session.commit()
     assert _of(await _board(async_client, admin), cafe) is None
     rec.interest = "interested"

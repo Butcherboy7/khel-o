@@ -1,3 +1,4 @@
+import re
 import string
 import random
 import math
@@ -614,7 +615,9 @@ class BookingService:
             if tier_obj:
                 resp.tier_name = tier_obj.name
                 resp.is_room = bool(getattr(tier_obj, 'is_room', False))
-                resp.is_console = getattr(tier_obj.platform, 'value', tier_obj.platform) in ('playstation', 'xbox', 'nintendo')
+                platform = getattr(tier_obj.platform, 'value', tier_obj.platform)
+                resp.is_console = platform in ('playstation', 'xbox', 'nintendo') or (
+                    platform is None and bool(re.search(r'(ps ?[345]|playstation|xbox)', tier_obj.name or '', re.I)))
 
         # Compute cancel policy
         from app.schemas.booking import CancelPolicy

@@ -64,6 +64,11 @@ export function NextStep(p: P) {
     title = 'They said no for now. That’s okay.';
     body = 'We’ll remind you if you set a “try again” date. Move on to the next café.';
     action = next;
+  } else if (p.interest === 'maybe' && (p.form ?? 'not_sent') === 'not_sent') {
+    tone = 'wait';
+    title = 'Neutral: they haven’t decided yet';
+    body = 'We’ll remind you if you picked a day to call again. If they say yes, log the call as “Interested”.';
+    action = next;
   } else if (notSpoken && p.last && Date.now() - new Date(p.last.at).getTime() < 12 * 3_600_000 && [...NO_PICKUP, 'wrong_number', 'call_back', 'whatsapp_sent', 'ig_dm_sent'].includes(p.last.kind)) {
     const k = p.last.kind;
     if (k === 'wrong_number') {

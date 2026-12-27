@@ -3,7 +3,7 @@ import { apiClient, call } from './client';
 /** Intern acquisition workspace. See backend app/api/v1/acquisition.py. */
 
 export type Stage =
-  | 'not_contacted' | 'research_done' | 'no_answer' | 'call_back' | 'contacted' | 'info_pending' | 'info_collected'
+  | 'not_contacted' | 'research_done' | 'no_answer' | 'call_back' | 'contacted' | 'neutral' | 'info_pending' | 'info_collected'
   | 'awaiting_photos' | 'ready_for_review' | 'changes_requested' | 'published' | 'not_interested';
 
 export const STAGES: { value: Stage; label: string }[] = [
@@ -12,6 +12,7 @@ export const STAGES: { value: Stage; label: string }[] = [
   { value: 'no_answer', label: 'No answer' },
   { value: 'call_back', label: 'Call back' },
   { value: 'contacted', label: 'Spoke to them' },
+  { value: 'neutral', label: 'Neutral' },
   { value: 'info_pending', label: 'Interested' },
   { value: 'info_collected', label: 'Info collected' },
   { value: 'awaiting_photos', label: 'Waiting for photos' },

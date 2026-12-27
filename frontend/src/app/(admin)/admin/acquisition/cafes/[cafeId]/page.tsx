@@ -35,7 +35,7 @@ function metaText(h: LogEntry): string {
   const bits: string[] = [];
   if (m.callbackAt) bits.push(`call back ${when(m.callbackAt)}`);
   if (m.preferredTime) bits.push(`best time ${String(m.preferredTime)}`);
-  if (m.interest) bits.push(String(m.interest).replace(/_/g, ' '));
+  if (m.interest) bits.push(m.interest === 'maybe' ? 'neutral' : String(m.interest).replace(/_/g, ' '));
   if (m.reason) bits.push(`reason: ${String(m.reason)}`);
   if (m.retryInDays) bits.push(`try again in ${String(m.retryInDays)} days`);
   if (m.ownerName) bits.push(`owner ${String(m.ownerName)}`);
@@ -160,7 +160,7 @@ export default function ReviewCafe({ params }: { params: Promise<{ cafeId: strin
               <Row k="Instagram" v={(prof.instagram || owner.instagram) ? `@${prof.instagram || owner.instagram}${owner.followers ? ` · ${owner.followers} followers` : ''}` : null} />
               <Row k="Website" v={prof.website || owner.website} /><Row k="Owner email" v={w.record.research.onboarding?.ownerEmail} />
               <Row k="Ops contact" v={[w.record.research.onboarding?.opsName, w.record.research.onboarding?.opsPhone].filter(Boolean).join(' · ')} />
-              <Row k="Interest" v={w.record.interest} /><Row k="Wants bookings" v={w.record.research.onboarding?.wantsBookings == null ? null : w.record.research.onboarding.wantsBookings ? 'Yes' : 'No'} />
+              <Row k="Interest" v={w.record.interest === 'maybe' ? 'neutral' : w.record.interest} /><Row k="Wants bookings" v={w.record.research.onboarding?.wantsBookings == null ? null : w.record.research.onboarding.wantsBookings ? 'Yes' : 'No'} />
               <Row k="Founder spoke" v={w.record.research.onboarding?.founderSpoke == null ? null : w.record.research.onboarding.founderSpoke ? 'Yes' : 'Not yet'} />
               <Row k="Player demand" v={`${w.demand.votes} votes · ${w.demand.requests30} slot requests (30 days)`} />
               <Row k="Intern checked" v={RESEARCH.filter(([k]) => research[k] === true).map(([, l]) => l).join(', ') + (research.phoneVerified === true ? (RESEARCH.some(([k]) => research[k] === true) ? ', phone works' : 'Phone works') : research.phoneVerified === false ? ' · phone did NOT work' : '')} />

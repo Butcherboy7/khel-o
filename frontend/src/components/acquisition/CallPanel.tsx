@@ -172,7 +172,7 @@ export function CallPanel({ cafeId, onSent, second, instagram, phone, whatsapp, 
           <p className="text-caption font-semibold">How did it go?</p>
           <div className="grid gap-2 sm:grid-cols-3">
             <button className={cn(btnPrimary, 'h-12')} disabled={busy || note.trim().length < 5 || !gta6 || !photosBy} title={note.trim().length < 5 || !gta6 || !photosBy ? 'Answer GTA 6, photos and write a short note first' : undefined} onClick={() => fire({ kind: 'interested', interest: 'interested', ownerName: name || undefined, note: note || undefined, ...extra() }, 'Great, they’re interested!')}>Interested</button>
-            <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('maybe')}>Maybe later</button>
+            <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('maybe')}>Neutral</button>
             <button className={cn(btnSoft, 'h-12')} disabled={busy} onClick={() => setMode('no')}>Not interested</button>
           </div>
           <Field label="What did they say? Why are they interested?">
@@ -199,7 +199,7 @@ export function CallPanel({ cafeId, onSent, second, instagram, phone, whatsapp, 
               onClick={() => fire(mode === 'no'
                 ? { kind: 'not_interested', interest: 'not_interested', reason: reason || undefined, retryInDays: retry ? Number(retry) : undefined, ownerName: name || undefined, note: note || undefined, ...extra() }
                 : { kind: 'spoke_owner', interest: 'maybe', reason: reason || undefined, ownerName: name || undefined, note: note || undefined, callbackAt: retry ? daysFromNow(Number(retry)).toISOString() : undefined, ...extra() },
-              mode === 'no' ? 'Saved: not interested' : retry ? 'Saved: maybe later, follow-up added' : 'Saved: maybe later')}>Save</button></div>
+              mode === 'no' ? 'Saved: not interested' : retry ? 'Saved: neutral, follow-up added' : 'Saved: neutral')}>Save</button></div>
         </div>
       )}
 

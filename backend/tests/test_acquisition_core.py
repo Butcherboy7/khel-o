@@ -25,7 +25,9 @@ def test_contact_stages():
 
 def test_interest_and_readiness_stages():
     assert stage(interest="interested") == "info_pending"
-    assert stage(interest="maybe") == "info_pending"
+    assert stage(interest="maybe") == "neutral"                       # not a yes: never "Interested, info pending"
+    assert stage(interest="maybe", basic_ready=True, has_usable_photos=True) == "neutral"
+    assert mirror_lead_status("neutral", "interested") == "contacted"
     assert stage(interest="interested", basic_ready=True) == "awaiting_photos"
     assert stage(interest="interested", basic_ready=True, has_usable_photos=True) == "info_collected"
     assert stage(interest="not_interested") == "not_interested"

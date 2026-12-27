@@ -11,7 +11,8 @@ import { Pager } from './bits';
 const GROUPS: { stage: Stage; title: string; hint: string }[] = [
   { stage: 'not_contacted', title: 'Not contacted yet', hint: 'Start at number 1.' },
   { stage: 'no_answer', title: 'Didn’t pick up', hint: 'Try them again.' },
-  { stage: 'info_pending', title: 'Spoke, not finished', hint: 'Call again, or WhatsApp them the form.' },
+  { stage: 'info_pending', title: 'Interested, not finished', hint: 'Call again, or WhatsApp them the form.' },
+  { stage: 'neutral', title: 'Neutral', hint: 'Not a yes, not a no. Call them again later.' },
 ];
 const PAGE = 6;
 

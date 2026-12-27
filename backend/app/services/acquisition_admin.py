@@ -349,7 +349,7 @@ async def export_csv(db: AsyncSession, admin: User) -> str:
     w = csv.writer(buf)
     w.writerow(["Café", "Area", "City", "Phone", "Stage", "Interest", "Assigned to", "Basic %", "Verified %", "Full %", "Demand", "Last contact", "Next follow-up", "Review"])
     for i in res["items"]:
-        w.writerow([i["name"], i["area"] or "", i["city"], i["phone"] or "", i["stageLabel"], i["interest"] or "", i["assignedToName"], i["basicPct"],
+        w.writerow([i["name"], i["area"] or "", i["city"], i["phone"] or "", i["stageLabel"], "neutral" if i["interest"] == "maybe" else i["interest"] or "", i["assignedToName"], i["basicPct"],
                     i["verifiedPct"], i["fullPct"], i["demand"], i["lastContactedAt"] or "", i["nextFollowUp"] or "", i["reviewState"]])
     return buf.getvalue()
 
