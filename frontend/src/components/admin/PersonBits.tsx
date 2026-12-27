@@ -1,12 +1,13 @@
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CafeContact, PlayerFacts } from '@/lib/api/adminBehaviour';
 
 /** A person's name that opens everything they did. */
 export function PersonLink({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <Link href={`/admin/analytics/people/${id}`} prefetch={false} className="font-semibold text-text-primary underline decoration-border underline-offset-2 hover:decoration-current">
-      {children}
+    <Link href={`/admin/analytics/people/${id}`} prefetch={false} className="-my-2 inline-flex items-center gap-0.5 py-2 font-semibold text-primary-dark hover:underline">
+      {children}<ChevronRight className="h-3.5 w-3.5 flex-none" aria-hidden />
     </Link>
   );
 }

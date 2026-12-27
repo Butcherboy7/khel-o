@@ -16,6 +16,7 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'n
 
 const slot = (date: string, time: string) =>
   new Date(`${date}T${time}:00+05:30`).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+const PAYMENT: Record<string, string> = { created: 'opened, never paid', captured: 'paid', failed: 'failed', refunded: 'refunded' };
 const words = (s: string) => s.replace(/_/g, ' ');
 
 export default function PersonTimelinePage() {
@@ -139,7 +140,7 @@ export default function PersonTimelinePage() {
                     </div>
                     <span className="text-text-primary">{[b.setup, `${b.hours} hr`, peopleLabel({ seatsCount: b.seats, playersCount: b.players, isRoom: b.isRoom }), b.game].filter(Boolean).join(' · ')}</span>
                     <span>For {slot(b.date, b.time)} · booked {day(b.createdAt)} {hm(b.createdAt)} · {b.reference}</span>
-                    {b.payment && <span>Payment: {words(b.payment)}{b.paymentError ? ` (${b.paymentError})` : ''}</span>}
+                    {b.payment && <span>Payment: {PAYMENT[b.payment] ?? words(b.payment)}{b.paymentError ? ` (${b.paymentError})` : ''}</span>}
                     {b.notes && <span>Their note: “{b.notes}”</span>}
                     {b.cancelReason && <span>Cancelled because: {b.cancelReason}</span>}
                   </li>

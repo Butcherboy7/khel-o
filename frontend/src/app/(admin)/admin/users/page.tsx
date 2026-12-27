@@ -240,7 +240,7 @@ export default function AdminUsersPage() {
                       {initials}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-caption font-semibold text-text-primary truncate"><PersonLink id={u.id}>{u.fullName || '—'}</PersonLink></p>
+                      <p className="text-caption"><PersonLink id={u.id}>{u.fullName || '—'}</PersonLink></p>
                       <p className="text-[11px] text-text-tertiary truncate">{u.email}</p>
                       {u.phoneNumber ? (
                         <a
