@@ -25,6 +25,7 @@ from app.services.conversion_report import PAID_BOOKING
 
 CHASE_AFTER_DAYS = 14
 NEW_SIGNUP_GRACE = timedelta(hours=2)
+PAID_AROUND = timedelta(minutes=5)
 # Events that say something about intent; page_exit/ui_action noise is skipped for "last step".
 STEP_LABEL = {
     "page_view": "Looked at a page", "search_performed": "Searched", "venue_viewed": "Opened a café",
@@ -63,7 +64,7 @@ def _checkout(meta: dict[str, Any], cafe_name: str | None) -> str:
             f"{h:g} hr" if isinstance(h, (int, float)) else None,
             f"{n} player{'s' if n != 1 else ''}" if isinstance(n, int) else None,
             f"₹{total:g}" if isinstance(total, (int, float)) else None,
-            f"couldn't pay: {meta['blocked']}" if meta.get("blocked") else None,
+            f"screen said: {str(meta['blocked']).replace('_', ' ')}" if meta.get("blocked") else None,
             f"saw error: {meta['error']}" if meta.get("error") else None]
     return " · ".join(str(b) for b in bits if b)
 
@@ -234,11 +235,20 @@ async def timeline(db: AsyncSession, user_id: uuid.UUID, limit: int = 400) -> di
     ev = (await db.execute(
         select(AnalyticsEvent).where(AnalyticsEvent.user_id == user_id).order_by(AnalyticsEvent.created_at.desc()).limit(limit)
     )).scalars().all()
+    paid = [(b_cafe, _aware(at)) for b_cafe, at in (await db.execute(
+        select(Booking.cafe_id, Booking.created_at).where(Booking.gamer_id == user_id, Booking.status.in_(PAID_BOOKING)))).all()]
     items: list[dict[str, Any]] = []
     for e in ev:
         if e.event_type == "page_exit":
             continue
-        text = describe(e.event_type, e.event_metadata or {}, names.get(str(e.cafe_id)) if e.cafe_id else None)
+        meta = dict(e.event_metadata or {})
+        # Around a booking they paid for, "left without paying" is false, and "full" only means their own booking filled it.
+        if any(c == e.cafe_id and -timedelta(minutes=1) <= _aware(e.created_at) - at <= PAID_AROUND for c, at in paid):
+            if e.event_type == "booking_abandoned":
+                continue
+            if any(c == e.cafe_id and _aware(e.created_at) >= at for c, at in paid):
+                meta.pop("blocked", None)
+        text = describe(e.event_type, meta, names.get(str(e.cafe_id)) if e.cafe_id else None)
         if items and items[-1]["text"] == text:   # the same tap ten times is one line, "×10"
             items[-1]["times"] += 1
             continue

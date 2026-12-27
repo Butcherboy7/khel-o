@@ -75,3 +75,25 @@ async def test_person_page_and_lead_desk_show_the_person_and_the_owner(async_cli
     # The player's own view of a request never carries any of this.
     mine = (await async_client.get("/api/v1/lead-requests/mine", headers=auth_headers(gamer))).json()["data"][0]
     assert "player" not in mine and "cafeContact" not in mine
+
+
+async def test_a_paid_booking_is_not_also_shown_as_left_without_paying(db_session):
+    from datetime import datetime, timezone
+    owner = await create_test_user(db_session, role=UserRole.CAFE_OWNER)
+    cafe, tier = await _cafe_with_tier(db_session, owner)
+    gamer = await create_test_user(db_session)
+    now = datetime.now(timezone.utc)
+    b = _booking(gamer, cafe, tier, DAY, BookingStatus.CONFIRMED)
+    b.created_at = now - timedelta(minutes=10)
+    db_session.add(b)
+
+    def ev(mins, t, **meta):
+        db_session.add(AnalyticsEvent(session_id="s2", user_id=gamer.id, cafe_id=cafe.id, event_type=t, event_metadata=meta, created_at=now - timedelta(minutes=mins)))
+    ev(13, "booking_abandoned", step="payment")                                    # a real earlier attempt stays
+    ev(9, "booking_abandoned", step="payment")                                     # around the paid one: false
+    ev(9, "ui_action", action="bk_state", players=2, blocked="full_at_this_time")  # full because of their own booking
+    ev(40, "ui_action", action="bk_state", players=1, blocked="full_at_this_time")
+    await db_session.commit()
+    texts = [e["text"] for e in (await bp.timeline(db_session, gamer.id))["events"]]
+    assert sum(t.startswith("Left without paying") for t in texts) == 1
+    assert sorted("screen said: full at this time" in t for t in texts if t.startswith("On the booking")) == [False, True]
