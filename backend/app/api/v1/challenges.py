@@ -625,7 +625,7 @@ class ChallengeIn(_Camel):
     ends_at: datetime
     checkin_opens_at: datetime
     checkin_closes_at: datetime
-    capacity: int = Field(..., ge=1, le=256)
+    capacity: int = Field(..., ge=1, le=1000)
     min_age: int = Field(18, ge=0, le=99)
     status: Literal["draft", "open", "closed", "live", "finished", "cancelled"] = "draft"
     # How results are scored: games won (Tekken) or goals with penalties (EA SPORTS FC).

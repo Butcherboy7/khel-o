@@ -195,3 +195,12 @@ async def test_only_one_current_reward_per_kind_is_allowed(async_client, db_sess
         # A superseded one sits alongside it fine.
         db.add(camp("UQC" + uuid.uuid4().hex[:6].upper(), superseded=now))
         await db.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_challenge_with_1000_spots_can_still_be_edited(async_client, db_session):
+    ch, admin = await _challenge(async_client, db_session, status="open", capacity=1000)
+    res = await _edit(async_client, ch, admin, rulesMd="- New rule")
+    assert res.status_code == 200, res.text
+    assert (res.json()["data"]["capacity"], res.json()["data"]["rulesMd"]) == (1000, "- New rule")
+    assert (await _edit(async_client, ch, admin, capacity=1001)).status_code == 422

@@ -266,7 +266,7 @@ export function ChallengeForm({
           {initial?.drawnAt && <p className="mt-1.5 text-caption text-text-secondary">Fixed once the draw is made.</p>}
         </Field>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Input label="Spots" type="number" min={1} max={256} value={f.capacity} onChange={(e) => set('capacity', Number(e.target.value))} error={fieldErrors.capacity} />
+          <Input label="Spots" type="number" min={1} max={1000} value={f.capacity} onChange={(e) => set('capacity', Number(e.target.value))} error={fieldErrors.capacity} />
           <Input label="Best of" type="number" min={1} max={9} value={f.bestOf} onChange={(e) => set('bestOf', Number(e.target.value))} error={fieldErrors.bestOf} />
           <Input label="Final best of" type="number" min={1} max={9} value={f.finalBestOf} onChange={(e) => set('finalBestOf', Number(e.target.value))} error={fieldErrors.finalBestOf} />
           <Input label="Minimum age" type="number" min={0} max={99} value={f.minAge} onChange={(e) => set('minAge', Number(e.target.value))} error={fieldErrors.minAge} />
