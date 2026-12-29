@@ -53,7 +53,7 @@ async def run(db: AsyncSession, now: Optional[datetime] = None) -> dict:
             continue
         st, fixes = of._state(rec), of.fix_list(rec)
         cafe = await db.get(Cafe, rec.cafe_id)
-        if cafe is None or rec.interest == "not_interested":
+        if cafe is None or rec.interest == "not_interested" or (rec.research or {}).get("onHold"):
             await db.commit()
             continue
         name, link, who = svc.display(cafe, rec)[0], of.owner_link(cafe, rec), rec.claimant_user_id

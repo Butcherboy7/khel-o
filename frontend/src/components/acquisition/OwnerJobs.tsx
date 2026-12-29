@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getOwnerJobs, type OwnerJob } from '@/lib/api/acquisition';
@@ -13,7 +13,9 @@ import { OwnerActions, OwnerCafe } from './OwnerCafe';
 
 export const useOwnerJobs = () => useQuery({ queryKey: ['acq', 'owner-jobs'], queryFn: getOwnerJobs, staleTime: 15_000, refetchInterval: 60_000 });
 /** Needs her now: never asked, or asked over a day ago with no reply. */
-export const needsHer = (j: OwnerJob) => j.due;
+export const needsHer = (j: OwnerJob) => j.due || !!j.priority || j.callNow;
+/** These two have their own place at the top of Today, so the short list and the popup leave them out. */
+export const onTop = (j: OwnerJob) => !!j.priority || j.callNow;
 const where = (j: OwnerJob) => [j.area, j.city, j.ownerName && `Owner: ${j.ownerName}`].filter(Boolean).join(' · ');
 
 function JobRow({ j, on, onOpen }: { j: OwnerJob; on?: boolean; onOpen: (id: string) => void }) {
@@ -24,7 +26,7 @@ function JobRow({ j, on, onOpen }: { j: OwnerJob; on?: boolean; onOpen: (id: str
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-semibold text-text-primary">{j.name}</span>
           <span className="block truncate text-caption text-text-primary">{shortLine(j)}</span>
-          <span className={cn('block truncate text-caption', j.due ? 'font-semibold text-error' : 'text-text-secondary')}>{messageLine(j)}</span>
+          <span className={cn('block truncate text-caption', j.due ? 'font-semibold text-error' : 'text-text-secondary')}>{j.priority ? `High priority: ${j.priority.got.length} of ${j.priority.ask.length} answers in` : j.callNow ? 'Call them and fill it on the phone' : messageLine(j)}</span>
         </span>
         <ChevronRight className="h-5 w-5 flex-none text-text-secondary" aria-hidden />
       </button>
@@ -64,7 +66,8 @@ function readSeen(): string[] {
 
 /** First thing on Today: the owners who need her now, one at a time. Comes back when something new is missing, or the next day. */
 export function OwnerPopup() {
-  const items = useOwnerJobs().data?.items;
+  const all = useOwnerJobs().data?.items;
+  const items = useMemo(() => all?.filter((j) => !onTop(j)), [all]);
   const [ids, setIds] = useState<string[]>([]);
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
@@ -97,7 +100,7 @@ export function OwnerJobs({ limit }: { limit?: number }) {
   const q = useOwnerJobs();
   const pc = usePc();
   const [id, setId] = useState<string | null>(null);
-  const items = q.data?.items ?? [];
+  const items = (q.data?.items ?? []).filter((j) => !limit || !onTop(j));
   // A link like /intern/owners#<café> opens that café.
   useEffect(() => {
     if (limit) return;
@@ -109,12 +112,12 @@ export function OwnerJobs({ limit }: { limit?: number }) {
   if (!q.data) return limit ? null : <Skeleton className="h-40" />;
   if (!items.length) return limit ? null : <p className="rounded-2xl border border-border bg-card p-4 text-body text-text-secondary">No owner is waiting for a message from you. When one sends a form with something missing, it shows up here.</p>;
 
-  const now = items.filter(needsHer), later = items.filter((j) => !j.due);
+  const now = items.filter(needsHer), later = items.filter((j) => !needsHer(j));
   if (limit) {
     if (!now.length) return null;
     return (
       <section aria-labelledby="owner-jobs-title" data-tour="owner-jobs">
-        <h2 id="owner-jobs-title" className="mb-2 text-h2 text-text-primary">Do this first: message {now.length} owner{now.length === 1 ? '' : 's'}</h2>
+        <h2 id="owner-jobs-title" className="mb-2 text-h2 text-text-primary">Message {now.length} owner{now.length === 1 ? '' : 's'}</h2>
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {now.slice(0, limit).map((j) => <JobRow key={j.id} j={j} onOpen={setId} />)}
           {items.length > limit && <li><Link href="/intern/owners" className="flex min-h-12 items-center px-4 text-body font-semibold text-primary-dark hover:bg-surface">See all {items.length} owners</Link></li>}

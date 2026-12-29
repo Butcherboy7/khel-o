@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { getToday } from '@/lib/api/acquisition';
 import { CallList } from '@/components/acquisition/CallList';
 import { OwnerJobs, OwnerPopup } from '@/components/acquisition/OwnerJobs';
+import { CallAndFill, HighPriority } from '@/components/acquisition/HighPriority';
 import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { PhoneFold, Skeleton, btnSoft } from '@/components/acquisition/bits';
 import { HelpTip, useFirstVisitGuide } from '@/components/acquisition/Guide';
@@ -33,6 +34,8 @@ export default function InternToday() {
         <HelpTip id="welcome" />
       </div>
 
+      <HighPriority />
+      <CallAndFill />
       {t.dueCount > 0 && (
         <Link href="/intern/follow-ups" data-tour="followups-link" className="flex min-h-14 items-center gap-3 rounded-2xl border border-error/40 bg-card px-4 hover:bg-surface">
           <span className="flex-1 text-body font-semibold text-text-primary">Call back {t.dueCount} café{t.dueCount === 1 ? '' : 's'} today</span>

@@ -21,9 +21,16 @@ from app.services import acquisition_admin as adm
 from app.services import acquisition_review as rev
 from app.services import acquisition_service as svc
 from app.services import cafe_joining as joining
+from app.services import founder_priority
 
 router = APIRouter(prefix="/acquisition", tags=["Intern acquisition"])
 admin_router = APIRouter(prefix="/admin/acquisition", tags=["Admin acquisition"])
+
+
+class PriorityIn(BaseModel):
+    got: list[int] = Field(default_factory=list, max_length=20)
+    note: str = Field("", max_length=2000)
+    done: bool = False
 
 
 def _ok(data):
@@ -125,7 +132,14 @@ async def presign(cafe_id: UUID, payload: sch.PresignIn, user: User = Depends(re
 @router.get("/owner-jobs")
 async def owner_jobs(user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
     """The owners this intern should message, and exactly what to ask each one."""
-    return _ok({"items": await joining.owner_jobs(db, user)})
+    return _ok({"items": await joining.owner_jobs(db, user), "onHold": await joining.held(db, user)})
+
+
+@router.put("/cafes/{cafe_id}/priority")
+async def save_priority(cafe_id: UUID, body: PriorityIn, user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
+    """Ticks and notes on a High priority café; `done` finishes it and tells the founder."""
+    cafe, rec = await svc.load_for_user(db, cafe_id, user, _is_admin(user))
+    return _ok(await founder_priority.save(db, cafe, rec, user, body.got, body.note, body.done))
 
 
 @router.post("/cafes/{cafe_id}/message-owner")

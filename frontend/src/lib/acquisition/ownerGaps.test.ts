@@ -3,7 +3,7 @@ import type { OwnerJob } from '@/lib/api/acquisition';
 import { askLabel, popupQueue, seenKey, shortLine, whereTheyAre } from './ownerGaps';
 
 const job = (o: Partial<OwnerJob>): OwnerJob => ({ id: 'a', cafeId: 'a', group: 'check', name: 'X', area: null, city: null, since: null, state: 'sent_gaps', need: ['Opening hours', 'Photos', 'Area'],
-  done: [], extra: [], rows: [], due: true, ownerName: null, phone: null, alertsOn: false, messagedAt: null, messagedBy: null, ...o });
+  done: [], extra: [], rows: [], due: true, priority: null, callNow: false, sentAt: null, ownerName: null, phone: null, alertsOn: false, messagedAt: null, messagedBy: null, ...o });
 
 describe('owner gaps', () => {
   it('names the missing things in a list line', () => {

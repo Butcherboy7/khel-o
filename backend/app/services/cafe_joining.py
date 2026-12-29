@@ -30,6 +30,7 @@ from app.services.acquisition_review import plain_ask
 from app.services import old_applications as old
 from app.services import owner_form as of
 from app.services import owner_gaps as gaps
+from app.services import founder_priority as pri
 
 # Where a café stands. The first four need the founder; "waiting" is the owner's turn.
 GROUPS = ("check", "fixing", "go_live", "send_form", "intro", "waiting")
@@ -169,17 +170,20 @@ async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
     rows = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id)
                              .where(AcquisitionRecord.is_practice.is_(False), AcquisitionRecord.assigned_to == user.id))).all()
     # One the founder is already checking on the intern's word ("submitted") is not hers to ask about.
-    picked = [(r, c, g) for r, c in rows if (g := _record_group(r, c)) in OWNER_JOBS or (g == "check" and r.review_state != "submitted")]
+    picked = [(r, c, g or "waiting") for r, c in rows if not pri.on_hold(r)
+              and ((g := _record_group(r, c)) in OWNER_JOBS or (g == "check" and r.review_state != "submitted") or pri.of_record(r))]
     owners = {r.cafe_id: _phone_of(c, r) for r, c, _ in picked}
     # The same café twice (it applied by itself while on her list): keep the one the owner is filling.
     filled = {(_key(svc.display(c, r)[0]), (c.city or "").lower(), owners[c.id]) for r, c, _ in picked if of._state(r).get("submittedAt")}
     picked = [(r, c, g) for r, c, g in picked if of._state(r).get("submittedAt") or (_key(svc.display(c, r)[0]), (c.city or "").lower(), owners[c.id]) not in filled]
+    first = {(_key(svc.display(c, r)[0]), (c.city or "").lower()) for r, c, _ in picked if pri.of_record(r)}
+    picked = [(r, c, g) for r, c, g in picked if pri.of_record(r) or (_key(svc.display(c, r)[0]), (c.city or "").lower()) not in first]
     messages = await _last_messages(db, [c.id for _, c, _ in picked])
     alerts = await _alerts(db, [r.claimant_user_id for r, _, _ in picked])
     now, jobs = svc.utcnow(), []
     for r, c, g in picked:
-        info, st = await gaps.look(db, c, r, g), of._state(r)
-        if g == "check" and not info["need"]:
+        info, st, ask = await gaps.look(db, c, r, g), of._state(r), pri.of_record(r)
+        if g == "check" and not info["need"] and not ask:
             continue                                        # nothing missing: it is with the founder
         name, area = svc.display(c, r)
         since = _steps(r, g)[1]
@@ -192,9 +196,18 @@ async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
         last = max((svc.parse_due(x) for x in (said, st.get("savedAt") or st.get("openedAt")) if x), default=None)
         due = said is None or last is None or now - last > DAY
         jobs.append({"id": str(c.id), "cafeId": str(c.id), "group": g, "name": name, "area": area, "city": c.city, "since": since, "must": info["need"], **info,
+                     # Said yes, got the form, never sent it: she calls and fills it for them.
+                     "callNow": not ask and g == "waiting" and r.interest == "interested" and bool(st.get("sentAt")) and not st.get("submittedAt"), "sentAt": st.get("sentAt"),
+                     "priority": {k: ask[k] for k in ("why", "ask", "got", "note")} if ask else None,
                      "due": due, "ownerName": st.get("ownerName") or c.lead_owner_name, "phone": owners[c.id], "alertsOn": r.claimant_user_id in alerts,
                      "opens": of.link_opens(r), "savedAt": st.get("savedAt"), "submittedAt": st.get("submittedAt"), "messagedAt": said, "messagedBy": by})
-    return sorted(jobs, key=lambda j: (not j["due"], _RANK[j["state"]], j["since"] or ""))
+    return sorted(jobs, key=lambda j: (not j["priority"], not j["callNow"], not j["due"], _RANK[j["state"]], j["since"] or ""))
+
+
+async def held(db: AsyncSession, user: User) -> list[dict]:
+    """Her cafés the founder put on hold, and why, so she knows not to message them."""
+    rows = (await db.execute(select(AcquisitionRecord, Cafe).join(Cafe, Cafe.id == AcquisitionRecord.cafe_id).where(AcquisitionRecord.assigned_to == user.id))).all()
+    return [{"id": str(c.id), "name": svc.display(c, r)[0], "why": why} for r, c in rows if (why := pri.on_hold(r))]
 
 
 async def _ask_for_the_gaps(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User) -> None:
@@ -219,7 +232,10 @@ async def message_owner(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, us
     """The WhatsApp text for this owner (form link + the exact list), and a note that it was sent, so nobody asks twice."""
     await _ask_for_the_gaps(db, cafe, rec, user)
     link = await of.create_link(db, cafe, rec, user)
-    need = await still_needed(db, cafe, rec)
+    ask = pri.of_record(rec)
+    if ask and ask.get("message"):                          # the founder wrote this one word for word
+        link = {**link, "message": ask["message"].replace("{link}", link["url"])}
+    need = "; ".join(ask["ask"]) if ask else await still_needed(db, cafe, rec)
     db.add(LeadCallLog(cafe_id=cafe.id, admin_id=user.id, kind="whatsapp_sent", note="Sent the owner their form link" + (f" and asked for: {need}"[:400] if need else "")))
     cafe.lead_last_contacted_at = svc.utcnow()
     await db.commit()

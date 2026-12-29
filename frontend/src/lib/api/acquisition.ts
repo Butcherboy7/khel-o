@@ -268,9 +268,15 @@ export interface OwnerJob {
   /** To ask for now, already typed but not sent, and missing though nobody asked. */
   need: string[]; done: string[]; extra: string[]; rows: OwnerRow[];
   /** Needs her now: never asked, or asked over a day ago with no reply. */
-  due: boolean; ownerName: string | null; phone: string | null; alertsOn: boolean; opens?: LinkOpens | null; messagedAt: string | null; messagedBy: string | null;
+  due: boolean; ownerName: string | null;
+  /** The founder's High priority ask on this café: what to ask, and which answers are in. */
+  priority: { why: string; ask: string[]; got: number[]; note: string } | null;
+  /** Said yes and got the form, but never sent it: call and fill it for them. */
+  callNow: boolean; sentAt: string | null;
+  phone: string | null; alertsOn: boolean; opens?: LinkOpens | null; messagedAt: string | null; messagedBy: string | null;
 }
-export const getOwnerJobs = () => call<{ items: OwnerJob[] }>(() => apiClient.get(`${A}/owner-jobs`));
+export const getOwnerJobs = () => call<{ items: OwnerJob[]; onHold: { id: string; name: string; why: string }[] }>(() => apiClient.get(`${A}/owner-jobs`));
+export const savePriority = (id: string, body: { got: number[]; note: string; done?: boolean }) => call<{ done: boolean }>(() => apiClient.put(`${A}/cafes/${id}/priority`, body));
 /** The WhatsApp text for the owner; also notes that they were messaged. */
 export const messageOwner = (id: string) => call<{ message: string; url: string; phone: string | null }>(() => apiClient.post(`${A}/cafes/${id}/message-owner`));
 export const askOwner = (id: string, items: string[], viaIntern = false, note = '') => call<{ message: string; url: string; phone: string | null; pushed: boolean }>(() => apiClient.post(`${AA}/cafes/${id}/ask`, { items, viaIntern, note }));
