@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react';
 import { getToday } from '@/lib/api/acquisition';
 import { CallList } from '@/components/acquisition/CallList';
 import { OwnerJobs, OwnerPopup } from '@/components/acquisition/OwnerJobs';
+import { DailyTarget } from '@/components/acquisition/DailyTarget';
 import { CallAndFill, HighPriority } from '@/components/acquisition/HighPriority';
 import { OwnerAlertsPrompt } from '@/components/owner/OwnerAlertsPrompt';
 import { PhoneFold, Skeleton, btnSoft } from '@/components/acquisition/bits';
@@ -34,6 +35,7 @@ export default function InternToday() {
         <HelpTip id="welcome" />
       </div>
 
+      {t.assigned > 0 && <DailyTarget calls={t.stats.calls} />}
       <HighPriority />
       <CallAndFill />
       {t.dueCount > 0 && (

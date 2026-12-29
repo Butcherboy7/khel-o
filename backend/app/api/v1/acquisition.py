@@ -54,7 +54,7 @@ async def get_next(after: Optional[UUID] = None, user: User = Depends(require_in
 
 @router.get("/cafes")
 async def get_cafes(stage: Optional[str] = None, q: Optional[str] = Query(None, max_length=80), sort: str = "priority",
-                    page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200), assigned: Optional[str] = None,
+                    page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=500), assigned: Optional[str] = None,
                     user: User = Depends(require_intern_or_admin), db: AsyncSession = Depends(get_db)):
     if _is_admin(user):
         await svc.ensure_lead_records(db)

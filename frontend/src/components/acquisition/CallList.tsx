@@ -19,7 +19,7 @@ const PAGE = 6;
 function Group({ stage, title, hint, start }: { stage: Stage; title: string; hint: string; start: boolean }) {
   const [open, setOpen] = useState(start);
   const [page, setPage] = useState(1);
-  const q = useQuery({ queryKey: ['acq', 'cafes', 'today-list', stage], queryFn: () => getCafes({ stage, sort: 'priority', pageSize: 200 }), staleTime: 30_000 });
+  const q = useQuery({ queryKey: ['acq', 'cafes', 'today-list', stage], queryFn: () => getCafes({ stage, sort: 'priority', pageSize: 500 }), staleTime: 30_000 });
   // Never contacted first (most important on top), then the ones left alone the longest.
   const items = (q.data?.items ?? []).filter((c) => !c.isPractice).sort((a, b) => (a.lastContactedAt ?? '').localeCompare(b.lastContactedAt ?? ''));
   if (q.isError) return <p className="p-4 text-body">Couldn’t load “{title}”. <button type="button" className="font-semibold underline" onClick={() => void q.refetch()}>Try again</button></p>;
