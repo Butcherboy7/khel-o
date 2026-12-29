@@ -198,10 +198,10 @@ async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
         jobs.append({"id": str(c.id), "cafeId": str(c.id), "group": g, "name": name, "area": area, "city": c.city, "since": since, "must": info["need"], **info,
                      # Said yes, got the form, never sent it: she calls and fills it for them.
                      "callNow": not ask and g == "waiting" and r.interest == "interested" and bool(st.get("sentAt")) and not st.get("submittedAt"), "sentAt": st.get("sentAt"),
-                     "priority": {k: ask[k] for k in ("why", "ask", "got", "note")} if ask else None,
+                     "priority": {k: ask[k] for k in ("why", "ask", "got", "note", "setAt")} if ask else None,
                      "due": due, "ownerName": st.get("ownerName") or c.lead_owner_name, "phone": owners[c.id], "alertsOn": r.claimant_user_id in alerts,
                      "opens": of.link_opens(r), "savedAt": st.get("savedAt"), "submittedAt": st.get("submittedAt"), "messagedAt": said, "messagedBy": by})
-    return sorted(jobs, key=lambda j: (not j["priority"], not j["callNow"], not j["due"], _RANK[j["state"]], j["since"] or ""))
+    return sorted(jobs, key=lambda j: (not j["priority"], (j["priority"] or {}).get("setAt", ""), not j["callNow"], not j["due"], _RANK[j["state"]], j["since"] or ""))
 
 
 async def held(db: AsyncSession, user: User) -> list[dict]:

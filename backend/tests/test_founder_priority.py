@@ -61,3 +61,11 @@ async def test_said_yes_got_the_form_never_sent_it_is_a_call(db_session, async_c
     jobs = {j["id"]: j for j in (await _jobs(async_client, intern))["items"]}
     assert jobs[str(yes.id)]["callNow"] and jobs[str(yes.id)]["sentAt"]
     assert not jobs[str(unsure.id)]["callNow"]
+
+
+async def test_the_list_keeps_the_founders_order(db_session, async_client):
+    _admin, intern, _other, cafes = await _setup(db_session, async_client, 3)
+    for c in reversed(cafes):
+        pri.set_ask(await _rec(db_session, c), "Why", ["A"], "Hi")
+    await db_session.commit()
+    assert [j["id"] for j in (await _jobs(async_client, intern))["items"]] == [str(c.id) for c in reversed(cafes)]

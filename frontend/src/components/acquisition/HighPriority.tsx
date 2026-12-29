@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Circle, Phone, Star } from 'lucide-react';
 import { savePriority, type OwnerJob } from '@/lib/api/acquisition';
@@ -22,7 +22,7 @@ function PriorityCafe({ j, open, onToggle }: { j: OwnerJob; open: boolean; onTog
   const [got, setGot] = useState<number[]>(p.got);
   const [note, setNote] = useState(p.note);
   const save = useMutation({
-    mutationFn: (done: boolean) => savePriority(j.cafeId, { got, note, done }),
+    mutationFn: () => savePriority(j.cafeId, { got, note, done: true }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['acq'] }),
   });
   const tick = useMutation({
@@ -30,6 +30,14 @@ function PriorityCafe({ j, open, onToggle }: { j: OwnerJob; open: boolean; onTog
     onSuccess: () => qc.invalidateQueries({ queryKey: ['acq', 'owner-jobs'] }),
     onError: () => setGot(p.got),
   });
+  // Saved as she types, so a refresh or a phone call in the middle loses nothing.
+  const saved = useRef(p.note);
+  const { mutate: saveTick } = tick;
+  useEffect(() => {
+    if (note === saved.current) return;
+    const t = setTimeout(() => { saved.current = note; saveTick(got); }, 700);
+    return () => clearTimeout(t);
+  }, [note, got, saveTick]);
   const err = (save.error ?? tick.error) as unknown as ApiError | null;
   const all = got.length === p.ask.length;
   const toggle = (i: number) => {
@@ -65,12 +73,12 @@ function PriorityCafe({ j, open, onToggle }: { j: OwnerJob; open: boolean; onTog
           </fieldset>
           <div>
             <label htmlFor={`note-${j.id}`} className="mb-1.5 block text-body text-text-primary"><b>3.</b> Write what they told you.</label>
-            <textarea id={`note-${j.id}`} rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== p.note && save.mutate(false)}
+            <textarea id={`note-${j.id}`} rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)}
               placeholder="Example: 4 PS5 Slim, open 11 AM to 11 PM" className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-body text-text-primary" />
             <Link href={`/intern/cafes/${j.cafeId}`} className="inline-flex min-h-11 items-center text-body font-semibold text-primary-dark underline">Add photos and prices on the café page</Link>
           </div>
           {all
-            ? <button type="button" disabled={save.isPending} onClick={() => save.mutate(true)} className={cn(btnPrimary, 'w-full')}>{save.isPending ? 'Sending…' : 'All done, tell the founder'}</button>
+            ? <button type="button" disabled={save.isPending} onClick={() => save.mutate()} className={cn(btnPrimary, 'w-full')}>{save.isPending ? 'Sending…' : 'All done, tell the founder'}</button>
             : <p className="text-caption text-text-secondary">When every answer is ticked, you can tell the founder here.</p>}
           {err && <p className="text-caption text-error" role="alert">{err.message || 'That didn’t save. Try again.'}</p>}
         </div>
