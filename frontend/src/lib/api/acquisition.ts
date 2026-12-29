@@ -272,7 +272,7 @@ export interface OwnerJob {
   /** The founder's High priority ask on this café: what to ask, and which answers are in. */
   priority: { why: string; ask: string[]; got: number[]; note: string } | null;
   /** Said yes and got the form, but never sent it: call and fill it for them. */
-  callNow: boolean; sentAt: string | null;
+  callNow: boolean; saidYes: boolean; sentAt: string | null;
   phone: string | null; alertsOn: boolean; opens?: LinkOpens | null; messagedAt: string | null; messagedBy: string | null;
 }
 export const getOwnerJobs = () => call<{ items: OwnerJob[]; onHold: { id: string; name: string; why: string }[] }>(() => apiClient.get(`${A}/owner-jobs`));

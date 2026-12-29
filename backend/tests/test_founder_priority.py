@@ -69,3 +69,15 @@ async def test_the_list_keeps_the_founders_order(db_session, async_client):
         pri.set_ask(await _rec(db_session, c), "Why", ["A"], "Hi")
     await db_session.commit()
     assert [j["id"] for j in (await _jobs(async_client, intern))["items"]] == [str(c.id) for c in reversed(cafes)]
+
+
+async def test_the_founder_can_add_a_cafe_nobody_has_spoken_to(db_session, async_client):
+    _admin, intern, _other, (cafe,) = await _setup(db_session, async_client)
+    await _link(async_client, cafe, intern)
+    pri.set_call(await _rec(db_session, cafe))
+    await db_session.commit()
+    j = (await _jobs(async_client, intern))["items"][0]
+    assert j["callNow"] and not j["saidYes"]
+    (await _rec(db_session, cafe)).interest = "not_interested"          # they said no on the call: off the list
+    await db_session.commit()
+    assert (await _jobs(async_client, intern))["items"] == []

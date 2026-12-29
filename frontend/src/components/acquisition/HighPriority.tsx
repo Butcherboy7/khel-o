@@ -125,7 +125,7 @@ export function CallAndFill() {
     <section aria-labelledby="caf-title" data-tour="call-and-fill" className="overflow-hidden rounded-2xl border-2 border-primary bg-card">
       <div className="p-4 lg:p-5">
         <h2 id="caf-title" className="flex items-start gap-2.5 text-h2 text-text-primary"><Phone className="mt-1 h-5 w-5 flex-none text-primary" aria-hidden /> Call {jobs.length === 1 ? 'this café' : `these ${jobs.length} cafés`} and take the details on the phone</h2>
-        <p className="mt-1.5 text-body text-text-primary">They said yes and we sent the form, but they have not filled it. Don’t wait for the form. Call them, ask everything below, and fill it in yourself.</p>
+        <p className="mt-1.5 text-body text-text-primary">We sent them the form, but they have not filled it. Don’t wait for the form. Call them, ask everything below, and fill it in yourself.</p>
         <h3 className="mt-4 text-h3 text-text-primary">Ask for all of this</h3>
         <ul className="mt-2 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
           {TAKE.map(([what, how]) => (
@@ -143,6 +143,7 @@ export function CallAndFill() {
               <p className="text-body font-semibold text-text-primary">{j.name}</p>
               <p className="text-caption text-text-secondary">{[place(j), j.phone && phoneText(j.phone)].filter(Boolean).join(' · ')}</p>
               <p className="text-caption text-text-secondary">Form sent {ago(j.sentAt!)}. {j.state === 'not_opened' ? 'Not opened.' : 'Opened, not filled.'}</p>
+              {!j.saidYes && <p className="text-caption font-semibold text-text-primary">Nobody has spoken to them yet. First ask if they want to join KHEL-O.</p>}
               <Link href={`/intern/cafes/${j.cafeId}`} className="inline-flex min-h-11 items-center text-body font-semibold text-primary-dark underline">Fill in their details</Link>
             </div>
             <ContactButtons cafeId={j.cafeId} name={j.name} phone={j.phone ? `+${waNumber(j.phone)}` : null} openCafe />

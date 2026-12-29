@@ -197,7 +197,7 @@ async def owner_jobs(db: AsyncSession, user: User) -> list[dict]:
         due = said is None or last is None or now - last > DAY
         jobs.append({"id": str(c.id), "cafeId": str(c.id), "group": g, "name": name, "area": area, "city": c.city, "since": since, "must": info["need"], **info,
                      # Said yes, got the form, never sent it: she calls and fills it for them.
-                     "callNow": not ask and g == "waiting" and r.interest == "interested" and bool(st.get("sentAt")) and not st.get("submittedAt"), "sentAt": st.get("sentAt"),
+                     "callNow": not ask and g == "waiting" and (r.interest == "interested" or bool((r.research or {}).get("callAndFill"))) and bool(st.get("sentAt")) and not st.get("submittedAt"), "sentAt": st.get("sentAt"), "saidYes": r.interest == "interested",
                      "priority": {k: ask[k] for k in ("why", "ask", "got", "note", "setAt")} if ask else None,
                      "due": due, "ownerName": st.get("ownerName") or c.lead_owner_name, "phone": owners[c.id], "alertsOn": r.claimant_user_id in alerts,
                      "opens": of.link_opens(r), "savedAt": st.get("savedAt"), "submittedAt": st.get("submittedAt"), "messagedAt": said, "messagedBy": by})

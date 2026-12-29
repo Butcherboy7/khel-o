@@ -1,7 +1,7 @@
 """The founder's High priority list on the intern desk: for one café, exactly what to ask and the message to send.
 
 It lives in the record's `research` (no table of its own): `priorityAsk` = {why, ask, message, got, note, setAt, doneAt},
-and `onHold` = {why} for a café nobody should message for now.
+and `onHold` = {why} for a café nobody should message for now, `callAndFill` = call them though they haven't said yes yet.
 """
 from __future__ import annotations
 
@@ -36,6 +36,11 @@ def set_ask(rec: AcquisitionRecord, why: str, ask: list[str], message: str) -> N
 
 def set_hold(rec: AcquisitionRecord, why: Optional[str]) -> None:
     rec.research = {**{k: v for k, v in (rec.research or {}).items() if k != "onHold"}, **({"onHold": {"why": why}} if why else {})}
+
+
+def set_call(rec: AcquisitionRecord) -> None:
+    """Put a café on the "call and take the details" note although nobody has heard a yes from them yet."""
+    rec.research = {**(rec.research or {}), "callAndFill": True}
 
 
 async def save(db: AsyncSession, cafe: Cafe, rec: AcquisitionRecord, user: User, got: list[int], note: str, done: bool) -> dict:
